@@ -26,7 +26,7 @@ window.inAppName=(function(u){return /KAKAOTALK/i.test(u)?'카카오톡':/ Line\
 <link rel="modulepreload" href="vendor/firebase-app.js">
 <link rel="modulepreload" href="vendor/firebase-auth.js">
 <link rel="modulepreload" href="vendor/firebase-database.js">
-<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/app.css?v=17">
 </head>
 <body>
 
@@ -64,9 +64,8 @@ window.inAppName=(function(u){return /KAKAOTALK/i.test(u)?'카카오톡':/ Line\
 
 <!-- ============ 읽기 화면 ============ -->
 <section id="vRead" class="view" hidden>
-  <!-- 읽는 분에게는 메모장처럼 통역 내용만 보임. 맨 앞 '설정' 버튼 하나(글자 크기·색·저장·나가기·연결 상태)만 둠.
-       상태 글(rFollow·rState·rTitle)은 화면 읽기에서 빠지도록 숨겨 두고, 설정 창에서만 보여 줌 -->
-  <button class="btn rmenu" data-r="settings">설정</button>
+  <!-- 읽는 분에게는 메모장처럼 통역 내용만 보임 (버튼·안내문 없음). 보는 설정은 입력하는 쪽 '읽는 분'에서 바꿔 줌.
+       상태 글(rFollow·rState·rTitle)은 화면 읽기에서 빠지도록 숨겨 두고, 이 기기에서 Esc 로 여는 설정 창에서만 보여 줌 -->
   <div class="rstatus" hidden><h1 id="rTitle"></h1><p id="rFollow"></p><p id="rState"></p></div>
   <div id="rAnn" class="sr-only" aria-live="polite"></div>
   <div id="rList" class="rlist" tabindex="-1"></div>
@@ -80,7 +79,7 @@ window.inAppName=(function(u){return /KAKAOTALK/i.test(u)?'카카오톡':/ Line\
     <div class="brand">문자통역 입력</div>
     <button class="pill code" data-t="info" title="방 정보">방 <b id="tCode"></b></button>
     <span class="ttitle" id="tTitle"></span>
-    <span class="pill" id="tReaders">접속 중인 읽기 화면 0대</span>
+    <button class="pill code" id="tReaders" data-t="readers">읽는 분 0명</button>
     <span class="pill" id="tCount">0줄</span>
     <span class="pill net">연결하는 중</span>
     <div class="seg" role="group" aria-label="보내는 방식">
@@ -134,13 +133,14 @@ window.inAppName=(function(u){return /KAKAOTALK/i.test(u)?'카카오톡':/ Line\
 <div id="sheet" hidden><div id="sheetBox" class="sheet-box" role="dialog" aria-modal="true"></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="js/config.js?v=16"></script>
-<script src="js/util.js?v=16"></script>
-<script src="js/store.js?v=16"></script>
-<script src="js/pwa.js?v=16"></script>
-<script src="js/reader.js?v=16"></script>
-<script src="js/typist.js?v=16"></script>
-<script src="js/stt.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/config.js?v=17"></script>
+<script src="js/util.js?v=17"></script>
+<script src="js/store.js?v=17"></script>
+<script src="js/pwa.js?v=17"></script>
+<script src="js/reader.js?v=17"></script>
+<script src="js/typist.js?v=17"></script>
+<script src="js/stt.js?v=17"></script>
+<script src="js/admin.js?v=17"></script>
+<script src="js/app.js?v=17"></script>
 </body>
 </html>

@@ -7,14 +7,19 @@
    - 따라가기: 새 글이 오면 바로 넣고 커서를 지금 치는 곳(한 줄씩: 맨 끝, 바로바로: 통역하는 분의 커서)으로 옮김
    - 멈춤: 읽는 분이 커서를 직접 움직이거나 Space를 누르면 멈춤. 새 글이 와도 칸을 전혀 건드리지 않음
      (점자 줄이 튕기지 않게). Enter를 누르면 모아 둔 새 글을 넣고 다시 따라가기 */
-const RS = { size:3, theme:'dark', ro:false, view:'list', gran:'word', move:false, ann:false, ...ls.get('rd', {}) };
+const RS = { size:3, theme:'dark', font:'gothic', bold:false, lh:'normal', ro:false, view:'list', gran:'word', move:false, ann:false, ...ls.get('rd', {}) };
 const GRAN = { word:'낱말마다 (띄어쓰기하거나 잠깐 멈추면)', sent:'문장이 끝나면 (점자 줄이 가장 덜 바뀜)', char:'글자마다 (치는 대로 바로)' };
 const WORD_IDLE = 800, SENT_IDLE = 2500;
 const saveRS = () => ls.set('rd', RS);
-const SIZES = [18, 22, 26, 32, 40, 50, 62, 76];
-const THEMES = { dark:'흰 글씨 · 검은 바탕', yellow:'노란 글씨 · 검은 바탕', light:'검은 글씨 · 흰 바탕' };
+const SIZES = [18, 22, 26, 32, 40, 50, 62, 76, 92, 110];
+const SIZE_NAMES = ['아주 작게', '작게', '조금 작게', '보통', '조금 크게', '크게', '더 크게', '아주 크게', '매우 크게', '가장 크게'];
+const THEMES = { dark:'흰 글씨 · 검은 바탕', yellow:'노란 글씨 · 검은 바탕', light:'검은 글씨 · 흰 바탕', onyellow:'검은 글씨 · 노란 바탕', blue:'흰 글씨 · 파란 바탕', green:'초록 글씨 · 검은 바탕' };
+const FONTS = { gothic:'고딕 (기본)', myeongjo:'명조' };
+const LHS = { tight:'좁게', normal:'보통', wide:'넓게' };
+// 관리자(입력하는 쪽)가 바꿀 수 있는 읽기 설정
+const RS_KEYS = ['size', 'theme', 'font', 'bold', 'lh', 'ro', 'view', 'gran', 'move', 'ann'];
 const MODE_NAME = { line:'한 줄씩 보내기', live:'바로바로 보내기' };
-const RD = { tabEl:null, annDone:new Set(), annInit:false, lastEdit:0, holdT:0, liveEl:null, lastLine:null, code:null, meta:null, mode:'line', lines:{}, cursors:{}, text:'', follow:0, live:true, unsub:[], stopPres:null, renderT:0, wasConnected:true, gotLines:false, waiting:false, setting:false };
+const RD = { adminDef:null, adminMine:null, pingAt:0, tabEl:null, annDone:new Set(), annInit:false, lastEdit:0, holdT:0, liveEl:null, lastLine:null, code:null, meta:null, mode:'line', lines:{}, cursors:{}, text:'', follow:0, live:true, unsub:[], stopPres:null, renderT:0, wasConnected:true, gotLines:false, waiting:false, setting:false };
 
 // 메모장 방식에서 지금 치고 있는 줄의 끝부분은 낱말·문장이 끝날 때까지 잠깐 기다렸다가 보여 줌 (점자 줄이 덜 깜빡이게)
 function holdTail(t, c){
@@ -195,9 +200,12 @@ function pause(say){
 }
 
 function applyReaderLook(){
-  const ta = $('#rText');
-  document.documentElement.style.setProperty('--rsize', SIZES[Math.max(0, Math.min(SIZES.length - 1, RS.size))] + 'px');
-  $('#vRead').dataset.theme = RS.theme;
+  const ta = $('#rText'), v = $('#vRead');
+  document.documentElement.style.setProperty('--rsize', SIZES[Math.max(0, Math.min(SIZES.length - 1, Number(RS.size) || 0))] + 'px');
+  v.dataset.theme = THEMES[RS.theme] ? RS.theme : 'dark';
+  v.dataset.font = FONTS[RS.font] ? RS.font : 'gothic';
+  v.dataset.lh = LHS[RS.lh] ? RS.lh : 'normal';
+  v.classList.toggle('bold', !!RS.bold);
   if(RS.ro) ta.setAttribute('readonly', ''); else ta.removeAttribute('readonly');
   const list = RS.view === 'list';
   ta.hidden = list; $('#rList').hidden = !list;
@@ -244,9 +252,36 @@ async function readerJoin(code){
     } else if(!had && n && RD.waiting){ RD.waiting = false; rSay('통역이 시작됐어요.'); }
   }, e => { if(isDenied(e)) rSay('서버 규칙이 아직 게시되지 않았어요. 통역하는 분께 알려 주세요.'); }));
   RD.unsub.push(DB.on(base + 'cursors', v => { RD.lastEdit = Date.now(); RD.cursors = v || {}; if(RD.mode === 'live') scheduleRender(); }));
-  RD.stopPres = DB.presence(base + 'readers/' + DB.uid, () => ({ at:DB.ts() }));
+  RD.stopPres = DB.presence(base + 'readers/' + DB.uid, () => ({ at:DB.ts(), d:deviceLabel() }));
+  // 입력하는 쪽(관리자)이 정해 준 읽기 설정: 방 기본값 위에 이 기기 설정을 덮어씀
+  RD.adminDef = null; RD.adminMine = null; RD.pingAt = Date.now();
+  RD.unsub.push(DB.on(base + 'rset/_default', v => { RD.adminDef = v; applyAdmin(); }, () => {}));
+  RD.unsub.push(DB.on(base + 'rset/' + DB.uid, v => {
+    RD.adminMine = v; applyAdmin();
+    if(v && typeof v.ping === 'number' && v.ping > RD.pingAt){ RD.pingAt = v.ping; pingFlash(); }
+  }, () => {}));
   WAKE.on();
   setTimeout(() => { if(RS.view === 'list'){ if(RD.liveEl) focusLine(RD.liveEl); else $('#rList').focus(); } else { ta.focus(); setCaret(ta, RD.follow); } }, 50);
+}
+function applyAdmin(){
+  const pick = o => { const r = {}; if(o) RS_KEYS.forEach(k => { if(o[k] !== undefined && o[k] !== null) r[k] = o[k]; }); return r; };
+  const before = JSON.stringify(RS);
+  Object.assign(RS, pick(RD.adminDef), pick(RD.adminMine));
+  if(JSON.stringify(RS) === before) return;
+  saveRS(); applyReaderLook();   // 다음에 이 기기로 들어와도 같은 설정
+  RD.live = true; scheduleRender();
+}
+// 관리자의 '찾기': 화면 테두리를 깜빡이고 진동 (화면 읽기에는 아무것도 나오지 않음)
+function pingFlash(){
+  const v = $('#vRead'); v.classList.remove('ping'); void v.offsetWidth; v.classList.add('ping');
+  try{ if(navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]); }catch(e){}
+  setTimeout(() => v.classList.remove('ping'), 3200);
+}
+function deviceLabel(){
+  const u = navigator.userAgent;
+  const os = /Android/i.test(u) ? '안드로이드' : /iPhone|iPad|iPod/i.test(u) ? '아이폰·아이패드' : /Windows/i.test(u) ? '윈도우' : /Mac/i.test(u) ? '맥' : '기기';
+  const br = /KAKAOTALK/i.test(u) ? '카톡' : /SamsungBrowser/i.test(u) ? '삼성 인터넷' : /Edg\//.test(u) ? '엣지' : /Whale\//.test(u) ? '웨일' : /Chrome\//.test(u) ? '크롬' : /Safari/i.test(u) ? '사파리' : '';
+  return (os + ' ' + br).trim() + ' · 화면 ' + screen.width + '×' + screen.height;
 }
 function paintRoomTitle(){
   const m = RD.meta;
@@ -274,9 +309,10 @@ function readerSave(){
   rSay('내용을 파일로 저장했어요.');
 }
 function readerSettings(){
-  const sizeName = i => ['아주 작게', '작게', '조금 작게', '보통', '조금 크게', '크게', '아주 크게', '가장 크게'][i] || '';
+  const sizeName = i => SIZE_NAMES[i] || '';
   const st = $('#rState').textContent;
-  const box = openSheet(`<h2 tabindex="-1">설정</h2>
+  const box = openSheet(`<h2 tabindex="-1">이 기기 설정</h2>
+    <p class="muted small">보통은 입력하는 쪽의 '읽는 분'에서 바꿔 줍니다. 여기서 바꿔도 입력하는 쪽에서 다시 바꾸면 그 설정을 따릅니다.</p>
     <p class="small">${esc(($('#rTitle').textContent || ''))} · ${DB && DB.st.connected ? '연결됨' : '연결 끊김'} · 통역 방식: ${MODE_NAME[RD.mode]}${st ? '<br>' + esc(st) : ''}</p>
     <div class="row"><button class="btn primary" data-golive>맨 끝 줄로 가기</button><button class="btn" data-save>내용을 파일로 저장</button><button class="btn" data-leave>방에서 나가기</button></div>
     <p class="muted small">통역 내용에서 Enter를 눌러도 맨 끝 줄로 갑니다.</p>
@@ -334,7 +370,7 @@ function readerInit(){
     if(e.ctrlKey && e.key === 'End'){ e.preventDefault(); goLive(); return; }
     if(e.altKey || e.ctrlKey || e.metaKey) return;
     if(e.key === 'Enter'){ e.preventDefault(); goLive(); return; }
-    if(e.key === ' ' || e.code === 'Space'){ e.preventDefault(); if(RD.live) pause(true); else goLive(); return; }
+    if(RS.move && (e.key === ' ' || e.code === 'Space')){ e.preventDefault(); if(RD.live) pause(true); else goLive(); return; }
     const cur = e.target.closest('.rl');
     if(e.key === 'ArrowDown' || e.key === 'ArrowUp'){
       e.preventDefault();
@@ -349,6 +385,10 @@ function readerInit(){
     paintFollow();
   });
   list.addEventListener('click', e => { const ln = e.target.closest('.rl'); if(ln) focusLine(ln); });
+  // 읽는 화면에는 버튼이 없음. 필요하면 이 기기에서 Esc 로 설정 창 (화면 읽기에는 보이지 않음)
+  document.addEventListener('keydown', e => {
+    if(e.key === 'Escape' && !e.defaultPrevented && RD.code && !$('#vRead').hidden && $('#sheet').hidden){ e.preventDefault(); readerSettings(); }
+  });
   $('#vRead').addEventListener('click', e => {
     const b = e.target.closest('[data-r]'); if(!b) return;
     const a = b.dataset.r;

@@ -315,6 +315,18 @@
               ".write": "auth != null && auth.uid === $uid && root.child('caption1/rooms/' + $code + '/typers/' + auth.uid).exists()",
               ".validate": "!newData.exists() || (newData.child('k').isString() && newData.child('k').val().length <= 200 && newData.child('c').isNumber() && newData.child('at').isNumber())"
             }
+          },
+          "rset": {
+            ".read": "auth != null && root.child('caption1/rooms/' + $code + '/typers/' + auth.uid).exists()",
+            "_default": {
+              ".read": "auth != null",
+              ".write": "auth != null && root.child('caption1/rooms/' + $code + '/typers/' + auth.uid).exists()"
+            },
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && root.child('caption1/rooms/' + $code + '/typers/' + auth.uid).exists()",
+              ".validate": "!newData.child('name').exists() || (newData.child('name').isString() && newData.child('name').val().length <= 20)"
+            }
           }
         }
       }

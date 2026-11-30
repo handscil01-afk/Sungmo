@@ -25,7 +25,7 @@ function toast(msg){
 let sheetReturn = null;
 function openSheet(html, onClick, focusSel){
   if($('#sheet').hidden) sheetReturn = document.activeElement;
-  const box = $('#sheetBox'); box.innerHTML = html; $('#sheet').hidden = false;
+  const box = $('#sheetBox'); box.className = 'sheet-box'; box.innerHTML = html; $('#sheet').hidden = false;
   box.onclick = e => {
     if(e.target.closest('[data-close]')){ closeSheet(); return; }
     if(onClick) onClick(e);

@@ -10,7 +10,7 @@ const saveTS = () => ls.set('tp', TS);
 const TSIZES = [15, 17, 20, 24, 28, 34];
 const PREFIX = { '1':'[해설] ', '2':'[소리] ', '3':'[음악] ' };
 const MAX_LINE = 5000;
-const TP = { code:null, host:false, pin:null, meta:null, mode:'line', doc:{}, keys:[], readers:{}, unsub:[], hb:0, pendingEnter:false, rows:new Map(), warned:false,
+const TP = { code:null, host:false, pin:null, meta:null, mode:'line', doc:{}, keys:[], readers:{}, rset:{}, unsub:[], hb:0, pendingEnter:false, rows:new Map(), warned:false,
   sent:[], dirty:false, again:false, flushT:0, composing:false, lastCur:'', longWarned:false };
 const tbase = () => 'rooms/' + TP.code + '/';
 const cleanLine = t => String(t || '').replace(/\s*[\r\n]+\s*/g, ' ');
@@ -123,7 +123,7 @@ async function typistResume(t){
 
 function typistEnter(code, host, pin){
   typistStop();
-  Object.assign(TP, { lastKey:null, code, host, pin, meta:null, mode:null, doc:{}, keys:[], readers:{}, pendingEnter:false, warned:false, sent:[], dirty:false, again:false, composing:false, lastCur:'', longWarned:false });
+  Object.assign(TP, { rset:{}, lastKey:null, code, host, pin, meta:null, mode:null, doc:{}, keys:[], readers:{}, pendingEnter:false, warned:false, sent:[], dirty:false, again:false, composing:false, lastCur:'', longWarned:false });
   TP.rows.forEach(el => el.remove()); TP.rows.clear();
   ls.set('typing', { code, host });
   showView('vType');
@@ -146,7 +146,8 @@ function typistEnter(code, host, pin){
     gotLines = true;
   }, writeErr));
   TP.unsub.push(DB.on(b + 'mode', v => setMode(v === 'live' ? 'live' : 'line')));
-  TP.unsub.push(DB.on(b + 'readers', v => { TP.readers = v || {}; $('#tReaders').innerHTML = '<span class="wide">접속 중인 </span>읽기 화면 ' + Object.keys(TP.readers).length + '대'; }));
+  TP.unsub.push(DB.on(b + 'readers', v => { TP.readers = v || {}; adminReadersPaint(); }));
+  TP.unsub.push(DB.on(b + 'rset', v => { TP.rset = v || {}; adminReadersPaint(); }, () => {}));
   DB.discRemove(b + 'cursors/' + DB.uid);
   const beat = () => {
     if(!TP.code || !TP.meta) return;
@@ -481,6 +482,7 @@ function typistSettings(){
 }
 
 function typistInit(){
+  adminBind();
   const inp = $('#tIn'), pad = $('#tPad');
   const altPrefix = e => {
     if(!e.altKey) return false;
@@ -531,6 +533,7 @@ function typistInit(){
     if(a === 'info') typistInfo();
     else if(a === 'save') typistSave();
     else if(a === 'settings') typistSettings();
+    else if(a === 'readers') adminSheet();
     else if(a === 'stt') sttToggle();
     else if(a === 'sttGuide') sttGuide(false);
     else if(a === 'close'){ if(arm(b, 'close', TP.host ? '한 번 더 누르면 방을 닫습니다' : '한 번 더 누르면 나갑니다')) typistLeave(true); }
