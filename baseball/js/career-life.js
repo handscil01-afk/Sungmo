@@ -43,6 +43,7 @@ function life(L){
   const c = C(L);
   if(c.money == null){ c.money = 200; c.equip = {}; c.goods = {}; c.salary = c.where === 'minor' ? 3000 : salaryOf(L); }
   c.equip ||= {}; c.goods ||= {}; c.owned ||= []; c.gs ||= {}; c.applied ||= {};
+  if(typeof trustInit === 'function') trustInit(c);   // 옛 저장: 감독 신뢰도·동료 관계 50
   return c;
 }
 function salaryOf(L, raw){
@@ -92,7 +93,7 @@ function offerText(o, L){ return `${teamInfo(o.team).name}: 연봉 ${won(o.salar
 function contractScreen(){
   const L = CR(), c = life(L), p = myP(L), o = c.offer, can = faEligible(L, p);
   const take = v => { signContract(L, o); saveLeague(); go(careerHome, v, [`계약했습니다. 연봉 ${won(c.salary)}, ${c.contract.years}년.${o.bonus ? ` 계약금 ${won(o.bonus)}을 받았습니다.` : ''}`]); };
-  return { q:'계약을 정할 시간입니다. 어떻게 할까요?', note:[offerText(o, L), can ? 'FA 자격이 있습니다.' : 'FA 자격은 1군에서 3시즌을 뛴 뒤 생깁니다.'], opts:[
+  return { kind:'cr-talk', who:'gm', text:`${p.name} 선수, 다음 계약 이야기를 해 봅시다. 구단 제시는 이렇습니다.`, q:'계약을 정할 시간입니다. 어떻게 할까요?', note:[offerText(o, L), can ? 'FA 자격이 있습니다.' : 'FA 자격은 1군에서 3시즌을 뛴 뒤 생깁니다.'], opts:[
     { n:1, t:'제시를 받아들이기', act: take },
     { n:2, t:'올려 불러 보기', hide: !!o.pushed, s:'성공하면 연봉이 오르지만, 실패하면 제시가 낮아지고 다시 올려 부를 수 없습니다.', act: v => {
         const pr = clamp(0.35 + (c.fame || 0) / 200 + ((isPit(p) ? ratingPit(p) : ratingBat(p)) - 55) / 200, 0.15, 0.75), ok = rnd(L) < pr;
@@ -104,67 +105,69 @@ function contractScreen(){
 function faScreen(){
   const L = CR(), c = life(L), list = c.fa || [];
   const sign = (o, v) => { delete c.fa; signContract(L, o); saveLeague(); go(careerHome, v, [`${teamInfo(o.team).name}${o.team === L.my ? '에 남기로' : '로 이적하기로'} 했습니다. 연봉 ${won(c.salary)}, ${c.contract.years}년.`]); };
-  return { q:'FA 시장입니다. 어느 구단과 계약할까요?', back: v => go(contractScreen, v), opts:[
-    ...list.map((o, i) => ({ n: i + 1, t: teamInfo(o.team).name, s: offerText(o, L).replace(/^[^:]+: /, '') + ` 순위 ${o.rank}위.`, act: v => sign(o, v) })),
-    { n:9, t:`원래 팀(${teamInfo(L.my).name}) 제시 받기`, s: offerText(c.offer, L), act: v => { delete c.fa; signContract(L, c.offer); saveLeague(); go(careerHome, v, [`원래 팀과 계약했습니다. 연봉 ${won(c.salary)}.`]); } },
+  return { kind:'cr-talk', who:'agent', text:'FA 시장에 나왔습니다. 여러 구단에서 제시가 왔어요. 어디로 갈까요?', q:'FA 시장입니다. 어느 구단과 계약할까요?', back: v => go(contractScreen, v), opts:[
+    ...list.map((o, i) => ({ n: i + 1, team: o.team, t: teamInfo(o.team).name, s: offerText(o, L).replace(/^[^:]+: /, '') + ` 순위 ${o.rank}위.`, act: v => sign(o, v) })),
+    { n:9, team: L.my, t:`원래 팀(${teamInfo(L.my).name}) 제시 받기`, s: offerText(c.offer, L), act: v => { delete c.fa; signContract(L, c.offer); saveLeague(); go(careerHome, v, [`원래 팀과 계약했습니다. 연봉 ${won(c.salary)}.`]); } },
   ] };
 }
 
 /* ---------- 용품점 ---------- */
 function shopScreen(msg){
+  if(typeof VIEW !== 'undefined' && VIEW.gfx) return shopAll(msg);   // 화면 보며 하기: 한 화면 용품점
   const L = CR(), c = life(L), p = myP(L);
   const list = ITEMS.filter(it => fits(it, p));
   const pageItems = list.slice(0, 6);
-  return { q:`스포츠 용품점입니다. 가진 돈 ${won(c.money)}. 무엇을 살까요?`, say: msg, scene:{ kind:'shop', title:'스포츠 용품점', color: teamInfo(L.my).color }, back: v => go(visitScreen, v), opts:[
-    ...pageItems.map((it, i) => ({ n: i + 1, icon:['icons', ITEMS.indexOf(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })),
-    { n:7, t:'장비 더 보기', hide: list.length <= 6, s:`${list.slice(6).map(x => x.name).join(', ')}`, act: v => go(() => shopMore(), v) },
-    { n:8, t:'소모품 (음료·테이핑·보약)', act: v => go(goodsShop, v) },
-    { n:9, t:'내 가방 (장착·사용)', act: v => go(bagScreen, v) },
+  return { kind:'cr-shop', q:`스포츠 용품점입니다. 가진 돈 ${won(c.money)}. 무엇을 살까요?`, say: msg, scene:{ kind:'shop', title:'스포츠 용품점', color: teamInfo(L.my).color }, back: v => go(visitScreen, v), opts:[
+    ...pageItems.map((it, i) => ({ n: i + 1, item: it.id, price: it.price, owned: c.owned.includes(it.id), icon:['icons', ITEMS.indexOf(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })),
+    { n:7, key:'more', t:'장비 더 보기', hide: list.length <= 6, s:`${list.slice(6).map(x => x.name).join(', ')}`, act: v => go(() => shopMore(), v) },
+    { n:8, key:'goods', t:'소모품 (음료·테이핑·보약)', act: v => go(goodsShop, v) },
+    { n:9, key:'bag', t:'내 가방 (장착·사용)', act: v => go(bagScreen, v) },
   ] };
 }
 function shopMore(){
   const L = CR(), c = life(L), p = myP(L), list = ITEMS.filter(it => fits(it, p)).slice(6);
-  return { q:`장비 더 보기. 가진 돈 ${won(c.money)}.`, back: v => go(shopScreen, v), opts: list.slice(0, 8).map((it, i) => ({ n: i + 1, icon:['icons', ITEMS.indexOf(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })) };
+  return { kind:'cr-shop', q:`장비 더 보기. 가진 돈 ${won(c.money)}.`, back: v => go(shopScreen, v), opts: list.slice(0, 8).map((it, i) => ({ n: i + 1, item: it.id, price: it.price, owned: c.owned.includes(it.id), icon:['icons', ITEMS.indexOf(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })) };
 }
 function buyItem(it, via){
   const L = CR(), c = life(L), p = myP(L);
   if(c.owned.includes(it.id)){ stay('이미 가지고 있습니다. 가방에서 장착하세요.'); return; }
   if(c.money < it.price){ stay(`돈이 모자랍니다. ${won(it.price - c.money)}이 더 있어야 합니다.`); return; }
-  openDlg('사기', [`${it.name}을 ${won(it.price)}에 살까요? (${fxText(it, p)})`], [
-    { label:'사고 바로 장착', act: () => { c.money -= it.price; c.owned.push(it.id); const say = equip(L, it); saveLeague(); go(shopScreen, 'click', [`${it.name}을 샀습니다.`, ...say]); } },
-    { label:'사기만', act: () => { c.money -= it.price; c.owned.push(it.id); saveLeague(); go(shopScreen, 'click', [`${it.name}을 샀습니다. 가방에 넣었습니다.`]); } },
+  openDlg('사기', [`${josa(it.name, '을', '를')} ${won(it.price)}에 살까요? (${fxText(it, p)})`], [
+    { label:'사고 바로 장착', act: () => { c.money -= it.price; c.owned.push(it.id); const say = equip(L, it); saveLeague(); go(shopScreen, 'click', [`${josa(it.name, '을', '를')} 샀습니다.`, ...say]); } },
+    { label:'사기만', act: () => { c.money -= it.price; c.owned.push(it.id); saveLeague(); go(shopScreen, 'click', [`${josa(it.name, '을', '를')} 샀습니다. 가방에 넣었습니다.`]); } },
     { label:'그만두기' },
   ]);
 }
 function equip(L, it){
   const c = life(L), p = myP(L), old = itemOf(c.equip[it.slot]);
   c.equip[it.slot] = it.id; refreshGear(L);
-  return [`${SLOT_NAME[it.slot]}: ${it.name} 장착. ${fxText(it, p)}. (${gearTag(c, it)})${old ? ` ${old.name}은 가방으로.` : ''}`];
+  return [`${SLOT_NAME[it.slot]}: ${it.name} 장착. ${fxText(it, p)}. (${gearTag(c, it)})${old ? ` ${josa(old.name, '은', '는')} 가방으로.` : ''}`];
 }
 function unequip(L, slot){
   const c = life(L), it = itemOf(c.equip[slot]);
   if(!it) return [];
   delete c.equip[slot]; refreshGear(L);
-  return [`${it.name}을 벗었습니다.`];
+  return [`${josa(it.name, '을', '를')} 벗었습니다.`];
 }
 function goodsShop(){
   const L = CR(), c = life(L);
-  return { q:`소모품입니다. 가진 돈 ${won(c.money)}.`, back: v => go(shopScreen, v), opts: GOODS.map((g, i) => ({ n: i + 1, icon:['icons2', i], t:`${g.name} ${won(g.price)} (가진 것 ${c.goods[g.id] || 0}개)`, s: g.desc, act: () => {
+  return { kind:'cr-shop', q:`소모품입니다. 가진 돈 ${won(c.money)}.`, back: v => go(shopScreen, v), opts: GOODS.map((g, i) => ({ n: i + 1, goods: g.id, price: g.price, have: c.goods[g.id] || 0, icon:['icons2', i], t:`${g.name} ${won(g.price)} (가진 것 ${c.goods[g.id] || 0}개)`, s: g.desc, act: () => {
     if(c.money < g.price){ stay('돈이 모자랍니다.'); return; }
-    c.money -= g.price; c.goods[g.id] = (c.goods[g.id] || 0) + 1; saveLeague(); stay(`${g.name}을 샀습니다. 가진 돈 ${won(c.money)}.`);
+    c.money -= g.price; c.goods[g.id] = (c.goods[g.id] || 0) + 1; saveLeague(); stay(`${josa(g.name, '을', '를')} 샀습니다. 가진 돈 ${won(c.money)}.`);
   } })) };
 }
 function bagScreen(msg){
+  if(typeof VIEW !== 'undefined' && VIEW.gfx) return bagAll(msg);   // 화면 보며 하기: 인벤토리 가방
   const L = CR(), c = life(L), p = myP(L), opts = [];
   const owned = c.owned.map(itemOf).filter(Boolean);
   owned.slice(0, 7).forEach((it, i) => {
     const on = c.equip[it.slot] === it.id;
-    opts.push({ n: i + 1, icon:['icons', ITEMS.indexOf(it)], t:`${on ? '장착 중: ' : ''}${it.name}`, s:`${SLOT_NAME[it.slot]} · ${fxText(it, p)}. 고르면 ${on ? '벗습니다' : '장착합니다'}.`,
+    opts.push({ n: i + 1, item: it.id, on, icon:['icons', ITEMS.indexOf(it)], t:`${on ? '장착 중: ' : ''}${it.name}`, s:`${SLOT_NAME[it.slot]} · ${fxText(it, p)}. 고르면 ${on ? '벗습니다' : '장착합니다'}.`,
       act: v => { const say = on ? unequip(L, it.slot) : equip(L, it); saveLeague(); go(bagScreen, v, say); } });
   });
-  opts.push({ n:8, t:'소모품 쓰기', s: GOODS.map(g => `${g.name} ${c.goods[g.id] || 0}개`).join(', '), act: v => go(useGoods, v) });
-  opts.push({ n:9, t:'장비 수리·강화', s:'닳은 장비를 고치고 +1~+3까지 강화합니다.', act: v => go(gearScreen, v) });
-  return { q:`내 가방입니다. 장비: ${equipText(L)}.`, say: msg || (owned.length ? null : ['아직 산 장비가 없습니다. 용품점에서 사세요.']), back: v => go(careerHome, v), opts };
+  opts.push({ n:8, key:'use', t:'소모품 쓰기', s: GOODS.map(g => `${g.name} ${c.goods[g.id] || 0}개`).join(', '), act: v => go(useGoods, v) });
+  opts.push({ n:9, key:'gear', t:'장비 수리·강화', s:'닳은 장비를 고치고 +1~+3까지 강화합니다.', act: v => go(gearScreen, v) });
+  return { kind:'cr-bag', q:`내 가방입니다. 장비: ${equipText(L)}.`, say: msg || (owned.length ? null : ['아직 산 장비가 없습니다. 용품점에서 사세요.']), back: v => go(careerHome, v), opts };
 }
 // 장비 수리·강화: 끼고 있거나 가진 장비 하나를 골라 고치거나 강화함
 function gearScreen(msg){
@@ -172,14 +175,14 @@ function gearScreen(msg){
   const opts = [];
   owned.forEach((it, i) => {
     const st = gearState(c, it.id), rc = repairCost(it), ec = enhanceCost(it, st);
-    opts.push({ n: i * 2 + 1, t:`${it.name} 수리 (${won(rc)})`, s:`${gearTag(c, it)}`, act: () => { if(st.dur >= 100){ stay('이미 새것 같습니다.'); return; } if(c.money < rc){ stay('돈이 모자랍니다.'); return; } c.money -= rc; st.dur = 100; refreshGear(L); saveLeague(); stay(`${it.name}을 수리했습니다. 가진 돈 ${won(c.money)}.`); } });
-    opts.push({ n: i * 2 + 2, t:`${it.name} 강화 +${(st.lv || 0) + 1} (${won(ec)})`, hide: (st.lv || 0) >= 3, s:'실패 없이 주된 능력이 1 더 오릅니다. 장비로 오르는 능력의 합에는 상한이 있습니다.', act: () => { if(c.money < ec){ stay('돈이 모자랍니다.'); return; } c.money -= ec; st.lv = (st.lv || 0) + 1; refreshGear(L); saveLeague(); stay(`${it.name}을 +${st.lv}으로 강화했습니다. 가진 돈 ${won(c.money)}.`); } });
+    opts.push({ n: i * 2 + 1, t:`${it.name} 수리 (${won(rc)})`, s:`${gearTag(c, it)}`, act: () => { if(st.dur >= 100){ stay('이미 새것 같습니다.'); return; } if(c.money < rc){ stay('돈이 모자랍니다.'); return; } c.money -= rc; st.dur = 100; refreshGear(L); saveLeague(); stay(`${josa(it.name, '을', '를')} 수리했습니다. 가진 돈 ${won(c.money)}.`); } });
+    opts.push({ n: i * 2 + 2, t:`${it.name} 강화 +${(st.lv || 0) + 1} (${won(ec)})`, hide: (st.lv || 0) >= 3, s:'실패 없이 주된 능력이 1 더 오릅니다. 장비로 오르는 능력의 합에는 상한이 있습니다.', act: () => { if(c.money < ec){ stay('돈이 모자랍니다.'); return; } c.money -= ec; st.lv = (st.lv || 0) + 1; refreshGear(L); saveLeague(); stay(`${josa(it.name, '을', '를')} +${st.lv}로 강화했습니다. 가진 돈 ${won(c.money)}.`); } });
   });
   return { q:`장비 수리·강화. 가진 돈 ${won(c.money)}. 장비로 오르는 능력은 모두 합쳐 ${GEAR_CAP}까지입니다.`, say: msg || (owned.length ? null : ['아직 산 장비가 없습니다.']), back: v => go(bagScreen, v), opts };
 }
 function useGoods(){
   const L = CR(), c = life(L), p = myP(L);
-  const use = (id, fn) => () => { if(!(c.goods[id] > 0)){ stay('가진 것이 없습니다.'); return; } const msg = fn(); if(!msg) return; c.goods[id]--; saveLeague(); stay(msg); };
+  const use = (id, fn) => () => { if(!(c.goods[id] > 0)){ stay('가진 것이 없습니다.'); return; } const msg = fn(); if(!msg) return; c.goods[id]--; const dg = typeof dailyHook === 'function' ? dailyHook(L, 'goods', id) : []; saveLeague(); stay([msg, ...dg].join(' ')); };
   return { q:'무엇을 쓸까요?', back: v => go(bagScreen, v), opts:[
     { n:1, t:`에너지 음료 (${c.goods.drink || 0}개)`, s: GOODS[0].desc, act: use('drink', () => { if(p.cond >= 2){ stay('이미 컨디션이 아주 좋습니다.'); return null; } p.cond++; return `에너지 음료를 마셨습니다. 컨디션 ${COND[p.cond]}.`; }) },
     { n:2, t:`테이핑과 찜질 세트 (${c.goods.tape || 0}개)`, s: GOODS[1].desc, act: use('tape', () => { if(!(c.hurt > 0)){ stay('지금은 다친 곳이 없습니다.'); return null; } c.hurt = Math.max(0, c.hurt - 2); if(!c.hurt) heal(p, c); return c.hurt ? `치료했습니다. ${c.hurt}일 뒤 돌아옵니다.` : '치료했습니다. 다 나았습니다!'; }) },
@@ -192,23 +195,37 @@ const dayKey = L => `${L.season}-${L.phase}-${L.day}`;
 function visitScreen(msg){
   const L = CR(), c = life(L), p = myP(L), done = c.visited === dayKey(L), list = statKeys(p);
   const lock = done ? '오늘은 이미 다녀왔습니다.' : '';
-  return { q:`어디에 갈까요? 가진 돈 ${won(c.money)}.`, say: msg, back: v => go(careerHome, v), opts:[
-    { n:1, t:'스포츠 용품점', s:'배트·글러브·신발 같은 장비와 소모품을 삽니다.', act: v => go(shopScreen, v) },
-    { n:2, t:'내 가방', s:`장비: ${equipText(L)}`, act: v => go(bagScreen, v) },
-    { n:3, t:'팬 사인회', s: lock || '인기와 용돈이 오릅니다. 가끔 피곤해집니다.', act: v => done ? stay(lock) : fanMeet(v) },
-    { n:4, t:'특별 코치 레슨 (300만 원)', s: lock || '유명 코치에게 하루 집중 지도를 받아 성장 점수가 크게 오릅니다.', act: v => done ? stay(lock) : go(coachScreen, v) },
-    { n:9, t:`집 구하기 (지금 ${HOMES[c.home || 0][0]})`, s:'큰돈을 들여 더 좋은 집으로 옮기면 날마다 피로가 더 풀립니다.', act: v => go(homeScreen2, v) },
-    { n:7, t: c.coach === L.season ? '개인 코치 계약 끝내기' : `개인 코치 고용 (시즌 동안 연봉의 25%, 약 ${won(Math.round(c.salary * 0.25))})`, s: c.coach === L.season ? '더 이상 비용을 내지 않습니다.' : '이번 시즌 동안 훈련 성장 효과가 1.25배가 됩니다. 비용은 날마다 나눠 나갑니다.', act: () => { if(c.coach === L.season){ delete c.coach; saveLeague(); stay('개인 코치 계약을 끝냈습니다.'); } else { c.coach = L.season; saveLeague(); stay('개인 코치를 고용했습니다. 이번 시즌 훈련 효과가 1.25배가 됩니다.'); } } },
-    { n:8, t:`기부하기 (연봉의 10%, ${won(Math.round(c.salary * 0.1))})`, s: c.donated === L.season ? '이번 시즌에는 이미 했습니다.' : '인기가 4 오릅니다. 시즌에 한 번.', act: () => { const cost = Math.round(c.salary * 0.1); if(c.donated === L.season){ stay('이번 시즌에는 이미 기부했습니다.'); return; } if(c.money < cost){ stay('돈이 모자랍니다.'); return; } c.money -= cost; c.donated = L.season; c.fame += 4; saveLeague(); stay(`기부했습니다. 인기 4 올라 ${c.fame}.`); } },
-    { n:6, t:'휴가 (150만 원)', s: lock || '하루를 통째로 쉽니다. 피로가 크게 풀리고 컨디션이 좋아집니다.', act: v => done ? stay(lock) : vacation(v) },
-    { n:5, t: c.hurt > 0 ? '재활 센터 (100만 원)' : '마사지 숍 (50만 원)', s: lock || (c.hurt > 0 ? '부상이 2일 빨리 낫습니다.' : '컨디션이 한 단계 좋아집니다.'), act: v => done ? stay(lock) : clinic(v) },
+  return { kind:'cr-visit', done, q:`어디에 갈까요? 가진 돈 ${won(c.money)}.`, say: msg, back: v => go(careerHome, v), opts:[
+    { n:1, key:'shop', t:'스포츠 용품점', s:'배트·글러브·신발 같은 장비와 소모품을 삽니다.', act: v => go(shopScreen, v) },
+    { n:2, key:'bag', t:'내 가방', s:`장비: ${equipText(L)}`, act: v => go(bagScreen, v) },
+    { n:3, key:'fans', day:true, t:'팬 사인회', s: lock || '인기와 용돈이 오릅니다. 가끔 피곤해집니다.', act: v => done ? stay(lock) : fanMeet(v) },
+    { n:4, key:'coach', day:true, t:'특별 코치 레슨 (300만 원)', s: lock || '유명 코치에게 하루 집중 지도를 받아 성장 점수가 크게 오릅니다.', act: v => done ? stay(lock) : go(coachScreen, v) },
+    { n:9, key:'house', t:`집 구하기 (지금 ${HOMES[c.home || 0][0]})`, s:'큰돈을 들여 더 좋은 집으로 옮기면 날마다 피로가 더 풀립니다.', act: v => go(homeScreen2, v) },
+    { n:7, key:'pcoach', t: c.coach === L.season ? '개인 코치 계약 끝내기' : `개인 코치 고용 (시즌 동안 연봉의 25%, 약 ${won(Math.round(c.salary * 0.25))})`, s: c.coach === L.season ? '더 이상 비용을 내지 않습니다.' : '이번 시즌 동안 훈련 성장 효과가 1.25배가 됩니다. 비용은 날마다 나눠 나갑니다.', act: () => { if(c.coach === L.season){ delete c.coach; saveLeague(); stay('개인 코치 계약을 끝냈습니다.'); } else { c.coach = L.season; saveLeague(); stay('개인 코치를 고용했습니다. 이번 시즌 훈련 효과가 1.25배가 됩니다.'); } } },
+    { n:8, key:'donate', t:`기부하기 (연봉의 10%, ${won(Math.round(c.salary * 0.1))})`, s: c.donated === L.season ? '이번 시즌에는 이미 했습니다.' : '인기가 4 오릅니다. 시즌에 한 번.', act: () => { const cost = Math.round(c.salary * 0.1); if(c.donated === L.season){ stay('이번 시즌에는 이미 기부했습니다.'); return; } if(c.money < cost){ stay('돈이 모자랍니다.'); return; } c.money -= cost; c.donated = L.season; c.fame += 4; saveLeague(); stay(`기부했습니다. 인기 4 올라 ${c.fame}.`); } },
+    { n:6, key:'vac', day:true, t:'휴가 (150만 원)', s: lock || '하루를 통째로 쉽니다. 피로가 크게 풀리고 컨디션이 좋아집니다.', act: v => done ? stay(lock) : vacation(v) },
+    { n:5, key:'clinic', day:true, t: c.hurt > 0 ? '재활 센터 (100만 원)' : '마사지 숍 (50만 원)', s: lock || (c.hurt > 0 ? '부상이 2일 빨리 낫습니다.' : '컨디션이 한 단계 좋아집니다.'), act: v => done ? stay(lock) : clinic(v) },
+    { n:10, key:'mini', t:'미니게임 연습장', s:'타격 연습장, 번트 챌린지, 도루 챌린지. 재미로 하는 연습이라 하루 일정과 상관없습니다.', act: v => mgOpen('career', v) },
   ] };
 }
+// 마을 지도(화면 보며 하기)의 장소 → 할 수 있는 일. 야구장·훈련장은 첫 화면의 경기·훈련으로 감
+const TOWN = [
+  { id:'office', name:'구단 사무실', desc:'기부 · 개인 코치', keys:['donate', 'pcoach'], at:[6, 16, 22, 16] },
+  { id:'stadium', name:'야구장', desc:'오늘 경기', home:'play', at:[34, 9, 33, 23] },
+  { id:'field', name:'훈련장', desc:'하루 한 번 훈련', home:'train', at:[71, 16, 27, 17] },
+  { id:'shop', name:'스포츠 용품점', desc:'장비 · 소모품', keys:['shop'], at:[3, 38, 27, 17] },
+  { id:'plaza', name:'광장', desc:'팬 사인회', keys:['fans'], at:[34, 36, 32, 20] },
+  { id:'academy', name:'코치 아카데미', desc:'특별 코치 레슨', keys:['coach'], at:[70, 38, 27, 17] },
+  { id:'hospital', name:'병원', desc:'마사지 · 재활', keys:['clinic'], at:[2, 61, 28, 20] },
+  { id:'house', name:'내 집', desc:'가방 · 집 구하기', keys:['bag', 'house'], at:[35, 62, 30, 20] },
+  { id:'airport', name:'공항', desc:'휴가', keys:['vac'], at:[70, 59, 29, 23] },
+  { id:'mini', name:'미니게임 연습장', desc:'타격 · 번트 · 도루', keys:['mini'], at:[30, 86, 40, 11] },
+];
 function vacation(via){
   const L = CR(), c = life(L), p = myP(L);
   if(c.money < 150){ stay('돈이 모자랍니다.'); return; }
   c.money -= 150; c.visited = dayKey(L); addFatigue(c, -50); p.cond = Math.min(2, p.cond + 1);
-  saveLeague(); go(() => sceneScreen('rest', '휴가'), via, [`하루 푹 쉬고 왔습니다. 피로 ${fatigueWord(c)}, 컨디션 ${COND[p.cond]}.`]);
+  saveLeague(); go(() => sceneScreen('rest', '휴가'), via, [`하루 푹 쉬고 왔습니다. 피로 ${fatigueWord(c)}, 컨디션 ${COND[p.cond]}.`, ...(typeof dailyHook === 'function' ? dailyHook(L, 'visit') : [])]);
 }
 // 집: 좋은 집에서 살수록 날마다 피로가 더 풀림. 큰돈이 드는 지출처
 const HOMES = [['숙소', 0], ['작은 아파트', 2000], ['넓은 아파트', 6000], ['단독 주택', 15000]];
@@ -226,15 +243,16 @@ function fanMeet(via){
   c.fame += up; c.money += cash;
   const say = [`팬 사인회에 다녀왔습니다. 팬들이 줄을 섰습니다! 인기 ${up} 올라 ${c.fame}, 용돈 ${won(cash)}.`];
   if(rnd(L) < 0.25){ p.cond = Math.max(-2, p.cond - 1); say.push('사인을 너무 많이 해서 조금 피곤합니다.'); }
+  say.push(...(typeof dailyHook === 'function' ? dailyHook(L, 'visit') : []));
   saveLeague(); go(() => sceneScreen('fans', '팬 사인회'), via, say);
 }
 function coachScreen(){
   const L = CR(), c = life(L), p = myP(L);
-  return { q:'특별 코치에게 무엇을 배울까요? (300만 원)', back: v => go(visitScreen, v), opts: statKeys(p).map((k, i) => ({ n: i + 1, t: ABIL_NAME[k], s:`지금 ${p[k]}, 성장 점수 ${Math.round(c.pts[k] || 0)}/10`, act: v => {
+  return { kind:'cr-coach', q:'특별 코치에게 무엇을 배울까요? 레슨비는 300만 원입니다.', back: v => go(visitScreen, v), opts: statKeys(p).map((k, i) => ({ n: i + 1, stat:k, t: ABIL_NAME[k], s:`지금 ${p[k]}, 성장 점수 ${Math.round(c.pts[k] || 0)}/10`, act: v => {
     if(c.money < 300){ stay('돈이 모자랍니다.'); return; }
     c.money -= 300; c.visited = dayKey(L);
     const up = grow(L, k, 12 + rnd(L) * 4);
-    saveLeague(); go(() => sceneScreen(k, `특별 코치 레슨: ${ABIL_NAME[k]}`), v, [`특별 코치에게 ${ABIL_NAME[k]}을 배웠습니다. 성장 점수 ${Math.round(c.pts[k])}/10.`, ...up]);
+    saveLeague(); go(() => sceneScreen(k, `특별 코치 레슨: ${ABIL_NAME[k]}`), v, [`특별 코치에게 ${ABIL_NAME[k]}을 배웠습니다. 성장 점수 ${Math.round(c.pts[k])}/10.`, ...up, ...(typeof dailyHook === 'function' ? dailyHook(L, 'visit') : [])]);
   } })) };
 }
 function clinic(via){
@@ -244,6 +262,7 @@ function clinic(via){
   let say;
   if(c.hurt > 0){ c.hurt = Math.max(0, c.hurt - 2); if(!c.hurt) heal(p, c); say = [c.hurt ? `재활 치료를 받았습니다. ${c.hurt}일 뒤 돌아옵니다.` : '재활 치료로 다 나았습니다!']; }
   else { p.cond = Math.min(2, p.cond + 1); say = [`마사지를 받았습니다. 컨디션 ${COND[p.cond]}.`]; }
+  say.push(...(typeof dailyHook === 'function' ? dailyHook(L, 'visit') : []));
   saveLeague(); go(() => sceneScreen(cost === 100 ? 'clinic' : 'massage', cost === 100 ? '재활 센터' : '마사지 숍'), via, say);
 }
 
@@ -285,6 +304,8 @@ const EVENTS = [
     ['"걱정 마세요, 잘 지내요!"', (L, c, p) => { p.cond = Math.min(2, p.cond + 1); return [`목소리를 들으니 힘이 납니다. 컨디션 ${COND[p.cond]}.`]; }],
     ['용돈을 보내 드리기 (100만 원)', (L, c, p) => { c.money = Math.max(0, c.money - 100); c.fame += 2; p.cond = Math.min(2, p.cond + 1); return ['효자라는 소문이 났습니다. 인기 2 오르고 마음도 뿌듯합니다.']; }]] },
 ];
+// 이벤트마다 말을 거는 사람 (화면 보며 하기의 대화 창 그림: cr-people2)
+const EV_WHO = { dinner:'mate', secret:'mate', senior:'mate', fan:'fan', sponsor:'agent', press:'press', cold:'me', rival:'rival', coach:'legend', birthday:'mate', family:'me' };
 function rollEvent(L){
   const c = life(L);
   if(c.event || c.retired || rnd(L) > 0.22) return;
@@ -294,13 +315,15 @@ function rollEvent(L){
 function eventScreen(){
   const L = CR(), c = life(L), p = myP(L), e = EVENTS.find(x => x.id === c.event);
   if(!e){ delete c.event; return careerHome(); }
-  return { q:`이벤트! ${e.q(L, p)} 어떻게 할까요?`, scene:{ kind:'ev-' + e.id, title:'이벤트!', color: teamInfo(L.my).color }, opts: e.opts.map(([t, fn], i) => ({ n: i + 1, t, act: v => { delete c.event; const say = fn(L, c, p); saveLeague(); go(careerHome, v, say); } })) };
+  return { kind:'cr-talk', who: EV_WHO[e.id] || 'me', text: e.q(L, p), q:`이벤트! ${e.q(L, p)} 어떻게 할까요?`, scene:{ kind:'ev-' + e.id, title:'이벤트!', color: teamInfo(L.my).color }, opts: e.opts.map(([t, fn], i) => ({ n: i + 1, t, act: v => { delete c.event; const say = fn(L, c, p); saveLeague(); go(careerHome, v, say); } })) };
 }
 
 /* ---------- 경기 방식 고르기 ---------- */
 function careerGameChoice(minor){
   const where = minor ? '퓨처스리그(2군)' : '1군';
-  return { q:`오늘 ${where} 경기를 어떻게 할까요?`, back: v => go(careerHome, v), opts:[
+  const rv = typeof rivalToday === 'function' ? rivalToday(CR()) : null;
+  const hh = !minor && typeof h2hToday === 'function' && h2hToday(CR()) ? h2hToday(CR()).text : null;   // 상대 전적 (h2h.js)
+  return { kind:'cr-game', minor, rv, hh, note: rv || hh ? [rv, hh].filter(Boolean) : null, q:`오늘 ${where} 경기를 어떻게 할까요?`, back: v => go(careerHome, v), opts:[
     { n:1, t:'내 차례만 직접 하기', s:'내 타석(투수라면 내가 던질 때)만 직접 고르고, 나머지는 빠르게 진행합니다.', act: v => minor ? careerMinorPlay(v) : careerPlay(v) },
     { n:2, t:'내 차례도 맡기고 내 결과 듣기', s:'컴퓨터가 내 선수도 대신 하고, 내 타석(투구) 결과를 하나씩 알려 줍니다.', act: v => minor ? careerMinorDay(v, true) : careerSimDay(v, true) },
     { n:3, t:'경기 건너뛰기', s:'최종 점수와 오늘 내 기록만 봅니다.', act: v => minor ? careerMinorDay(v) : careerSimDay(v) },
@@ -316,4 +339,55 @@ function careerTop(L){
   const c = life(L), p = myP(L), face = [15, 14, 14, 13, 12][(p.cond ?? 0) + 2];
   const ic = (sheet, i) => `<span class="oicon" aria-hidden="true" style="--ix:${i % 4};--iy:${Math.floor(i / 4)};background-image:url(img/${sheet}.png)"></span>`;
   return `<div class="crtop">${ic('icons2', 3)}<b>${won(c.money)}</b>${ic('icons2', 9)}<b>인기 ${c.fame || 0}</b>${ic('icons2', face)}<b>${COND[p.cond ?? 0]}</b></div>`;
+}
+
+/* ---------- 화면 보며 하기: 한 화면 용품점 · 인벤토리 가방 ----------
+   소리와 글로 하기는 위의 쪽 나눈 화면을 그대로 쓰고, 화면 보며 하기는 물건을 모두 한 화면에 놓음.
+   물건을 누르면 고르기만 하고(아래 설명 칸), 사기·장착·쓰기·수리·강화 단추를 눌러야 정해짐 */
+let SHOP_SEL = null, BAG_SEL = null;
+const goodsOf = id => GOODS.find(g => g.id === id);
+// 소모품 쓰기: [성공했나, 글]
+function useGood(L, id){
+  const c = life(L), p = myP(L);
+  if(!(c.goods[id] > 0)) return [false, '가진 것이 없습니다.'];
+  let msg = null;
+  if(id === 'drink'){ if(p.cond >= 2) return [false, '이미 컨디션이 아주 좋습니다.']; p.cond++; msg = `에너지 음료를 마셨습니다. 컨디션 ${COND[p.cond]}.`; }
+  else if(id === 'tape'){ if(!(c.hurt > 0)) return [false, '지금은 다친 곳이 없습니다.']; c.hurt = Math.max(0, c.hurt - 2); if(!c.hurt) heal(p, c); msg = c.hurt ? `치료했습니다. ${c.hurt}일 뒤 돌아옵니다.` : '치료했습니다. 다 나았습니다!'; }
+  else if(id === 'tonic'){ if(c.tonic) return [false, '이미 보약을 먹었습니다. 다음 훈련에 효과가 납니다.']; c.tonic = true; msg = '보약을 먹었습니다. 다음 훈련의 성장 효과가 두 배가 됩니다.'; }
+  c.goods[id]--; const dg = typeof dailyHook === 'function' ? dailyHook(L, 'goods', id) : []; saveLeague(); return [true, [msg, ...dg].join(' ')];
+}
+function shopAll(msg){
+  const L = CR(), c = life(L), p = myP(L);
+  const ids = [...ITEMS.filter(it => fits(it, p)).map(it => it.id), ...GOODS.map(g => g.id)];
+  if(!ids.includes(SHOP_SEL)) SHOP_SEL = ids[0];
+  const it = itemOf(SHOP_SEL), g = goodsOf(SHOP_SEL), price = (it || g).price, owned = !!it && c.owned.includes(it.id);
+  const again = (v, lines) => go(() => shopAll(lines), v);
+  const buy = eq => v => {
+    if(owned){ again(v, ['이미 가지고 있습니다. 가방에서 장착하세요.']); return; }
+    if(c.money < price){ again(v, [`돈이 모자랍니다. ${won(price - c.money)}이 더 있어야 합니다.`]); return; }
+    c.money -= price;
+    if(g){ c.goods[g.id] = (c.goods[g.id] || 0) + 1; saveLeague(); again(v, [`${josa(g.name, '을', '를')} 샀습니다. 가방에 ${c.goods[g.id]}개.`]); return; }
+    c.owned.push(it.id); const say = eq ? equip(L, it) : []; saveLeague();
+    again(v, [`${josa(it.name, '을', '를')} 샀습니다.${eq ? '' : ' 가방에 넣었습니다.'}`, ...say]);
+  };
+  return { kind:'cr-shop2', ids, q:`스포츠 용품점입니다. 가진 돈 ${won(c.money)}. 물건을 고르고 사기를 누르세요.`, say: msg, set: (k, v) => { if(k === 'it') SHOP_SEL = v; }, back: v => go(visitScreen, v), opts:[
+    { n:1, key:'buy', t: owned ? '가지고 있음' : g ? '1개 사기' : '사기만', act: buy(false) },
+    { n:2, key:'buyeq', hide: !it || owned, t:'사고 바로 장착', act: buy(true) },
+    { n:9, key:'bag', t:'내 가방', act: v => go(bagAll, v) },
+  ] };
+}
+function bagAll(msg){
+  const L = CR(), c = life(L), p = myP(L);
+  const ids = [...c.owned.filter(itemOf), ...GOODS.filter(g => c.goods[g.id] > 0).map(g => g.id)];
+  if(!ids.includes(BAG_SEL)) BAG_SEL = ids[0] || null;
+  const it = BAG_SEL && itemOf(BAG_SEL), g = BAG_SEL && goodsOf(BAG_SEL), on = !!it && c.equip[it.slot] === it.id;
+  const st = it ? gearState(c, it.id) : null, rc = it ? repairCost(it) : 0, ec = it ? enhanceCost(it, st) : 0;
+  const again = (v, lines) => go(() => bagAll(lines), v);
+  return { kind:'cr-bag2', ids, q:`내 가방입니다. 장비: ${equipText(L)}. 물건을 고르고 아래 단추를 누르세요.`, say: msg, set: (k, v) => { if(k === 'it') BAG_SEL = v; }, back: v => go(careerHome, v), opts:[
+    { n:1, key:'equip', hide: !it, t: on ? '벗기' : '장착하기', act: v => { const say = on ? unequip(L, it.slot) : equip(L, it); saveLeague(); again(v, say); } },
+    { n:2, key:'repair', hide: !it, t:'수리', s: won(rc), act: v => { if(st.dur >= 100){ again(v, ['이미 새것 같습니다.']); return; } if(c.money < rc){ again(v, ['돈이 모자랍니다.']); return; } c.money -= rc; st.dur = 100; refreshGear(L); saveLeague(); again(v, [`${josa(it.name, '을', '를')} 수리했습니다.`]); } },
+    { n:3, key:'enh', hide: !it || (st && st.lv >= 3), t:`강화 +${st ? (st.lv || 0) + 1 : 1}`, s: won(ec), act: v => { if(c.money < ec){ again(v, ['돈이 모자랍니다.']); return; } c.money -= ec; st.lv = (st.lv || 0) + 1; refreshGear(L); saveLeague(); again(v, [`${josa(it.name, '을', '를')} +${st.lv}로 강화했습니다.`]); } },
+    { n:4, key:'use', hide: !g, t:'쓰기', act: v => { const [, m] = useGood(L, g.id); again(v, [m]); } },
+    { n:9, key:'shop', t:'용품점', act: v => go(shopAll, v) },
+  ] };
 }

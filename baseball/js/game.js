@@ -26,8 +26,11 @@ const myTeam = () => isHuman(0) && !isHuman(1) ? 0 : isHuman(1) && !isHuman(0) ?
 function saveGame(){ if(G && !NET.on) ls.set('bb_game', { G, opts: GS.opts, holder: GS.holder }); }
 function loadSaved(){ const s = ls.get('bb_game', null); if(s && s.G) migrate('game', s.G); return s && s.G && !s.G.over && s.G.v === 1 ? s : null; }
 
+// 밤 경기(화면 보며 하기의 밤 야구장 그림): 설정의 '야구장 시간'(자동은 저녁 6시~새벽 6시). 경기 계산에는 영향 없음
+const nightPick = () => SET.night === 'night' || (SET.night !== 'day' && ((h => h >= 18 || h < 6)(new Date().getHours())));
 function startGame(opts, via){
   G = newGame(opts);
+  G.night = nightPick();
   GS.opts = opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
   UI.logG = null;
   const r = flush(G);
@@ -105,6 +108,7 @@ function suspenseMs(fx){
 function gameNext(via, res){
   // 감독 모드: 묻지 않는 타석은 바로 진행하고 결과를 모음 (온라인 손님은 방장이 계산)
   if(G.mode === 'manager' && !(NET.on && NET.role === 'guest')) res = mgrAuto(res);
+  if(typeof wxTick === 'function') res = wxTick(G, res);   // 날씨: 처음이면 정하고, 비가 오면 우천 중단·재개·강우 콜드게임 (weather.js)
   if(res){ const willSkip = !!(G.focus && !G.review && !needs(batIdx(G)) && !needs(1 - batIdx(G)));   // 육성: 이 결과 뒤 바로 다음 내 차례까지 건너뜀
     if(res.skip && typeof castSkip === 'function'){ const e = castSkip(); if(e){ UI.castLock = e * 1000; UI.castNow = true; } }
     if(!res.skip){ UI.susp = suspenseMs(res.fx || []); if(typeof castResult === 'function' && castOn()){ const c = castResult(res, { noAfter: willSkip }); UI.castNow = true; if(c){ if(c.at && UI.susp){ UI.susp = Math.max(UI.susp, c.at * 1000); SFX.castAt = c.at; } SFX.hitAt = c.hit != null ? c.hit : null; UI.castLock = c.end * 1000; } } } if(typeof castSeen === 'function') castSeen(); SFX.ev = res.events || []; playFx(res.fx, res.skip ? 0 : UI.susp || 0); UI.lastFx = res.skip ? res.skip.fx : res.fx || []; UI.lastEv = res.skip ? res.skip.events || [] : res.events || []; UI.lastLines = res.lines || []; UI.lastSkip = res.skip || null; }
@@ -115,6 +119,7 @@ function gameNext(via, res){
     // 리그 경기: 결과를 리그에 넣고 그날의 다른 경기도 진행
     if(G.league && !G.league.done){ G.league.done = true; lines.push(...visible(leagueAfterMine(G))); }
     if(G.career && !G.career.done){ G.career.done = true; lines.push(...visible(careerAfterGame(G))); }
+    if(G.allstar && !G.allstar.done){ G.allstar.done = true; lines.push(...allstarAfterGame(G)); }
     ls.del('bb_game'); go(endScreen, via, lines); return;
   }
   if(G.pre){ const ti = [0, 1].find(t => !G.pre.ready[t] && needs(t)); go(() => pregameScreen(ti), via, lines); return; }
@@ -199,7 +204,7 @@ function runSteps(stop){
 }
 // side: 'def' | 'off'
 function submit(side, choice, via){
-  GS.sel = null;
+  GS.sel = null; GS.tm = null;
   // 온라인 손님: 방장에게 보내고 결과를 기다림
   if(NET.on && NET.role === 'guest'){ NET.sent = true; netSendAct({ k:'choice', role:side, c:choice }); gameNext(via, null); return; }
   GS.pend[side] = choice;
@@ -338,7 +343,7 @@ function defMain(){
   opts.push({ n:7, t:'수비 위치 바꾸기', s:`지금 내야 ${ALIGN_IN[T.align.inf]}, 외야 ${ALIGN_OUT[T.align.of]}`, act: v => go(alignScreen, v) });
   opts.push({ n:8, t: G.bases.some(x => x != null) ? '작전: 견제 · 고의 볼넷 · 투수 교체' : '작전: 고의 볼넷 · 투수 교체', s:`투수 ${P.name} 투구 수 ${P.n}개, 체력 ${Math.round(clamp(1 - P.load / P.sta, 0, 1) * 100)}퍼센트`, act: v => go(tacticScreen, v) });
   opts.push({ n:9, t:'더 보기', s:'점수판, 선수 정보, 맡기기, 설정', act: v => go(moreScreen, v) });
-  return { board:true, q:`${whoLabel(ti)}수비. 타자 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떤 공을 던질까요?`, opts };
+  return { board:true, kind:'pitch', side:'def', q:`${whoLabel(ti)}수비. 타자 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떤 공을 던질까요?`, opts };
 }
 // 코스 번호: 전화기식(1 2 3이 위) · 컴퓨터 숫자판식(7 8 9가 위)
 const zoneNum = (r, c) => SET.pad === 'pc' ? (2 - r) * 3 + c + 1 : r * 3 + c + 1;
@@ -388,6 +393,7 @@ function alignScreen(){
     { n:4, t:'외야 전진 수비' + mark(a.of === 0), s:'앞에 떨어지는 안타를 막습니다. 큰 타구는 머리 위로 넘어갑니다.', act: v => set(a.inf, 0, v) },
     { n:5, t:'외야 보통 수비' + mark(a.of === 1), act: v => set(a.inf, 1, v) },
     { n:6, t:'외야 후진 수비' + mark(a.of === 2), s:'장타를 막습니다. 짧은 안타는 늘어납니다.', act: v => set(a.inf, 2, v) },
+    { n:7, t:'대수비', hide: G.mode !== 'manager' || !defSubOK(G, ti), s:`수비가 더 좋은 벤치 선수를 넣습니다. 경기마다 ${DSUB_MAX}번, 남은 ${DSUB_MAX - (T.dsub || 0)}번.`, act: v => go(dsubScreen, v) },
     { n:9, t:'다 됐어요, 공 고르러 가기', act: v => go(defMain, v) },
   ] };
 }
@@ -452,9 +458,10 @@ function offMain(){
   const runners = bs.some(x => x != null);
   // 히트 앤드 런: 1루 주자만 있고(2루가 빔) 뛸 수 있을 때. 이번 공 한 번에만 걸리고, 스윙 종류는 그대로 고름
   const hrAble = bs[0] != null && bs[1] == null && canSteal(G), hrOn = hrAble && GS.hrKey === `${G.pa}:${G.pitchNo}`;
-  const bat = (k, s) => v => submit('off', { k, g, d: dr, hr: hrOn && ['swing', 'power', 'contact'].includes(k), ...(s != null ? { s } : {}), aim: GS.aim || null }, v), p = picks();
+  // tm: 화면 보며 하기의 '타이밍 맞춰 치기'에서 잰 타이밍(-1 빠름 ~ 0 딱 맞음 ~ 1 늦음). 혼자·둘이 하기에서만 (온라인 방장은 손님 선택에서 뺌)
+  const bat = (k, s) => v => submit('off', { k, g, d: dr, hr: hrOn && ['swing', 'power', 'contact'].includes(k), ...(s != null ? { s } : {}), aim: GS.aim || null, ...(GS.tm != null && !NET.on ? { tm: GS.tm } : {}) }, v), p = picks();
   GS.batFn = bat;
-  return { board:true, q:`${whoLabel(ti)}공격. 타자 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떻게 할까요?`, opts:[
+  return { board:true, kind:'bat', side:'off', q:`${whoLabel(ti)}공격. 타자 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떻게 할까요?`, opts:[
     { n:1, t:'치기', s:'스트라이크면 치고, 볼은 골라냅니다.', act: bat('swing') },
     { n:2, t: p.swing9 ? '스윙 세기 고르기 (1~9)' : '강하게 치기', s: p.swing9 ? '1은 가장 짧게 맞히기, 5는 보통, 9는 풀스윙입니다. 세게 칠수록 장타가 늘지만 헛스윙과 속는 공도 늘어납니다.' : '장타를 노립니다. 헛스윙이 늘고 볼에 잘 속습니다.', hide: p.bat === 'simple', act: p.swing9 ? (v => go(swingScreen, v)) : bat('power') },
     { n:3, t:'맞히기', s:'짧게 맞힙니다. 공을 더 잘 보지만 타구 힘은 약합니다.', hide: p.bat === 'simple' || p.swing9, act: bat('contact') },
@@ -573,11 +580,11 @@ function moreScreen(){
   const playing = needs(0) || needs(1);
   const [A, H] = G.teams;
   return { board:true, sub:true, q:'더 보기', back: v => gameNext(v, null), opts:[
-    { n:1, t:'점수판', act: v => note(scoreboard(G), v) },
-    { n:2, t:'지금 타자와 투수', act: v => note(whoInfo(), v) },
+    { n:1, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
+    { n:2, t: G.mode === 'manager' ? '상대 분석 (타자·투수)' : '지금 타자와 투수', act: v => G.mode === 'manager' ? note([...scoutBatter(G).lines, ...scoutPitcher(G).lines], v, 'scout') : note(whoInfo(), v, 'who') },
     { n:3, t:`${A.short} 명단`, act: v => go(() => rosterScreen(0), v) },
     { n:4, t:`${H.short} 명단`, act: v => go(() => rosterScreen(1), v) },
-    { n:5, t: NET.on ? '채팅과 음성 대화' : '최근 기록', s: NET.on ? voiceLabel() : '최근 12줄', act: v => NET.on ? go(talkScreen, v) : note(recentLines(12), v) },
+    { n:5, t: NET.on ? '채팅과 음성 대화' : '최근 기록', s: NET.on ? voiceLabel() : '최근 12줄', act: v => NET.on ? go(talkScreen, v) : note(recentLines(12), v, 'recent') },
     { n:6, t:`작전을 묻는 때: ${SET.mgrAsk === 'every' ? '매 타석' : '중요한 순간만'}`, hide: G.mode !== 'manager' || (NET.on && NET.role === 'guest'),
       s:'중요한 순간: 득점권에 주자가 있을 때, 무사 1루, 경기 후반 접전, 투수가 지쳤을 때.' + (NET.on ? ' 온라인에서는 두 사람 모두에게 적용됩니다.' : ''),
       act: () => { SET.mgrAsk = SET.mgrAsk === 'every' ? 'key' : 'every'; saveSet(); stay(`작전을 묻는 때: ${SET.mgrAsk === 'every' ? '매 타석' : '중요한 순간만'}`); } },
@@ -602,7 +609,7 @@ function rosterScreen(ti){
     T.bat.forEach((b, i) => say.push(`${i + 1}번 ${POS[b.pos]} ${b.name}, 오늘 ${batterLine(b)}.`));
     say.push(`투수 ${T.pit[T.pi].name}.`);
   }
-  return { board:true, sub:true, q:`${T.short} 명단입니다. 위 글을 한 줄씩 읽어 보세요.`, back: v => go(moreScreen, v), say,
+  return { board:true, sub:true, kind:'roster', ti, q:`${T.short} 명단입니다. 위 글을 한 줄씩 읽어 보세요.`, back: v => go(moreScreen, v), say,
     opts:[{ n:1, t:'돌아가기', act: v => go(moreScreen, v) }] };
 }
 // 위쪽 메뉴 단추
@@ -649,31 +656,41 @@ function endScreen(){
   const o = GS.opts;
   if(G.career) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'육성 화면으로', act: v => { G = null; go(careerHome, v); } },
-    { n:2, t:'점수판', act: v => note(scoreboard(G), v) },
+    { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
+    { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
+  ] };
+  if(G.allstar) return { board:true, q:'올스타전이 끝났습니다. 무엇을 할까요?', opts:[
+    { n:1, t:'올스타 휴식기로 돌아가기', act: v => { LSRC = G.allstar.src || 'league'; G = null; go(allstarScreen, v); } },
+    { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
+    { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
+    { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
   ] };
   if(G.league) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'리그 화면으로', act: v => { G = null; go(leagueHome, v); } },
-    { n:2, t:'점수판', act: v => note(scoreboard(G), v) },
+    { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
+    { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
   ] };
-  if(NET.on) return { board:true, q: NET.role === 'host' ? '경기가 끝났습니다. 한 판 더 할까요?' : '경기가 끝났습니다. 방장이 한 판 더를 고르면 새 경기가 시작됩니다.', opts:[
+  if(NET.on) return { board:true, q: NET.role === 'host' ? '경기가 끝났습니다. 한 판 더 할까요?' : '경기가 끝났습니다. 방장이 한 판 더를 고르면 새 경기가 시작됩니다.', note: VIEW.a11y && typeof rankEndNote === 'function' ? rankEndNote() : undefined, opts:[
     { n:1, t:'한 판 더', hide: NET.role !== 'host', s:'같은 팀으로 새 경기를 시작합니다. 선수 능력치와 날씨는 새로 정해집니다.', act: v => netStartGame(v) },
-    { n:2, t:'점수판', act: v => note(scoreboard(G), v) },
+    { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'채팅과 음성 대화', act: v => go(talkScreen, v) },
+    { n:5, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
     { n:9, t:'방에서 나가기', act: () => leaveRoomAsk() },
   ] };
   return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'같은 설정으로 다시 하기', s:'선수 능력치와 날씨는 새로 정해집니다.', act: v => startGame({ ...o, seed: (Date.now() >>> 0) }, v) },
-    { n:2, t:'점수판', act: v => note(scoreboard(G), v) },
+    { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', s:'처음부터 끝까지 한 줄씩 읽을 수 있습니다.', act: v => go(() => logScreen(), v) },
     { n:4, t:'처음 화면으로', act: v => { G = null; go(homeScreen, v); } },
+    { n:5, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
   ] };
 }
 function logScreen(){
   const say = G.log.filter(l => l.k !== 'd' || SET.dice).slice(-300);
-  return { board:true, sub:true, q:'경기 기록입니다. 위 글을 한 줄씩 읽어 보세요.', say, back: v => go(G.over ? endScreen : moreScreen, v),
+  return { board:true, sub:true, kind:'log', q:'경기 기록입니다. 위 글을 한 줄씩 읽어 보세요.', say, back: v => go(G.over ? endScreen : moreScreen, v),
     opts:[{ n:1, t:'돌아가기', act: v => go(G.over ? endScreen : moreScreen, v) }] };
 }
 

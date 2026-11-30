@@ -81,7 +81,9 @@ function flush(G){
     (G.hist ||= []).push({ n: G.anim.n, t: G.anim.t, vel: G.anim.vel || 0, x: Math.round(G.anim.x * 100) / 100, y: Math.round(G.anim.y * 100) / 100, l: pitchLabel(evs), ...(fb && fb.to ? { land: [Math.round(fb.to[0]), Math.round(fb.to[1])] } : {}) });
     if(G.hist.length > 3) G.hist.shift();
   }
-  const r = { lines: G.out, fx: G.fx, events: G.evs || [] }; G.out = []; G.fx = []; G.evs = []; return r; }
+  const r = { lines: G.out, fx: G.fx, events: G.evs || [] }; G.out = []; G.fx = []; G.evs = [];
+  if(typeof hlFlush === 'function') hlFlush(G, r);   // 명장면 모으기 (highlights.js, 브라우저에서만)
+  return r; }
 
 /* ---------- 선수 만들기 ---------- */
 function newName(G){
@@ -135,7 +137,19 @@ function makeBench(G, S, b, bias){
     aggr: clamp(Math.round(50 + gauss(G) * 14 + S.aggr), 5, 95), cond: condRoll(G), seen: false,
     st: { pa:0, ab:0, h:0, hr:0, rbi:0, bb:0, k:0, r:0, sb:0 } };
 }
+// 우리 센터 팀 선수: 사용자가 정한 이름·별명·자리·능력치로 만듦 (구종과 성향은 컴퓨터가 정함)
+// 체력(sta)은 1~99로 정하고, 선발은 60~115, 불펜은 18~46 투구 체력으로 바꿈
+const centerSta = (v, starter) => starter ? Math.round(60 + v * 0.56) : Math.round(18 + v * 0.28);
+function centerBatter(G, S, c, slot){
+  const b = makeBatter(G, S, slot, 0);
+  return { ...b, name: c.name || b.name, nick: c.nick || '', ...(c.look ? { look: c.look } : {}), ...(c.photo ? { photo: c.photo } : {}), pos: c.pos || b.pos, hand: c.hand || b.hand, con: c.con ?? b.con, pow: c.pow ?? b.pow, eye: c.eye ?? b.eye, spd: c.spd ?? b.spd, def: c.def ?? b.def };
+}
+function centerPitcher(G, S, c, starter){
+  const p = makePitcher(G, S, starter, 0);
+  return { ...p, name: c.name || p.name, nick: c.nick || '', ...(c.look ? { look: c.look } : {}), ...(c.photo ? { photo: c.photo } : {}), hand: c.hand || p.hand, vel: c.vel ?? p.vel, ctl: c.ctl ?? p.ctl, stf: c.stf ?? p.stf, sta: c.sta != null ? centerSta(c.sta, starter) : p.sta };
+}
 function makeTeam(G, key, bias){
+  if(key === 'center' && CENTER) return makeCenterTeam(G);
   const info = teamInfo(key), S = STYLES[info.style];
   const T = { key, name: info.name, short: info.short, style: info.style, color: info.color,
     bat: [], pit: [], pi: 0, bi: 0, align: { inf:1, of:1 }, R: [], H: 0, E: 0, BB: 0, guess: null, lastSel: null };
@@ -150,6 +164,22 @@ function makeTeam(G, key, bias){
   return T;
 }
 
+function makeCenterTeam(G){
+  const info = centerInfo(), S = STYLES[info.style];
+  const T = { key:'center', name: info.name, short: info.short, style: info.style, color: info.color,
+    bat: [], pit: [], pi: 0, bi: 0, align: { inf:1, of:1 }, R: [], H: 0, E: 0, BB: 0, guess: null, lastSel: null };
+  for(let i = 0; i < 9; i++) T.bat.push(centerBatter(G, S, CENTER.bat[i] || {}, i));
+  // 선발로 정한 첫 투수가 선발, 나머지는 불펜 (마무리로 정한 투수를 마무리 자리에)
+  const ps = (CENTER.pit || []).slice(0, 5), sp = ps.find(p => p.role === '선발') || ps[0] || {}, rest = ps.filter(p => p !== sp);
+  const cl = rest.find(p => p.role === '마무리');
+  const order = cl ? [cl, ...rest.filter(p => p !== cl)] : rest;
+  T.pit.push(centerPitcher(G, S, sp, true));
+  for(let i = 0; i < 4; i++) T.pit.push(centerPitcher(G, S, order[i] || {}, false));
+  T.pit[1].role = '마무리';
+  T.bench = BENCH_ROLES.map(b => makeBench(G, S, b, 0));
+  T.gone = []; T.rev = 2; T.def = teamDef(T);
+  return T;
+}
 // 리그 명단으로 경기용 팀 만들기: R = { key, bat:[9], bench:[], pit:[오늘 선발, 쉬는 날이 아닌 불펜…] }
 const freshBat = () => ({ pa:0, ab:0, h:0, hr:0, rbi:0, bb:0, k:0, r:0, sb:0 });
 function rosterTeam(G, R){
@@ -314,6 +344,10 @@ function endHalf(G){
   emit(G, `3아웃. ${halfName(G)} 끝. ${scoreText(G)}.`, 'i');
   halfEnd(G); fx(G, 'change');
   const a = runsOf(G.teams[0]), h = runsOf(G.teams[1]);
+  // 콜드게임(설정, G.mercy): 9이닝 경기 7회 이후 10점 차. 초가 끝났을 때는 홈 팀이 앞설 때만 (원정 팀이 앞서면 말 공격까지)
+  if(G.mercy && G.innings === 9 && G.inning >= 7 && (G.top ? h - a >= 10 : Math.abs(a - h) >= 10)){
+    G.called = 'mercy'; emit(G, `${Math.abs(a - h)}점 차가 나서 콜드게임으로 경기를 끝냅니다.`, 'i'); gameOver(G); return;
+  }
   if(G.top){
     if(G.inning >= G.innings && h > a){ gameOver(G); return; }
     G.top = false;
@@ -708,6 +742,7 @@ function playPitch(G, Psel, Bsel){
   }
   F.lastSel = { ...Psel };
   G.pitchNo++; P.n++; P.load += POWER[Psel.w || 5].cost; fx(G, 'pitch');
+  (P.ptc ||= {})[Psel.t] = (P.ptc[Psel.t] || 0) + 1;   // 구종별 투구 수 (상대 투수 분석)
   const pt = PITCH[Psel.t], vel = expVel(P, Psel.t, Psel.w) + Math.round(gauss(G) * 0.8);
   const pq = 0.45 * P.stf + 0.35 * gradeOf(P, Psel.t) + (pt.fast ? (vel - 147) * 0.7 : 4) + POWER[Psel.w || 5].q + P.cond * 4 - fatigue(P) * 14;
   // 제구: 겨냥한 곳에서 얼마나 벗어나는지
@@ -797,7 +832,11 @@ function playPitch(G, Psel, Bsel){
   const guess = Bsel.g ? (Bsel.g === 'fast') === pt.fast ? 9 : -7 : 0;
   const aimBonus = aimAdj(Bsel.aim, x, y, B.eye);
   if(aimBonus) emit(G, `판정 노려 치기: 노린 칸과 공의 거리에 따른 보정 ${aimBonus > 0 ? '+' : ''}${Math.round(aimBonus * 10) / 10}.`, 'd');
-  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus;
+  // 타이밍 맞춰 치기(화면 보며 하기, 혼자·둘이 하기): 누른 때가 공이 들어오는 순간과 가까울수록 잘 맞음. 안 쓰면 영향 없음
+  const tmQ = Bsel.tm != null && Number.isFinite(Bsel.tm) ? 1 - Math.min(1, Math.abs(Bsel.tm)) : null;
+  const tmAdj = tmQ == null ? 0 : (tmQ - 0.55) * 22;
+  if(tmQ != null) emit(G, `판정 타이밍: ${Bsel.tm < -0.12 ? '빠름' : Bsel.tm > 0.12 ? '늦음' : '딱 맞음'}, 보정 ${tmAdj > 0 ? '+' : ''}${Math.round(tmAdj)}.`, 'd');
+  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus + tmAdj;
   const cen = clamp(1 - zd, 0, 1);
   const pCon = 0.84 + EZ(G, [0, 0.01, 0.04]) + (bq - pq) / 110 - (inZone ? 0.12 * (1 - cen) : 0.14 + (zd - 1) * 1.0);
   const kk = sw <= 4 ? 'contact' : sw >= 7 ? 'power' : 'swing';
@@ -847,7 +886,7 @@ function playPitch(G, Psel, Bsel){
   // 방향 노리기: 바깥쪽 공을 밀어치거나 몸쪽 공을 당겨치면 잘 맞고, 반대면 빗맞기 쉬움
   const dirFit = !Bsel.d ? 0 : (Bsel.d === 'oppo' ? x : -x) > 0.25 ? 0.08 : (Bsel.d === 'oppo' ? x : -x) < -0.25 ? -0.08 : 0;
   if(dirFit) emit(G, dirFit > 0 ? '노린 방향으로 칠 수 있는 공입니다.' : '노린 방향과 반대쪽 공입니다.', 'd');
-  const q = clamp(rnd(G) * 0.75 + 0.08 + dirFit + EZ(G, [0, 0.015, 0.05]) + (bq - pq) / 220 + (inZone ? 0.18 * cen : -0.12), 0, 1);
+  const q = clamp(rnd(G) * 0.75 + 0.08 + dirFit + (tmQ == null ? 0 : (tmQ - 0.55) * 0.14) + EZ(G, [0, 0.015, 0.05]) + (bq - pq) / 220 + (inZone ? 0.18 * cen : -0.12), 0, 1);
   const ev = clamp(0.45 * q + 0.45 * soft(B.pow + B.cond * 4, 0.5) / 100 + SP.ev + (pt.fast && vel >= 153 ? 0.02 : 0) + gauss(G) * 0.035, 0, 1.08);
   emit(G, `판정 타구: 정확도 ${Math.round(q * 100)}, 힘 ${Math.round(ev * 100)}.`, 'd');
   fx(G, q > 0.75 ? 'batBig' : 'bat'); G.anim.res = 'inplay';
@@ -1180,7 +1219,7 @@ function simpleSim(G, k, head){
   if(!['S1', 'S2', 'S3', 'HR', 'GO', 'FO'].includes(k) || typeof simPlay !== 'function') return false;
   const ok = r => ({ S1: (r.kind === 'hit' && (r.hitBases || r.batTried || r.bat) === 1) || r.kind === 'ifh', S2: r.kind === 'hit' && (r.hitBases || r.batTried || r.bat) === 2,
     S3: r.kind === 'hit' && (r.hitBases || r.batTried || r.bat) === 3, HR: r.kind === 'hr', GO: ['go', 'dp', 'fc'].includes(r.kind), FO: ['fo', 'pu', 'lo', 'ldp'].includes(r.kind) })[k];
-  for(let i = 0; i < 40; i++){
+  for(let i = 0; i < (k === 'S3' ? 240 : 40); i++){   // 3루타는 계산으로 나오기 어려워 더 많이 찾음 (못 찾으면 그림만 꾸민 타구가 됨)
     const fi = rint(G, 0, 2), u = rnd(G), probe = battedBall(G, { type:'fb', fi, ev:0.5, q:0.5, d:60 }), fence = Math.round(fenceAng(G, probe.ang));
     let type, ev, q = 0.3 + rnd(G) * 0.6, d = 0;
     const opt = {};
@@ -1206,7 +1245,7 @@ function simpleOutcome(G, k, head){
   const fi = rint(G, 0, 2), fieldWord = ['왼쪽', '가운데', '오른쪽'][fi];
   // 화면 모드 그림용 타구 (종류·방향·거리). 꾸밈이라 경기 난수를 쓰지 않음
   const fz = parkOf(G).fence[fi], rr = Math.random();
-  const bb = { HR:{ type:'fb', d: fz + 15, hit:4 }, S3:{ type:'ld', d: fz - 6, hit:3 }, S2:{ type: rr < 0.5 ? 'ld' : 'fb', d: fz - 14, hit:2 }, S1:{ type: rr < 0.5 ? 'gb' : 'ld', d: 40 + rr * 25, hit:1 },
+  const bb = { HR:{ type:'fb', d: fz + 15, hit:4 }, S3:{ type:'fb', d: fz - 3, hit:3 }, S2:{ type: rr < 0.5 ? 'ld' : 'fb', d: fz - 14, hit:2 }, S1:{ type: rr < 0.5 ? 'gb' : 'ld', d: 40 + rr * 25, hit:1 },
     GO:{ type:'gb', d: 25 + rr * 12 }, FO:{ type: rr < 0.25 ? 'pu' : 'fb', d: rr < 0.25 ? 25 : 55 + rr * 40 } }[k];
   if(bb && G.anim && G.anim.res === 'inplay') G.anim.bb = { ...bb, fi };
   const hit = (n, text) => { B.st.ab++; B.st.h++; T.H++; P.st.h++; if(n === 4){ B.st.hr++; P.st.hr++; fx(G, 'hr'); } else fx(G, n === 3 ? 'b3' : n === 2 ? 'b2' : 'hit'); emit(G, `${head} ${text}`, 'r'); onHit(G, n, 0.5, true); };
@@ -1411,7 +1450,10 @@ function benchIn(G, ti, slot, b, kind){
   if(kind === 'pre'){ T.bench[b] = old; emit(G, `${T.short} 선발 명단 변경: ${slot + 1}번 ${POS[nw.pos]} ${nw.name}, ${josa(old.name, '은', '는')} 벤치로.`, 'c'); }
   else {
     T.bench.splice(b, 1); T.gone.push(old);
-    if(kind === 'ph'){
+    if(kind === 'def'){
+      T.dsub = (T.dsub || 0) + 1;
+      emit(G, `${T.short} 대수비: ${POS[old.pos]} ${old.name} 대신 ${nw.name}, ${josa(nw.role || '벤치 선수', '이', '가')} 수비를 맡습니다.`, 'c');
+    } else if(kind === 'ph'){
       old.st.pa--; nw.st.pa++;
       emit(G, `${T.short} 대타: ${old.name} 대신 ${nw.name}, ${handText(nw.hand)}. ${nw.role}입니다.`, 'c');
     } else {
@@ -1421,6 +1463,27 @@ function benchIn(G, ti, slot, b, kind){
   }
   T.def = teamDef(T);
   fx(G, 'sub');
+}
+/* ---------- 대수비 (감독 모드) ----------
+   경기 후반(마지막 세 이닝, 3이닝 이하 경기는 마지막 이닝), 수비하는 팀이 타석이 시작되기 전에만. 경기마다 2번까지.
+   지명타자는 수비를 하지 않아 바꾸지 않음. 들어간 선수는 나간 선수의 수비 위치를 맡고, 나간 선수는 다시 못 나옴 */
+const DSUB_MAX = 2;
+const dsubLate = G => G.inning >= Math.max(1, G.innings - (G.innings >= 7 ? 2 : 0));
+function defSubOK(G, ti){
+  const T = G.teams[ti];
+  return G.mode === 'manager' && !G.over && !G.pre && ti === 1 - batIdx(G) && G.pitchNo === 0 && dsubLate(G) && T.bench.length > 0 && (T.dsub || 0) < DSUB_MAX;
+}
+// 바꿀 만한 짝: 수비가 더 좋은 벤치 선수 (슬롯, 벤치 번호, 좋아지는 정도)
+function defSubPairs(G, ti){
+  const T = G.teams[ti], out = [];
+  T.bat.forEach((b, slot) => { if(b.pos === 'DH') return; T.bench.forEach((p, bi) => { if(p.def > b.def) out.push({ slot, b: bi, gain: p.def - b.def }); }); });
+  return out.sort((a, b) => b.gain - a.gain);
+}
+function defSub(G, ti, slot, b){
+  const T = G.teams[ti];
+  if(!defSubOK(G, ti) || !T.bat[slot] || T.bat[slot].pos === 'DH' || !T.bench[b]) return flush(G);
+  benchIn(G, ti, slot, b, 'def');
+  return flush(G);
 }
 // 중요한 순간: 감독에게 작전을 물을 때 (ti 팀 기준)
 function mgrImportant(G, ti){

@@ -8,7 +8,7 @@
 const GX = { W:256, H:224, cv:null, ctx:null, key:'', anim:null, queue:[], raf:0, img:{}, tinted:{}, meta:{}, cam:{ x:0, y:0 }, lastAnimN:null, lastPlayN:null };
 const PAL = { sky:'#5c94fc', stand:'#3c3c64', fence:'#00682c', grass:'#38a838', grass2:'#4cbc4c', dirt:'#c88850', dirt2:'#b87840', line:'#fcfcfc',
   skin:'#f8b878', white:'#fcfcfc', black:'#000000', glove:'#a85010', bat:'#e4a050', ball:'#fcfcfc', ink:'#fcfc54', red:'#f83800' };
-const GX_FILES = ['bg-pitch', 'bg-field', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-props'];
+const GX_FILES = ['bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-props'];
 // 결과 글씨 (banners.png를 쓸 때는 이 순서로 한 줄에 하나씩, 128×32)
 const BANNERS = ['스트라이크!', '볼', '헛스윙!', '파울', '안타!', '2루타!', '3루타!', '홈런!', '아웃!', '삼진!', '볼넷', '세이프!', '몸에 맞는 공'];
 const BANNERS2 = ['비디오 판독', '판정 번복!', '원심 유지', '견제!', '도루!', '병살!', '끝내기!', '게임 셋!'];
@@ -118,16 +118,20 @@ function drawPerson(kind, x, foot, team, pose, flip, row = 0){
   }
   person(x, foot - (kind === 'catcher' ? 14 : 20), team, pose, flip);
 }
-// 투수 폼: 투수마다 정해짐 (오버핸드 60%, 사이드암 25%, 언더핸드 15%). 그림 줄 번호
-function armSlot(P){ let h = 7; for(const c of String(P.name) + P.id) h = (h * 31 + c.charCodeAt(0)) | 0; const v = Math.abs(h) % 20; return v < 12 ? 0 : v < 17 ? 1 : 2; }
+// 투수 폼: 선수 꾸미기로 정한 폼(P.form)이 있으면 그것, 없으면 투수마다 정해짐 (오버핸드 60%, 사이드암 25%, 언더핸드 15%). 그림 줄 번호
+function armSlot(P){ if(P.form != null) return P.form; let h = 7; for(const c of String(P.name) + P.id) h = (h * 31 + c.charCodeAt(0)) | 0; const v = Math.abs(h) % 20; return v < 12 ? 0 : v < 17 ? 1 : 2; }
 // 화면 배치: 그림 파일 배경과 코드로 그린 배경의 자리가 다름
 const LAY_IMG = { pitcher:[128, 121], batR:[76, 214], batL:[180, 214], catcher:[128, 244], zone:[128, 160, 12, 11], release:[[121, 88], [114, 96], [118, 108]] };
 const LAY_CODE = { pitcher:[128, 102], batR:[106, 202], batL:[150, 202], catcher:[128, 218], zone:[128, 186, 10, 9], release:[[130, 92], [126, 96], [128, 100]] };
-const lay = () => GX.img['bg-pitch'] && GX.meta.pitcher ? LAY_IMG : LAY_CODE;
+// 밤 경기(G.night): 밤 야구장 그림(bg-pitch-n)은 마운드가 9점 위에 있어서 투수만 올림
+const LAY_NIGHT = { ...LAY_IMG, pitcher:[128, 112], release: LAY_IMG.release.map(([x, y]) => [x, y - 9]) };
+const nightOn = () => typeof G !== 'undefined' && !!G && !!G.night;
+const lay = () => GX.img['bg-pitch'] && GX.meta.pitcher ? (nightOn() && GX.img['bg-pitch-n'] ? LAY_NIGHT : LAY_IMG) : LAY_CODE;
 
 /* ---------- 투구 화면 ---------- */
 function bgPitch(){
-  if(GX.img['bg-pitch']){ GX.ctx.drawImage(GX.img['bg-pitch'], 0, 0); return; }
+  const bgp = nightOn() && GX.img['bg-pitch-n'] ? GX.img['bg-pitch-n'] : GX.img['bg-pitch'];
+  if(bgp){ GX.ctx.drawImage(bgp, 0, 0); return; }
   R(0, 0, 256, 34, PAL.sky);
   R(0, 34, 256, 30, PAL.stand);
   const rnd = mulberry(7);   // 관중: 매번 같은 자리에 같은 색
@@ -144,6 +148,7 @@ function bgPitch(){
 function mulberry(a){ return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 // 위쪽 점수판 (볼·스트라이크·아웃 등과 주자 미니 다이아몬드)
 function scoreBar(G){
+  if(GX.hud) return;   // 화면 보며 하기 새 화면(skin.js)은 점수판을 그림 밖(HTML)에 따로 둠
   const [A, H] = G.teams;
   R(0, 0, 256, 31, '#000'); R(0, 31, 256, 1, '#3c3c64');
   // 왼쪽: 두 팀 점수 (공격 중인 팀 앞에 ▶)
@@ -235,10 +240,14 @@ function ball(x, y, s){
    그림 배경(512×512)은 외야가 실제보다 눌려 있어서, 베이스까지는 그대로 줄이고 그 너머는 그 구장의 담장 거리가 그림의 담장에 오도록 맞춤 */
 const HOME = { x:128, y:210 }, PXM = 1.3;   // 코드로 그린 배경: 1미터 = 1.3픽셀
 const FIELD_ANG = [-0.55, 0, 0.55];
-const FW = { home:[256, 400], b1:[346, 302], b2:[256, 231], b3:[166, 302], gC:1.95, gS:2.38 };
+// 위에서 본 야구장 그림의 자리 맞춤: 홈·1루·2루·3루(그림 좌표)와 담장 배율(가운데 gC·양옆 gS). 밤 그림(bg-field-n)은 따로 잼
+const FW_DAY = { home:[256, 400], b1:[346, 302], b2:[256, 231], b3:[166, 302], gC:1.95, gS:2.38 };
+const FW_NIGHT = { home:[255.5, 436.6], b1:[363.9, 327.6], b2:[255.8, 264.4], b3:[149, 328.5], gC:1.95, gS:2.35 };
+const fieldNight = () => nightOn() && !!GX.img['bg-field-n'];
 const wide = () => !!(GX.img['bg-field'] && GX.meta['bg-field'] && GX.meta['bg-field'].w >= 512);
 const worldW = () => wide() ? GX.meta['bg-field'].w : 256, worldH = () => wide() ? GX.meta['bg-field'].h : 224;
 function fm(ang, m){
+  const FW = fieldNight() ? FW_NIGHT : FW_DAY;
   if(!wide()) return { x: HOME.x + Math.sin(ang) * m * PXM, y: HOME.y - Math.cos(ang) * m * PXM };
   const a = Math.max(-0.785, Math.min(0.785, ang)), t = Math.abs(a) / 0.785, side = a < 0 ? FW.b3 : FW.b1;
   const ring = [FW.b2[0] + (side[0] - FW.b2[0]) * t, FW.b2[1] + (side[1] - FW.b2[1]) * t];
@@ -334,8 +343,8 @@ function drawFieldScene(G, A){
     // 1루수가 직접 잡으면 공을 들고 베이스를 밟음
     if(p === '1B' && gbOut && near === '1B' && now > TL.field){ const q = Math.min(1, (now - TL.field) / (TL.result - TL.field)); return [land.x + (b1.x - land.x) * q, land.y + (b1.y - land.y) * q, F.color, q < 1 ? 'run' : 'catch', Math.floor(now * 12), true]; }
     if(p !== near) return [hp.x, hp.y, F.color, 'ready', 0, hp.x < chase.x];
-    // 땅볼은 잡는 순간(field)에 도착, 뜬공 아웃은 떨어지기 직전에 도착, 안타는 늦게
-    const go = gbOut ? Math.min(1, (now - fs) / (TL.field - fs)) : Math.min(1, k * (bb.hit ? 0.8 : 1.12)), x = hp.x + (chase.x - hp.x) * go, y = hp.y + (chase.y - hp.y) * go;
+    // 땅볼은 잡는 순간(field)에 도착, 뜬공 아웃은 떨어지기 직전에 도착, 안타는 공이 떨어질 때 아직 멀리 있다가(55%) 떨어진 뒤 쫓아감
+    const go = gbOut ? Math.min(1, (now - fs) / (TL.field - fs)) : bb.hit ? Math.min(0.55, k * 0.55) + (A.ph === 'fresult' ? 0.45 : 0) : Math.min(1, k * 1.12), x = hp.x + (chase.x - hp.x) * go, y = hp.y + (chase.y - hp.y) * go;
     const mode = go < 1 ? 'run' : bb.hit || gbOut ? 'throw' : 'catch';
     return [x, y, F.color, A.ph === 'fresult' ? (bb.hit ? 'throw' : 'catch') : mode, Math.floor(k * 12), x < home.x];
   });
@@ -469,6 +478,7 @@ const PARK_LOOK = {
   windy:   { name:'오름구장', bg:['#2c6c2c', '#5cac3c'], kind:'hill', icon:'mill' },
 };
 function parkBg(G){
+  if(fieldNight()) return GX.img['bg-field-n'];   // 밤 그림은 구장 색을 바꾸지 않고 그대로
   const key = (G.park && G.park.key) || 'star', k = 'park:' + key;
   if(GX.tinted[k]) return GX.tinted[k];
   const im = GX.img['bg-field'], L = PARK_LOOK[key] || PARK_LOOK.star;
@@ -497,7 +507,8 @@ function parkBg(G){
 // 구장 특징 표시: 전광판 이름, 돔 지붕, 높은 왼쪽 담장, 구석 그림
 function parkExtra(G){
   const key = (G.park && G.park.key) || 'star', L = PARK_LOOK[key] || PARK_LOOK.star, pk = G.park || {}, ctx = GX.ctx;
-  pxText(L.name, 256, 22, PAL.ink, 7, true, false);   // 가운데 담장 뒤 전광판
+  pxText(L.name, 256, fieldNight() ? 50 : 22, PAL.ink, 7, true, false);   // 가운데 담장 뒤 전광판
+  if(fieldNight()){ if(pk.wall && pk.wall[0] > 4) for(let a = -0.78; a < -0.3; a += 0.02){ const q = fm(a, fenceAt(G, a) + 1); R(q.x - 3, q.y - 4, 6, 7, '#0c4c1c'); R(q.x - 3, q.y - 4, 6, 1, '#8cd88c'); } return; }   // 밤 그림은 구석 그림·파울 지역 표시 없이
   if(pk.dome){   // 돔: 경기장 위로 반투명한 지붕 테두리와 살
     ctx.strokeStyle = 'rgba(220,220,235,0.55)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(256, 330, 300, Math.PI * 1.08, Math.PI * 1.92); ctx.stroke();
@@ -593,7 +604,7 @@ function drawCard(A){
   });
   // 다음 이닝 안내
   const bt = ['1루', '2루', '3루'].filter((_, i) => G.bases[i] != null);
-  const msg = A.mode === 'skip' ? `${G.inning}회${G.top ? '초' : '말'} ${G.outs}아웃 ${bt.length ? '주자 ' + bt.join('·') : '주자 없음'} · 내 차례` : A.mode === 'end' ? (G.winner >= 0 ? `${G.teams[G.winner].short} 승리!` : '무승부') : `${G.inning}회${G.top ? '초' : '말'} · ${batTeam(G).short} 공격`;
+  const msg = A.mode === 'skip' ? `${G.inning}회${G.top ? '초' : '말'} ${G.outs}아웃 ${bt.length ? '주자 ' + bt.join('·') : '주자 없음'} · 내 차례` : A.mode === 'end' ? (G.winner != null && G.teams[G.winner] ? `${G.teams[G.winner].short} 승리!` : '무승부') : `${G.inning}회${G.top ? '초' : '말'} · ${batTeam(G).short} 공격`;
   pxText(msg, 128, y0 + 98, PAL.white, 11);
 }
 
@@ -649,6 +660,7 @@ function gfxStart(G, fx, lines, pre, skip, evs){
   list.forEach(a => { a.start = now; if(a.kind !== 'card') a.pre = pre; });
   GX.anim = list.shift(); GX.queue = list;
   if(!GX.raf && GX.cv) GX.raf = requestAnimationFrame(gfxTick);
+  if(typeof cutinCheck === 'function') cutinCheck(skip ? skip.events || evs : evs, pre, lines, GX.anim);   // 홈런·끝내기 컷인 (cutin.js): 결과 글씨 뒤에
 }
 // 시간이 흐른 만큼 단계를 정함. 끝났으면 false
 function stepAnim(A, el){
@@ -690,7 +702,7 @@ function gfxTick(){
   if(!G) return;
   const real = G;
   try{ G = viewOf(GX.anim); gfxDraw(); } finally { G = real; }
-  if(GX.anim) GX.raf = requestAnimationFrame(gfxTick);
+  if(GX.anim || (typeof wxRaining === 'function' && wxRaining(G))) GX.raf = requestAnimationFrame(gfxTick);   // 비가 오면 빗줄기가 계속 움직임
 }
 function gfxDraw(){
   const now = performance.now();
@@ -711,6 +723,7 @@ function gfxDraw(){
   else if(A.kind === 'reviewEnd') drawReview(A.o, A.t0, A.phase);
   else if(A.ph === 'fly' || A.ph === 'fresult') drawFieldScene(G, A);
   else drawPitchScene(G, A.res === 'inplay' && A.ph === 'result' && A.bb ? { ...A, banner:null } : A);
+  if(typeof wxDraw === 'function') wxDraw(G);   // 빗줄기 (weather.js)
 }
 // 그림판 내부 해상도 = 보이는 크기 × 기기 픽셀 비율. 그림은 언제나 256×224 좌표로 그림
 function gfxSize(){
@@ -725,7 +738,7 @@ function gfxSize(){
 // render()가 부름: 화면 모드일 때 상황판 자리에 그림판을 두고, 새 투구·플레이가 있으면 움직임을 시작
 function gfxRender(G, fx, lines, evs){
   GX.scene = null;
-  const bs = $('#boardSec');
+  const bs = GX.host || $('#boardSec');
   let wrap = bs.querySelector('.gfxwrap');
   if(!wrap){
     wrap = document.createElement('div'); wrap.className = 'gfxwrap'; wrap.setAttribute('aria-hidden', 'true');
@@ -754,8 +767,8 @@ if(typeof SET !== 'undefined' && VIEW.gfx) gfxLoad();
 
 /* ---------- 지금 타자·투수 능력치 게이지 (화면 보며 하기, 선택지 아래 빈자리) ----------
    우리 팀은 숫자와 길이 그대로, 상대 팀은 등급(5단계)만 보이게 해서 글로 듣는 정보와 같은 만큼만 알려 줌 */
-function gstatRender(G){
-  let box = $('#gstat');
+function gstatRender(G, host){
+  let box = host || $('#gstat');
   if(!box){ box = document.createElement('div'); box.id = 'gstat'; box.setAttribute('aria-hidden', 'true'); $('#opts').after(box); }
   if(!G || G.over || G.pre){ box.hidden = true; return; }
   const bi = G.top ? 0 : 1, fi = 1 - bi, B = curBatter(G), P = curPitcher(G);
@@ -857,12 +870,12 @@ function drawSceneImg(sc, t){
     ball(128 + (fx - 128) * k2, 180 - h, 3 + h / 18);
   } else if(k === 'vel' || k === 'ctl' || k === 'stf'){
     bgImg('cr-bullpen');
-    // 왼쪽 마운드에서 저 멀리 포수 자리(홈플레이트)로
+    // 투수 그림은 앞모습(우리 쪽을 봄)이라, 공도 우리 쪽(화면 아래 포수 미트)으로 날아옴: 멀리서 작게 → 가까이 크게
     const pose = loop < 0.25 ? 'set' : loop < 0.45 ? 'lift' : loop < 0.55 ? 'throw' : 'follow';
-    const hx = 68, hy = 76, q = Math.max(0, Math.min(1, (loop - 0.5) / 0.4));
-    if(k === 'ctl'){ GX.ctx.strokeStyle = PAL.red; GX.ctx.lineWidth = 1.5; GX.ctx.beginPath(); GX.ctx.arc(hx, hy, 5, 0, 6.3); GX.ctx.stroke(); GX.ctx.lineWidth = 1; }
-    if(loop >= 0.5){ const bend = k === 'stf' ? Math.sin(q * Math.PI) * 18 : 0; ball(70 + (hx - 70) * q + bend, 150 + (hy - 150) * q, 4 - q * 2.5); }
+    const hx = 118, hy = 206, q = Math.max(0, Math.min(1, (loop - 0.5) / 0.4));
     big(() => drawPerson('pitcher', 0, 0, col, pose, false, 0), 70, 140, 1.6);
+    if(k === 'ctl'){ GX.ctx.strokeStyle = PAL.red; GX.ctx.lineWidth = 2; GX.ctx.beginPath(); GX.ctx.arc(hx, hy, 11, 0, 6.3); GX.ctx.stroke(); GX.ctx.lineWidth = 1; }
+    if(loop >= 0.5){ const bend = k === 'stf' ? Math.sin(q * Math.PI) * 22 : 0; ball(78 + (hx - 78) * q + bend, 112 + (hy - 112) * q, 2 + q * q * 7); }
     if(k === 'vel' && loop > 0.85){ R(176, 34, 70, 22, '#000'); pxText(`${140 + Math.floor((t * 7) % 15)}km`, 211, 38, PAL.red, 13); }
   } else if(k === 'rest'){
     bgImg('cr-room');

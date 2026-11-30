@@ -30,6 +30,8 @@
 - 끊김: 접속 표시(hb)로 상대에게 알림, 같은 기기에서 "방 다시 들어가기"로 이어 하기.
 - 남은 일: 직접 연결이 안 되는 망을 위한 TURN 서버(필요하면 무료 TURN을 `TURN_SERVERS`에 넣기), 상대가 오래 안 돌아오면 컴퓨터가 대신 고르기.
 
+- 온라인 전적(완료): 경기 끝마다 이 기기 기록(bb_rkh 최근 50경기, bb_rkvs 상대별, bb_pid 기기 번호)과 서버 기록(results 방장이 쓰고 손님이 확인 → players·h2h 각자 자기 자리만, 엘로 점수 1000 시작 K=32). 화면: 온라인 대전 → 내 전적·순위표, 로비·경기 끝에 상대 전적. 규칙은 sports-day/database.rules.json baseball 부분, 시험 tests/rank.js(가짜 서버)·tests/online.js(에뮬레이터).
+
 ## 3단계 (완료): 감독 모드
 
 - 공 하나하나는 선수(컴퓨터)가 하고, 감독은 경기 전 타순·벤치·선발 투수를 정하고(G.pre → beginGame), 경기 중에는 타석마다 작전만 지시(playManager: 작전에 맞춰 aiPitch·aiBat가 공마다 고름).
@@ -74,6 +76,29 @@
 ## 7.6단계 (완료): 직접 고를 것 설정 (센터 피드백)
 
 - 정밀 모드에서 사람이 고를 항목(SET.picks: 구종·코스·붙이는 정도·세기·치는 방법·노림수)을 묶음(구종만·구종과 코스·전부)이나 하나씩 정함. 고르지 않은 항목은 aiPitch(G, 'fill')로 채움(pitchNext·fillPitch).
+
+## 9단계: 화면 보며 하기 전면 개편과 육성·리그 콘텐츠 (2026-11, 진행 중)
+
+사용자 요청: 장애인 모드 위에 덧붙인 비장애인 모드가 예쁘지 않아서, 보이는 모습은 완전히 다르게 바꾸되 두 모드의 연결(같은 계산·같은 화면 정의·온라인 대전)은 유지. 결정 사항: 휴대폰 세로 우선, 도트 그림 유지(해상도·연출만 강화), 조작은 직접 터치 + 확률 유지(타이밍 액션은 설정으로, 온라인에서는 끔), 단계마다 main에 올림.
+
+- 9-1 (완료) 화면 보며 하기 새 화면: `js/skin.js`·`css/skin.css`. ui.js의 render()가 화면 보며 하기이면 skinRender(S)로 그리고, 숨은 글 화면(#app)은 syncHidden으로 같은 내용을 유지. 정밀 수비 한 화면 조작(SK.pc → GS.sel → fillPitch → submit), 공격 큰 단추, 타이밍 맞춰 치기(선택에 tm, engine.js에서 bq·q 보정, 온라인 방장은 손님 선택에서 뺌), 점수판·이름표·점수표·능력치 창, 메뉴·설정·팀 고르기·숫자판·이름 입력. 시험 `tests/skin.js`.
+- 9-1b (완료, 사용자 의견) 스크롤 없이 한 화면(skFit 단계 f1~f3, 쪽 넘기기 .pg), 게임빌 프로야구 같은 밝은 모습, 그림 위 점수판·선수 상자, 정보 창을 그림으로(note의 kind: score·who·status·recent), 순위표·기록 순위·내 팀 선수·명단을 표(S.table)로, 설정 목록 줄 모양 통일, 팀 엠블럼, 밤 야구장(G.night, SET.night).
+- 9-1c (완료) 선수 육성 화면 개편 1차(docs/CAREER-UI.md의 1~3단계): 라커룸·마을 지도·용품점·가방·훈련·선수 카드·얼굴 고르기. 이어서 대화 창(이벤트·계약·FA), 경기 대진 카드, 업적 연표까지 완료(4단계).
+- 9-2 (완료) 우리 센터 팀 만들기: js/center.js(편집 화면, 저장 bb_center), data.js의 CENTER·centerInfo(key 'center'), engine.js의 makeCenterTeam, league.js의 leagueCenterTeam·leagueKeys(리그에서는 star 자리). 온라인은 제외. 시험 tests/center.js, tests/skin.js(키보드만으로 만들기→경기).
+- 9-3 (완료) 육성 이야기: js/career-story.js. 라이벌(c.rival, 시즌 점수 seasonScore로 견줌), 2군 승격 경쟁(promoteGap, 승격 규칙은 promote 그대로), 스프링캠프(c.camp 사흘, campScreen), 은퇴 뒤 감독(becomeManager: 리그를 bb_league로 복사). 남은 후보: 감독·동료와의 관계(신뢰도), 1군 부진 때 2군 강등.
+- 9-4 (완료) 구단 운영: office.js(가치 fov·연봉 fsal·상한 capOf, doTrade·signFA·draftSign, L.office·L.moves·L.faPool·L.draftPool), office-ui.js(리그 첫 화면 6번). 컴퓨터 구단끼리의 트레이드는 아직 없음.
+- 9-5 (완료) 올스타전·홈런 더비: allstar.js(allstarDue·allstarRosters·derby*·allstarSim, L.allstar), 리그·육성 첫 화면 앞에 휴식기, 관전 경기는 G.allstar(endScreen·gameNext 연결), 팀 key dream·nanum(data.js ALLSTAR_TEAMS).
+
+- 9-6 (완료, 병렬 작업 세 개를 합침) 육성 감독 신뢰도·동료 관계와 2군 강등(career-trust.js), 컴퓨터 구단끼리 트레이드(office.js cpuTradeDay, league.js leagueAdvance에서 부름), 감독 모드 대수비·상대 타자·투수 분석(engine.js defSub, manager.js dsubScreen·scoutBatter·scoutPitcher, online.js dsub 검증, tests/manager.js).
+- 9-7 (완료) 만들기 화면 합치기와 "고른 뒤 정하기": 화면 보며 하기에서 리그 만들기(lg-setup, 팀·시즌 길이·경기 방식·이닝을 한 화면), 선수 만들기 세 단계(wz-1 꾸미기: 이름·얼굴·등번호·손·투구 폼 / wz-2 포지션·유형: 야구장 그림에서 수비 위치 / wz-3 팀·시즌 → 입단), 온라인 방 만들기도 한 화면 경기 설정으로, 팀 고르기는 눌러 고른 뒤 "이 팀으로". 누르면 빛나기만 하고 아래 단추를 눌러야 정해짐(setup.js, skin-setup.js). 소리와 글로 하기는 차례로 묻는 화면 그대로. 선수 꾸미기로 정한 등번호·손·투구 폼(p.form, gfx.js armSlot)이 저장되고 경기 그림에 쓰임.
+- 9-8 (완료) 얼굴 꾸미기: 사용자가 준 얼굴 시트 다섯 장에서 부위만 떼어(tools/look_parts.py: 머리 윤곽으로 크기·위치 맞추기 → 민머리·기본 얼굴과 달라진 점만 → 96칸) img/cr-parts.png를 만들고, look.js가 바탕·눈·입·머리(머리색)·장식·모자를 겹쳐 그림. 선수 만들기 1단계와 내 선수 화면(cr-look)에서 탭으로 고름. 옛 저장은 faces.png 얼굴 그대로.
+- 9-9 (완료) 화면 보며 하기 다시 훑기: 허브 화면 그림(skin-hub.js: 리그 첫 화면·기록실·기록 카드·일정·기록 탭+순위표·경기 끝 점수 카드), 내 선수 기록 상자·수상 배지, 한 화면 용품점·인벤토리 가방(career-life.js shopAll·bagAll), 같은 모양 아이콘 단추, 결과 전 점수판 유지(SK.pre), 밝은 안내 창, 설명 칸 높이 고정, 장식·모자 새 그림(tools/look_acc.py, 112칸 판), 우리 센터 팀 엠블럼 사진.
+- 9-10 (완료) 컷인·명장면·날씨: cutin.js(그림 위 잠깐 띄우기 차례 SHOW, gfxStart 뒤 홈런·끝내기 컷인), highlights.js(engine.js flush가 hlFlush를 불러 큰 장면 8개를 메모리에만 모음, 줄인 상태 hlMini + G.anim 사본으로 다시 그림, endScreen·endDeckHTML 연결), weather.js(경기·리그마다 해시 씨앗으로 날씨: 우천 취소는 leagueAdvance의 wxRainout·wxPostpone, 우천 중단·강우 콜드게임은 gameNext의 wxTick, 콜드게임 설정은 engine.js endHalf의 G.mercy). 자동 시험은 window.__show를 켠 때만 띄우고 비가 옴. 시험 tests/show.js.
+
+- 9-10 (완료) 미니게임: js/mini.js(화면 정의·판정·소리 신호, 저장 bb_mini), js/skin-mini.js·css/skin-mini.css(그림, kind mg-home·mg-start·mg-play·mg-res). 타격 연습장·번트 챌린지·도루 챌린지, 타이밍(MG.run: 오디오 시계로 신호를 맞추고 누른 때와 칠 때의 차이로 판정, 소리와 글로 하기는 판정 폭 1.3배)과 고르기로 하기. 처음 화면 10번, 육성 마을(어디 가기 10번·지도의 미니게임 연습장). 시험 tests/mini.js.
+- 9-10 (완료) 시즌 끝 시상식(awards-show.js, 한 번만: L.awShow), 업적 배지 24개(badges.js: L.career.badges·L.badges, badgeGive·badgeCheck, 새 배지는 ui.js go·rerender의 badgeFlush로 알림), 골든글러브(league.js endSeason → awardsGG), 트로피 진열장(육성 첫 화면 10번·기록실 8번, 그림 skin-awards.js). 시험 tests/awards.js.
+
+- 9-11 (완료) 사용자 점검 반영: 육성 불펜 투수 등판(ai.js focusRelief: 2군은 늘, 1군은 접전 7회부터), 간단 모드 3루타 타구 찾기 240번·꾸민 그림 고침, 경기 끝 화면은 결과 연출 뒤에, 화면 보며 하기 경기 화면의 글 중계 기록 뺌, 미니게임(코스 무작위·커브, 번트 판정 폭, 도루 귀루 단추, 그림 미리 칠하기, 위로 붙인 배치), 가방(장비·소모품 나눔, 아이콘 잘림·강화 표시), 모자 양옆 머리카락, 얼굴 부위 다시 자르기(덩어리 기준), 동작 그림 같은 배율(tools/frames.py), 마을 건물 창 그림(BLD_IMG), 구속 훈련 공 방향.
 
 ## 7.7단계 (예정): 시각장애인들이 아는 숫자 야구 규칙
 

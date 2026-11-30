@@ -30,7 +30,7 @@ function leagueStatus(L){
   if(L.phase === 'season'){
     const g = myGameToday(L);
     out.push(`정규 시즌 ${L.day + 1}일째, 남은 경기 ${L.sched.length - L.day}경기.`);
-    if(g) out.push(`오늘 경기: ${teamName(g.a)} 대 ${teamName(g.h)}, ${g.h === L.my ? '홈' : '원정'} 경기, ${parkInfo(g.h).name}. 우리 선발 ${L.teams[L.my].sp[L.teams[L.my].rot % 5].name}, 상대 선발 ${(() => { const o = g.a === L.my ? g.h : g.a; return L.teams[o].sp[L.teams[o].rot % 5].name; })()}.`);
+    if(g) out.push(`오늘 경기: ${teamName(g.a)} 대 ${teamName(g.h)}, ${g.h === L.my ? '홈' : '원정'} 경기, ${parkInfo(g.h).name}. 우리 선발 ${L.teams[L.my].sp[L.teams[L.my].rot % 5].name}, 상대 선발 ${(() => { const o = g.a === L.my ? g.h : g.a; return L.teams[o].sp[L.teams[o].rot % 5].name; })()}.${typeof h2hToday === 'function' && h2hToday(L) ? ` ${h2hToday(L).text}.` : ''}`);
   } else if(L.phase === 'post'){
     out.push(seriesText(L));
     const g = todayGames(L)[0];
@@ -39,6 +39,7 @@ function leagueStatus(L){
   } else if(L.phase === 'done'){
     out.push(...awardLines(L));
   }
+  if(typeof paperLine === 'function'){ const s = paperLine(L); if(s) out.push(s); }   // 주간 리그 신문 (paper.js)
   return out;
 }
 function awardLines(L){
@@ -47,6 +48,7 @@ function awardLines(L){
   if(A.ksMvp) out.push(`한국시리즈 MVP: ${teamName(A.ksMvp.team)} ${A.ksMvp.name}.`);
   if(A.roy) out.push(`신인왕: ${teamName(A.roy.team)} ${A.roy.name}.`);
   (A.titles || []).forEach(t => out.push(`${STAT_NAME[t.st]} 1위: ${teamName(t.team)} ${t.name}, ${statVal(t.st, t.v)}.`));
+  if((A.gg || []).length) out.push(`골든글러브: ${A.gg.map(g => `${g.pos} ${g.name}`).join(', ')}.`);
   return out;
 }
 
@@ -56,19 +58,22 @@ function leagueHome(){
   const L = LG();
   if(!L) return { q:'아직 리그가 없습니다. 새 리그를 만들까요?', back: v => go(homeScreen, v),
     note:['10개 팀이 정규 시즌을 치르고, 상위 5팀이 와일드카드 결정전, 준플레이오프, 플레이오프, 한국시리즈를 치릅니다.', '내 팀 경기는 직접 하고, 다른 경기는 결과만 나옵니다. 선수 기록이 쌓이고 시즌이 끝나면 시상식을 합니다.'],
-    opts:[{ n:1, t:'새 리그 만들기', act: v => { NEW.kind = 'league'; go(modeScreen, v); } }, { n:2, t:'백업 파일 불러오기', act: () => leagueImport() }] };
+    opts:[{ n:1, t:'새 리그 만들기', act: v => { NEW.kind = 'league'; go(VIEW.gfx ? leagueSetupScreen : modeScreen, v); } }, { n:2, t:'백업 파일 불러오기', act: () => leagueImport() }] };
+  if(typeof allstarDue === 'function' && allstarDue(L) && !isMineSaved(L)) return allstarScreen();   // 시즌 절반: 올스타 휴식기
+  if(typeof awardShowDue === 'function' && awardShowDue(L)) return awardShowScreen(0);   // 시즌 끝: 시상식 (awards-show.js)
   const g = myGameToday(L), saved = isMineSaved(L), done = L.phase === 'done';
-  return { q: done ? '시즌이 끝났습니다. 다음 시즌을 시작할까요?' : '무엇을 할까요?', back: v => go(homeScreen, v), note: leagueStatus(L), opts:[
-    done ? { n:1, t:'다음 시즌 시작', s:'선수들이 한 살씩 나이를 먹고, 성장하거나 은퇴하며 신인이 들어옵니다.', act: v => { leagueNextSeason(L); saveLeague(); go(lhome(), v, leagueNews(L)); } }
-         : { n:1, t: saved ? '진행 중인 경기 이어하기' : '오늘 경기 하기', hide: !g, s: saved ? situation(saved.G) : `${lmodeName(L)}로 합니다.`, act: v => saved ? resumeGame(v) : leaguePlay(v) },
-    { n:2, t: g ? '오늘 경기 결과만 보고 넘기기' : '다음 경기 결과 보기', hide: done, s: g ? '우리 팀 경기도 컴퓨터가 진행합니다.' : '', act: v => leagueRun(1, v) },
-    { n:3, t:'여러 날 넘기기', hide: done, act: v => go(skipScreen, v) },
-    { n:4, t:'순위표', act: v => go(standScreen, v) },
-    { n:5, t:'이번 시즌 기록 순위', act: v => go(() => leadersScreen(null), v) },
-    { n:6, t:'내 팀 선수', act: v => go(myTeamScreen, v) },
-    { n:7, t: L.phase === 'post' || done ? '포스트시즌 결과' : '일정과 지난 결과', act: v => go(schedScreen, v) },
-    { n:8, t:'기록실과 명예의 전당', s:'역대 우승, 통산 순위, 시즌 최고 기록, 명예의 전당, 대기록, 내 감독 기록', act: v => go(archiveScreen, v) },
-    { n:9, t:'리그 설정', s:`경기 방식: ${lmodeName(L)}. 백업, 새 리그, 리그 지우기`, act: v => go(leagueSet, v) },
+  return { kind:'lg-home', q: done ? '시즌이 끝났습니다. FA 영입과 신인 드래프트는 구단 사무실에서 합니다. 다음 시즌을 시작할까요?' : '무엇을 할까요?', back: v => go(homeScreen, v), note: leagueStatus(L), opts:[
+    done ? { n:1, key:'play', t:'다음 시즌 시작', s:'선수들이 한 살씩 나이를 먹고, 성장하거나 은퇴하며 신인이 들어옵니다.', act: v => { leagueNextSeason(L); saveLeague(); go(lhome(), v, leagueNews(L)); } }
+         : { n:1, key:'play', t: saved ? '진행 중인 경기 이어하기' : '오늘 경기 하기', hide: !g, s: saved ? situation(saved.G) : `${lmodeName(L)}로 합니다.`, act: v => saved ? resumeGame(v) : leaguePlay(v) },
+    { n:2, key:'sim', t: g ? '오늘 경기 결과만 보고 넘기기' : '다음 경기 결과 보기', hide: done, s: g ? '우리 팀 경기도 컴퓨터가 진행합니다.' : '', act: v => leagueRun(1, v) },
+    { n:3, key:'skip', t:'여러 날 넘기기', hide: done, act: v => go(skipScreen, v) },
+    { n:4, key:'stand', t:'순위표', act: v => go(standScreen, v) },
+    { n:5, key:'lead', t:'이번 시즌 기록 순위', act: v => go(() => leadersScreen(null), v) },
+    { n:6, key:'office', t:'구단 사무실', s:`내 팀 선수, 트레이드${done ? ', FA 영입, 신인 드래프트' : ''}, 연봉 총액`, act: v => go(officeScreen, v) },
+    { n:7, key:'sched', t: L.phase === 'post' || done ? '포스트시즌 결과' : '일정과 지난 결과', act: v => go(schedScreen, v) },
+    { n:8, key:'arch', t:'기록실과 명예의 전당', s:'역대 우승, 통산 순위, 시즌 최고 기록, 명예의 전당, 대기록, 내 감독 기록', act: v => go(archiveScreen, v) },
+    { n:9, key:'set', t:'리그 설정', s:`경기 방식: ${lmodeName(L)}. 백업, 새 리그, 리그 지우기`, act: v => go(leagueSet, v) },
+    ...(typeof paperOpt === 'function' && paperOpt(L, 10) ? [paperOpt(L, 10)] : []),
   ] };
 }
 
@@ -76,23 +81,34 @@ function leagueHome(){
 const CAREER = [['hr', '홈런', '개'], ['h', '안타', '개'], ['rbi', '타점', '점'], ['sb', '도루', '개'], ['w', '승리', '승'], ['sv', '세이브', '세이브'], ['k', '탈삼진', '개']];
 function archiveScreen(){
   const L = LG(), back = v => go(archiveScreen, v);
-  const show = (title, say, v) => go(() => ({ q:`${title}입니다. 위 글을 한 줄씩 읽어 보세요.`, say: say.length ? say : ['아직 기록이 없습니다.'], back, opts:[{ n:1, t:'기록실로 돌아가기', act: back }] }), v);
-  return { q:'기록실입니다. 무엇을 볼까요?', back: v => go(lhome(), v), opts:[
-    { n:1, t:'역대 우승 팀', act: v => show('역대 우승 팀', (L.history || []).map(h => `${h.season}시즌: 우승 ${teamInfo(h.champ).name}, 정규 시즌 1위 ${teamName(h.first)}${h.awards && h.awards.mvp ? `, MVP ${h.awards.mvp.name}` : ''}. 우리 팀 ${h.my.rank}위${h.my.champ ? ', 우승' : h.my.post ? ', 포스트시즌 진출' : ''}.`), v) },
-    { n:2, t:'통산 기록 순위', s:'지금 뛰는 선수와 은퇴한 선수를 함께 봅니다.', act: v => go(() => careerScreen(null), v) },
-    { n:3, t:'시즌 최고 기록', act: v => show('한 시즌 최고 기록', Object.entries(L.rec || {}).map(([k, r]) => `${STAT_NAME[k]}: ${r.name}(${teamName(r.team)}), ${statVal(k, r.v)}, ${r.season}시즌.`), v) },
-    { n:4, t:'명예의 전당', act: v => show('명예의 전당', (L.hof || []).map(h => `${h.name}(${teamName(h.team)}, ${h.season}시즌 은퇴): ${careerText(h)}${h.awards.length ? `. 수상: ${h.awards.join(', ')}` : ''}.`), v) },
-    { n:5, t:'최근 은퇴 선수', act: v => show('최근 은퇴 선수', (L.retired || []).slice(-20).reverse().map(r => `${r.name}(${teamName(r.team)}, ${r.pos}, ${r.age}세, ${r.seasons}시즌): ${careerText(r)}${r.hof ? ', 명예의 전당' : ''}.`), v) },
-    { n:6, t:'대기록', s:'사이클링 히트, 노히트 노런, 퍼펙트게임, 통산 이정표', act: v => show('대기록', (L.feats || []).slice(-30).reverse().map(f => `${f.season}시즌 ${f.day}일째: ${f.text.replace(/^대기록! /, '')}`), v) },
-    { n:7, t:'내 감독 기록', act: v => show('내 감독 기록', myRecord(L), v) },
+  // say: 소리와 글로 하기에서 읽는 글 / cards: 화면 보며 하기 카드 (팀 엠블럼·상 아이콘·제목·설명·꼬리표)
+  const show = (title, say, v, cards) => go(() => ({ kind:'ar-show', title, cards, q:`${title}입니다. 위 글을 한 줄씩 읽어 보세요.`, say: say.length ? say : ['아직 기록이 없습니다.'], back, opts:[{ n:1, t:'기록실로 돌아가기', act: back }] }), v);
+  const hist = (L.history || []).slice().reverse(), hof = (L.hof || []).slice().reverse(), ret = (L.retired || []).slice(-20).reverse(), feats = (L.feats || []).slice(-30).reverse();
+  return { kind:'ar-home', q:'기록실입니다. 무엇을 볼까요?', back: v => go(lhome(), v), opts:[
+    { n:1, key:'champ', t:'역대 우승 팀', act: v => show('역대 우승 팀', (L.history || []).map(h => `${h.season}시즌: 우승 ${teamInfo(h.champ).name}, 정규 시즌 1위 ${teamName(h.first)}${h.awards && h.awards.mvp ? `, MVP ${h.awards.mvp.name}` : ''}. 우리 팀 ${h.my.rank}위${h.my.champ ? ', 우승' : h.my.post ? ', 포스트시즌 진출' : ''}.`), v,
+      hist.map(h => ({ team: h.champ, aw: 0, head:`${h.season}시즌`, title: teamInfo(h.champ).name, sub:`정규 1위 ${teamName(h.first)}${h.awards && h.awards.mvp ? ` · MVP ${h.awards.mvp.name}` : ''}`, tag:`우리 ${h.my.rank}위`, hi: h.my.champ ? 'gold' : h.my.post ? 'blue' : '' }))) },
+    { n:2, key:'career', t:'통산 기록 순위', s:'지금 뛰는 선수와 은퇴한 선수를 함께 봅니다.', act: v => go(() => careerScreen(null), v) },
+    { n:3, key:'rec', t:'시즌 최고 기록', act: v => show('한 시즌 최고 기록', Object.entries(L.rec || {}).map(([k, r]) => `${STAT_NAME[k]}: ${r.name}(${teamName(r.team)}), ${statVal(k, r.v)}, ${r.season}시즌.`), v,
+      Object.entries(L.rec || {}).map(([k, r]) => ({ team: r.team, head: STAT_NAME[k], title: r.name, sub:`${teamName(r.team)} · ${r.season}시즌`, big: statVal(k, r.v) }))) },
+    { n:4, key:'hof', t:'명예의 전당', act: v => show('명예의 전당', (L.hof || []).map(h => `${h.name}(${teamName(h.team)}, ${h.season}시즌 은퇴): ${careerText(h)}${h.awards.length ? `. 수상: ${h.awards.join(', ')}` : ''}.`), v,
+      hof.map(h => ({ team: h.team, aw: 6, head:`${h.season}시즌 은퇴`, title: h.name, sub: careerText(h).replace(/^통산 /, ''), awards: h.awards, hi:'gold' }))) },
+    { n:5, key:'retired', t:'최근 은퇴 선수', act: v => show('최근 은퇴 선수', (L.retired || []).slice(-20).reverse().map(r => `${r.name}(${teamName(r.team)}, ${r.pos}, ${r.age}세, ${r.seasons}시즌): ${careerText(r)}${r.hof ? ', 명예의 전당' : ''}.`), v,
+      ret.map(r => ({ team: r.team, aw: r.hof ? 6 : -1, head:`${r.pos} · ${r.age}세 · ${r.seasons}시즌`, title: r.name, sub: careerText(r).replace(/^통산 /, ''), tag: r.hof ? '명예의 전당' : '', hi: r.hof ? 'gold' : '' }))) },
+    { n:6, key:'feats', t:'대기록', s:'사이클링 히트, 노히트 노런, 퍼펙트게임, 통산 이정표', act: v => show('대기록', (L.feats || []).slice(-30).reverse().map(f => `${f.season}시즌 ${f.day}일째: ${f.text.replace(/^대기록! /, '')}`), v,
+      feats.map(f => ({ team: f.team, aw: 1, head:`${f.season}시즌 ${f.day}일째`, title: f.text.replace(/^대기록! /, '') }))) },
+    { n:7, key:'me', t:'내 감독 기록', act: v => show('내 감독 기록', myRecord(L), v, null) },
+    { n:8, key:'cab', t:'트로피 진열장', hide: typeof cabinetOpen !== 'function', s:'모은 트로피와 업적 배지', act: v => cabinetOpen(archiveScreen, v) },
   ] };
 }
 function careerText(r){ const c = r.cs || {}; return r.pit ? `통산 ${c.w || 0}승 ${c.l || 0}패 ${c.sv || 0}세이브, 평균자책점 ${c.out ? eraOf(c).toFixed(2) : '-'}, 탈삼진 ${c.k || 0}` : `통산 타율 ${avgText(avgOf(c))}, ${c.h || 0}안타, ${c.hr || 0}홈런, ${c.rbi || 0}타점`; }
 function careerScreen(stat){
+  if(!stat && typeof VIEW !== 'undefined' && VIEW.gfx) stat = 'hr';   // 화면 보며 하기: 탭 + 순위표
   const L = LG(), m = CAREER.find(x => x[0] === stat);
-  const say = m ? careerLeaders(L, stat, 10).map((x, i) => `${i + 1}위 ${x.name}(${teamName(x.team)}${x.active ? '' : ', 은퇴'}) ${x.v}${m[2]}`) : [];
-  return { q: m ? `통산 ${m[1]} 순위입니다. 다른 기록을 고르세요.` : '어떤 통산 기록을 볼까요?', say, back: v => go(archiveScreen, v),
-    opts: CAREER.map(([k, t], i) => ({ n: i + 1, t, act: v => go(() => careerScreen(k), v) })) };
+  const top = m ? careerLeaders(L, stat, 10) : [];
+  const say = top.map((x, i) => `${i + 1}위 ${x.name}(${teamName(x.team)}${x.active ? '' : ', 은퇴'}) ${x.v}${m[2]}`);
+  const table = m && typeof VIEW !== 'undefined' && VIEW.gfx ? [{ title: m[1], cols:['', '선수', '팀', `통산 ${m[1]}`], hiTeam: L.my, rows: top.map((x, i) => ({ team: x.team, cells:[i + 1, x.name + (x.active ? '' : ' (은퇴)'), teamName(x.team), `${x.v}${m[2]}`] })) }] : null;
+  return { table, tabs: stat, q: m ? `통산 ${m[1]} 순위입니다. 다른 기록을 고르세요.` : '어떤 통산 기록을 볼까요?', say, back: v => go(archiveScreen, v),
+    opts: CAREER.map(([k, t], i) => ({ n: i + 1, key:k, t, act: v => go(() => careerScreen(k), v) })) };
 }
 function myRecord(L){
   const h = L.history || [], me = L.me || {};
@@ -129,8 +145,9 @@ function leagueInnScreen(){
 /* ---------- 경기 하기 · 넘기기 ---------- */
 function leaguePlay(via){
   const L = LG(), g = myGameToday(L); if(!g) return;
+  if(typeof wxRainDay === 'function' && wxRainDay(L, g, via)) return;   // 우천 취소 (weather.js)
   const ctrl = g.a === L.my ? ['human', 'cpu'] : ['cpu', 'human'];
-  G = newGame({ ...leagueGameOpts(L, g.a, g.h, ctrl, L.mode, L.unit), easy: SET.easy ?? 1 });
+  G = newGame({ ...leagueGameOpts(L, g.a, g.h, ctrl, L.mode, L.unit), easy: SET.easy ?? 1 }); G.night = nightPick();
   G.league = { season: L.season, day: L.day, phase: L.phase, n: postN(L), label: g.label || `정규 시즌 ${L.day + 1}일째` };
   saveLeague();
   GS.opts = null; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null; UI.logG = null;
@@ -191,26 +208,39 @@ function standScreen(){
   const L = LG();
   const say = standings(L).map(x => `${x.rank}위 ${teamName(x.T.key)}${x.T.key === L.my ? '(우리 팀)' : ''}: ${x.T.w}승 ${x.T.l}패${x.T.d ? ` ${x.T.d}무` : ''}, 승률 ${pctText(x.T)}, ${gbText(x.gb)}${x.T.last.length ? `, ${recentText(x.T)}, ${streakText(x.T)}` : ''}.`);
   if(L.phase === 'season') say.push('5위까지 포스트시즌에 나갑니다.');
-  return { q:'순위표입니다. 위 글을 한 줄씩 읽어 보세요.', say, back: v => go(lhome(), v), opts:[{ n:1, t:'돌아가기', act: v => go(lhome(), v) }] };
+  // table: 화면 보며 하기에서 표로 보여 줌 (글은 say 그대로)
+  const table = [{ cols:['', '팀', '승', '패', '무', '승률', '차', '최근 10'], hiTeam: L.my, foot: L.phase === 'season' ? '5위까지 포스트시즌' : '',
+    rows: standings(L).map(x => { const r = x.T.last.slice(-10); return { team: x.T.key, cells:[x.rank, teamName(x.T.key), x.T.w, x.T.l, x.T.d || 0, pctText(x.T), x.gb === 0 ? '-' : x.gb, r.length ? `${r.filter(y => y === 'W').length}-${r.filter(y => y === 'L').length}` : '-'] }; }) }];
+  return { q:'순위표입니다. 위 글을 한 줄씩 읽어 보세요.', say, table, back: v => go(lhome(), v), opts:[{ n:1, t:'돌아가기', act: v => go(lhome(), v) },
+    { n:2, key:'h2h', t:'맞대결 전적', hide: typeof h2hScreen !== 'function', s:'우리 팀이 팀마다 몇 승 몇 패인지 봅니다.', act: v => go(() => h2hScreen(standScreen), v) }] };
 }
 const LEAD_MENU = [['avg', '타율'], ['hr', '홈런'], ['rbi', '타점'], ['h', '안타'], ['sb', '도루'], ['era', '평균자책점'], ['w', '승리'], ['svhd', '세이브와 홀드'], ['k', '탈삼진']];
 function leadersScreen(stat){
   const L = LG();
+  if(!stat && typeof VIEW !== 'undefined' && VIEW.gfx) stat = 'avg';   // 화면 보며 하기: 기록 고르기 탭 + 순위표를 한 화면에
   const list = st => leaders(L, st, 10).map((x, i) => `${i + 1}위 ${x.p.name}(${teamName(x.T.key)}${x.T.key === L.my ? ', 우리 팀' : ''}) ${statVal(st, x.v)}`);
   let say = [];
   if(stat === 'svhd') say = ['세이브 순위.', ...list('sv'), '홀드 순위.', ...list('hd')];
   else if(stat) say = list(stat);
   if(stat && !say.length) say = ['아직 기록이 없습니다. 타율은 규정 타석, 평균자책점은 규정 이닝을 채운 선수만 나옵니다.'];
-  return { q: stat ? `${(LEAD_MENU.find(x => x[0] === stat) || [, ''])[1]} 순위입니다. 다른 기록을 고르세요.` : '어떤 기록 순위를 볼까요?', say, back: v => go(lhome(), v),
-    opts: LEAD_MENU.map(([k, t], i) => ({ n: i + 1, t, act: v => go(() => leadersScreen(k), v) })) };
+  const tv = (st, v) => st === 'avg' ? v.toFixed(3).replace(/^0/, '') : statVal(st, v);
+  const tab = (st, title) => ({ title, cols:['', '선수', '팀', title || '기록'], hiTeam: L.my, rows: leaders(L, st, 10).map((x, i) => ({ team: x.T.key, cells:[i + 1, x.p.name, teamName(x.T.key), tv(st, x.v)] })) });
+  const table = !stat ? null : stat === 'svhd' ? [tab('sv', '세이브'), tab('hd', '홀드')] : [tab(stat, (LEAD_MENU.find(x => x[0] === stat) || [, ''])[1])];
+  return { table, tabs: stat, q: stat ? `${(LEAD_MENU.find(x => x[0] === stat) || [, ''])[1]} 순위입니다. 다른 기록을 고르세요.` : '어떤 기록 순위를 볼까요?', say, back: v => go(lhome(), v),
+    opts: LEAD_MENU.map(([k, t], i) => ({ n: i + 1, key:k, t, act: v => go(() => leadersScreen(k), v) })) };
 }
 function batLine(p){ const s = p.ss || {}; return `${p.name}(${POS[p.pos] || p.role}, ${p.age}세${p.rookie ? ', 신인' : ''}): 타율 ${avgText(avgOf(s))}, 홈런 ${s.hr || 0}, 타점 ${s.rbi || 0}, 안타 ${s.h || 0}, 도루 ${s.sb || 0}, ${s.pa || 0}타석.`; }
 function pitLine(p){ const s = p.ss || {}; return `${p.role} ${p.name}(${p.age}세${p.rookie ? ', 신인' : ''}): ${s.w || 0}승 ${s.l || 0}패${s.sv ? ` ${s.sv}세이브` : ''}${s.hd ? ` ${s.hd}홀드` : ''}, 평균자책점 ${s.out ? eraOf(s).toFixed(2) : '-'}, ${ipText(s.out || 0)}, 탈삼진 ${s.k || 0}.`; }
 function myTeamScreen(){
   const L = LG(), T = L.teams[L.my];
   const say = ['타순.', ...T.bat.map((p, i) => `${i + 1}번 ${batLine(p)}`), '벤치.', ...T.bench.map(batLine), '투수.', ...T.sp.map(pitLine), ...T.rp.map(pitLine)];
-  return { q:`${teamInfo(L.my).name} 선수 기록입니다.`, say, back: v => go(lhome(), v), opts:[
-    { n:1, t:'돌아가기', act: v => go(lhome(), v) },
+  const bt = (p, i) => { const s = p.ss || {}; return { cells:[i == null ? '벤치' : i + 1, p.name, POS[p.pos] || p.role, avgOf(s).toFixed(3).replace(/^0/, ''), s.hr || 0, s.rbi || 0, s.sb || 0] }; };
+  const pt = p => { const s = p.ss || {}; return { cells:[p.role, p.name, `${s.w || 0}-${s.l || 0}`, s.sv || 0, s.hd || 0, s.out ? eraOf(s).toFixed(2) : '-', s.k || 0] }; };
+  const table = [{ title:'타자', cols:['', '선수', '자리', '타율', '홈런', '타점', '도루'], rows:[...T.bat.map((p, i) => bt(p, i)), ...T.bench.map(p => bt(p))] },
+    { title:'투수', cols:['', '선수', '승-패', '세', '홀', '자책', '삼진'], rows:[...T.sp, ...T.rp].map(pt) }];
+  const bk = v => go(LSRC === 'league' ? officeScreen : lhome(), v);
+  return { q:`${teamInfo(L.my).name} 선수 기록입니다.`, say, table, back: bk, opts:[
+    { n:1, t:'돌아가기', act: bk },
     { n:2, t:'추천 타순으로 바꾸기', s:'감독 모드에서는 경기 전 준비에서 직접 바꿀 수 있고, 바꾼 타순이 다음 경기에도 이어집니다.', act: v => { T.bat = bestOrder(T.bat); saveLeague(); go(myTeamScreen, v, ['추천 타순으로 바꿨습니다.']); } },
   ] };
 }
@@ -218,25 +248,30 @@ function schedScreen(){
   const L = LG(), say = [];
   if(L.post){ say.push(...L.post.log); if(L.phase === 'post') say.push(seriesText(L)); }
   if(L.phase === 'season' || !L.post){
-    for(let d = Math.max(0, L.day - 3); d < L.day; d++) say.push(`${d + 1}일째: ${L.sched[d].map(g => `${teamName(g.a)} ${g.ra} 대 ${g.rh} ${teamName(g.h)}`).join(', ')}.`);
+    for(let d = Math.max(0, L.day - 3); d < L.day; d++) say.push(`${d + 1}일째: ${L.sched[d].map(g => g.rain ? `${teamName(g.a)} 대 ${teamName(g.h)} 우천 취소` : `${teamName(g.a)} ${g.ra} 대 ${g.rh} ${teamName(g.h)}`).join(', ')}.`);
     const next = [];
     for(let d = L.day; d < L.sched.length && next.length < 5; d++){ const g = L.sched[d].find(x => x.a === L.my || x.h === L.my); if(g) next.push(`${d + 1}일째 ${g.h === L.my ? `${teamName(g.a)}와 홈 경기` : `${teamName(g.h)} 원정`}`); }
     if(next.length) say.push(`우리 팀 다음 일정: ${next.join(', ')}.`);
   }
   if(!say.length) say.push('아직 경기 결과가 없습니다.');
-  return { q:'일정과 결과입니다.', say, back: v => go(lhome(), v), opts:[{ n:1, t:'돌아가기', act: v => go(lhome(), v) }] };
+  // 화면 보며 하기: 지난 경기 결과(엠블럼·점수)와 우리 팀 다음 일정 카드
+  const days = L.phase === 'season' || !L.post ? Array.from({ length: Math.min(3, L.day) }, (_, i) => L.day - 1 - i).map(d => ({ day: d + 1, games: L.sched[d] })) : [];
+  const next = [];
+  if(L.phase === 'season') for(let d = L.day; d < L.sched.length && next.length < 5; d++){ const g = L.sched[d].find(x => x.a === L.my || x.h === L.my); if(g) next.push({ day: d + 1, a: g.a, h: g.h }); }
+  return { kind: L.post && L.phase !== 'season' ? undefined : 'sc-show', days, next, q:'일정과 결과입니다.', say, back: v => go(lhome(), v), opts:[{ n:1, t:'돌아가기', act: v => go(lhome(), v) },
+    { n:2, key:'h2h', t:'맞대결 전적', hide: typeof h2hScreen !== 'function', act: v => go(() => h2hScreen(schedScreen), v) }] };
 }
 
 /* ---------- 리그 설정 · 백업 ---------- */
 function leagueSet(){
   const L = LG();
-  return { q:'리그 설정입니다.', back: v => go(lhome(), v), opts:[
+  return { list:true, q:'리그 설정입니다.', back: v => go(lhome(), v), opts:[
     { n:1, t:`경기 방식: ${lmodeName(L)}`, s:'고를 때마다 바뀝니다. 내 팀 경기를 어떻게 할지 정합니다.', act: () => {
       const i = LMODE.findIndex(m => m[2] === lmodeName(L)), m = LMODE[(i + 1) % LMODE.length];
       L.mode = m[0]; if(m[1]) L.unit = m[1]; saveLeague(); stay(`경기 방식: ${m[2]}`); } },
     { n:2, t:'백업 파일 내려받기', s:'리그를 파일로 저장해 두면 다른 기기에서 불러오거나 되돌릴 수 있습니다.', act: v => leagueExport(v) },
     { n:3, t:'백업 파일 불러오기', act: () => leagueImport() },
-    { n:5, t:'새 리그 만들기', act: () => openDlg('새 리그 만들기', ['지금 리그를 지우고 새 리그를 만들까요? 먼저 백업해 둘 수 있습니다.'], [{ label:'새로 만들기', act: () => { NEW.kind = 'league'; go(modeScreen, 'click'); } }, { label:'그만두기' }]) },
+    { n:5, t:'새 리그 만들기', act: () => openDlg('새 리그 만들기', ['지금 리그를 지우고 새 리그를 만들까요? 먼저 백업해 둘 수 있습니다.'], [{ label:'새로 만들기', act: () => { NEW.kind = 'league'; go(VIEW.gfx ? leagueSetupScreen : modeScreen, 'click'); } }, { label:'그만두기' }]) },
     { n:4, t:'리그 지우기', act: () => openDlg('리그 지우기', ['지금 리그를 지울까요? 되돌릴 수 없습니다. 먼저 백업해 둘 수 있습니다.'], [
       { label:'지우기', act: () => { setLG(null); go(lhome(), 'click', ['지웠습니다.']); } }, { label:'그만두기' }]) },
   ] };

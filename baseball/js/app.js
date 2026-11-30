@@ -3,19 +3,21 @@
 
 /* ---------- 처음 화면 ---------- */
 function homeScreen(){
+  NEW.quick = false;
   const sv = loadSaved();
   return { top: installBanner(), hero:true, q:'무엇을 할까요?',
     note:['공 하나하나를 고르며 진행하는 확률 야구입니다.', '번호 키, 화면 단추, 명령 칸 가운데 편한 방법으로 고릅니다.', '0은 지금 상황, 점(.)은 뒤로, 곱하기(*)는 키 안내입니다. 게임 방법은 8번 설정에 있습니다.'],
     opts:[
-      { n:1, t:'혼자 하기', s:'컴퓨터 팀과 대결합니다.', act: v => { NEW.kind = '1p'; go(modeScreen, v); } },
-      { n:2, t:'둘이 하기', s:'한 기기를 번갈아 쓰며 대결합니다.', act: v => { NEW.kind = '2p'; go(modeScreen, v); } },
+      { n:1, t:'혼자 하기', s:'컴퓨터 팀과 대결합니다.', act: v => { NEW.kind = '1p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
+      { n:2, t:'둘이 하기', s:'한 기기를 번갈아 쓰며 대결합니다.', act: v => { NEW.kind = '2p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
       { n:3, t:'온라인 대전', s:'각자 휴대폰으로 만나 대결하고, 채팅과 음성 대화를 합니다.', act: v => go(onlineHome, v) },
       { n:4, t:'리그', s: peekL('league') ? `${teamInfo(peekL('league').my).name}, ${peekL('league').season}시즌` : '10개 팀 정규 시즌과 포스트시즌, 기록과 시상식', act: v => go(leagueHome, v) },
       { n:5, t:'선수 육성', s: (() => { const L = peekL('career'); return L && L.career && !L.career.retired ? `${(L.career.p || findPlayer(L, L.career.id)?.p || {}).name}, ${L.season}시즌` : '내 선수 한 명을 키워 명예의 전당까지'; })(), act: v => go(careerHome, v) },
-      { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(modeScreen, v); } },
+      { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
       { n:7, t:'이어하기', hide: !sv, s: sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : '', act: v => resumeGame(v) },
       { n:8, t:'설정과 게임 방법', s:'화면 방식, 글자 크기, 화면 색, 읽어 주기, 효과음, 관중 소리, 게임 방법과 키 안내', act: v => go(() => settingsScreen(() => go(homeScreen, 'click')), v) },
       { n:9, t:'홈 화면에 설치하기', hide: !canInstall(), s:'아이콘으로 바로 열고 화면을 넓게 씁니다.', act: () => doInstall() },
+      { n:10, t:'미니게임', s:'타격 연습장, 번트 챌린지, 도루 챌린지', act: v => mgOpen('home', v) },
     ] };
 }
 
@@ -43,8 +45,10 @@ function teamScreen(which, page = 0){
           : NEW.kind === '2p' ? (which ? '둘째 사람의 팀을 고르세요.' : '첫째 사람의 팀을 고르세요.')
           : (which ? '홈 팀을 고르세요.' : '원정 팀을 고르세요.');
   const taken = which ? NEW.a : null;
-  const list = TEAMS.filter(t => t.key !== taken);
-  const set = (k, v) => {
+  // 우리 센터 팀(만들었으면)은 맨 앞에. 온라인 대전은 상대 기기에 팀 자료가 없어서 빼고, 리그·육성에서는 손잡다 핸즈 자리에 들어감
+  const list = [...(CENTER && NEW.kind !== 'online' ? [centerInfo()] : []), ...TEAMS].filter(t => t.key !== taken);
+  let set = (k, v) => {
+    if(NEW.quick){ if(which) NEW.b = k; else { NEW.a = k; if(NEW.b === k) NEW.b = null; } go(matchSetupScreen, v); return; }   // 한 화면 경기 설정에서 팀만 바꿈
     if(which){ NEW.b = k; go(NEW.kind === 'watch' ? inningsScreen : sideScreen, v); }
     else { NEW.a = k; go(NEW.kind === 'league' ? leagueLenScreen : NEW.kind === 'career' ? careerLenScreen : () => teamScreen(1), v); }
   };
@@ -52,9 +56,13 @@ function teamScreen(which, page = 0){
   const desc = t => `${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}: ${parkInfo(t.key).desc}`;
   // 화면 보며 하기: 한 화면에 모든 팀 (번호 키는 1~9, 그 뒤는 눌러서)
   if(VIEW.gfx){
-    const opts = list.map((t, i) => ({ n: i + 1, t: t.name, s: desc(t), act: v => set(t.key, v) }));
+    // 화면 보며 하기: 팀을 눌러 고른 뒤(TSEL) 아래의 "이 팀으로"를 눌러야 정해짐. 번호 키는 바로 정함
+    if(!TSEL || !list.some(t => t.key === TSEL)) TSEL = list.some(t => t.key === (which ? NEW.b : NEW.a)) ? (which ? NEW.b : NEW.a) : list[0].key;
+    const set0 = set; set = (k, v) => { TSEL = null; set0(k, v); };
+    const opts = list.map((t, i) => ({ n: i + 1, key: t.key, t: t.name, s: desc(t), act: v => set(t.key, v) }));
     opts.push({ n: list.length + 1, t:'아무 팀이나', s:'무작위로 고릅니다.', act: v => set(list[Math.floor(Math.random() * list.length)].key, v) });
-    return { q, opts, back: v => go(which ? () => teamScreen(0) : NEW.kind === 'career' ? careerTypeScreen : NEW.mode === 'simple' ? unitScreen : modeScreen, v) };
+    if(NEW.kind !== 'online' && !which) opts.push({ n: list.length + 2, t: CENTER ? '우리 팀 고치기' : '우리 센터 팀 만들기', s:'이용자 이름과 별명으로 팀과 선수를 만들고 능력치를 정합니다.', act: v => go(() => centerEdit(w => go(() => teamScreen(which), w)), v) });
+    return { kind:'team-pick', q, opts, which, set: (k, v) => { TSEL = v; }, back: v => { TSEL = null; go(NEW.quick ? matchSetupScreen : which ? () => teamScreen(0) : NEW.kind === 'career' ? careerTypeScreen : NEW.mode === 'simple' ? unitScreen : modeScreen, v); } };
   }
   const shown = page ? list.slice(8) : list.slice(0, 8);
   const opts = shown.map((t, i) => ({ n: i + 1, t: t.name, s: desc(t), act: v => set(t.key, v) }));
@@ -115,6 +123,35 @@ function readyScreen(){
   ] };
 }
 
+/* ---------- 한 화면 경기 설정 (화면 보며 하기: 혼자·둘이 하기·관전) ----------
+   소리와 글로 하기는 차례로 묻는 화면(modeScreen → … → readyScreen)을 그대로 쓰고, 화면 보며 하기는 이 한 화면에서 모두 정함.
+   선택지를 고를 때마다 값이 다음 것으로 바뀜(숫자 키도 됨). 화면 보며 하기 그림은 skin-setup(skin.js)이 바로 고르는 단추로 그림 */
+const SETUP_MODES = [['simple', 'pitch', '간단 · 공 하나씩'], ['simple', 'pa', '간단 · 타석 한 번에'], ['detail', null, '정밀'], ['manager', null, '감독']];
+const setupModeIdx = () => Math.max(0, SETUP_MODES.findIndex(m => m[0] === NEW.mode && (m[0] !== 'simple' || m[1] === NEW.unit)));
+function setupFill(){
+  const keys = [...(CENTER && NEW.kind !== 'online' ? ['center'] : []), ...TEAMS.map(t => t.key)];   // 온라인 대전은 상대 기기에 우리 센터 팀 자료가 없어서 뺌
+  if(!keys.includes(NEW.a)) NEW.a = keys[0];
+  if(!NEW.b || NEW.b === NEW.a || !keys.includes(NEW.b)) NEW.b = keys.filter(k => k !== NEW.a)[Math.floor(Math.random() * (keys.length - 1))];
+  if(![1, 3, 5, 7, 9].includes(NEW.innings)) NEW.innings = 3;
+}
+function matchSetupScreen(){
+  NEW.quick = true; setupFill();
+  const k = NEW.kind, A = teamInfo(NEW.a), B = teamInfo(NEW.b), m = SETUP_MODES[setupModeIdx()];
+  const who = k === '2p' ? ['첫째 사람 팀', '둘째 사람 팀'] : k === 'watch' ? ['원정 팀', '홈 팀'] : ['내 팀', '상대 팀'];
+  const pickTeam = which => v => go(() => teamScreen(which), v);
+  return { kind:'setup', q: k === '2p' ? '둘이 하기 경기를 정하세요.' : k === 'watch' ? '관전할 경기를 정하세요.' : k === 'online' ? '온라인 대전 방을 정하세요.' : '혼자 하기 경기를 정하세요.',
+    back: v => { NEW.quick = false; go(k === 'online' ? onlineHome : homeScreen, v); }, opts:[
+    { n:1, key:'a', t:`${who[0]}: ${A.name}`, act: pickTeam(0) },
+    { n:2, key:'b', t:`${who[1]}: ${B.name}`, act: pickTeam(1) },
+    { n:3, key:'mode', t:`경기 방식: ${m[2]}`, act: () => { const x = SETUP_MODES[(setupModeIdx() + 1) % SETUP_MODES.length]; NEW.mode = x[0]; if(x[1]) NEW.unit = x[1]; stay(`경기 방식 ${x[2]}`); } },
+    { n:4, key:'first', hide: k === 'watch', t:`공격 순서: ${NEW.first === 2 ? '나중에 공격 (홈)' : '먼저 공격 (원정)'}`, act: () => { NEW.first = NEW.first === 2 ? 1 : 2; stay(NEW.first === 2 ? '나중에 공격' : '먼저 공격'); } },
+    { n:5, key:'inn', t:`이닝: ${NEW.innings}이닝`, act: () => { const L = [1, 3, 5, 7, 9]; NEW.innings = L[(L.indexOf(NEW.innings) + 1) % L.length]; stay(`${NEW.innings}이닝`); } },
+    { n:6, key:'diff', hide: k !== '1p', t:`컴퓨터 수준: ${['쉬움', '보통', '어려움'][NEW.diff]}`, act: () => { NEW.diff = (NEW.diff + 1) % 3; stay(`컴퓨터 수준 ${['쉬움', '보통', '어려움'][NEW.diff]}`); } },
+    { n:7, key:'picks', hide: NEW.mode !== 'detail' || k === 'watch', t:`직접 고를 것: ${pickName()}`, act: v => go(() => picksScreen(w => go(matchSetupScreen, w), w => go(matchSetupScreen, w)), v) },
+    { n:9, key:'start', t: k === 'online' ? '방 만들기' : '경기 시작', act: v => { NEW.quick = false; if(k === 'watch') NEW.first = 1; if(k === 'online') createRoomFlow(v); else startGame(newOpts(), v); } },
+  ] };
+}
+
 /* ---------- 설정 ---------- */
 const FS_NAMES = ['보통', '크게', '아주 크게', '가장 크게'];
 const THEMES = { dark:'어두운 화면 (고대비)', light:'밝은 화면', yellow:'노랑 바탕에 검정 글씨' };
@@ -156,7 +193,9 @@ function settingsScreen(backTo, tab){
       { t:`타격 난이도: ${EASY_NAME[SET.easy ?? 1]}`, s:'쉬움일수록 잘 맞히고 안타·볼넷·진루가 많아집니다. 다음 경기부터 적용합니다. (리그의 다른 팀 경기는 늘 현실)', act: ch(() => { SET.easy = cycle([1, 2, 0], SET.easy ?? 1); }, () => `타격 난이도 ${EASY_NAME[SET.easy]}`) },
       { t:`정밀 모드에서 직접 고를 것: ${pickName()}`, s:'구종만 · 구종과 코스 · 전부 · 내 맘대로', act: v => go(() => picksScreen(w => go(() => settingsScreen(backTo), w)), v) },
       { t:`세밀하게 고르기: 구속 ${onOff(picks().pow9)} · 스윙 ${onOff(picks().swing9)} · 노려 치기 ${onOff(picks().aim)}`, s:'구속 9단계, 스윙 세기 9단계, 노려 치기를 켜고 끕니다.', act: v => go(() => picksFine(w => go(() => settingsScreen(backTo), w), null, true), v) },
+      { t:`타이밍 맞춰 치기: ${onOff(!!SET.timing)}`, hide: !VIEW.gfx, s:'정밀 모드에서 치기를 고르면 공이 들어오는 순간에 맞춰 한 번 더 누릅니다. 타이밍이 좋으면 잘 맞고, 빠르거나 늦으면 빗맞습니다. 끝까지 누르지 않으면 지켜봅니다. 온라인 대전에서는 쓰지 않습니다.', act: ch(() => { SET.timing = !SET.timing; }, () => `타이밍 맞춰 치기 ${onOff(!!SET.timing)}`) },
       { t:`송구 고르기: ${SET.pickThrow === false ? '끔' : '켬'}`, s:'정밀 모드에서 내가 수비할 때, 땅볼을 잡은 뒤 던질 베이스를 직접 고릅니다. 끄면 컴퓨터가 정합니다.', act: ch(() => { SET.pickThrow = SET.pickThrow === false; }, () => `송구 고르기 ${SET.pickThrow === false ? '끔' : '켬'}`) },
+      { t: CENTER ? `우리 센터 팀 고치기 (${CENTER.name})` : '우리 센터 팀 만들기', s:'이용자 이름과 별명으로 팀과 선수를 만들고 능력치를 정합니다. 혼자·둘이 하기, 관전, 리그, 선수 육성에서 고를 수 있습니다.', act: v => go(() => centerEdit(w => go(() => settingsScreen(backTo), w)), v) },
       { t:`관전 자동 재생 간격: ${SET.watch}초`, act: ch(() => { SET.watch = cycle([2, 4, 6, 8, 12], SET.watch); }, () => `자동 재생 ${SET.watch}초`) },
     ],
     // 규칙
@@ -164,6 +203,8 @@ function settingsScreen(backTo, tab){
       { t:`판정 과정 보기: ${onOff(SET.dice)}`, s:'주사위와 확률을 기록에 함께 보여 줍니다. 테이블 게임처럼 판정을 확인할 수 있습니다.', act: ch(() => { SET.dice = !SET.dice; }, () => `판정 과정 보기 ${onOff(SET.dice)}`) },
       { t:`송구 선택 시간: ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`, hide: SET.pickThrow === false, s:'시간 안에 고르지 않으면 컴퓨터가 정합니다. 6초, 10초, 제한 없음 순서로 바뀝니다.', act: ch(() => { SET.throwSec = SET.throwSec === 6 ? 10 : SET.throwSec === 10 ? 0 : 6; }, () => `송구 선택 시간 ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`) },
       { t:`비디오 판독 기회: 팀마다 ${SET.rev ?? 2}번`, s:'새로 시작하는 경기부터 적용합니다. 0번이면 판독이 없습니다. (리그와 육성은 늘 2번)', act: ch(() => { SET.rev = ((SET.rev ?? 2) + 1) % 4; }, () => `비디오 판독 기회 ${SET.rev}번`) },
+      { t:`콜드게임: ${onOff(!!SET.mercy)}`, s:'켜면 9이닝 경기에서 7회가 끝난 뒤 10점 이상 차이가 나면 그대로 경기를 끝냅니다. 내가 하는 경기에만 적용하고, 리그의 다른 팀 경기는 끝까지 합니다. 새로 시작하는 경기부터 적용합니다.', act: ch(() => { SET.mercy = !SET.mercy; }, () => `콜드게임 ${onOff(!!SET.mercy)}`) },
+      { t:`날씨와 비: ${onOff(SET.weather !== false)}`, s:'켜면 리그와 선수 육성에서 가끔 비 때문에 경기가 취소(시즌 끝에 다시 함)되거나, 경기 중에 잠시 멈춥니다. 5회를 마친 뒤에 비가 그치지 않으면 강우 콜드게임으로 끝납니다. 돔구장은 비가 오지 않습니다.', act: ch(() => { SET.weather = SET.weather === false; }, () => `날씨와 비 ${onOff(SET.weather !== false)}`) },
     ],
     // 조작·접근성
     [
@@ -180,7 +221,8 @@ function settingsScreen(backTo, tab){
     // 화면
     [
       { t:`글자 크기: ${FS_NAMES[SET.fs]}`, act: ch(() => { SET.fs = (SET.fs + 1) % FS_NAMES.length; }, () => `글자 크기 ${FS_NAMES[SET.fs]}`) },
-      { t:`화면 색: ${THEMES[SET.theme]}`, act: ch(() => { SET.theme = cycle(Object.keys(THEMES), SET.theme); }, () => `화면 색 ${THEMES[SET.theme]}`) },
+      { t:`야구장 시간: ${({ auto:'자동 (저녁 6시부터 밤)', day:'낮', night:'밤' })[SET.night || 'auto']}`, hide: !VIEW.gfx, s:'밤에는 조명탑이 켜진 밤 야구장 그림으로 경기합니다. 다음 경기부터 바뀝니다.', act: ch(() => { SET.night = cycle(['auto', 'day', 'night'], SET.night || 'auto'); }, () => `야구장 시간 ${({ auto:'자동', day:'낮', night:'밤' })[SET.night]}`) },
+      { t:`화면 색: ${THEMES[SET.theme]}`, hide: VIEW.gfx, act: ch(() => { SET.theme = cycle(Object.keys(THEMES), SET.theme); }, () => `화면 색 ${THEMES[SET.theme]}`) },
       { t: FS.on() ? '전체화면 끄기' : '전체화면 켜기', hide: isStandalone(), s: FS.supported() ? '' : '이 기기에서는 홈 화면에 설치하면 넓게 쓸 수 있습니다.', act: () => FS.toggle() },
       { t:`자동 전체화면: ${onOff(SET.autoFS)}`, hide: isStandalone(), s:'켜면 화면을 처음 누를 때 전체화면으로 바뀝니다.', act: ch(() => { SET.autoFS = !SET.autoFS; FS.userExit = false; }, () => `자동 전체화면 ${onOff(SET.autoFS)}`) },
       { t:'홈 화면에 설치하기', hide: !canInstall(), act: () => doInstall() },
