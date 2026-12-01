@@ -338,10 +338,21 @@ function halfEnd(G){
   (G.inningLog ||= []).push(e); ev(G, { k:'inning', ...e }); if(G.hs) G.hs.done = true;
   return e;
 }
+/* 경기 흐름 문장 (w: halfEnd 이닝 끝 · halfBegin 공격 시작 · gameEnd 경기 끝 · score 득점)
+   half=몇 회 초·말, st=점수 글, team=공격 팀 이름, names=홈인한 주자들, n=점수 */
+function describeFlow(e){
+  switch(e.w){
+    case 'halfEnd': return `3아웃. ${e.half} 끝. ${e.st}.`;
+    case 'halfBegin': return `${e.half}, ${e.team}의 공격입니다.`;
+    case 'gameEnd': return `경기 끝! ${e.a.short} ${e.ar} 대 ${e.hr} ${e.h.short}. ${e.win ? (e.walkoff ? `${e.win.short}의 끝내기 승리입니다!` : `${e.win.short} 승리!`) : '무승부입니다.'}`;
+    case 'score': return `${e.names} 홈인! ${e.n > 1 ? e.n + '점' : '1점'}. ${e.st}.`;
+  }
+  return '';
+}
 function endHalf(G){
   const T = batTeam(G);
   if(T.R[G.inning - 1] == null) T.R[G.inning - 1] = 0;
-  emit(G, `3아웃. ${halfName(G)} 끝. ${scoreText(G)}.`, 'i');
+  emit(G, describeFlow({ w:'halfEnd', half: halfName(G), st: scoreText(G) }), 'i');
   halfEnd(G); fx(G, 'change');
   const a = runsOf(G.teams[0]), h = runsOf(G.teams[1]);
   // 콜드게임(설정, G.mercy): 9이닝 경기 7회 이후 10점 차. 초가 끝났을 때는 홈 팀이 앞설 때만 (원정 팀이 앞서면 말 공격까지)
@@ -366,7 +377,7 @@ function endHalf(G){
     if(!G.wind.spd) G.wind.dir = 'none';
     if(windText(G) !== before) emit(G, `바람이 바뀌었습니다: ${windText(G)}.`, 'i');
   }
-  emit(G, `${halfName(G)}, ${batTeam(G).short}의 공격입니다.`, 'i');
+  emit(G, describeFlow({ w:'halfBegin', half: halfName(G), team: batTeam(G).short }), 'i');
   startPA(G);
 }
 function gameOver(G){
@@ -377,7 +388,7 @@ function gameOver(G){
   if(!G.top && H.R[G.inning - 1] == null) H.R[G.inning - 1] = 0;
   G.winner = a > h ? 0 : h > a ? 1 : -1;
   const win = G.winner >= 0 ? G.teams[G.winner] : null;
-  emit(G, `경기 끝! ${A.short} ${a} 대 ${h} ${H.short}. ${win ? (G.walkoff ? `${win.short}의 끝내기 승리입니다!` : `${win.short} 승리!`) : '무승부입니다.'}`, 'i');
+  emit(G, describeFlow({ w:'gameEnd', a: A, ar: a, hr: h, h: H, win, walkoff: G.walkoff }), 'i');
   // 오늘의 선수: 안타·홈런·타점이 가장 좋은 타자
   let best = null, bv = -1;
   G.teams.forEach(T => [...T.bat, ...(T.gone || [])].forEach(B => { const v = B.st.h + B.st.hr * 2 + B.st.rbi + B.st.bb * 0.3 + (T === win ? 0.5 : 0); if(v > bv){ bv = v; best = { T, B }; } }));
@@ -425,11 +436,12 @@ function scoreRuns(G, list, rbi){
     // 비자책점: 실책이 난 플레이에서 들어왔거나, 실책으로 나가 있던 주자가 들어온 점수는 평균자책점에 넣지 않음
     if(G.curErr || (G.errOn || []).includes(i)) P.st.ur = (P.st.ur || 0) + 1; });
   const names = list.map(i => T.bat[i].name).join(', ');
-  emit(G, `${names} 홈인! ${list.length > 1 ? list.length + '점' : '1점'}. ${scoreText(G)}.`, 'r');
+  const se = { w:'score', names, n: list.length, st: scoreText(G) };
+  emit(G, describeFlow(se), 'r');
   fx(G, 'score');
   if(!G.top && G.inning >= G.innings && runsOf(G.teams[1]) > runsOf(G.teams[0])) G.walkoff = true;
   // lc: 이 득점으로 앞서는 팀이 바뀜(역전·처음 앞섬), tie: 동점이 됨 (함성의 크기와 해설이 씀)
-  { const ld = runsOf(G.teams[0]) - runsOf(G.teams[1]), nl = ld > 0 ? 0 : ld < 0 ? 1 : -1; ev(G, { k:'score', n:list.length, rbi:!!rbi, walkoff:!!G.walkoff, lc: nl >= 0 && nl !== G.leader, tie: nl < 0 }); }
+  { const ld = runsOf(G.teams[0]) - runsOf(G.teams[1]), nl = ld > 0 ? 0 : ld < 0 ? 1 : -1; ev(G, { k:'score', names, st: se.st, n:list.length, rbi:!!rbi, walkoff:!!G.walkoff, lc: nl >= 0 && nl !== G.leader, tie: nl < 0 }); }
   // 앞서는 팀이 바뀌면 승리·패전 투수 후보를 기록 (그때 마운드에 있던 두 팀 투수)
   const lead = runsOf(G.teams[0]) - runsOf(G.teams[1]), leader = lead > 0 ? 0 : lead < 0 ? 1 : -1;
   if(leader !== G.leader){
@@ -501,6 +513,18 @@ function stealCands(G){
   if(b[2] != null) out.push(2);
   return out;
 }
+/* 도루 사건의 문장 (사건 steal: w=어떤 장면, who=주자 이름, toW=가는 베이스 말, o=그 뒤 아웃 수, cw=포수 호칭) */
+function describeSteal(e){
+  switch(e.w){
+    case 'homeOk': return `${e.who}, 홈으로 파고듭니다! 홈스틸 성공!`;
+    case 'homeOut': return `${e.who}, 홈으로 뛰었지만 포수 ${e.cw}에게 태그 아웃! ${e.o}아웃.`;
+    case 'wild': return `${e.who}, ${e.toW} 도루! 아, 포수의 송구가 뒤로 빠집니다! 그사이 ${e.next}까지 갑니다.`;
+    case 'ok': return `${e.who}, ${e.toW} 도루 성공!`;
+    case 'out': return `${e.who}, ${e.toW} 도루 실패. ${e.cw}의 송구에 아웃됩니다. ${e.o}아웃.`;
+    case 'dbl2': return `1루 주자 ${josa(e.who, '은', '는')} 2루까지 갑니다.`;
+  }
+  return '';
+}
 function stealLabel(G, f){
   const T = batTeam(G), b = G.bases, R = k => T.bat[b[k]];
   if(f === 'double') return `더블 스틸: 2루 주자 ${josa(R(1).name, '과', '와')} 1루 주자 ${josa(R(0).name, '이', '가')} 함께 뜁니다`;
@@ -526,49 +550,60 @@ function doSteal(G, simple, breaking, allowRev, pick){
     emit(G, `더블 스틸! 1루 주자와 2루 주자가 함께 뜁니다. ${timeW}`, 'd');
     const r0 = b[0]; b[0] = null;
     stealResult(G, 1, r, '3루', ok, simple);
-    if(G.bases[1] == null){ G.bases[1] = r0; T.bat[r0].st.sb++; emit(G, `1루 주자 ${josa(T.bat[r0].name, '은', '는')} 2루까지 갑니다.`, 'r'); }
+    if(G.bases[1] == null){ G.bases[1] = r0; T.bat[r0].st.sb++; emit(G, describeSteal({ w:'dbl2', who: T.bat[r0].name }), 'r'); }
     return;
   }
   if(from === 2){
     emit(G, timeW.replace('도루', '홈스틸'), 'd');
     b[2] = null;
-    markPlay(G, { k:'steal', to:3, safe:ok, tR: S.tR, tB: S.tB });
-    if(ok){ R.st.sb++; emit(G, `${R.name}, 홈으로 파고듭니다! 홈스틸 성공!`, 'r'); fx(G, 'safe'); scoreRuns(G, [r], false); }
-    else { addOut(G); emit(G, `${R.name}, 홈으로 뛰었지만 포수 ${fielder(F, 'C').replace(/^포수 /, '')}에게 태그 아웃! ${G.outs}아웃.`, 'r'); fx(G, 'out'); }
+    const se = markPlay(G, { k:'steal', to:3, safe:ok, tR: S.tR, tB: S.tB });
+    se.who = R.name;
+    if(ok){ R.st.sb++; se.w = 'homeOk'; emit(G, describeSteal(se), 'r'); fx(G, 'safe'); scoreRuns(G, [r], false); }
+    else { addOut(G); Object.assign(se, { w:'homeOut', cw: fielder(F, 'C').replace(/^포수 /, ''), o: G.outs }); emit(G, describeSteal(se), 'r'); fx(G, 'out'); }
     return;
   }
   emit(G, timeW, 'd');
   if(S.err && G.outs < 3){
     // 송구가 외야로 빠짐: 한 베이스 더
     b[from] = null; R.st.sb++; F.E++;
-    emit(G, `${R.name}, ${to} 도루! 아, 포수의 송구가 뒤로 빠집니다! 그사이 ${from === 0 ? '3루' : '홈'}까지 갑니다.`, 'r'); fx(G, 'safe');
-    markPlay(G, { k:'steal', to: from + 1, safe:true, tR: S.tR, tB: S.tB });
+    const se = { k:'steal', to: from + 1, safe:true, tR: S.tR, tB: S.tB, w:'wild', who: R.name, toW: to, next: from === 0 ? '3루' : '홈' };
+    emit(G, describeSteal(se), 'r'); fx(G, 'safe');
+    markPlay(G, se);   // (사건 순서를 예전과 같게: 효과 사건 뒤에 도루 사건)
     if(from === 0) b[2] = r; else scoreRuns(G, [r], false);
     return;
   }
   if(allowRev && Math.abs(S.m) <= 0.07){
     const truth = ok ? 'safe' : 'out', pW = clamp(0.45 * (1 - Math.abs(S.m) / 0.07), 0, 0.45), call = rnd(G) < pW ? flipCall(truth) : truth;
-    openReview(G, { kind:'steal', call, truth, m: S.m, side: call === 'safe' ? 1 - batIdx(G) : batIdx(G), p: Math.max(0.05, pW), data:{ from, r, to, simple },
-      say: `${R.name}, ${to}로 뜁니다. 아슬아슬한 타이밍! 원심은 ${callWord(call)}. ${call === 'safe' ? '수비 쪽에서 태그가 먼저였다며 아웃이라고 강하게 어필합니다.' : `${R.name}, 세이프라고 강하게 어필합니다.`}` });
+    openReview(G, { kind:'steal', call, truth, m: S.m, side: call === 'safe' ? 1 - batIdx(G) : batIdx(G), p: Math.max(0.05, pW), data:{ from, r, to, simple } }, { who: R.name, toW: to });
     return;
   }
   stealResult(G, from, r, to, ok, simple);
 }
 function stealResult(G, from, r, to, ok, simple, viaReview){
   const b = G.bases, R = batTeam(G).bat[r], F = fieldTeam(G);
-  if(!viaReview) markPlay(G, { k:'steal', to: from + 1, safe: ok, tR: G.stealT && G.stealT.tR, tB: G.stealT && G.stealT.tB });
+  const se = viaReview ? { k:'steal' } : markPlay(G, { k:'steal', to: from + 1, safe: ok, tR: G.stealT && G.stealT.tR, tB: G.stealT && G.stealT.tB });   // 판독 뒤에는 사건이 이미 있으므로 글만
+  se.who = R.name; se.toW = to;
   if(ok){
     b[from + 1] = r; b[from] = null; R.st.sb++;
-    emit(G, `${R.name}, ${to} 도루 성공!`, 'r'); fx(G, 'safe');
+    se.w = 'ok'; emit(G, describeSteal(se), 'r'); fx(G, 'safe');
   } else {
     b[from] = null; addOut(G);
-    emit(G, `${R.name}, ${to} 도루 실패. ${simple ? '포수' : fielder(F, 'C')}의 송구에 아웃됩니다. ${G.outs}아웃.`, 'r'); fx(G, 'out');
+    Object.assign(se, { w:'out', cw: simple ? '포수' : fielder(F, 'C'), o: G.outs }); emit(G, describeSteal(se), 'r'); fx(G, 'out');
   }
 }
 
 /* ---------- 견제 ----------
    수비 팀이 주자를 견제: 대부분 세이프지만 가끔 잡거나(아웃), 악송구로 주자가 나아감.
    견제를 받은 주자는 리드가 작아져서 이번 타석의 도루 성공 확률이 줄어듦 */
+/* 견제 사건의 문장 (intro=견제 첫마디, who=주자, o=그 뒤 아웃 수, v=세이프 문구 번호) */
+function describePick(e){
+  switch(e.w){
+    case 'wild': return `${e.intro} 아, 공이 뒤로 빠집니다! 견제 악송구, 주자들이 한 베이스씩 나아갑니다.`;
+    case 'out': return `${e.intro} ${e.who}, 귀루가 늦었습니다! 견제사, 아웃! ${e.o}아웃.`;
+    case 'safe': return [`${e.intro} ${e.who}, 슬라이딩으로 돌아갑니다. 세이프.`, `${e.intro} 주자는 여유 있게 귀루합니다.`, `${e.intro} ${e.who}, 손이 먼저 들어갑니다. 세이프.`, `${e.intro} 주자를 묶어 둡니다. 세이프.`][e.v];
+  }
+  return '';
+}
 function pickoff(G, base){ doPickoff(G, base); if(!G.review && G.outs >= 3) endPA(G, true); return flush(G); }
 function doPickoff(G, base){
   const T = batTeam(G), F = fieldTeam(G), P = curPitcher(G), r = G.bases[base];
@@ -581,20 +616,20 @@ function doPickoff(G, base){
   emit(G, `판정 견제: 리드 ${S.lead.toFixed(1)}미터, 주자 귀루 ${S.tR.toFixed(2)}초, 견제구와 태그 ${S.tB.toFixed(2)}초.`, 'd');
   const intro = pickOne(G, [`${P.name}, ${base + 1}루로 견제구!`, `빠른 동작으로 ${base + 1}루 견제!`, `투수가 돌아서며 ${base + 1}루로 던집니다!`]);
   if(S.err){   // 악송구: 주자들이 한 베이스씩
-    emit(G, `${intro} 아, 공이 뒤로 빠집니다! 견제 악송구, 주자들이 한 베이스씩 나아갑니다.`, 'r'); F.E++; fx(G, 'safe');
+    emit(G, describePick({ w:'wild', intro }), 'r'); F.E++; fx(G, 'safe');
     const b = G.bases, sc = []; if(b[2] != null) sc.push(b[2]);
     G.bases = [null, b[0], b[1]]; scoreRuns(G, sc, false); return;
   }
   const ok = S.out;
   if(Math.abs(S.m) <= 0.06){
     const truth = ok ? 'out' : 'safe', pW = clamp(0.45 * (1 - Math.abs(S.m) / 0.06), 0, 0.45), call = rnd(G) < pW ? flipCall(truth) : truth;
-    openReview(G, { kind:'pick', call, truth, m: S.m, side: call === 'out' ? batIdx(G) : 1 - batIdx(G), p: Math.max(0.05, pW), data:{ base, r },
-      say: `${intro} ${R.name}, 몸을 날려 돌아갑니다… 아슬아슬! 원심은 ${callWord(call)}. ${call === 'out' ? `${R.name}, 손이 먼저 들어갔다며 강하게 어필합니다.` : `${josa(fld, '이', '가')} 태그가 먼저였다며 강하게 어필합니다.`}` });
+    openReview(G, { kind:'pick', call, truth, m: S.m, side: call === 'out' ? batIdx(G) : 1 - batIdx(G), p: Math.max(0.05, pW), data:{ base, r } }, { intro, who: R.name, fld });
     return;
   }
-  markPlay(G, { k:'pick', base, safe: !ok, tR: S.tR, tB: S.tB });
-  if(ok){ G.bases[base] = null; addOut(G); emit(G, `${intro} ${R.name}, 귀루가 늦었습니다! 견제사, 아웃! ${G.outs}아웃.`, 'r'); fx(G, 'out'); return; }
-  emit(G, pickOne(G, [`${intro} ${R.name}, 슬라이딩으로 돌아갑니다. 세이프.`, `${intro} 주자는 여유 있게 귀루합니다.`, `${intro} ${R.name}, 손이 먼저 들어갑니다. 세이프.`, `${intro} 주자를 묶어 둡니다. 세이프.`]), 'r');
+  const pe = markPlay(G, { k:'pick', base, safe: !ok, tR: S.tR, tB: S.tB });
+  Object.assign(pe, { intro, who: R.name });
+  if(ok){ G.bases[base] = null; addOut(G); Object.assign(pe, { w:'out', o: G.outs }); emit(G, describePick(pe), 'r'); fx(G, 'out'); return; }
+  pe.w = 'safe'; pe.v = Math.floor(rnd(G) * 4); emit(G, describePick(pe), 'r');   // (세이프 문구 4개 중 하나: 예전과 같은 난수 한 번)
 }
 
 /* ---------- 비디오 판독 ----------
@@ -604,28 +639,58 @@ const flipCall = c => ({ out:'safe', safe:'out', hr:'2b', '2b':'hr' })[c];
 const callWord = c => ({ out:'아웃', safe:'세이프', hr:'홈런', '2b':'2루타' })[c];
 const reviewLeft = (G, side) => G.teams[side].rev ?? 2;
 // 화면 모드 그림용 플레이 기록 (도루·견제·비디오 판독). n이 늘어날 때마다 그림이 그 장면을 보여 줌
-function markPlay(G, o){ G.playN = (G.playN || 0) + 1; G.play = { n: G.playN, an: G.anim ? G.anim.n : 0, ...o }; ev(G, { ...o }); }   // an: 그때의 공 번호 (중계가 언제 말할지 정함)
-function openReview(G, R){ G.review = R; emit(G, R.say, 'r'); fx(G, 'review'); markPlay(G, { k:'review', rk: R.kind, call: R.call, base: R.data && (R.data.base ?? R.data.from) }); }
+function markPlay(G, o){ G.playN = (G.playN || 0) + 1; G.play = { n: G.playN, an: G.anim ? G.anim.n : 0, ...o }; const e = { ...o }; ev(G, e); return e; }   // an: 그때의 공 번호 (중계가 언제 말할지 정함)
+/* 비디오 판독이 열릴 때의 문장 (사건 review: rk=종류, call=원심, 나머지는 장면 정보) */
+function describeReviewOpen(e){
+  const cw = callWord(e.call);
+  switch(e.rk){
+    case 'steal': return `${e.who}, ${e.toW}로 뜁니다. 아슬아슬한 타이밍! 원심은 ${cw}. ${e.call === 'safe' ? '수비 쪽에서 태그가 먼저였다며 아웃이라고 강하게 어필합니다.' : `${e.who}, 세이프라고 강하게 어필합니다.`}`;
+    case 'pick': return `${e.intro} ${e.who}, 몸을 날려 돌아갑니다… 아슬아슬! 원심은 ${cw}. ${e.call === 'out' ? `${e.who}, 손이 먼저 들어갔다며 강하게 어필합니다.` : `${josa(e.fld, '이', '가')} 태그가 먼저였다며 강하게 어필합니다.`}`;
+    case 'hr': return `${e.head} ${e.field} 담장 끝으로 날아갑니다… 넘어갔나요? 원심은 ${e.call === 'hr' ? '홈런' : '담장을 맞고 나온 2루타'}입니다. ${e.call === 'hr' ? '수비 쪽에서 담장을 맞았다고 강하게 어필합니다.' : '공격 쪽에서 넘어갔다고 강하게 어필합니다.'}`;
+    case 'play': return `${e.head} ${e.fldGa} ${e.baseTo} 던집니다… ${e.who}, ${e.bn}에서 아슬아슬! 원심은 ${cw}. ${e.call === 'safe' ? '수비 쪽에서 아웃이라고 강하게 어필합니다.' : `${e.who}, 세이프라고 강하게 어필합니다.`}`;
+    case 'first': return `${e.head} 땅볼, 1루에서 아슬아슬! 원심은 ${cw}. ${e.call === 'safe' ? '수비 쪽에서 아웃이라고 강하게 어필합니다.' : `${e.who}, 세이프라고 강하게 어필합니다.`}`;
+  }
+  return '';
+}
+// se: 문장에 필요한 장면 정보 (문장은 이 정보로 만들고, 같은 정보를 판독 사건에도 실음. 원심의 진실(truth)은 싣지 않음)
+function openReview(G, R, se){ G.review = R; const e = { k:'review', rk: R.kind, call: R.call, base: R.data && (R.data.base ?? R.data.from), ...se }; R.say = describeReviewOpen(e); emit(G, R.say, 'r'); fx(G, 'review'); markPlay(G, e); }
+/* 판독 결과·인정 문장 (w: ask 신청 · flip 번복 · keep 유지 · none 신청 안 함 · pickOut 견제사 인정 · pickSafe · firstSafe · firstOut)
+   how는 느린 화면 설명: 사건 reviewEnd의 m(먼저 닿은 시간)·rk·call(실제 결과)로 만듦 */
+function reviewHow(e){
+  return e.m == null ? '' : e.rk === 'hr' ? `느린 화면으로 보니 공이 ${e.call === 'hr' ? '담장 위를 넘어갔습니다' : '담장 꼭대기를 맞고 나왔습니다'}. ` : `느린 화면으로 보니 ${e.m > 0 ? '공이' : '주자가'} ${Math.max(0.01, Math.abs(e.m)).toFixed(2)}초 먼저 닿았습니다. `;
+}
+function describeReviewEnd(e){
+  switch(e.w){
+    case 'ask': return `${e.t} 감독, 비디오 판독을 신청합니다. 판독 중입니다…`;
+    case 'flip': return `${reviewHow(e)}판독 결과 원심이 뒤집힙니다! ${callWord(e.call)}! ${e.t}의 판독 기회는 그대로 ${e.rev}번입니다.`;
+    case 'keep': return `${reviewHow(e)}원심 유지, ${callWord(e.call)}. ${e.t}의 판독 기회가 ${e.rev}번 남았습니다.`;
+    case 'none': return `판독 신청 없이 원심대로 ${callWord(e.call)}입니다.`;
+    case 'pickOut': return `견제사로 인정됩니다. ${e.o}아웃.`;
+    case 'pickSafe': return '세이프로 인정됩니다.';
+    case 'firstSafe': return `${e.who}, 1루에서 세이프. 내야 안타!`;
+    case 'firstOut': return `${e.who}, 1루에서 아웃. ${e.o}아웃.`;
+  }
+  return '';
+}
 function resolveReview(G, challenge){
   const R = G.review; if(!R) return flush(G);
   G.review = null;
   const T = G.teams[R.side];
   let fin = R.call;
   if(challenge && reviewLeft(G, R.side) > 0){
-    emit(G, `${T.short} 감독, 비디오 판독을 신청합니다. 판독 중입니다…`, 'c');
+    emit(G, describeReviewEnd({ w:'ask', t: T.short }), 'c');
     // 판독은 실제(위치·시간으로 계산한) 결과를 밝혀냄. 원심이 그것과 다르면 뒤집힘
     const truth = R.truth || R.call, flip = truth !== R.call, m = R.m;
-    const how = m == null ? '' : R.kind === 'hr' ? `느린 화면으로 보니 공이 ${truth === 'hr' ? '담장 위를 넘어갔습니다' : '담장 꼭대기를 맞고 나왔습니다'}. ` : `느린 화면으로 보니 ${m > 0 ? '공이' : '주자가'} ${Math.max(0.01, Math.abs(m)).toFixed(2)}초 먼저 닿았습니다. `;
-    markPlay(G, { k:'reviewEnd', rk: R.kind, flip, call: truth, base: R.data && (R.data.base ?? R.data.from) });
+    const re = markPlay(G, { k:'reviewEnd', rk: R.kind, flip, call: truth, base: R.data && (R.data.base ?? R.data.from), m, t: T.short });
     fin = truth;
     if(flip){
-      T.rev = reviewLeft(G, R.side);
-      emit(G, `${how}판독 결과 원심이 뒤집힙니다! ${callWord(fin)}! ${T.short}의 판독 기회는 그대로 ${T.rev}번입니다.`, 'r'); fx(G, 'safe');
+      T.rev = reviewLeft(G, R.side); re.rev = T.rev; re.w = 'flip';
+      emit(G, describeReviewEnd(re), 'r'); fx(G, 'safe');
     } else {
-      T.rev = reviewLeft(G, R.side) - 1;
-      emit(G, `${how}원심 유지, ${callWord(fin)}. ${T.short}의 판독 기회가 ${T.rev}번 남았습니다.`, 'r');
+      T.rev = reviewLeft(G, R.side) - 1; re.rev = T.rev; re.w = 'keep';
+      emit(G, describeReviewEnd(re), 'r');
     }
-  } else emit(G, `판독 신청 없이 원심대로 ${callWord(fin)}입니다.`, 'c');
+  } else emit(G, describeReviewEnd({ w:'none', call: fin }), 'c');
   applyReview(G, R, fin);
   return flush(G);
 }
@@ -633,8 +698,8 @@ function applyReview(G, R, c){
   const T = batTeam(G), B = curBatter(G), P = curPitcher(G), d = R.data || {};
   if(R.kind === 'steal'){ stealResult(G, d.from, d.r, d.to, c === 'safe', d.simple, true); if(G.outs >= 3) endPA(G, true); return; }
   if(R.kind === 'pick'){
-    if(c === 'out' && G.bases[d.base] === d.r){ G.bases[d.base] = null; addOut(G); emit(G, `견제사로 인정됩니다. ${G.outs}아웃.`, 'r'); fx(G, 'out'); if(G.outs >= 3) endPA(G, true); }
-    else emit(G, '세이프로 인정됩니다.', 'r');
+    if(c === 'out' && G.bases[d.base] === d.r){ G.bases[d.base] = null; addOut(G); emit(G, describeReviewEnd({ w:'pickOut', o: G.outs }), 'r'); fx(G, 'out'); if(G.outs >= 3) endPA(G, true); }
+    else emit(G, describeReviewEnd({ w:'pickSafe' }), 'r');
     return;
   }
   if(R.kind === 'play'){ applyPlay(G, c === R.truth ? d.r : flipPlay(d.r, d.close), '', d.info); endPA(G); return; }
@@ -644,15 +709,9 @@ function applyReview(G, R, c){
   }
   if(R.kind === 'first'){
     B.st.ab++;
-    if(c === 'safe'){ B.st.h++; T.H++; P.st.h++; emit(G, `${B.name}, 1루에서 세이프. 내야 안타!`, 'r'); fx(G, 'hit'); onHit(G, 1, 0.2, d.simple); }
-    else { addOut(G); emit(G, `${B.name}, 1루에서 아웃. ${G.outs}아웃.`, 'r'); fx(G, 'out'); if(G.outs < 3) advanceOnOut(G, {}); }
+    if(c === 'safe'){ B.st.h++; T.H++; P.st.h++; emit(G, describeReviewEnd({ w:'firstSafe', who: B.name }), 'r'); fx(G, 'hit'); onHit(G, 1, 0.2, d.simple); }
+    else { addOut(G); emit(G, describeReviewEnd({ w:'firstOut', who: B.name, o: G.outs }), 'r'); fx(G, 'out'); if(G.outs < 3) advanceOnOut(G, {}); }
     endPA(G); return;
-  }
-  if(R.kind === 'hr'){
-    B.st.ab++; B.st.h++; T.H++; P.st.h++;
-    if(c === 'hr'){ B.st.hr++; P.st.hr++; emit(G, `${B.name}의 홈런으로 인정됩니다!`, 'r'); fx(G, 'hr'); onHit(G, 4, d.ev, false); }
-    else { emit(G, `담장을 맞고 나온 2루타로 인정됩니다.`, 'r'); fx(G, 'b2'); onHit(G, 2, d.ev, false); }
-    endPA(G);
   }
 }
 
@@ -732,11 +791,40 @@ const pickSay = (G, arr) => arr[Math.floor(rnd(G) * arr.length)];
 /* ---------- 투구 한 개 (정밀 모드) ----------
    P(수비): { k:'pitch', t:구종, r:행, c:열, e:'in'|'edge'|'out', w:1~9 (5가 보통) } 또는 { k:'ibb' }
    B(공격): { k:'swing'|'power'|'contact'|'take'|'bunt'|'steal', g:null|'fast'|'break' } */
+/* 타석 안의 한 줄 문장 (w=장면, head=앞머리, why/close/say=사유·아슬아슬·고른 문구, cnt=볼카운트 글, tail=공 위치 꼬리, o=그 뒤 아웃 수)
+   문구(say)는 pickSay로 고른 것을 그대로 받음: 난수는 예전과 같은 자리에서 한 번씩만 씀 */
+function describeLine(e){
+  const { head, why, close, say, cnt, tail } = e;
+  switch(e.w){
+    case 'ibb': return `고의 볼넷. ${josa(e.who, '을', '를')} 1루로 내보냅니다.`;
+    case 'hbp': return `${head} 아, 몸에 맞습니다! 몸에 맞는 공으로 1루에 나갑니다.`;
+    case 'lookK': return `${head} ${why} ${close}${say}${tail}`;
+    case 'lookBB': return `${head} ${why} ${close}볼넷! 1루로 걸어 나갑니다.${tail}`;
+    case 'cnt': return `${head} ${why} ${close}${say} ${cnt}.${tail}`;
+    case 'cnt2': return `${head} ${say} ${cnt}.${tail}`;
+    case 'whiffK': return `${head} ${say} 삼진 아웃!${tail}`;
+    case 'nofK': return `${head} ${say} 삼진! ${e.lb} 타자도 1루로 뜁니다, 낫아웃… ${e.safe ? '세이프!' : `1루에서 아웃. ${e.o}아웃.`}${tail}`;
+    case 'ffOut': return `${head} 높이 뜬 파울! ${e.fldGa} 끝까지 따라가 잡습니다. 파울 플라이 아웃.`;
+    case 'ffMiss': return `${head} 높이 뜬 파울! ${e.fldGa} 따라가 보지만 닿지 않고 파울 지역에 떨어집니다. ${cnt}.${tail}`;
+    case 'bpK': return `${head} 번트 파울! 쓰리번트 실패로 삼진 아웃.`;
+    case 'bpF': return `${head} 번트를 댔지만 파울. ${cnt}.`;
+    case 'sK': return `${head} 헛스윙 삼진! ${e.o}아웃.`;
+    case 'sBB': return `${head} 볼넷으로 1루에 걸어 나갑니다.`;
+    case 'sHit': return `${head} ${e.text}`;
+    case 'sDP': return `${head} ${e.pos} 땅볼, 병살타! ${e.o}아웃.`;
+    case 'sGO': return `${head} ${e.pos} 땅볼 아웃. ${e.o}아웃.`;
+    case 'sFO': return `${head} ${e.pos} 뜬공 아웃. ${e.o}아웃.`;
+    case 'pK': return `${head} ${e.text} 삼진 아웃! ${e.o}아웃.${tail}`;
+    case 'pBB': return `${head} ${e.text} 볼넷으로 1루에 걸어 나갑니다.${tail}`;
+    case 'pCnt': return `${head} ${e.text} ${cnt}.${tail}`;
+  }
+  return '';
+}
 function playPitch(G, Psel, Bsel){
   if(G.over) return flush(G);
   const F = fieldTeam(G), T = batTeam(G), P = curPitcher(G), B = curBatter(G);
   if(Psel.k === 'ibb'){
-    emit(G, `고의 볼넷. ${josa(B.name, '을', '를')} 1루로 내보냅니다.`, 'r');
+    emit(G, describeLine({ w:'ibb', who: B.name }), 'r');
     B.st.bb++; T.BB++; P.st.bb++;
     forceWalk(G); fx(G, 'ball'); endPA(G); return flush(G);
   }
@@ -778,24 +866,24 @@ function playPitch(G, Psel, Bsel){
   const taken = (why) => {
     // 몸쪽으로 크게 빠지면 몸에 맞을 수 있음
     if(x < -1.6 && rnd(G) < clamp(0.15 + (-1.6 - x) * 1.2, 0, 0.7)){
-      emit(G, `${head} 아, 몸에 맞습니다! 몸에 맞는 공으로 1루에 나갑니다.`, 'r'); G.anim.res = 'hbp';
+      emit(G, describeLine({ w:'hbp', head }), 'r'); G.anim.res = 'hbp';
       B.st.bb++; T.BB++; P.st.bb++; forceWalk(G); fx(G, 'ball'); return 'end';
     }
     const strike = strikeCall(), border = zd > 0.95 && zd < 1.05, close = border ? '아슬아슬하게 ' : '';
     if(strike){
       G.strikes++; fx(G, 'strike');
       if(G.strikes >= 3){
-        emit(G, `${head} ${why} ${close}${pickSay(G, ['스트라이크! 루킹 삼진.', '스트라이크 아웃! 루킹 삼진입니다.', '심판의 손이 올라갑니다. 루킹 삼진!'])}${tail}`, 'r');
+        emit(G, describeLine({ w:'lookK', head, why, close, say: pickSay(G, ['스트라이크! 루킹 삼진.', '스트라이크 아웃! 루킹 삼진입니다.', '심판의 손이 올라갑니다. 루킹 삼진!']), tail }), 'r');
         B.st.ab++; B.st.k++; P.st.k++; addOut(G); fx(G, 'k'); return 'end';
       }
-      emit(G, `${head} ${why} ${close}${pickSay(G, SAY.cstrike)} ${countText(G)}.${tail}`, 'p');
+      emit(G, describeLine({ w:'cnt', head, why, close, say: pickSay(G, SAY.cstrike), cnt: countText(G), tail }), 'p');
     } else {
       G.balls++; fx(G, 'ballc');
       if(G.balls >= 4){
-        emit(G, `${head} ${why} ${close}볼넷! 1루로 걸어 나갑니다.${tail}`, 'r');
+        emit(G, describeLine({ w:'lookBB', head, why, close, tail }), 'r');
         B.st.bb++; T.BB++; P.st.bb++; forceWalk(G); fx(G, 'ball'); return 'end';
       }
-      emit(G, `${head} ${why} ${close}${pickSay(G, SAY.ball)} ${countText(G)}.${tail}`, 'p');
+      emit(G, describeLine({ w:'cnt', head, why, close, say: pickSay(G, SAY.ball), cnt: countText(G), tail }), 'p');
       const lb = looseBall(G, x, y, breaking, false);
       if(lb){ emit(G, lb.text, 'r'); fx(G, lb.outs ? 'out' : 'safe'); scoreRuns(G, lb.sc, false); if(G.over) return 'end'; if(G.outs >= 3) return 'end3'; }
     }
@@ -848,18 +936,18 @@ function playPitch(G, Psel, Bsel){
       const lb = looseBall(G, x, y, breaking, true);
       if(lb && lb.batSafe != null){
         B.st.ab++; B.st.k++; P.st.k++;
-        emit(G, `${head} ${pickSay(G, SAY.whiff[kk])} 삼진! ${lb.text} 타자도 1루로 뜁니다, 낫아웃… ${lb.batSafe ? '세이프!' : `1루에서 아웃. ${G.outs + 1}아웃.`}${tail}`, 'r');
+        emit(G, describeLine({ w:'nofK', head, say: pickSay(G, SAY.whiff[kk]), lb: lb.text, safe: lb.batSafe, o: G.outs + 1, tail }), 'r');
         if(!lb.batSafe) addOut(G);
         fx(G, 'k', lb.batSafe ? 'safe' : 'out'); scoreRuns(G, lb.sc, false);
         return end();
       }
       if(lb){ emit(G, lb.text, 'r'); scoreRuns(G, lb.sc, false); if(G.over) return end(); }
-      emit(G, `${head} ${pickSay(G, SAY.whiff[kk])} 삼진 아웃!${tail}`, 'r');
+      emit(G, describeLine({ w:'whiffK', head, say: pickSay(G, SAY.whiff[kk]), tail }), 'r');
       B.st.ab++; B.st.k++; P.st.k++; addOut(G); fx(G, 'k');
       if(hr && G.outs < 3) doSteal(G, false, breaking);
       return end();
     }
-    emit(G, `${head} ${pickSay(G, SAY.whiff[kk])} ${countText(G)}.${tail}`, 'p');
+    emit(G, describeLine({ w:'cnt2', head, say: pickSay(G, SAY.whiff[kk]), cnt: countText(G), tail }), 'p');
     if(!hr){ const lb = looseBall(G, x, y, breaking, false); if(lb){ emit(G, lb.text, 'r'); fx(G, lb.outs ? 'out' : 'safe'); scoreRuns(G, lb.sc, false); if(G.over) return flush(G); if(G.outs >= 3){ endPA(G, true); return flush(G); } } }
     if(hr){ doSteal(G, false, breaking, true); if(G.review) return flush(G); if(G.outs >= 3){ endPA(G, true); return flush(G); } }
     return flush(G);
@@ -874,13 +962,13 @@ function playPitch(G, Psel, Bsel){
       ff = foulFly(G);
       (G.evs ||= []).push({ k:'foulfly', pos: ff.pos, caught: ff.caught, hang: ff.hang });   // (이 함수 안에서 ev는 타구 힘이라 ev()를 못 씀)
       if(ff.caught){
-        emit(G, `${head} 높이 뜬 파울! ${ga(fielder(F, ff.pos))} 끝까지 따라가 잡습니다. 파울 플라이 아웃.`, 'r');
+        emit(G, describeLine({ w:'ffOut', head, fldGa: ga(fielder(F, ff.pos)) }), 'r');
         B.st.ab++; addOut(G); fx(G, 'out'); return end();
       }
     }
     if(G.strikes < 2) G.strikes++;
-    if(ff) emit(G, `${head} 높이 뜬 파울! ${ga(fielder(F, ff.pos))} 따라가 보지만 닿지 않고 파울 지역에 떨어집니다. ${countText(G)}.${tail}`, 'p');
-    else emit(G, `${head} ${pickSay(G, SAY.foul[kk])} ${countText(G)}.${tail}`, 'p');
+    if(ff) emit(G, describeLine({ w:'ffMiss', head, fldGa: ga(fielder(F, ff.pos)), cnt: countText(G), tail }), 'p');
+    else emit(G, describeLine({ w:'cnt2', head, say: pickSay(G, SAY.foul[kk]), cnt: countText(G), tail }), 'p');
     return flush(G);
   }
   // 방향 노리기: 바깥쪽 공을 밀어치거나 몸쪽 공을 당겨치면 잘 맞고, 반대면 빗맞기 쉬움
@@ -956,8 +1044,8 @@ function bunt(G, o){
   const pC = 0.74 + (B.con - 50) / 250 - (inZone ? 0 : (zd - 1) * 0.8) - (vel >= 151 ? 0.05 : 0);
   if(!check(G, '번트', pC, '공을 굴림', '파울')){
     G.strikes++; fx(G, 'foul');
-    if(G.strikes >= 3){ emit(G, `${head} 번트 파울! 쓰리번트 실패로 삼진 아웃.`, 'r'); B.st.ab++; B.st.k++; curPitcher(G).st.k++; addOut(G); fx(G, 'k'); return end(); }
-    emit(G, `${head} 번트를 댔지만 파울. ${countText(G)}.`, 'p');
+    if(G.strikes >= 3){ emit(G, describeLine({ w:'bpK', head }), 'r'); B.st.ab++; B.st.k++; curPitcher(G).st.k++; addOut(G); fx(G, 'k'); return end(); }
+    emit(G, describeLine({ w:'bpF', head, cnt: countText(G) }), 'p');
     return flush(G);
   }
   fx(G, 'bunt'); G.anim.res = 'bunt';
@@ -1007,8 +1095,7 @@ function inPlay(G, o){
       const truth = d >= hrLine ? 'hr' : '2b', pW = 0.35, call = rnd(G) < pW ? flipCall(truth) : truth;
       if(G.anim) G.anim.bb = { type, fi, d };
       const bb0 = { ...bb, d, hang: 2.1 + d / 46 };
-      openReview(G, { kind:'hr', call, truth, m: d - hrLine, side: call === 'hr' ? 1 - batIdx(G) : batIdx(G), p: pW, data:{ ev, bb: bb0, fence, info:{ d, raw, wind, fence, fi } },
-        say: `${head} ${field} 담장 끝으로 날아갑니다… 넘어갔나요? 원심은 ${call === 'hr' ? '홈런' : '담장을 맞고 나온 2루타'}입니다. ${call === 'hr' ? '수비 쪽에서 담장을 맞았다고 강하게 어필합니다.' : '공격 쪽에서 넘어갔다고 강하게 어필합니다.'}` });
+      openReview(G, { kind:'hr', call, truth, m: d - hrLine, side: call === 'hr' ? 1 - batIdx(G) : batIdx(G), p: pW, data:{ ev, bb: bb0, fence, info:{ d, raw, wind, fence, fi } } }, { head, field });
       return;
     }
     if(d >= hrLine) opt.hr = true; else if(d >= fence) opt.wall = true;
@@ -1055,8 +1142,7 @@ function playOrReview(G, bb, r, fi, head, info){
   setAnimPlay(G, bb, shown, fi);
   const F = fieldTeam(G), T = batTeam(G), runner = c.who < 0 ? curBatter(G).name : T.bat[G.bases[c.who]].name;
   const bn = ['1루', '2루', '3루', '홈'][c.base];
-  openReview(G, { kind:'play', call, truth, m: c.m, side: call === 'out' ? batIdx(G) : 1 - batIdx(G), p: Math.max(0.05, pW), data:{ r, close: c, info, base: c.base },
-    say: `${head} ${ga(fielder(F, r.pos))} ${BASE_TO[c.base]} 던집니다… ${runner}, ${bn}에서 아슬아슬! 원심은 ${callWord(call)}. ${call === 'safe' ? '수비 쪽에서 아웃이라고 강하게 어필합니다.' : `${runner}, 세이프라고 강하게 어필합니다.`}` });
+  openReview(G, { kind:'play', call, truth, m: c.m, side: call === 'out' ? batIdx(G) : 1 - batIdx(G), p: Math.max(0.05, pW), data:{ r, close: c, info, base: c.base } }, { head, fldGa: ga(fielder(F, r.pos)), baseTo: BASE_TO[c.base], who: runner, bn });
 }
 // 판정이 반대였다면의 플레이 (아슬아슬했던 주자 한 명의 아웃·세이프만 바꿈)
 function flipPlay(r0, c){
@@ -1195,7 +1281,7 @@ function playSimple(G, D, O, from){
   if(G.over) return flush(G);
   const T = batTeam(G), F = fieldTeam(G), B = curBatter(G), P = curPitcher(G);
   if(D === 'ibb'){
-    emit(G, `고의 볼넷. ${josa(B.name, '을', '를')} 1루로 내보냅니다.`, 'r');
+    emit(G, describeLine({ w:'ibb', who: B.name }), 'r');
     B.st.bb++; T.BB++; P.st.bb++; forceWalk(G); fx(G, 'ball'); endPA(G); return flush(G);
   }
   if(O === 'steal'){
@@ -1248,10 +1334,10 @@ function simpleOutcome(G, k, head){
   const bb = { HR:{ type:'fb', d: fz + 15, hit:4 }, S3:{ type:'fb', d: fz - 3, hit:3 }, S2:{ type: rr < 0.5 ? 'ld' : 'fb', d: fz - 14, hit:2 }, S1:{ type: rr < 0.5 ? 'gb' : 'ld', d: 40 + rr * 25, hit:1 },
     GO:{ type:'gb', d: 25 + rr * 12 }, FO:{ type: rr < 0.25 ? 'pu' : 'fb', d: rr < 0.25 ? 25 : 55 + rr * 40 } }[k];
   if(bb && G.anim && G.anim.res === 'inplay') G.anim.bb = { ...bb, fi };
-  const hit = (n, text) => { B.st.ab++; B.st.h++; T.H++; P.st.h++; if(n === 4){ B.st.hr++; P.st.hr++; fx(G, 'hr'); } else fx(G, n === 3 ? 'b3' : n === 2 ? 'b2' : 'hit'); emit(G, `${head} ${text}`, 'r'); onHit(G, n, 0.5, true); };
+  const hit = (n, text) => { B.st.ab++; B.st.h++; T.H++; P.st.h++; if(n === 4){ B.st.hr++; P.st.hr++; fx(G, 'hr'); } else fx(G, n === 3 ? 'b3' : n === 2 ? 'b2' : 'hit'); emit(G, describeLine({ w:'sHit', head, text }), 'r'); onHit(G, n, 0.5, true); };
   switch(k){
-    case 'K': B.st.ab++; B.st.k++; P.st.k++; addOut(G); emit(G, `${head} 헛스윙 삼진! ${G.outs}아웃.`, 'r'); fx(G, 'k'); break;
-    case 'BB': B.st.bb++; T.BB++; P.st.bb++; emit(G, `${head} 볼넷으로 1루에 걸어 나갑니다.`, 'r'); forceWalk(G); fx(G, 'ball'); break;
+    case 'K': B.st.ab++; B.st.k++; P.st.k++; addOut(G); emit(G, describeLine({ w:'sK', head, o: G.outs }), 'r'); fx(G, 'k'); break;
+    case 'BB': B.st.bb++; T.BB++; P.st.bb++; emit(G, describeLine({ w:'sBB', head }), 'r'); forceWalk(G); fx(G, 'ball'); break;
     case 'S1':
       if(rnd(G) < 0.05){ simpleClose(G, head, 'safe'); break; }
       hit(1, `${josa(fieldWord, '으로', '로')} 가는 안타!`); break;
@@ -1262,18 +1348,18 @@ function simpleOutcome(G, k, head){
       const pos = pickOne(G, ['3B', 'SS', '2B', '1B']);
       if(G.bases[0] != null && G.outs < 2 && rnd(G) < 0.4){
         B.st.ab++; addOut(G, 2); G.bases[0] = null;
-        emit(G, `${head} ${POS[pos]} 땅볼, 병살타! ${G.outs}아웃.`, 'r'); fx(G, 'out');
+        emit(G, describeLine({ w:'sDP', head, pos: POS[pos], o: G.outs }), 'r'); fx(G, 'out');
         if(G.outs < 3){ const b = G.bases, sc = []; if(b[2] != null){ sc.push(b[2]); b[2] = null; } if(b[1] != null){ b[2] = b[1]; b[1] = null; } scoreRuns(G, sc, false); }
       } else if(rnd(G) < 0.08){ simpleClose(G, head, 'out');
       } else {
-        B.st.ab++; addOut(G); emit(G, `${head} ${POS[pos]} 땅볼 아웃. ${G.outs}아웃.`, 'r'); fx(G, 'out');
+        B.st.ab++; addOut(G); emit(G, describeLine({ w:'sGO', head, pos: POS[pos], o: G.outs }), 'r'); fx(G, 'out');
         if(G.outs < 3) advanceOnOut(G, {});
       }
       break;
     }
     case 'FO': {
       const pos = pickOne(G, ['LF', 'CF', 'RF', 'SS']);
-      B.st.ab++; addOut(G); emit(G, `${head} ${POS[pos]} 뜬공 아웃. ${G.outs}아웃.`, 'r'); fx(G, 'out');
+      B.st.ab++; addOut(G); emit(G, describeLine({ w:'sFO', head, pos: POS[pos], o: G.outs }), 'r'); fx(G, 'out');
       const b = G.bases;
       if(G.outs < 3 && b[2] != null && pos !== 'SS' && rnd(G) < 0.7){ const r = b[2]; b[2] = null; B.st.ab--; emit(G, `3루 주자 ${T.bat[r].name}, 태그업해서 홈으로! 희생 플라이.`, 'r'); scoreRuns(G, [r], true); }
       break;
@@ -1284,8 +1370,7 @@ function simpleOutcome(G, k, head){
 // 간단 모드의 아슬아슬한 1루 승부
 function simpleClose(G, head, call){
   const B = curBatter(G), ok = call === 'safe';
-  openReview(G, { kind:'first', call, side: ok ? 1 - batIdx(G) : batIdx(G), p: 0.35, data:{ simple:true },
-    say: `${head} 땅볼, 1루에서 아슬아슬! 원심은 ${callWord(call)}. ${ok ? '수비 쪽에서 아웃이라고 강하게 어필합니다.' : `${B.name}, 세이프라고 강하게 어필합니다.`}` });
+  openReview(G, { kind:'first', call, side: ok ? 1 - batIdx(G) : batIdx(G), p: 0.35, data:{ simple:true } }, { head, who: B.name });
 }
 
 /* ---------- 공 하나씩 (간단 모드의 '공 하나씩' 방식) ----------
@@ -1313,20 +1398,20 @@ function playSimplePitch(G, D, O){
   const kk = ({ power:'power', contact:'contact' })[O] || 'swing';
   const strike = text => {
     G.strikes++; fx(G, 'strike');
-    if(G.strikes >= 3){ emit(G, `${head} ${text} 삼진 아웃! ${G.outs + 1}아웃.${tail}`, 'r'); B.st.ab++; B.st.k++; P.st.k++; addOut(G); fx(G, 'k'); endPA(G); return flush(G); }
-    emit(G, `${head} ${text} ${countText(G)}.${tail}`, 'p'); return flush(G);
+    if(G.strikes >= 3){ emit(G, describeLine({ w:'pK', head, text, o: G.outs + 1, tail }), 'r'); B.st.ab++; B.st.k++; P.st.k++; addOut(G); fx(G, 'k'); endPA(G); return flush(G); }
+    emit(G, describeLine({ w:'pCnt', head, text, cnt: countText(G), tail }), 'p'); return flush(G);
   };
   const ball = text => {
     G.balls++; fx(G, 'ballc');
-    if(G.balls >= 4){ emit(G, `${head} ${text} 볼넷으로 1루에 걸어 나갑니다.${tail}`, 'r'); B.st.bb++; T.BB++; P.st.bb++; forceWalk(G); fx(G, 'ball'); endPA(G); return flush(G); }
-    emit(G, `${head} ${text} ${countText(G)}.${tail}`, 'p'); return flush(G);
+    if(G.balls >= 4){ emit(G, describeLine({ w:'pBB', head, text, tail }), 'r'); B.st.bb++; T.BB++; P.st.bb++; forceWalk(G); fx(G, 'ball'); endPA(G); return flush(G); }
+    emit(G, describeLine({ w:'pCnt', head, text, cnt: countText(G), tail }), 'p'); return flush(G);
   };
   if(O === 'take') return inZone ? strike(`${pickSay(G, SAY.look)} ${pickSay(G, SAY.cstrike)}`) : ball(`${pickSay(G, SAY.look)} ${pickSay(G, SAY.ball)}`);
   if(O === 'bunt'){
     if(!inZone && rnd(G) < 0.6) return ball('번트 자세에서 방망이를 거둡니다. 볼.');
     if(!check(G, '번트', inZone ? 0.75 : 0.5, '공을 굴림', '파울')){
       if(G.strikes >= 2) return strike('번트 파울! 쓰리번트 실패로');
-      G.strikes++; fx(G, 'foul'); emit(G, `${head} 번트를 댔지만 파울. ${countText(G)}.`, 'p'); return flush(G);
+      G.strikes++; fx(G, 'foul'); emit(G, describeLine({ w:'bpF', head, cnt: countText(G) }), 'p'); return flush(G);
     }
     fx(G, 'bunt'); G.anim.res = 'bunt'; buntResult(G, `${head} 번트!`, true); if(!G.review) endPA(G); return flush(G);
   }
@@ -1344,7 +1429,7 @@ function playSimplePitch(G, D, O){
   if(d2 <= wh + fo){
     fx(G, 'batF', 'foul'); G.anim.res = 'foul';
     if(G.strikes < 2) G.strikes++;
-    emit(G, `${head} ${pickSay(G, SAY.foul[kk])} ${countText(G)}.${tail}`, 'p'); return flush(G);
+    emit(G, describeLine({ w:'cnt2', head, say: pickSay(G, SAY.foul[kk]), cnt: countText(G), tail }), 'p'); return flush(G);
   }
   // 인플레이: 안타·홈런·땅볼·뜬공 표를 한 번 더 굴림 (존 밖 공을 치면 약한 타구가 많음)
   fx(G, 'bat'); G.anim.res = 'inplay';

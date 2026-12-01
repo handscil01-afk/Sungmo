@@ -28,7 +28,9 @@
 - 채팅: 명령 칸 글(선택지 이름과 같지 않으면 채팅) + 빠른 문구. 받은 채팅 읽어 주기(설정).
 - 음성: WebRTC 직접 연결(서버 한도를 쓰지 않음). 통화·무전기 방식을 기기마다 고름. 무전기 시작음과 "상대 말하는 중" 표시는 데이터 채널로 주고받음.
 - 끊김: 접속 표시(hb)로 상대에게 알림, 같은 기기에서 "방 다시 들어가기"로 이어 하기.
-- 남은 일: 직접 연결이 안 되는 망을 위한 TURN 서버(필요하면 무료 TURN을 `TURN_SERVERS`에 넣기), 상대가 오래 안 돌아오면 컴퓨터가 대신 고르기.
+- 상대가 오래 안 돌아올 때(완료, 2026-12): 방장 기기에서 손님 접속 표시가 끊긴 채 `SET.awaySec`(기본 60초, 설정 규칙 탭에서 30·60·120초·끔)가 지나면 손님 차례(공·작전·판독·송구·경기 전 준비)를 컴퓨터 판단으로 대신 고름(online.js netAwayTick, 손님 선택과 같은 GS.pend → tryResolve). 손님이 돌아오면 바로 멈춤. 방장 기기가 끊기면 계산을 방장이 하므로 대신할 수 없고 손님 화면에 안내만 함. 시험 tests/away.js.
+- 음성 대화: 15초 안에 연결되지 않거나 연결이 실패하면 "음성 연결이 되지 않습니다. 채팅을 써 주세요."를 한 번 알림.
+- 남은 일: 직접 연결이 안 되는 망을 위한 TURN 서버(무료 TURN 계정을 만들면 `TURN_SERVERS`에 넣기).
 
 - 온라인 전적(완료): 경기 끝마다 이 기기 기록(bb_rkh 최근 50경기, bb_rkvs 상대별, bb_pid 기기 번호)과 서버 기록(results 방장이 쓰고 손님이 확인 → players·h2h 각자 자기 자리만, 엘로 점수 1000 시작 K=32). 화면: 온라인 대전 → 내 전적·순위표, 로비·경기 끝에 상대 전적. 규칙은 sports-day/database.rules.json baseball 부분, 시험 tests/rank.js(가짜 서버)·tests/online.js(에뮬레이터).
 
@@ -98,6 +100,7 @@
 - 9-10 (완료) 미니게임: js/mini.js(화면 정의·판정·소리 신호, 저장 bb_mini), js/skin-mini.js·css/skin-mini.css(그림, kind mg-home·mg-start·mg-play·mg-res). 타격 연습장·번트 챌린지·도루 챌린지, 타이밍(MG.run: 오디오 시계로 신호를 맞추고 누른 때와 칠 때의 차이로 판정, 소리와 글로 하기는 판정 폭 1.3배)과 고르기로 하기. 처음 화면 10번, 육성 마을(어디 가기 10번·지도의 미니게임 연습장). 시험 tests/mini.js.
 - 9-10 (완료) 시즌 끝 시상식(awards-show.js, 한 번만: L.awShow), 업적 배지 24개(badges.js: L.career.badges·L.badges, badgeGive·badgeCheck, 새 배지는 ui.js go·rerender의 badgeFlush로 알림), 골든글러브(league.js endSeason → awardsGG), 트로피 진열장(육성 첫 화면 10번·기록실 8번, 그림 skin-awards.js). 시험 tests/awards.js.
 
+- 9-12 (완료, 2026-12) 다시 훑기: 안내 음성이 나오는 동안 중계 소리 줄이기(덕킹, `SET.duck` 기본 켬, 설정 소리 탭), 온라인 대신 고르기(2단계 참고), 도루·견제·판독·타석 한 줄·이닝 흐름 글 약 57곳을 engine.js의 describeSteal·describePick·describeReviewOpen·describeReviewEnd·describeLine·describeFlow로 옮김(글은 그대로, `node baseball/tests/sim.js 200` 글 해시로 확인), 확인용 화면 사진 정리. 숫자 야구 규칙(옛 7.7단계)은 하지 않기로 함.
 - 9-11 (완료) 사용자 점검 반영: 육성 불펜 투수 등판(ai.js focusRelief: 2군은 늘, 1군은 접전 7회부터), 간단 모드 3루타 타구 찾기 240번·꾸민 그림 고침, 경기 끝 화면은 결과 연출 뒤에, 화면 보며 하기 경기 화면의 글 중계 기록 뺌, 미니게임(코스 무작위·커브, 번트 판정 폭, 도루 귀루 단추, 그림 미리 칠하기, 위로 붙인 배치), 가방(장비·소모품 나눔, 아이콘 잘림·강화 표시), 모자 양옆 머리카락, 얼굴 부위 다시 자르기(덩어리 기준), 동작 그림 같은 배율(tools/frames.py), 마을 건물 창 그림(BLD_IMG), 구속 훈련 공 방향.
 
 
