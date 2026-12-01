@@ -1,4 +1,6 @@
 'use strict';
+// 다른 곳에 게시되어 head 태그가 body로 들어간 경우 head로 옮김
+Array.prototype.forEach.call(document.querySelectorAll('body meta, body link[rel]'), function(n){ document.head.appendChild(n); });
 /* ===================== 홈 화면 설치 · 전체화면 · 화면 켜 두기 ===================== */
 const UIX = { autoFS:true, installDismissed:false, ...ls.get('udh5_uix', {}) };
 const saveUIX = () => ls.set('udh5_uix', UIX);

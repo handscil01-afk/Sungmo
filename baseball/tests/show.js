@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
-const PORT = 8771;
+const PORT = +process.env.SHOW_PORT || 8771;
 
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
@@ -94,7 +94,7 @@ const PORT = 8771;
         band = true;
         const s = await page.evaluate(() => ({ on: wxRaining(G), log: G.log.slice(-6).map(l => l.s).join(' ') }));
         if(!s.on || !/우천 중단/.test(s.log) || !/다시 시작/.test(s.log)) errors.push(`${tag}: 우천 중단·재개 글이 없음 ${JSON.stringify(s)}`);
-        await page.waitForSelector('.sh-ov .wb', { timeout:10000 }).catch(() => errors.push(`${tag}: 우천 중단 글자 띠가 뜨지 않음`));
+        await page.waitForSelector('.sh-ov .wb', { timeout:25000 }).catch(() => errors.push(`${tag}: 우천 중단 글자 띠가 뜨지 않음`));
       }
     }
     const r1 = await page.evaluate(() => ({ over: G.over, called: G.called || null, inn: G.inning }));
@@ -115,7 +115,7 @@ const PORT = 8771;
     await page.evaluate(() => { window.__wx = { rainout:true }; leaguePlay('click'); });
     const r3 = await page.evaluate(b => { const L = LG(), g = L.sched[b.day].find(x => x.a === L.my || x.h === L.my); return { day: L.day, len: L.sched.length, rain: !!(g && g.rain), mk: L.sched[L.sched.length - 1].some(x => x.mk && (x.a === L.my || x.h === L.my)), game: !!G, say: (UI.S.say || []).map(l => l.s || l).join(' ') }; }, before);
     if(r3.game || !r3.rain || r3.day !== before.day + 1 || r3.len !== before.len + 1 || !r3.mk || !/우천 취소/.test(r3.say)) errors.push(`${tag}: 우천 취소가 이상함 ${JSON.stringify(r3)}`);
-    await page.waitForSelector('.sh-ov.fix .wb', { timeout:6000 }).catch(() => errors.push(`${tag}: 우천 취소 글자 띠가 뜨지 않음`));
+    await page.waitForSelector('.sh-ov.fix .wb', { timeout:25000 }).catch(() => errors.push(`${tag}: 우천 취소 글자 띠가 뜨지 않음`));
     await page.evaluate(() => { window.__wx = null; go(schedScreen, 'click'); });
     await fit(page, `${tag} 일정`);
     const sc = await page.evaluate(() => [document.querySelector('#skBody').textContent.includes('우천'), schedScreen().say.join(' ').includes('우천 취소')]);

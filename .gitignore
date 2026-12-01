@@ -1,2 +1,4 @@
 dicebound/tools/__pycache__/
 baseball/voice/raw3/
+__pycache__/
+*.pyc

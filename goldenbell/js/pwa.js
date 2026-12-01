@@ -1,4 +1,6 @@
 'use strict';
+// 다른 곳에 게시되어 head 태그가 body로 들어간 경우 head로 옮김
+Array.prototype.forEach.call(document.querySelectorAll('body meta, body link[rel]'), function(n){ document.head.appendChild(n); });
 /* ===================== 홈 화면 설치 · 전체화면 ===================== */
 const isStandalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
 let inFrame = false; try{ inFrame = window.self !== window.top; }catch(e){ inFrame = true; }
