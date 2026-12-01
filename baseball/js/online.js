@@ -175,7 +175,7 @@ function netNext(via, res, lines){
 function waitScreen(){
   const who = NET.peer ? NET.peer.name + '님' : '상대';
   return { board:true, q: G.pendingThrow ? `${who}이 던질 곳을 고르는 중입니다.` : G.review ? `${who}이 비디오 판독 신청 여부를 고르는 중입니다.` : GS.auto ? '맡겨 둔 동안 컴퓨터가 고르고 있습니다.' : `${who}이 고르는 중입니다. 결과가 나오면 읽어 드립니다.`,
-    note: NET.peerOn ? [] : [`${who}의 연결이 끊겼습니다. 다시 들어오기를 기다립니다.`],
+    note: NET.peerOn ? [] : NET.role === 'host' ? [`${who}의 연결이 끊겼습니다. 다시 들어오기를 기다립니다.${SET.awaySec ?? 60 ? ` ${SET.awaySec ?? 60}초가 지나면 컴퓨터가 대신 고릅니다.` : ''}`] : [`방장 기기와 연결이 끊겼습니다. 경기 계산은 방장 기기가 하므로 방장이 돌아올 때까지 멈춥니다. 다시 들어오기를 기다립니다.`],
     opts:[
       { n:1, t:'채팅과 음성 대화', s: voiceLabel(), act: v => go(talkScreen, v) },
       { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
@@ -306,6 +306,36 @@ function onState(st){
 function onRoomClosed(){ if(!NET.on) return; netLeave(); G = null; go(homeScreen, 'auto', ['방장이 방을 닫았습니다.']); }
 function onKicked(){ if(!NET.on) return; netLeave(); G = null; go(homeScreen, 'auto', ['방에서 나오게 되었습니다.']); }
 function onCfg(){ if(UI.make === lobbyScreen) rerender(); }
+/* 방장: 손님 기기가 끊긴 채 SET.awaySec초(기본 60, 0이면 끔)가 지나면 그 차례를 컴퓨터가 대신 고름.
+   손님이 돌아오면(접속 표시가 on) 바로 멈추고 다시 사람이 고름. 대신 고른 값은 컴퓨터 판단 함수가 만든 것이라 손님 선택과 같은 길(GS.pend → tryResolve)로 처리함.
+   손님 기기에서 방장이 사라진 경우는 계산을 방장이 하므로 대신할 수 없음(waitScreen에서 안내만).  돌려주는 값: 대신 골랐으면 true */
+function netAwayTick(now = Date.now()){
+  if(!NET.on || NET.role !== 'host' || !G || G.over || !NET.peer || NET.peerOn){ NET.offAt = 0; NET.awayAI = false; return false; }
+  const lim = (SET.awaySec ?? 60) * 1000; if(!lim) return false;
+  if(!NET.offAt){ NET.offAt = now; return false; }
+  if(now - NET.offAt < lim) return false;
+  const side = 1 - NET.side, def = 1 - batIdx(G), role = side === def ? 'def' : 'off';
+  const say = () => { emit(G, NET.awayAI ? '컴퓨터가 대신 골랐습니다.' : '상대 연결이 끊겨 컴퓨터가 대신 골랐습니다.', 'c'); NET.awayAI = true; };
+  if(G.review){
+    if(G.review.side !== side) return false;
+    say(); gameNext('auto', resolveReview(G, false)); return true;
+  }
+  if(G.pendingThrow){
+    if(side !== def) return false;
+    say(); gameNext('auto', resolveThrow(G, null)); return true;
+  }
+  if(G.pre){
+    if(G.pre.ready[side]) return false;
+    say(); G.pre.ready[side] = true; if(G.pre.ready.every(Boolean)) beginGame(G);
+    gameNext('auto', flush(G)); return true;
+  }
+  if(GS.pend[role]) return false;
+  say();
+  GS.pend[role] = role === 'def' ? aiDefChoice(G) : aiOffChoice(G);
+  if(!tryResolve('auto')) netPushState(null);
+  return true;
+}
+setInterval(() => { try{ netAwayTick(); }catch(e){} }, 3000);
 function showNotice(text){ const nt = $('#note'); if(!nt) return; nt.innerHTML = `<p>${esc(text)}</p>`; nt.hidden = false; }
 // inRender: 화면을 그리는 중에 부름 (채팅 화면을 다시 그리지 않음)
 function renderChat(inRender){

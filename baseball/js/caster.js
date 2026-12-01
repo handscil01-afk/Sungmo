@@ -48,12 +48,19 @@ function castMaster(c){
   if(!CAST.master || CAST.masterCtx !== c){ const m = c.createGain(); m.gain.value = 1; m.connect(c.destination); CAST.master = m; CAST.masterCtx = c; }
   return CAST.master;
 }
-// sec초 동안 중계를 작게 (중계가 나오는 중일 때만 호출됨)
+// sec초 동안 중계를 작게 (중계가 나오는 중일 때만 호출됨). 설정 SET.duck(기본 켬)이 꺼져 있으면 하지 않음.
+// 기기 음성(tts)은 끝나는 때를 알 수 있어서 넉넉한 sec를 주고, 끝나면 castUnduck()로 일찍 되돌림
 function castDuck(sec){
+  if(SET.duck === false) return;
   const c = audio(); if(!c || !CAST.until || CAST.until <= c.currentTime) return;
   const g = castMaster(c).gain; if(!g.setTargetAtTime) return;
   const t = c.currentTime;
   try{ g.cancelScheduledValues(t); g.setTargetAtTime(0.35, t, 0.05); g.setTargetAtTime(1, t + sec, 0.3); }catch(e){}
+}
+function castUnduck(){
+  const c = SFX.ctx; if(!c || !CAST.master) return;
+  const g = CAST.master.gain; if(!g.setTargetAtTime) return;
+  try{ g.cancelScheduledValues(c.currentTime); g.setTargetAtTime(1, c.currentTime, 0.3); }catch(e){}
 }
 // 조각들을 at초 뒤부터 이어서 틂 (앞 중계가 아직 나오는 중이면 끝난 뒤에). 끝나는 시각을 돌려줌
 function castPlay(ids, at = 0){

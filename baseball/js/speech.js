@@ -23,13 +23,15 @@ function ttsSay(text){
     u.lang = v ? v.lang : 'ko-KR'; if(v) u.voice = v;
     u.rate = SET.rate || 1;
     window.__utt = u;   // 읽는 도중에 지워져 끊기지 않게 붙잡아 둠
+    u.onend = u.onerror = () => { if(window.__utt === u && typeof castUnduck === 'function') castUnduck(); };   // 안내가 끝나면 중계 소리를 부드럽게 되돌림
     speechSynthesis.speak(u);
   }catch(e){}
 }
 // 모든 안내는 여기로
 function speak(text){
   if(!text) return;
-  if(typeof castDuck === 'function') castDuck(Math.min(6, 0.8 + text.length * 0.09));   // 안내를 읽는 동안 중계는 작게
+  // 안내를 읽는 동안 중계는 작게. 기기 음성은 끝날 때까지(최대 12초), 낭독기·글은 글자 수로 어림함
+  if(SET.voice !== 'off' && typeof castDuck === 'function') castDuck(SET.voice === 'tts' ? 12 : Math.min(6, 0.8 + text.length * 0.09));
   if(SET.voice === 'tts') ttsSay(text);
   else if(SET.voice === 'sr' || SET.voice === 'cast') liveSay(text);
 }

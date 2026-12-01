@@ -205,6 +205,7 @@ function settingsScreen(backTo, tab){
       { t:`비디오 판독 기회: 팀마다 ${SET.rev ?? 2}번`, s:'새로 시작하는 경기부터 적용합니다. 0번이면 판독이 없습니다. (리그와 육성은 늘 2번)', act: ch(() => { SET.rev = ((SET.rev ?? 2) + 1) % 4; }, () => `비디오 판독 기회 ${SET.rev}번`) },
       { t:`콜드게임: ${onOff(!!SET.mercy)}`, s:'켜면 9이닝 경기에서 7회가 끝난 뒤 10점 이상 차이가 나면 그대로 경기를 끝냅니다. 내가 하는 경기에만 적용하고, 리그의 다른 팀 경기는 끝까지 합니다. 새로 시작하는 경기부터 적용합니다.', act: ch(() => { SET.mercy = !SET.mercy; }, () => `콜드게임 ${onOff(!!SET.mercy)}`) },
       { t:`날씨와 비: ${onOff(SET.weather !== false)}`, s:'켜면 리그와 선수 육성에서 가끔 비 때문에 경기가 취소(시즌 끝에 다시 함)되거나, 경기 중에 잠시 멈춥니다. 5회를 마친 뒤에 비가 그치지 않으면 강우 콜드게임으로 끝납니다. 돔구장은 비가 오지 않습니다.', act: ch(() => { SET.weather = SET.weather === false; }, () => `날씨와 비 ${onOff(SET.weather !== false)}`) },
+      { t:`온라인에서 상대가 없을 때: ${SET.awaySec === 0 ? '기다리기만' : (SET.awaySec ?? 60) + '초 뒤 컴퓨터가 대신 고르기'}`, s:'방장일 때, 상대 기기의 연결이 끊긴 채 이 시간이 지나면 컴퓨터가 상대 차례를 대신 고릅니다. 상대가 돌아오면 바로 다시 상대가 고릅니다.', act: ch(() => { SET.awaySec = cycle([60, 120, 30, 0], SET.awaySec ?? 60); }, () => `상대가 없을 때 ${SET.awaySec === 0 ? '기다리기만' : SET.awaySec + '초 뒤 대신 고르기'}`) },
     ],
     // 조작·접근성
     [
@@ -233,6 +234,7 @@ function settingsScreen(backTo, tab){
       { t:`중계 음성: ${castName()}${SET.deliver === 'text' ? ' (결과 전달이 글만이라 쉬는 중)' : ''}`, s:'캐스터 목소리로 경기를 중계하고, 해설위원이 맞장구와 한마디를 합니다. 끔 → 캐스터만 → 해설 가끔 → 해설 자주 순서로 바뀝니다.',
         act: ch(() => { const k = ['off', 'c', 'some', 'often'], i = (k.indexOf(castKey()) + 1) % k.length; SET.cast = k[i] !== 'off'; SET.analyst = k[i] === 'c' ? 'off' : k[i] === 'off' ? (SET.analyst || 'some') : k[i]; if(SET.cast){ SET.snd = true; castSample(); } }, () => `중계 음성 ${castName()}`) },
       { t:`해설 스타일: ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`, hide: !Object.keys((typeof CAST !== 'undefined' && CAST.styles) || {}).length, s:'녹음이 준비된 해설 스타일을 고릅니다. 스타일에 없는 말은 차분한 녹음으로 나옵니다.', act: ch(() => { SET.castStyle = SET.castStyle === 'hype' ? 'calm' : 'hype'; if(typeof castPreload === 'function') castPreload(); }, () => `해설 스타일 ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`) },
+      { t:`안내 때 중계 줄이기: ${onOff(SET.duck !== false)}`, hide: SET.voice === 'off', s:'질문과 선택지를 읽어 주는 동안 중계 음성을 작게 줄였다가, 읽기가 끝나면 부드럽게 되돌립니다.', act: ch(() => { SET.duck = SET.duck === false; }, () => `안내 때 중계 줄이기 ${onOff(SET.duck !== false)}`) },
       { t:`중계 볼카운트: ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount || 'idle']}`, s:'중계 음성이 공마다 볼카운트를 말할지 정합니다. "오래 고를 때만"이면 고르는 데 6초 넘게 걸릴 때 한 번 말합니다.',
         act: ch(() => { SET.castCount = cycle(['idle', 'always', 'off'], SET.castCount || 'idle'); }, () => `중계 볼카운트 ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount]}`) },
       { t:`관중 소리: ${onOff(SET.crowd)}`, s:'화면 보며 하기에서 경기 내내 야구장 관중 소리를 작게 깔아 줍니다. 효과음이 꺼져 있으면 나지 않습니다.', act: ch(() => { SET.crowd = !SET.crowd; crowdSync(); }, () => `관중 소리 ${onOff(SET.crowd)}`) },

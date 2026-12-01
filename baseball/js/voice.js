@@ -55,6 +55,7 @@ function newPC(){
   pc.onicecandidate = e => { if(e.candidate) netSig('ice', e.candidate.toJSON ? e.candidate.toJSON() : e.candidate); };
   pc.ontrack = e => { const a = $('#rvoice'); a.srcObject = e.streams[0] || new MediaStream([e.track]); try{ const p = a.play(); if(p && p.catch) p.catch(() => {}); }catch(x){} };
   pc.ondatachannel = e => bindDC(e.channel);
+  pc.oniceconnectionstatechange = () => { if(pc.iceConnectionState === 'failed' && !VC.connected && !pc.__warned){ pc.__warned = true; netNotice('음성 연결이 되지 않습니다. 채팅을 써 주세요.'); } };
   pc.onconnectionstatechange = () => {
     const s = pc.connectionState;
     if(s === 'connected' && !VC.connected){
@@ -64,11 +65,11 @@ function newPC(){
     }
     if(s === 'failed' || (s === 'disconnected' && VC.connected)){
       const was = VC.connected; VC.connected = false; voiceUI();
-      if(s === 'failed') netNotice(was ? '음성 연결이 끊겼습니다. 음성 대화를 껐다가 다시 켜 보세요.' : '음성이 직접 연결되지 않았습니다. 와이파이로 바꾸거나 문자 채팅을 써 주세요.');
+      if(s === 'failed' && !pc.__warned){ pc.__warned = true; netNotice(was ? '음성 연결이 끊겼습니다. 음성 대화를 껐다가 다시 켜 보세요.' : '음성 연결이 되지 않습니다. 채팅을 써 주세요.'); }
     }
   };
-  // 20초 안에 연결되지 않으면 알림
-  VC.failT = setTimeout(() => { if(VC.pc === pc && !VC.connected) netNotice('음성 연결이 늦어지고 있습니다. 와이파이로 바꾸거나 문자 채팅을 써 주세요.'); }, 20000);
+  // 15초 안에 연결되지 않으면 알림 (서버를 거치지 않는 직접 연결이라 일부 망에서는 안 됨. 실패는 한 번만 알림)
+  VC.failT = setTimeout(() => { if(VC.pc === pc && !VC.connected && !pc.__warned){ pc.__warned = true; netNotice('음성 연결이 되지 않습니다. 채팅을 써 주세요.'); } }, 15000);
   return pc;
 }
 function bindDC(dc){
