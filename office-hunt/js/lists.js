@@ -3,7 +3,7 @@
    다른 직원의 변경이 들어와도 지금 보는 목록은 바꾸지 않고 "새 변경 n건 – 반영하기" 버튼만 띄움
    (목록 순서가 갑자기 바뀌어서 초점·읽던 자리가 튀는 것을 막기 위해) */
 const AG_PAGE = 50;
-const AG = { q:'', st:'all', sort:(v => v === 'dong' ? 'name' : v)(ls.get('agSort', 'name')), dong:ls.get('agDong', 'all'), limit:AG_PAGE, arr:[] };
+const AG = { q:'', st:'all', due:false, sort:(v => v === 'dong' ? 'name' : v)(ls.get('agSort', 'name')), dong:ls.get('agDong', 'all'), limit:AG_PAGE, arr:[] };
 const LSF = { st:'all', sort:ls.get('lsSort', 'rent') };
 const LG = { day:'all', who:'', limit:120 };
 const LISTS = {
@@ -59,8 +59,8 @@ function paintLastEdit(){
 }
 
 /* ----- 거르기 단추(칩) ----- */
-function buildChips(box, items, cur, prefix){
-  box.innerHTML = [{ k:'all', n:'전체' }, ...items].map(o => `<button type="button" class="chip" data-chip="${o.k}" aria-pressed="${o.k === cur}"><span class="cl">${esc(o.n)}</span> <span class="cn"></span></button>`).join('');
+function buildChips(box, items, cur, prefix, icons){
+  box.innerHTML = [{ k:'all', n:'전체' }, ...items].map(o => `<button type="button" class="chip" data-chip="${o.k}" aria-pressed="${o.k === cur}">${ico(icons[o.k], 18)}<span class="cl">${esc(o.n)}</span> <span class="cn"></span></button>`).join('');
   box.onclick = e => { const b = e.target.closest('[data-chip]'); if(!b) return; prefix.st = b.dataset.chip; prefix.limit = AG_PAGE; paintChips(box, prefix); prefix.onChange(); };
 }
 function paintChips(box, st, counts, labels){
@@ -73,21 +73,32 @@ function paintChips(box, st, counts, labels){
 }
 
 /* ================= 부동산 ================= */
-const mapIcon = '<span aria-hidden="true">🗺️</span>';
-function agItem(id, a){
-  const cfg = cfgLabels();
+/* 화면낭독기 목록 항목: 단추 하나. "상호, 센터에서 650m, 상태[, 최근 …]" (전화·지도는 목록에 두지 않음) */
+const recentShort = r => hasAct(r) ? '최근 ' + r.act.n + ', ' + relTime(r.act.at, DB.now()) + ', ' + r.act.what : '';
+function agItem_sr(id, a){
+  const st = agStatusText(a, cfgLabels()), dt = distText(a), rs = recentShort(a);
+  const parts = [`<span class="t1">${esc(a.name || '(이름 없음)')}</span>`];
+  if(dt) parts.push(`<span class="dist">${esc(dt)}</span>`);
+  parts.push(`<span class="stx">${esc(st)}${a.ver === 'gone' ? ', 폐업·없음 표시됨' : ''}</span>`);
+  if(rs) parts.push(`<span class="t3">${esc(rs)}</span>`);
+  return `<li class="item${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}">${parts.join(srComma)}</button></li>`;
+}
+/* 보기 좋은 화면 목록 항목: 카드 + 오른쪽 전화·지도 아이콘 단추 */
+function agItem_visual(id, a){
+  const cfg = cfgLabels(), k = a.st || 'none';
   const st = agStatusText(a, cfg), phones = a.phones || [];
   const title = agTitle(a);
-  const tel = phones.length ? `<a class="tel" href="${esc(telHref(phones[0]))}" aria-label="${esc(title)}에 전화"><span aria-hidden="true">📞</span><span>전화</span></a>` : '';
+  const tel = phones.length ? `<a class="ibtn" href="${esc(telHref(phones[0]))}" aria-label="${esc(title)}에 전화">${ico('call', 24)}</a>` : '';
   const ml = mapLinks({ name:a.name, addr:a.addr, geo:geoOf(a) }).naverView;
-  const map = ml ? mapAnchor(ml, mapIcon + '<span>지도</span>', 'tel map', title + ' 지도에서 보기') : '';
+  const map = ml ? mapAnchor(ml, ico('map', 24), 'ibtn', title + ' 지도에서 보기') : '';
   const extra = [];
   if(a.ver === 'gone') extra.push('폐업·없음 표시됨'); else if(a.ver === 'ok') extra.push('실재 확인됨');
   if(a.re) extra.push('다시 연락 ' + dateKo(a.re));
   if(a.asgN) extra.push('담당 ' + a.asgN);
-  const dt = distText(a);
-  return `<li class="item${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}"><span class="t1">${esc(a.name || '(이름 없음)')}</span>${srComma}<span class="t2"><span class="stb s-${esc(a.st || 'none')}">${esc(st)}</span>${srComma}<span class="dong">${esc(a.dong || '동 미상')}</span>${dt ? srComma + `<span class="dist">${esc(dt)}</span>` : ''}</span>${srComma}<span class="t3">${esc(recentLine(a))}</span>${extra.length ? srComma + `<span class="t4">${esc(extra.join(' · '))}</span>` : ''}</button>${tel || map ? `<span class="side">${map}${tel}</span>` : ''}</li>`;
+  const d = distOf(a);
+  return `<li class="item card${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}"><span class="t1">${esc(a.name || '(이름 없음)')}</span>${srComma}<span class="t2"><span class="stb s-${esc(k)}">${ico(AG_ICO[k] || 'memo', 16)}<span>${esc(st)}</span></span>${srComma}<span class="where">${ico('center', 16)}<span class="dong">${esc(a.dong || '동 미상')}</span>${d != null ? srComma + `<span class="dist"><span class="sr">센터에서 </span>${esc(fmtDist(d))}</span>` : ''}</span></span>${srComma}<span class="t3">${esc(recentLine(a))}</span>${extra.length ? srComma + `<span class="t4">${esc(extra.join(' · '))}</span>` : ''}</button>${tel || map ? `<span class="side">${tel}${map}</span>` : ''}</li>`;
 }
+const agItem = (id, a) => isSR() ? agItem_sr(id, a) : agItem_visual(id, a);
 function agMatch(a, toks){
   const hay = [a.name, a.rep, a.addr, a.dong, a.regno, a.stx, (a.phones || []).join(' '), (a.phones || []).join(' ').replace(/\D/g, '')].join(' ').toLowerCase();
   return toks.every(t => hay.includes(t));
@@ -127,13 +138,18 @@ function renderAgency(){
   const labels = {}; AG_ST.forEach(o => labels[o.k] = agLabel(o.k, cfg));
   paintChips($('#agChips'), AG, counts, labels);
   // 오늘 연락할 곳
-  const due = all.filter(a => a.re && a.re <= today && a.st !== 'excl' && a.ver !== 'gone').sort((x, y) => x.re < y.re ? -1 : x.re > y.re ? 1 : 0);
-  $('#agToday').innerHTML = due.length ? `<section class="todaybox" aria-labelledby="agTodayH"><h2 id="agTodayH">오늘 연락할 곳 <span class="cn">${due.length}곳</span></h2><ul class="items">${due.map(a => agItem(a.id, a)).join('')}</ul></section>` : '';
+  const isDue = a => a.re && a.re <= today && a.st !== 'excl' && a.ver !== 'gone';
+  const due = all.filter(isDue).sort((x, y) => x.re < y.re ? -1 : x.re > y.re ? 1 : 0);
+  if(!due.length) AG.due = false;
+  // 보기 좋은 화면: 오늘 연락할 곳 카드 묶음 / 화면낭독기: "오늘 연락할 곳 n곳" 단추 하나(누르면 그 곳만 거르기)
+  $('#agToday').innerHTML = !due.length ? '' : isSR()
+    ? `<button type="button" class="btn todaybtn" data-act="todayToggle" aria-pressed="${AG.due}">오늘 연락할 곳 ${due.length}곳</button>`
+    : `<section class="todaybox" aria-labelledby="agTodayH"><h2 id="agTodayH">${ico('date', 20)}오늘 연락할 곳 <span class="cn">${due.length}곳</span></h2><ul class="items">${due.map(a => agItem_visual(a.id, a)).join('')}</ul></section>`;
   // 동 탭 순서: 전체 자료의 곳 수 많은 순 (동 미상은 맨 뒤)
   const dc = {}; all.forEach(a => { const k = dongOf(a); dc[k] = (dc[k] || 0) + 1; });
   const order = Object.keys(dc).sort((x, y) => (x === '동 미상') - (y === '동 미상') || dc[y] - dc[x] || x.localeCompare(y, 'ko'));
   // 상태 필터·검색을 적용한 뒤의 동별 곳 수
-  let base = all;
+  let base = AG.due && isSR() ? all.filter(isDue) : all;
   if(AG.st !== 'all') base = base.filter(a => (a.st || 'none') === AG.st);
   const toks = AG.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if(toks.length) base = base.filter(a => agMatch(a, toks));
@@ -147,7 +163,27 @@ function renderAgency(){
   else if(AG.sort === 're') arr.sort((x, y) => (x.re ? 0 : 1) - (y.re ? 0 : 1) || String(x.re || '').localeCompare(String(y.re || '')) || byName(x, y));
   else arr.sort(byName);
   AG.arr = arr; AG.allN = all.length;
+  $('#h-agency').textContent = isSR() ? '부동산 ' + arr.length + '곳' : '부동산';
+  paintStatusSelect($('#agStSel'), [{ k:'all', n:'전체' }, ...AG_ST.map(o => ({ k:o.k, n:labels[o.k] }))], counts, AG.st);
   paintAgList();
+}
+/* 화면낭독기 방식의 상태 거르기: 칩 대신 select 하나 ("상태: 전체") */
+function paintStatusSelect(sel, items, counts, cur){
+  if(!sel) return;
+  const sig = items.map(o => o.k + o.n).join('|');
+  if(sel.dataset.sig !== sig){ sel.innerHTML = items.map(o => `<option value="${esc(o.k)}"></option>`).join(''); sel.dataset.sig = sig; }
+  $$('option', sel).forEach((op, i) => { op.textContent = items[i].n + ' ' + (counts[items[i].k] || 0) + (items[i].k === 'all' ? '곳' : ''); });
+  sel.value = cur;
+}
+/* 방식에 따라 부동산·매물 위쪽 조작 칸 배치: 화면낭독기는 읽는 순서(검색 → 동 탭 → 상태·정렬 → 오늘 연락할 곳 → 목록)대로 */
+function layoutLists(){
+  const sort = $('#agSortF'); if(!sort) return;
+  const sr = isSR();
+  if(sr){ $('#agFilters').appendChild(sort); $('#agPending').before($('#agToday')); }
+  else { $('#agControls').appendChild(sort); $('#agControls').before($('#agToday')); }
+  $('#agSortF label').classList.toggle('sr', !sr);
+  $('#agFilters').hidden = !sr; $('#agChips').hidden = sr;
+  $('#lsFilters').hidden = !sr; $('#lsChips').hidden = sr;
 }
 function paintAgList(focusIdx){
   const arr = AG.arr, n = Math.min(arr.length, AG.limit), rem = arr.length - n;
@@ -163,19 +199,30 @@ function agMore(){ const old = Math.min(AG.arr.length, AG.limit); AG.limit += AG
 /* ================= 매물 ================= */
 function lsBadges(l){
   const sm = listingSummary(l);
-  const must = sm.must === 'y' ? '<span class="bd ok">필수 <span aria-hidden="true">✔</span>' + sr('충족') + '</span>' : sm.must === 'n' ? '<span class="bd no">필수 <span aria-hidden="true">✘</span>' + sr('아님') + '</span>' : '<span class="bd warn">용도 확인 필요</span>';
+  const must = sm.must === 'y' ? '<span class="bd ok">필수 <span class="gl" aria-hidden="true">✔</span>' + sr('충족') + '</span>' : sm.must === 'n' ? '<span class="bd no">필수 <span class="gl" aria-hidden="true">✘</span>' + sr('아님') + '</span>' : '<span class="bd warn">용도 확인 필요</span>';
   return must + `<span class="bd">좋은 조건 ${sm.good}/${sm.goodMax}</span><span class="bd">접근성 ${sm.acc}/${sm.accMax}</span>`;
 }
-function lsItem(id, l){
-  const cfg = cfgLabels(), ag = l.agency && S.agencies[l.agency];
-  const money = [];
-  if(l.rent != null) money.push('월세 ' + won(l.rent));
-  if(l.deposit != null) money.push('보증금 ' + won(l.deposit));
-  if(l.area != null) money.push(l.area + '평(' + toM2(l.area) + '㎡)');
-  if(l.floor) money.push(l.floor);
-  const rl = recentLine(l);
-  return `<li class="item"><button type="button" class="item-main" data-open="l:${esc(id)}"><span class="t1">${esc(lsTitle(l))}${l.unit ? ' ' + esc(l.unit) : ''}</span>${srComma}<span class="t2"><span class="stb ls-${esc(l.st || 'review')}">${esc(lsStatusText(l, cfg))}</span></span>${money.length ? srComma + `<span class="t3">${esc(money.join(', '))}</span>` : ''}${ag ? srComma + `<span class="t3">소개: ${esc(agTitle(ag))}</span>` : ''}${srComma}<span class="badges">${lsBadges(l)}</span>${rl ? srComma + `<span class="t3">${esc(rl)}</span>` : ''}</button></li>`;
+/* 화면낭독기: "주소, 월세 70만 원, 필수 조건 확인, 검토 중" 단추 하나 */
+function lsItem_sr(id, l){
+  const sm = listingSummary(l), cfg = cfgLabels();
+  const parts = [`<span class="t1">${esc(lsTitle(l))}${l.unit ? ' ' + esc(l.unit) : ''}</span>`];
+  if(l.rent != null) parts.push(`<span>월세 ${esc(won(l.rent))}</span>`);
+  parts.push(`<span>필수 조건 ${sm.must === 'y' ? '확인' : sm.must === 'n' ? '아님' : '미확인'}</span>`);
+  parts.push(`<span>${esc(lsStatusText(l, cfg))}</span>`);
+  const rs = recentShort(l); if(rs) parts.push(`<span class="t3">${esc(rs)}</span>`);
+  return `<li class="item"><button type="button" class="item-main" data-open="l:${esc(id)}">${parts.join(srComma)}</button></li>`;
 }
+/* 보기 좋은 화면: 월세·보증금·면적을 크게, 조건 충족은 배지 색으로 */
+function lsItem_visual(id, l){
+  const cfg = cfgLabels(), ag = l.agency && S.agencies[l.agency], k = l.st || 'review';
+  const big = [];
+  if(l.rent != null) big.push(`<span class="mn rent"><small>월세</small><b>${esc(won(l.rent))}</b></span>`);
+  if(l.deposit != null) big.push(`<span class="mn"><small>보증금</small><b>${esc(won(l.deposit))}</b></span>`);
+  if(l.area != null) big.push(`<span class="mn"><small>면적</small><b>${esc(l.area)}평</b></span>`);
+  const rl = recentLine(l);
+  return `<li class="item card"><button type="button" class="item-main" data-open="l:${esc(id)}"><span class="t1">${esc(lsTitle(l))}${l.unit ? ' ' + esc(l.unit) : ''}${l.floor ? ' <span class="muted">' + esc(l.floor) + '</span>' : ''}</span>${big.length ? srComma + `<span class="money">${big.join(srComma)}</span>` : ''}${srComma}<span class="t2"><span class="stb ls-${esc(k)}">${ico(LS_ICO[k] || 'memo', 16)}<span>${esc(lsStatusText(l, cfg))}</span></span></span>${ag ? srComma + `<span class="t3">소개: ${esc(agTitle(ag))}</span>` : ''}${srComma}<span class="badges">${lsBadges(l)}</span>${rl ? srComma + `<span class="t3">${esc(rl)}</span>` : ''}</button></li>`;
+}
+const lsItem = (id, l) => isSR() ? lsItem_sr(id, l) : lsItem_visual(id, l);
 function renderListing(){
   const L = LISTS.listing; L.pend.clear(); L.dirty = false; hidePending('listing');
   const cfg = cfgLabels();
@@ -184,6 +231,7 @@ function renderListing(){
   all.forEach(l => { counts[l.st || 'review'] = (counts[l.st || 'review'] || 0) + 1; });
   const labels = {}; LS_ST.forEach(o => labels[o.k] = lsLabel(o.k, cfg));
   paintChips($('#lsChips'), LSF, counts, labels);
+  paintStatusSelect($('#lsStSel'), [{ k:'all', n:'전체' }, ...LS_ST.map(o => ({ k:o.k, n:labels[o.k] }))], counts, LSF.st);
   let arr = LSF.st === 'all' ? all : all.filter(l => (l.st || 'review') === LSF.st);
   const num = v => v == null || v === '' ? Infinity : Number(v);
   const s = LSF.sort;
@@ -207,8 +255,11 @@ function paintLogWho(){
 function logItem(e){
   const [kind, id] = String(e.ref || '').split(':');
   const exists = id && (kind === 'a' ? S.agencies[id] : S.listings[id]);
-  const body = `<b>${esc(e.n)}</b> · ${esc(e.rn || '')} ${kind === 'l' ? '<span class="tag">매물</span> ' : ''}${esc(e.t)}${srComma}<span class="t3">${esc(relTime(e.at, DB.now()))}, ${esc(fullTime(e.at))}</span>`;
-  return `<li class="item">${exists ? `<button type="button" class="item-main" data-open="${esc(e.ref)}"><span class="t1 logt">${body}</span></button>` : `<div class="item-main plain"><span class="t1 logt">${body}</span></div>`}</li>`;
+  // 화면낭독기: 한 줄에 한 항목 "박직원, 상호, 매물, 고침, 3분 전"
+  const body = isSR()
+    ? esc([e.n, e.rn || '', kind === 'l' ? '매물' : '', e.t, relTime(e.at, DB.now())].filter(Boolean).join(', '))
+    : `${ico(kind === 'l' ? 'listing' : kind === 'a' ? 'agency' : 'settings', 18)}<span><b>${esc(e.n)}</b> · ${esc(e.rn || '')} ${kind === 'l' ? '<span class="tag">매물</span> ' : ''}${esc(e.t)}${srComma}<span class="t3 blk2">${esc(relTime(e.at, DB.now()))}, ${esc(fullTime(e.at))}</span></span>`;
+  return `<li class="item${isSR() ? '' : ' card'}">${exists ? `<button type="button" class="item-main" data-open="${esc(e.ref)}"><span class="t1 logt">${body}</span></button>` : `<div class="item-main plain"><span class="t1 logt">${body}</span></div>`}</li>`;
 }
 function renderLog(){
   const L = LISTS.log; L.pend.clear(); L.dirty = false; hidePending('log');
@@ -231,8 +282,11 @@ function showList(kind){
 }
 
 function bindLists(){
-  buildChips($('#agChips'), AG_ST.map(o => ({ k:o.k, n:o.n })), AG.st, Object.assign(AG, { onChange:() => renderAgency() }));
-  buildChips($('#lsChips'), LS_ST.map(o => ({ k:o.k, n:o.n })), LSF.st, Object.assign(LSF, { onChange:() => renderListing() }));
+  buildChips($('#agChips'), AG_ST.map(o => ({ k:o.k, n:o.n })), AG.st, Object.assign(AG, { onChange:() => renderAgency() }), AG_ICO);
+  buildChips($('#lsChips'), LS_ST.map(o => ({ k:o.k, n:o.n })), LSF.st, Object.assign(LSF, { onChange:() => renderListing() }), LS_ICO);
+  $('#agStSel').addEventListener('change', e => { AG.st = e.target.value; AG.limit = AG_PAGE; renderAgency(); });
+  $('#lsStSel').addEventListener('change', e => { LSF.st = e.target.value; renderListing(); });
+  layoutLists();
   const q = $('#agQ'); let t = null;
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { AG.q = q.value; AG.limit = AG_PAGE; renderAgency(); }, 150); });
   const s1 = $('#agSort'); s1.value = AG.sort; if(s1.value !== AG.sort){ AG.sort = 'name'; s1.value = 'name'; }

@@ -58,7 +58,7 @@ function openRecord(ref, ret){
   if(k === 'a' && S.agencies[id]) openAgency(id, ret);
   else if(k === 'l' && S.listings[id]) openListing(id, null, ret);
 }
-function backBtn(){ return '<button type="button" class="btn sm back" data-act="back"><span aria-hidden="true">←</span> 뒤로</button>'; }
+function backBtn(){ return `<button type="button" class="btn sm back" data-act="back">${ico('back', 18)}<span>뒤로</span></button>`; }
 
 /* ---------- 메모 (쌓아 가는 방식) ---------- */
 function notesHtml(kind, id){
@@ -87,15 +87,15 @@ function noteAction(act, nid){
 }
 
 /* ===================== 상세 화면 탭 (상태·메모·매물·정보 / 기본·필수·접근성·메모) ===================== */
-const DT_A = [{ k:'status', n:'상태' }, { k:'memo', n:'메모', cnt:true }, { k:'ls', n:'매물', cnt:true }, { k:'info', n:'정보' }];
-const DT_L = [{ k:'basic', n:'기본' }, { k:'must', n:'필수·조건' }, { k:'acc', n:'접근성·안전' }, { k:'memo', n:'메모' }];
+const DT_A = [{ k:'status', n:'상태', i:'st-visited' }, { k:'memo', n:'메모', cnt:true, i:'memo' }, { k:'ls', n:'매물', cnt:true, i:'listing' }, { k:'info', n:'정보', i:'agency' }];
+const DT_L = [{ k:'basic', n:'기본', i:'listing' }, { k:'must', n:'필수·조건', i:'cond' }, { k:'acc', n:'접근성·안전', i:'access' }, { k:'memo', n:'메모', i:'memo' }];
 const dTabsOf = kind => kind === 'a' ? DT_A : DT_L;
 function dTabCur(kind, isNew){
   const def = kind === 'a' ? 'status' : 'basic', v = isNew ? def : ls.get('dTab_' + kind, def);
   return dTabsOf(kind).some(t => t.k === v) ? v : def;
 }
 function dTabsHtml(kind, cur){
-  return `<div id="dTabs" class="dtabs" role="tablist" aria-label="${kind === 'a' ? '부동산 정보 나누기' : '매물 정보 나누기'}">${dTabsOf(kind).map(t => `<button type="button" role="tab" id="dt-${t.k}" class="dtab2" data-dtab="${t.k}" aria-selected="${t.k === cur}" aria-controls="dp-${t.k}" tabindex="${t.k === cur ? 0 : -1}"><span class="cl">${t.n}</span>${t.cnt ? ' <span class="cn" data-cnt="' + t.k + '"></span>' : ''}</button>`).join('')}</div>`;
+  return `<div id="dTabs" class="dtabs" role="tablist" aria-label="${kind === 'a' ? '부동산 정보 나누기' : '매물 정보 나누기'}">${dTabsOf(kind).map(t => `<button type="button" role="tab" id="dt-${t.k}" class="dtab2" data-dtab="${t.k}" aria-selected="${t.k === cur}" aria-controls="dp-${t.k}" tabindex="${t.k === cur ? 0 : -1}">${ico(t.i, 20)}<span class="cl">${t.n}</span>${t.cnt ? ' <span class="cn" data-cnt="' + t.k + '"></span>' : ''}</button>`).join('')}</div>`;
 }
 /* 탭 패널 틀. 제목(h2)은 탭을 바꿀 때 초점이 가는 곳 */
 function dPanel(k, title, cur, inner, cls = ''){
@@ -130,22 +130,29 @@ function setDCounts(){
 }
 
 /* ===================== 부동산 상세 ===================== */
-const icoTel = '<span aria-hidden="true">📞</span>', icoSms = '<span aria-hidden="true">💬</span>', icoMap = '<span aria-hidden="true">🗺️</span>';
-/* 머리 부분 큰 단추: 전화 · 문자 · 지도 */
-function agActs(a){
+/* 머리 부분 단추. 화면낭독기: 세로 큰 단추(전화 걸기·조건 문자 보내기·지도에서 보기·센터에서 길찾기) / 보기 좋은 화면: 아이콘 큰 단추 한 줄 */
+function agActs_sr(a){
   const phones = a.phones || [], t = agTitle(a);
-  const tel = phones.length ? `<a class="btn act" href="${esc(telHref(phones[0]))}" aria-label="${esc(t)}에 전화">${icoTel}<span>전화</span></a>` : `<button type="button" class="btn act" disabled>${icoTel}<span>전화 없음</span></button>`;
-  const sms = phones.length ? `<a class="btn act" href="${esc(smsHref(phones[0], condText()))}">${icoSms}<span>문자</span><span class="sr"> (${esc(phones[0])}로 조건 문구가 담긴 문자 앱이 열립니다)</span></a>` : `<button type="button" class="btn act" disabled>${icoSms}<span>문자 없음</span></button>`;
-  const ml = mapLinks({ name:a.name, addr:a.addr, geo:geoOf(a) }).naverView;
-  return tel + sms + mapAnchor(ml, icoMap + '<span>지도</span>', 'btn act');
+  const tel = phones.length ? `<a class="btn act" href="${esc(telHref(phones[0]))}">전화 걸기: ${esc(phones[0])}</a>` : `<button type="button" class="btn act" disabled>전화번호 없음</button>`;
+  const sms = phones.length ? `<a class="btn act" href="${esc(smsHref(phones[0], condText()))}">조건 문자 보내기</a>` : '';
+  const ml = mapLinks({ name:a.name, addr:a.addr, geo:geoOf(a) });
+  return tel + sms + mapAnchor(ml.naverView, '지도에서 보기', 'btn act') + mapAnchor(ml.naverRoute || ml.kakaoRoute, '센터에서 길찾기', 'btn act');
 }
+function agActs_visual(a){
+  const phones = a.phones || [], t = agTitle(a);
+  const tel = phones.length ? `<a class="btn act" href="${esc(telHref(phones[0]))}" aria-label="${esc(t)}에 전화">${ico('call', 26)}<span>전화</span></a>` : `<button type="button" class="btn act" disabled>${ico('call', 26)}<span>전화 없음</span></button>`;
+  const sms = phones.length ? `<a class="btn act" href="${esc(smsHref(phones[0], condText()))}" aria-label="조건 문자 보내기 (${esc(phones[0])})">${ico('sms', 26)}<span>문자</span></a>` : `<button type="button" class="btn act" disabled>${ico('sms', 26)}<span>문자 없음</span></button>`;
+  const ml = mapLinks({ name:a.name, addr:a.addr, geo:geoOf(a) });
+  return tel + sms + mapAnchor(ml.naverView, ico('map', 26) + '<span>지도</span>', 'btn act') + mapAnchor(ml.naverRoute || ml.kakaoRoute, ico('route', 26) + '<span>길찾기</span>', 'btn act');
+}
+const agActs = a => isSR() ? agActs_sr(a) : agActs_visual(a);
 function agInfoHtml(a, id){
   const phones = a.phones || [];
   const row = (k, v) => v ? `<div class="kv"><dt>${k}</dt><dd>${v}</dd></div>` : '';
   const ml = mapLinks({ name:a.name, addr:a.addr, geo:geoOf(a) });
   const dt = distText(a);
-  const maps = [mapAnchor(ml.naverView, '네이버 지도에서 보기', 'btn'), mapAnchor(ml.kakaoView, '카카오맵에서 보기', 'btn'),
-    mapAnchor(ml.naverRoute, '센터에서 길찾기(네이버)', 'btn'), mapAnchor(ml.kakaoRoute, '센터에서 길찾기(카카오)', 'btn')].join('');
+  const maps = [mapAnchor(ml.naverView, ico('map', 20) + '네이버 지도에서 보기', 'btn'), mapAnchor(ml.kakaoView, ico('map', 20) + '카카오맵에서 보기', 'btn'),
+    mapAnchor(ml.naverRoute, ico('route', 20) + '센터에서 길찾기(네이버)', 'btn'), mapAnchor(ml.kakaoRoute, ico('route', 20) + '센터에서 길찾기(카카오)', 'btn')].join('');
   return `<dl class="kvs">
     ${row('상호', esc(a.name))}
     ${row('대표자', esc(a.rep))}
@@ -161,8 +168,8 @@ function agRegions(a){
   const phones = a.phones || [];
   const asg = a.asgN ? `<p>담당: <b>${esc(a.asgN)}</b></p>` : '<p class="muted">담당자가 없습니다.</p>';
   const mineAsg = a.asg === S.uid;
-  const asgBtn = mineAsg ? '<button type="button" class="btn" data-act="asgOff">담당 해제</button>' : `<button type="button" class="btn" data-act="asgMe">내가 갈게요${a.asg ? ' (담당 바꾸기)' : ''}</button>`;
-  const sms = phones.length ? `<a class="btn" href="${esc(smsHref(phones[0], condText()))}">조건 문자 보내기<span class="sr"> (${esc(phones[0])}로 문자 앱이 열립니다)</span></a>` : '<span class="muted small">전화번호가 없어서 문자를 보낼 수 없습니다.</span>';
+  const asgBtn = mineAsg ? '<button type="button" class="btn" data-act="asgOff">담당 해제</button>' : `<button type="button" class="btn" data-act="asgMe">${ico('assignee', 20)}내가 갈게요${a.asg ? ' (담당 바꾸기)' : ''}</button>`;
+  const sms = phones.length ? `<a class="btn" href="${esc(smsHref(phones[0], condText()))}">${ico('sms', 20)}조건 문자 보내기<span class="sr"> (${esc(phones[0])}로 문자 앱이 열립니다)</span></a>` : '<span class="muted small">전화번호가 없어서 문자를 보낼 수 없습니다.</span>';
   const lsl = Object.entries(S.listings).filter(([, l]) => l.agency === D.id).map(([id, l]) => `<li class="item"><button type="button" class="item-main" data-open="l:${esc(id)}"><span class="t1">${esc(lsTitle(l))}</span>${srComma}<span class="t3">${esc([l.rent != null ? '월세 ' + won(l.rent) : '', l.deposit != null ? '보증금 ' + won(l.deposit) : ''].filter(Boolean).join(', ') || '금액 미입력')}</span></button></li>`).join('');
   return { title:esc(a.name || '부동산'), dong:esc(a.dong || '동 미상'), info:agInfoHtml(a, D.id), acts:agActs(a), asg:asg + `<div class="row">${asgBtn}</div>`, sms, listings: lsl ? `<ul class="items">${lsl}</ul>` : '<p class="muted">아직 받은 매물이 없습니다.</p>' };
 }
@@ -178,7 +185,7 @@ function openAgency(id, ret){
   D.tab = cur;
   d.innerHTML = `<div class="d-left">
       <div class="d-titlerow">${backBtn()}<h1 id="dTitle" tabindex="-1"></h1></div>
-      <p class="d-sub"><span id="dBadge" class="stb"></span> <span id="dDong" class="dong"></span><span id="dDist" class="dist"></span><span id="dRecent" class="muted small"></span></p>
+      <p class="d-sub"><span id="dBadge" class="stb"></span><span class="sr">, </span><span id="dDong" class="dong"></span><span class="sr">, </span><span id="dDist" class="dist"></span><span class="sr">, </span><span id="dRecent" class="muted small"></span></p>
       <div id="dNotice" class="notice" role="status" hidden></div>
       <div id="dActs" class="acts"></div>
     </div>
@@ -186,20 +193,20 @@ function openAgency(id, ret){
       ${dTabsHtml('a', cur)}
       <div id="dPanels" class="dpanels">
         ${dPanel('status', '상태', cur, `
-          <div id="dSt" class="stbtns" role="group" aria-labelledby="dph-status">${AG_ST.map(o => `<button type="button" class="stbtn s-${o.k}" data-st="${o.k}" aria-pressed="false">${esc(agLabel(o.k, cfg))}</button>`).join('')}</div>
+          <div id="dSt" class="stbtns" role="group" aria-labelledby="dph-status">${AG_ST.map(o => `<button type="button" class="stbtn s-${o.k}" data-st="${o.k}" aria-pressed="false">${ico(AG_ICO[o.k], 22)}<span class="lb">${esc(agLabel(o.k, cfg))}</span></button>`).join('')}</div>
           <div id="dStxBox" class="row stx" hidden><div class="field grow"><label for="dStx">기타 상태 (직접 입력, 적으면 그 글이 상태로 보입니다)</label><input id="dStx" type="text" maxlength="30" autocomplete="off"></div><button type="button" class="btn" data-act="saveStx">저장</button></div>
           <div class="cols2">
-            <div class="blk"><div class="row end-l"><div class="field"><label for="dRe">다시 연락할 날짜</label><input id="dRe" type="date"></div><button type="button" class="btn" data-act="reClear">날짜 지우기</button></div></div>
+            <div class="blk"><div class="row end-l"><div class="field"><label for="dRe">${ico('date', 18)}다시 연락할 날짜</label><input id="dRe" type="date"></div><button type="button" class="btn" data-act="reClear">날짜 지우기</button></div></div>
             <div class="blk"><div id="dAsg"></div></div>
           </div>`)}
         ${dPanel('memo', '메모', cur, notesPanelInner('a', id))}
-        ${dPanel('ls', '이 부동산에서 받은 매물', cur, `<div class="row"><button type="button" class="btn" data-act="addListingFrom">이 부동산에서 받은 매물 추가</button></div><div id="dLs"></div>`)}
+        ${dPanel('ls', '이 부동산에서 받은 매물', cur, `<div class="row"><button type="button" class="btn" data-act="addListingFrom">${ico('add', 20)}이 부동산에서 받은 매물 추가</button></div><div id="dLs"></div>`)}
         ${dPanel('info', '정보', cur, `
           <div id="dInfo"></div>
           <div class="blk"><h3 id="dVerH" class="sub">실재 확인 <span class="muted small">(실제로 영업 중인지)</span></h3>
             <div id="dVer" class="stbtns ver" role="group" aria-labelledby="dVerH">${VERIFY.map(o => `<button type="button" class="stbtn v-${o.k}" data-ver="${o.k}" aria-pressed="false">${o.n}</button>`).join('')}</div>
             <p id="dVerNote" class="muted small"></p></div>
-          <div class="mapbtns"><a class="btn" id="dNaver" target="_blank" rel="noopener" href="${esc(naverSearch(a))}">네이버에서 확인<span class="sr"> (새 창)</span></a><button type="button" class="btn" data-act="editAgency">정보 고치기</button><span id="dSms" class="contents"></span><button type="button" class="btn" data-act="cond">조건 보기</button></div>
+          <div class="mapbtns"><a class="btn" id="dNaver" target="_blank" rel="noopener" href="${esc(naverSearch(a))}">네이버에서 확인<span class="sr"> (새 창)</span></a><button type="button" class="btn" data-act="editAgency">정보 고치기</button><span id="dSms" class="contents"></span><button type="button" class="btn" data-act="cond">${ico('cond', 20)}조건 보기</button></div>
           ${isMaster() ? '<div class="row"><button type="button" class="btn danger" data-act="delRecord">이 부동산 지우기 (마스터)</button></div>' : ''}`)}
       </div>
     </div>`;
@@ -212,11 +219,11 @@ function patchAgency(first){
   const R = agRegions(a), cfg = cfgLabels();
   const t = $('#dTitle'); if(t && t.textContent !== R.title) t.textContent = R.title;
   $('#dDong').textContent = a.dong || '동 미상'; $('#dDist').textContent = distText(a);
-  const bd = $('#dBadge'); bd.textContent = agStatusText(a, cfg); bd.className = 'stb s-' + (a.st || 'none');
+  const bd = $('#dBadge'); bd.innerHTML = ico(AG_ICO[a.st || 'none'] || 'memo', 18) + '<span>' + esc(agStatusText(a, cfg)) + '</span>'; bd.className = 'stb s-' + (a.st || 'none');
   setHtmlSafe($('#dActs'), R.acts);
   setHtmlSafe($('#dInfo'), R.info);
   $('#dNaver').href = naverSearch(a);
-  $$$('#dSt [data-st]').forEach(b => { const on = (a.st || 'none') === b.dataset.st; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); b.textContent = agLabel(b.dataset.st, cfg); });
+  $$$('#dSt [data-st]').forEach(b => { const on = (a.st || 'none') === b.dataset.st; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); b.querySelector('.lb').textContent = agLabel(b.dataset.st, cfg); });
   const stx = $('#dStxBox'); stx.hidden = (a.st || 'none') !== 'other' && !D.stxOpen;
   const inp = $('#dStx'); if(document.activeElement !== inp) inp.value = a.stx || '';
   $$$('#dVer [data-ver]').forEach(b => { const on = (a.ver || 'unk') === b.dataset.ver; b.setAttribute('aria-pressed', String(on)); b.classList.toggle('on', on); });
@@ -353,8 +360,8 @@ function listingPanelsHtml(l, cur){
     ${radioGroup('prev', PREV, l.prev, '이전에 있던 시설', `<div class="field"><label for="f_prevx">이전 시설이 기타라면 직접 입력</label><input id="f_prevx" name="prevx" type="text" maxlength="40" value="${esc(l.prevx || '')}" autocomplete="off"></div>`)}
     ${radioGroup('g1f', YNU, l.g1f, '있으면 좋은 조건: 1층이거나 엘리베이터가 있나요?')}
     ${radioGroup('gok', YNU, l.gok, '있으면 좋은 조건: 위반건축물이 아닌가요?')}</div>`;
-  const acc = `<div class="cards acc">${ACC_ITEMS.map(i => radioGroup('c_' + i.k, YNU, l['c_' + i.k], esc(i.n), `<div class="field"><label for="m_${i.k}" class="sr">${esc(i.n)} 메모</label><input id="m_${i.k}" name="m_${i.k}" type="text" maxlength="60" placeholder="메모" value="${esc(l['m_' + i.k] || '')}" autocomplete="off"></div>`, 'tight accitem')).join('')}</div>`;
-  return dPanel('basic', '기본', cur, basic) + dPanel('must', '필수·조건', cur, must) + dPanel('acc', '접근성·안전 점검', cur, acc);
+  const acc = `<div class="cards acc">${ACC_ITEMS.map(i => radioGroup('c_' + i.k, YNU, l['c_' + i.k], ico(ACC_ICO[i.k], 20) + esc(i.n), `<div class="field"><label for="m_${i.k}" class="sr">${esc(i.n)} 메모</label><input id="m_${i.k}" name="m_${i.k}" type="text" maxlength="60" placeholder="메모" value="${esc(l['m_' + i.k] || '')}" autocomplete="off"></div>`, 'tight accitem')).join('')}</div>`;
+  return dPanel('basic', '기본', cur, basic) + dPanel('must', '필수·조건', cur, must) + dPanel('acc', ico('access', 20) + ico('fire', 20) + '접근성·안전 점검', cur, acc);
 }
 const LS_TEXT = ['addr', 'unit', 'floor', 'link', 'visit', 'agency', 'stx', 'prevx', ...ACC_ITEMS.map(i => 'm_' + i.k)];
 const LS_RADIO = ['st', 'use', 'prev', 'g1f', 'gok', ...ACC_ITEMS.map(i => 'c_' + i.k)];
@@ -385,14 +392,18 @@ function listingDirty(){
 function paintHints(){
   const f = $('#lsForm'); if(!f) return; const v = formValues(f);
   const hs = basicHints({ deposit:v.deposit, area:v.area });
-  $('#hints').innerHTML = hs.map(h => `<span class="bd ${h.ok ? 'ok' : 'warn'}">${h.ok ? '<span aria-hidden="true">✔</span> ' : '<span aria-hidden="true">!</span> '}${esc(h.t)}</span>`).join(' ');
+  $('#hints').innerHTML = hs.map(h => `<span class="bd ${h.ok ? 'ok' : 'warn'}">${h.ok ? '<span class="gl" aria-hidden="true">✔</span> ' : '<span class="gl" aria-hidden="true">!</span> '}${esc(h.t)}</span>`).join(' ');
 }
 /* 매물 머리 부분 단추: 주소로 지도 찾기·센터에서 길찾기 (매물은 좌표가 없어 주소로 검색) */
-function lsActs(l){
-  if(!l || !l.addr) return '';
+function lsActs_sr(l){
   const ml = mapLinks({ name:l.addr, addr:l.addr, geo:null });
-  return mapAnchor(ml.naverView, '<span>네이버 지도</span>', 'btn act') + mapAnchor(ml.kakaoView, '<span>카카오맵</span>', 'btn act') + mapAnchor(ml.kakaoRoute, '<span>센터에서 길찾기(카카오)</span>', 'btn act');
+  return mapAnchor(ml.naverView, '지도에서 보기(네이버)', 'btn act') + mapAnchor(ml.kakaoView, '지도에서 보기(카카오맵)', 'btn act') + mapAnchor(ml.kakaoRoute, '센터에서 길찾기(카카오)', 'btn act');
 }
+function lsActs_visual(l){
+  const ml = mapLinks({ name:l.addr, addr:l.addr, geo:null });
+  return mapAnchor(ml.naverView, ico('map', 26) + '<span>네이버 지도</span>', 'btn act') + mapAnchor(ml.kakaoView, ico('map', 26) + '<span>카카오맵</span>', 'btn act') + mapAnchor(ml.kakaoRoute, ico('route', 26) + '<span>길찾기</span>', 'btn act');
+}
+const lsActs = l => !l || !l.addr ? '' : isSR() ? lsActs_sr(l) : lsActs_visual(l);
 function openListing(id, pre, ret){
   const l = id ? S.listings[id] : { ...(pre || {}) };
   if(id && !l) return;

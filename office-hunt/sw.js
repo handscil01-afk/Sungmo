@@ -1,7 +1,8 @@
-const CACHE = 'office-hunt-v4';
+const CACHE = 'office-hunt-v5';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './css/app.css',
-  './js/config.js', './js/util.js', './js/store.js', './js/pwa.js', './js/data.js', './js/geo.js', './js/core.js', './js/session.js', './js/lists.js', './js/detail.js', './js/settings.js', './js/app.js',
+  './js/config.js', './js/util.js', './js/store.js', './js/pwa.js', './js/data.js', './js/geo.js', './js/core.js', './js/view.js', './js/session.js', './js/lists.js', './js/detail.js', './js/settings.js', './js/app.js',
+  './img/icons/agency.png', './img/icons/listing.png', './img/icons/log.png', './img/icons/settings.png', './img/icons/cond.png', './img/icons/call.png', './img/icons/sms.png', './img/icons/map.png', './img/icons/route.png', './img/icons/search.png', './img/icons/add.png', './img/icons/back.png', './img/icons/memo.png', './img/icons/date.png', './img/icons/assignee.png', './img/icons/st-none.png', './img/icons/st-called.png', './img/icons/st-waiting.png', './img/icons/st-visited.png', './img/icons/st-got.png', './img/icons/st-nolisting.png', './img/icons/st-excluded.png', './img/icons/center.png', './img/icons/access.png', './img/icons/fire.png',
   './data/dongjak-seed.json', './data/dongjak-geo.json',
   './vendor/firebase-app.js', './vendor/firebase-auth.js', './vendor/firebase-database.js'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting())); });

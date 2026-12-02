@@ -28,7 +28,7 @@ async function boot(){
   gateMsg('연결하는 중입니다.');
   try{ DB = DEMO ? demoDB() : await firebaseDB(); }
   catch(e){ gateMsg('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 다시 시도해 주세요.', '<div class="row"><button class="btn primary" onclick="location.reload()">다시 시도</button></div>'); return; }
-  S.uid = DB.uid; S.dev = deviceInfo(); S.name = ls.get('name_' + (DEMO ? S.uid : 'x'), '');
+  S.uid = DB.uid; applyView(); S.dev = deviceInfo(); S.name = ls.get('name_' + (DEMO ? S.uid : 'x'), '');
   DB.on('meta', v => { S.meta = v || null; S.metaLoaded = true; route(); }, () => { S.metaLoaded = true; route(); });
   DB.on('members/' + S.uid, v => { S.member = v || null; S.memberLoaded = true; route(); }, () => { S.member = null; S.memberLoaded = true; route(); });
   DB.on('banned/' + S.uid, v => { S.banned = !!v; route(); }, () => {});
@@ -44,6 +44,8 @@ function route(){
     if(!S.rosterReady) return;                       // 직원 이름표를 읽는 중
     if(!mine || !mine.n){ if(!nameWait || !gateEl().querySelector('#nameForm')) gateName(isMaster() && !mine); return; }
     S.name = mine.n; ls.set('name_' + (DEMO ? S.uid : 'x'), S.name);
+    if(!appShown && !viewSaved()){ if(!viewWait || !gateEl().querySelector('#viewChoose')) gateView(); return; }   // 보는 방식을 아직 안 골랐으면(새 직원·예전 기기) 한 번 물음
+    viewWait = false;
     if(!appShown) showApp();
     return;
   }

@@ -37,6 +37,9 @@ function buildSettings(){
   const labs = cfgLabels(); labBase = {};
   const labInput = (grp, o, fn) => { const v = (labs[grp] && labs[grp][o.k]) || ''; labBase[grp + '_' + o.k] = v; return `<div class="field"><label for="lb_${grp}_${o.k}">${esc(o.n)}</label><input id="lb_${grp}_${o.k}" data-grp="${grp}" data-k="${o.k}" type="text" maxlength="20" value="${esc(v)}" placeholder="${esc(o.n)}"></div>`; };
   box.innerHTML = `
+  <section class="sec" aria-labelledby="sVwH"><h2 id="sVwH" tabindex="-1">보는 방식</h2>
+    <fieldset class="fs"><legend class="sr">보는 방식 고르기</legend><div class="radios col">${['visual', 'sr'].map(k => `<label class="rad blockrad"><input type="radio" name="viewmode" value="${k}"> <span><b>${VIEW_INFO[k].n}</b><small class="muted">${VIEW_INFO[k].d}</small></span></label>`).join('')}</div></fieldset>
+    <p class="muted small">이 기기에만 저장됩니다. 위쪽 <b>보는 방식</b> 단추로도 바꿀 수 있어요.</p></section>
   <section class="sec" aria-labelledby="sMeH"><h2 id="sMeH" tabindex="-1">내 정보</h2>
     <form id="nameChg" class="stack"><div class="field"><label for="meName">내 이름</label><input id="meName" type="text" maxlength="20" required value="${esc(S.name)}"></div>
     <p class="muted small">이 기기: ${esc(S.dev)}${DEMO ? ' · 연습 모드(이 브라우저 안에서만 저장)' : ''}</p>
@@ -65,6 +68,7 @@ function buildSettings(){
   <section class="sec"><h2>이 앱에 대해</h2><p class="muted small">사무실 찾기 ${APP_VER}판 · ${esc(APP_ADDR)}</p></section>`;
   const fsz = $('#fsSize'); fsz.value = ls.get('fsize', 'm'); fsz.addEventListener('change', () => { ls.set('fsize', fsz.value); applyFontSize(); });
   pwaSettingsBind(box); setBuilt = true;
+  paintViewSettings(); $$('input[name=viewmode]', box).forEach(r => r.addEventListener('change', () => { if(r.checked){ setView(r.value); announce('보는 방식을 ' + VIEW_INFO[r.value].n + '(으)로 바꿨습니다'); } }));
   paintStaff(); paintSettingsMaster(); paintCondMeta();
 }
 function applyFontSize(){ document.documentElement.dataset.fs = ls.get('fsize', 'm'); }

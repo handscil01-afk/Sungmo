@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-view="visual">
 <head>
 <meta charset="utf-8">
 <script>/* 카카오톡·라인 같은 앱 안 브라우저로 열면 바로 기기의 기본 브라우저로 다시 엶 (홈 화면 설치·저장된 정보가 한 브라우저에 모이게) */
@@ -25,7 +25,7 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
 <link rel="modulepreload" href="vendor/firebase-app.js">
 <link rel="modulepreload" href="vendor/firebase-auth.js">
 <link rel="modulepreload" href="vendor/firebase-database.js">
-<link rel="stylesheet" href="css/app.css?v=3">
+<link rel="stylesheet" href="css/app.css?v=4">
 </head>
 <body>
 
@@ -37,40 +37,43 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
   <header id="hdr" class="hdr">
     <div class="hrow">
       <div class="brandbox"><p class="brand">사무실 찾기</p><p class="subline"><span class="pill net warn">연결 중</span> <span id="lastEdit" class="last"></span></p></div>
-      <button class="btn sm cond" data-act="cond" id="condBtn"><span aria-hidden="true">📋</span> 조건 보기</button>
+      <button class="btn sm cond" data-act="cond" id="condBtn"><span data-ico-slot="cond" data-size="20"></span><span class="v-only">조건</span><span class="s-only">조건 보기</span></button>
       <button class="icon-btn fsbtn" data-act="fs" aria-label="전체화면 켜기"></button>
+      <button class="btn sm viewbtn" data-act="viewSwitch" id="viewBtn"><span class="s-only">보는 방식: 화면낭독기 (바꾸기)</span><span class="v-only"><span data-ico-slot="view" data-size="22"></span><span class="sr">보는 방식: 화면 보며 쓰기 (바꾸기)</span></span></button>
     </div>
   </header>
   <nav id="tabbar" class="tabbar" role="tablist" aria-label="화면 고르기">
-    <button id="tab-agency" class="tab" role="tab" aria-selected="true" aria-controls="tp-agency" tabindex="0" data-tab="agency"><span class="ti" aria-hidden="true">🏢</span><span>부동산</span></button>
-    <button id="tab-listing" class="tab" role="tab" aria-selected="false" aria-controls="tp-listing" tabindex="-1" data-tab="listing"><span class="ti" aria-hidden="true">🏠</span><span>매물</span></button>
-    <button id="tab-log" class="tab" role="tab" aria-selected="false" aria-controls="tp-log" tabindex="-1" data-tab="log"><span class="ti" aria-hidden="true">📝</span><span>기록</span></button>
-    <button id="tab-settings" class="tab" role="tab" aria-selected="false" aria-controls="tp-settings" tabindex="-1" data-tab="settings"><span class="ti" aria-hidden="true">⚙️</span><span>설정</span></button>
+    <button id="tab-agency" class="tab" role="tab" aria-selected="true" aria-controls="tp-agency" tabindex="0" data-tab="agency"><span class="ti" data-ico-slot="agency" data-size="22"></span><span>부동산</span></button>
+    <button id="tab-listing" class="tab" role="tab" aria-selected="false" aria-controls="tp-listing" tabindex="-1" data-tab="listing"><span class="ti" data-ico-slot="listing" data-size="22"></span><span>매물</span></button>
+    <button id="tab-log" class="tab" role="tab" aria-selected="false" aria-controls="tp-log" tabindex="-1" data-tab="log"><span class="ti" data-ico-slot="log" data-size="22"></span><span>기록</span></button>
+    <button id="tab-settings" class="tab" role="tab" aria-selected="false" aria-controls="tp-settings" tabindex="-1" data-tab="settings"><span class="ti" data-ico-slot="settings" data-size="22"></span><span>설정</span></button>
   </nav>
 
   <main id="main" class="main">
     <section id="tp-agency" class="panel" role="tabpanel" aria-labelledby="tab-agency">
       <div class="installBanner install compact" hidden><img src="icon-192.png" alt=""><div class="install-t"><b>홈 화면에 설치해 두세요</b><span class="inst-d">설치하면 주소를 치지 않고 아이콘으로 바로 열립니다.</span>
         <div class="row"><button class="btn sm primary" data-act="install">설치하기</button><button class="btn sm fsonly" data-act="fs">전체화면</button><button class="btn sm ghost" data-act="installLater">다음에</button></div></div></div>
-      <div class="panel-head"><h1 id="h-agency" tabindex="-1">부동산</h1><button class="btn primary sm" data-act="addAgency">부동산 추가</button></div>
-      <div id="agToday" class="today"></div>
-      <div class="controls one">
-        <div class="field grow"><label for="agQ" class="sr">검색</label><input id="agQ" type="search" autocomplete="off" placeholder="검색: 상호·동·주소·전화번호"></div>
-        <div class="field sortf"><label for="agSort" class="sr">정렬</label><select id="agSort"><option value="name">상호 가나다순</option><option value="near">센터에서 가까운 순</option><option value="recent">최근 고친 순</option><option value="re">다시 연락할 날짜순</option></select></div>
+      <div class="panel-head"><h1 id="h-agency" tabindex="-1">부동산</h1><button class="btn primary sm" data-act="addAgency"><span data-ico-slot="add" data-size="20"></span><span>부동산 추가</span></button></div>
+      <div id="agControls" class="controls one">
+        <div class="field grow"><label for="agQ" class="sr">검색</label><div class="sbox"><span data-ico-slot="search" data-size="18"></span><input id="agQ" type="search" autocomplete="off" placeholder="검색: 상호·동·주소·전화번호"></div></div>
+        <div id="agSortF" class="field sortf"><label for="agSort">정렬</label><select id="agSort"><option value="name">상호 가나다순</option><option value="near">센터에서 가까운 순</option><option value="recent">최근 고친 순</option><option value="re">다시 연락할 날짜순</option></select></div>
       </div>
       <div id="agDongs" class="dongs" role="tablist" aria-label="동 고르기"></div>
       <div id="agChips" class="chips" role="group" aria-label="상태로 거르기"></div>
+      <div id="agFilters" class="filters" hidden><div class="field"><label for="agStSel">상태</label><select id="agStSel"></select></div></div>
+      <div id="agToday" class="today"></div>
       <div id="agPending" class="pending" aria-live="polite"></div>
       <div id="agList" class="list" role="tabpanel" aria-labelledby="dongtab-all"></div>
     </section>
 
     <section id="tp-listing" class="panel" role="tabpanel" aria-labelledby="tab-listing" hidden>
-      <div class="panel-head"><h1 id="h-listing" tabindex="-1">매물</h1><button class="btn primary" data-act="addListing">매물 추가</button></div>
+      <div class="panel-head"><h1 id="h-listing" tabindex="-1">매물</h1><button class="btn primary" data-act="addListing"><span data-ico-slot="add" data-size="20"></span><span>매물 추가</span></button></div>
       <p class="muted small">부동산에서 소개받은 사무실 후보입니다. 기본은 월세 낮은 순입니다.</p>
       <div class="controls">
         <div class="field"><label for="lsSort">정렬</label><select id="lsSort"><option value="rent">월세 낮은 순</option><option value="deposit">보증금 낮은 순</option><option value="recent">최근 고친 순</option><option value="visit">방문 날짜 빠른 순</option></select></div>
       </div>
       <div id="lsChips" class="chips" role="group" aria-label="상태로 거르기"></div>
+      <div id="lsFilters" class="filters" hidden><div class="field"><label for="lsStSel">상태</label><select id="lsStSel"></select></div></div>
       <div id="lsPending" class="pending" aria-live="polite"></div>
       <div id="lsList" class="list"></div>
     </section>
@@ -108,6 +111,7 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
 <script src="js/data.js"></script>
 <script src="js/geo.js"></script>
 <script src="js/core.js"></script>
+<script src="js/view.js"></script>
 <script src="js/session.js"></script>
 <script src="js/lists.js"></script>
 <script src="js/detail.js"></script>

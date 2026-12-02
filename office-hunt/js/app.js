@@ -33,6 +33,8 @@ function netChanged(c){
 
 const ACT = {
   fs(){ FS.toggle(); },
+  viewSwitch(){ openViewModal(); },
+  todayToggle(){ AG.due = !AG.due; AG.limit = AG_PAGE; renderAgency(); const b = $('#agToday button'); if(b) b.focus(); announce(AG.due ? '오늘 연락할 곳만 보여 줍니다' : '전체 목록으로 돌아갑니다'); },
   install(){ installSheet(); },
   installLater(){ UIP.installDismissed = true; saveUIP(); paintInstall(); },
   back(){ backFromDetail(); },
