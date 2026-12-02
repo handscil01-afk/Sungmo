@@ -11,6 +11,10 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f5f8b">
 <meta name="color-scheme" content="light dark">
+<script>/* 저장된 밝기·보는 방식을 먼저 적용해 처음 그릴 때 깜빡이지 않게 함 */
+(function(){try{var h=document.documentElement,t=JSON.parse(localStorage.getItem('off1_theme')),v=JSON.parse(localStorage.getItem('off1_view_x'));
+if(v==='sr'||v==='visual')h.setAttribute('data-view',v);
+if(t==='light'||t==='dark'){h.setAttribute('data-theme',t);var m=document.querySelector('meta[name=color-scheme]');if(m)m.setAttribute('content',t);}}catch(e){}})();</script>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="사무실 찾기">
@@ -25,7 +29,7 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
 <link rel="modulepreload" href="vendor/firebase-app.js">
 <link rel="modulepreload" href="vendor/firebase-auth.js">
 <link rel="modulepreload" href="vendor/firebase-database.js">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body>
 
@@ -39,7 +43,6 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
       <div class="brandbox"><p class="brand">사무실 찾기</p><p class="subline"><span class="pill net warn">연결 중</span> <span id="lastEdit" class="last"></span></p></div>
       <button class="btn sm cond" data-act="cond" id="condBtn"><span data-ico-slot="cond" data-size="20"></span><span class="v-only">조건</span><span class="s-only">조건 보기</span></button>
       <button class="icon-btn fsbtn" data-act="fs" aria-label="전체화면 켜기"></button>
-      <button class="btn sm viewbtn" data-act="viewSwitch" id="viewBtn"><span class="s-only">보는 방식: 화면낭독기 (바꾸기)</span><span class="v-only"><span data-ico-slot="view" data-size="22"></span><span class="sr">보는 방식: 화면 보며 쓰기 (바꾸기)</span></span></button>
     </div>
   </header>
   <nav id="tabbar" class="tabbar" role="tablist" aria-label="화면 고르기">

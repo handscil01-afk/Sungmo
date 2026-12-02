@@ -19,11 +19,10 @@ function paintStaff(){ const b = $('#staffBox'); if(b) setHtmlSafe(b, staffHtml(
 function masterHtml(){
   if(!S.secret) return '<p class="muted">불러오는 중입니다.</p>';
   const link = inviteLink();
-  return `<p>직원에게 이 <b>초대 링크</b>를 보내면, 링크를 누르는 것만으로 직원으로 등록됩니다. 링크는 팀 비밀 키가 들어 있으니 직원에게만 보내세요.</p>
+  return `<p>이 <b>초대 링크</b>를 직원에게만 보내세요. 누르면 바로 직원으로 등록됩니다.</p>
     <div class="field"><label for="invLink">초대 링크</label><input id="invLink" type="text" readonly value="${esc(link)}"></div>
-    <div class="row wrap"><button type="button" class="btn primary" data-act="inviteShare">초대 링크 보내기</button><button type="button" class="btn" data-act="inviteCopy">초대 링크 복사</button></div>
-    <div class="row wrap"><button type="button" class="btn" data-act="rekey">초대 키 새로 만들기</button><button type="button" class="btn" data-act="showRecovery">마스터 복구 코드 보기</button></div>
-    <div class="row wrap"><button type="button" class="btn" data-act="seedLoad">동작구 부동산 기본 목록 불러오기</button></div>`;
+    <div class="btngrid"><button type="button" class="btn primary" data-act="inviteShare">초대 링크 보내기</button><button type="button" class="btn" data-act="inviteCopy">초대 링크 복사</button>
+    <button type="button" class="btn" data-act="rekey">초대 키 새로 만들기</button><button type="button" class="btn" data-act="showRecovery">마스터 복구 코드 보기</button></div>`;
 }
 function paintSettingsMaster(){
   const b = $('#masterBox'); if(!b) return;
@@ -31,45 +30,83 @@ function paintSettingsMaster(){
   const i = $('#invLink'); if(i && S.secret && i.value !== inviteLink()) i.value = inviteLink();   // 초점이 안에 있어 다시 못 그렸어도 링크 값은 바꿈
 }
 
+/* ----- 설정 하위 탭 ----- */
+const SET_TABS = [
+  { k:'view', n:'화면', i:'view' }, { k:'me', n:'내 정보', i:'assignee' }, { k:'text', n:'문구', i:'memo' }, { k:'data', n:'자료', i:'log' }, { k:'master', n:'마스터', i:'center', master:true },
+];
+const TX_TABS = [{ k:'cond', n:'조건 문구' }, { k:'ag', n:'부동산 상태' }, { k:'ls', n:'매물 상태' }];
+const setTabList = () => SET_TABS.filter(t => !t.master || isMaster());
+function selectSetTab(k, focus){
+  const list = setTabList(); if(!list.some(t => t.k === k)) k = 'view';
+  list.forEach(t => {
+    const on = t.k === k, b = $('#stab-' + t.k); if(!b) return;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#sp-' + t.k).hidden = !on;
+  });
+  ls.set('settab', k);
+  if(focus){ const h = $('#sh-' + k); if(h) h.focus(); }
+}
+function selectTx(k, focus){
+  TX_TABS.forEach(t => {
+    const on = t.k === k, b = $('#xtab-' + t.k); if(!b) return;
+    b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#tx-' + t.k).hidden = !on;
+  });
+  $('#labForm').hidden = k === 'cond';
+  ls.set('txtab', k);
+  if(focus){ const p = k === 'cond' ? $('#condTa') : $('#tx-' + k + ' input'); if(p) p.focus(); }
+}
+/* 방향키: 탭 줄 안에서 옮기면 바로 그 탭이 열리고 초점은 탭 줄에 남음 */
+function subTabKey(e){
+  const tab = e.target.closest('[role=tab]'); if(!tab) return;
+  const tabs = $$('[role=tab]', tab.closest('[role=tablist]')); let i = tabs.indexOf(tab), n = -1;
+  if(e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % tabs.length;
+  else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i + tabs.length - 1) % tabs.length;
+  else if(e.key === 'Home') n = 0; else if(e.key === 'End') n = tabs.length - 1;
+  if(n < 0) return;
+  e.preventDefault(); const t = tabs[n];
+  if(t.dataset.stab) selectSetTab(t.dataset.stab, false); else selectTx(t.dataset.xtab, false);
+  t.focus();
+}
+
 function buildSettings(){
   const box = $('#setBox');
   const cond = S.cfg.conditions ? S.cfg.conditions.t : DEFAULT_COND; condBase = cond;
   const labs = cfgLabels(); labBase = {};
-  const labInput = (grp, o, fn) => { const v = (labs[grp] && labs[grp][o.k]) || ''; labBase[grp + '_' + o.k] = v; return `<div class="field"><label for="lb_${grp}_${o.k}">${esc(o.n)}</label><input id="lb_${grp}_${o.k}" data-grp="${grp}" data-k="${o.k}" type="text" maxlength="20" value="${esc(v)}" placeholder="${esc(o.n)}"></div>`; };
+  const labInput = (grp, o) => { const v = (labs[grp] && labs[grp][o.k]) || ''; labBase[grp + '_' + o.k] = v; return `<div class="field"><label for="lb_${grp}_${o.k}">${esc(o.n)}</label><input id="lb_${grp}_${o.k}" data-grp="${grp}" data-k="${o.k}" type="text" maxlength="20" value="${esc(v)}" placeholder="${esc(o.n)}"></div>`; };
+  const radio = (name, v, label, small) => `<label class="rad"><input type="radio" name="${name}" value="${v}"> <span>${small ? `<b>${label}</b><small class="muted">${small}</small>` : label}</span></label>`;
+  const panel = (k, inner) => `<section id="sp-${k}" class="setpanel" role="tabpanel" aria-labelledby="stab-${k}" hidden><h2 id="sh-${k}" tabindex="-1">${SET_TABS.find(t => t.k === k).n}</h2>${inner}</section>`;
+  const fsz = ls.get('fsize', 'm');
   box.innerHTML = `
-  <section class="sec" aria-labelledby="sVwH"><h2 id="sVwH" tabindex="-1">보는 방식</h2>
-    <fieldset class="fs"><legend class="sr">보는 방식 고르기</legend><div class="radios col">${['visual', 'sr'].map(k => `<label class="rad blockrad"><input type="radio" name="viewmode" value="${k}"> <span><b>${VIEW_INFO[k].n}</b><small class="muted">${VIEW_INFO[k].d}</small></span></label>`).join('')}</div></fieldset>
-    <p class="muted small">이 기기에만 저장됩니다. 위쪽 <b>보는 방식</b> 단추로도 바꿀 수 있어요.</p></section>
-  <section class="sec" aria-labelledby="sMeH"><h2 id="sMeH" tabindex="-1">내 정보</h2>
-    <form id="nameChg" class="stack"><div class="field"><label for="meName">내 이름</label><input id="meName" type="text" maxlength="20" required value="${esc(S.name)}"></div>
+  <div id="setTabs" class="subtabs" role="tablist" aria-label="설정 나누기">${setTabList().map(t => `<button type="button" id="stab-${t.k}" class="stab" role="tab" aria-selected="false" aria-controls="sp-${t.k}" tabindex="-1" data-stab="${t.k}">${ico(t.i, 20)}<span>${t.n}</span></button>`).join('')}</div>
+  ${panel('view', `<div class="setgrid">
+    <fieldset class="fs wide"><legend>보는 방식</legend><div class="radios g2">${['visual', 'sr'].map(k => radio('viewmode', k, VIEW_INFO[k].n, VIEW_INFO[k].s)).join('')}</div></fieldset>
+    <fieldset class="fs"><legend>밝기</legend><div class="radios g3">${['auto', 'light', 'dark'].map(k => radio('theme', k, THEME_INFO[k])).join('')}</div></fieldset>
+    <fieldset class="fs"><legend>글자 크기</legend><div class="radios g3">${[['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(([k, n]) => radio('fsize', k, n)).join('')}</div></fieldset>
+    <div class="wide pwa-row">${pwaSettingsHtml()}</div></div>`)}
+  ${panel('me', `<form id="nameChg" class="namechg"><div class="field"><label for="meName">내 이름</label><input id="meName" type="text" maxlength="20" required value="${esc(S.name)}"></div><button class="btn" type="submit">이름 바꾸기</button></form>
     <p class="muted small">이 기기: ${esc(S.dev)}${DEMO ? ' · 연습 모드(이 브라우저 안에서만 저장)' : ''}</p>
-    <div class="row"><button class="btn" type="submit">이름 바꾸기</button></div></form></section>
-  <section class="sec" aria-labelledby="sStaffH"><h2 id="sStaffH" tabindex="-1">접속한 직원</h2><div id="staffBox"></div></section>
-  ${isMaster() ? '<section class="sec" aria-labelledby="sMasH"><h2 id="sMasH" tabindex="-1">마스터 메뉴</h2><div id="masterBox"></div></section>' : ''}
-  <section class="sec" aria-labelledby="sCondH"><h2 id="sCondH" tabindex="-1">조건 문구 고치기</h2>
-    <p class="muted small">위쪽 <b>조건 보기</b>와 문자로 보내는 글이 이 문구입니다. 직원 누구나 고칠 수 있고, 고친 사람이 기록에 남습니다.</p>
-    <form id="condForm" class="stack"><div class="field"><label for="condTa">조건 문구</label><textarea id="condTa" rows="16">${esc(cond)}</textarea></div>
-    <p id="condMeta" class="muted small"></p><p id="condNotice" class="notice" role="status" hidden></p>
-    <div class="row wrap"><button class="btn primary" type="submit">조건 문구 저장</button><button type="button" class="btn" data-act="condReset">기본 문구로 되돌리기</button></div></form></section>
-  <section class="sec" aria-labelledby="sLabH"><h2 id="sLabH" tabindex="-1">상태 이름 고치기</h2>
-    <p class="muted small">비워 두면 기본 이름을 씁니다.</p>
-    <form id="labForm" class="stack"><fieldset class="fs"><legend>부동산 상태 이름</legend>${AG_ST.map(o => labInput('ag', o)).join('')}</fieldset>
-    <fieldset class="fs"><legend>매물 상태 이름</legend>${LS_ST.map(o => labInput('ls', o)).join('')}</fieldset>
-    <p id="labNotice" class="notice" role="status" hidden></p>
-    <div class="row"><button class="btn primary" type="submit">상태 이름 저장</button></div></form></section>
-  <section class="sec" aria-labelledby="sDataH"><h2 id="sDataH" tabindex="-1">자료 내보내기·불러오기</h2>
-    <p class="muted small">CSV 파일은 엑셀에서 바로 열립니다.</p>
-    <div class="row wrap"><button type="button" class="btn" data-act="exportAg">부동산 CSV 내보내기</button><button type="button" class="btn" data-act="exportLs">매물 CSV 내보내기</button></div>
-    <div class="row wrap"><button type="button" class="btn" data-act="importAg">부동산 CSV·JSON 불러오기</button><input id="impFile" type="file" accept=".csv,.json,text/csv,application/json" hidden></div>
-    <p class="muted small">불러오기 파일의 첫 줄은 <b>상호, 대표자, 주소, 동, 전화, 등록번호</b> 같은 제목이어야 하고, 이미 있는 곳(등록번호 또는 상호+주소가 같은 곳)은 건너뜁니다.</p></section>
-  <section class="sec" aria-labelledby="sViewH"><h2 id="sViewH" tabindex="-1">화면</h2>
-    <div class="field"><label for="fsSize">글자 크기</label><select id="fsSize"><option value="m">보통</option><option value="l">크게</option><option value="xl">아주 크게</option></select></div>
-    ${pwaSettingsHtml()}</section>
-  <section class="sec"><h2>이 앱에 대해</h2><p class="muted small">사무실 찾기 ${APP_VER}판 · ${esc(APP_ADDR)}</p></section>`;
-  const fsz = $('#fsSize'); fsz.value = ls.get('fsize', 'm'); fsz.addEventListener('change', () => { ls.set('fsize', fsz.value); applyFontSize(); });
+    <h3 id="staffH">접속한 직원</h3><div id="staffBox"></div>`)}
+  ${panel('text', `<div id="txTabs" class="subtabs" role="tablist" aria-label="고칠 문구 고르기">${TX_TABS.map(t => `<button type="button" id="xtab-${t.k}" class="stab" role="tab" aria-selected="false" aria-controls="tx-${t.k}" tabindex="-1" data-xtab="${t.k}">${t.n}</button>`).join('')}</div>
+    <div id="tx-cond" role="tabpanel" aria-labelledby="xtab-cond" hidden><form id="condForm" class="stack"><div class="field"><label for="condTa">조건 문구 (위쪽 조건 보기·문자에 쓰임)</label><textarea id="condTa" rows="8">${esc(cond)}</textarea></div>
+      <p id="condMeta" class="muted small"></p><p id="condNotice" class="notice" role="status" hidden></p>
+      <div class="row wrap"><button class="btn primary" type="submit">조건 문구 저장</button><button type="button" class="btn" data-act="condReset">기본 문구로 되돌리기</button></div></form></div>
+    <form id="labForm" class="stack" hidden><p class="muted small">비워 두면 기본 이름을 씁니다.</p>
+      <div id="tx-ag" role="tabpanel" aria-labelledby="xtab-ag" hidden><div class="fsgrid">${AG_ST.map(o => labInput('ag', o)).join('')}</div></div>
+      <div id="tx-ls" role="tabpanel" aria-labelledby="xtab-ls" hidden><div class="fsgrid">${LS_ST.map(o => labInput('ls', o)).join('')}</div></div>
+      <p id="labNotice" class="notice" role="status" hidden></p>
+      <div class="row"><button class="btn primary" type="submit">상태 이름 저장</button></div></form>`)}
+  ${panel('data', `<div class="setgrid">
+    <fieldset class="fs"><legend>내보내기 (엑셀에서 열림)</legend><div class="btngrid"><button type="button" class="btn" data-act="exportAg">부동산 CSV</button><button type="button" class="btn" data-act="exportLs">매물 CSV</button></div></fieldset>
+    <fieldset class="fs"><legend>불러오기</legend><div class="btngrid"><button type="button" class="btn" data-act="importAg">부동산 CSV·JSON 불러오기</button>${isMaster() ? '<button type="button" class="btn" data-act="seedLoad">동작구 기본 목록 불러오기</button>' : ''}</div><input id="impFile" type="file" accept=".csv,.json,text/csv,application/json" hidden>
+    <p class="muted small">파일 첫 줄은 <b>상호, 주소, 동, 전화</b> 같은 제목이어야 합니다. 이미 있는 곳은 건너뜁니다.</p></fieldset></div>
+    <p class="muted small">이 앱에 대해: 사무실 찾기 ${APP_VER}판 · ${esc(APP_ADDR)}</p>`)}
+  ${isMaster() ? panel('master', '<div id="masterBox"></div>') : ''}`;
+  $$('input[name=fsize]', box).forEach(r => { r.checked = r.value === fsz; r.addEventListener('change', () => { if(r.checked){ ls.set('fsize', r.value); applyFontSize(); } }); });
+  $$('input[name=theme]', box).forEach(r => { r.checked = r.value === themeSaved(); r.addEventListener('change', () => { if(r.checked){ setTheme(r.value); announce('밝기를 ' + THEME_INFO[r.value] + '(으)로 바꿨습니다'); } }); });
   pwaSettingsBind(box); setBuilt = true;
   paintViewSettings(); $$('input[name=viewmode]', box).forEach(r => r.addEventListener('change', () => { if(r.checked){ setView(r.value); announce('보는 방식을 ' + VIEW_INFO[r.value].n + '(으)로 바꿨습니다'); } }));
   paintStaff(); paintSettingsMaster(); paintCondMeta();
+  selectSetTab(ls.get('settab', 'view'), false);
+  const tx = ls.get('txtab', 'cond'); selectTx(TX_TABS.some(t => t.k === tx) ? tx : 'cond', false);
 }
 function applyFontSize(){ document.documentElement.dataset.fs = ls.get('fsize', 'm'); }
 function paintCondMeta(){
@@ -78,7 +115,8 @@ function paintCondMeta(){
 }
 function goConditionsEdit(){
   selectTab('settings', false);
-  const h = $('#sCondH'); if(h){ h.scrollIntoView({ block:'start' }); h.focus(); }
+  selectSetTab('text', false); selectTx('cond', false);
+  const ta = $('#condTa'); if(ta){ ta.scrollIntoView({ block:'center' }); ta.focus(); }
 }
 /* 다른 직원이 설정(조건 문구·상태 이름)을 바꿨을 때 */
 function cfgChanged(){

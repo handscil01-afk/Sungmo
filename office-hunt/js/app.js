@@ -33,7 +33,6 @@ function netChanged(c){
 
 const ACT = {
   fs(){ FS.toggle(); },
-  viewSwitch(){ openViewModal(); },
   todayToggle(){ AG.due = !AG.due; AG.limit = AG_PAGE; renderAgency(); const b = $('#agToday button'); if(b) b.focus(); announce(AG.due ? '오늘 연락할 곳만 보여 줍니다' : '전체 목록으로 돌아갑니다'); },
   install(){ installSheet(); },
   installLater(){ UIP.installDismissed = true; saveUIP(); paintInstall(); },
@@ -72,6 +71,10 @@ document.addEventListener('click', e => {
   if(mapA && isMobileUA() && !e.ctrlKey && !e.metaKey){ e.preventDefault(); openMapApp(mapA); return; }
   const dtab = e.target.closest('[data-dtab]');
   if(dtab){ selectDTab(dtab.dataset.dtab, true); return; }
+  const stab = e.target.closest('[data-stab]');
+  if(stab){ selectSetTab(stab.dataset.stab, true); return; }
+  const xtab = e.target.closest('[data-xtab]');
+  if(xtab){ selectTx(xtab.dataset.xtab, true); return; }
   const tab = e.target.closest('[data-tab]');
   if(tab){ selectTab(tab.dataset.tab); return; }
   const st = e.target.closest('[data-st]');
@@ -84,6 +87,7 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   if(e.target.closest && e.target.closest('#tabbar')) onTabKey(e);
   if(e.target.closest && e.target.closest('#dTabs')) dTabKey(e);
+  if(e.target.closest && e.target.closest('.subtabs')) subTabKey(e);
   if(e.key === 'Enter' && e.target.id === 'dStx'){ e.preventDefault(); agencySaveStx(); }
 });
 document.addEventListener('change', e => {

@@ -3,7 +3,7 @@
    다른 직원의 변경이 들어와도 지금 보는 목록은 바꾸지 않고 "새 변경 n건 – 반영하기" 버튼만 띄움
    (목록 순서가 갑자기 바뀌어서 초점·읽던 자리가 튀는 것을 막기 위해) */
 const AG_PAGE = 50;
-const AG = { q:'', st:'all', due:false, sort:(v => v === 'dong' ? 'name' : v)(ls.get('agSort', 'name')), dong:ls.get('agDong', 'all'), limit:AG_PAGE, arr:[] };
+const AG = { q:'', st:'all', due:false, sort:ls.get('agSort2', 'near'), dong:ls.get('agDong', 'all'), limit:AG_PAGE, arr:[] };
 const LSF = { st:'all', sort:ls.get('lsSort', 'rent') };
 const LG = { day:'all', who:'', limit:120 };
 const LISTS = {
@@ -179,8 +179,9 @@ function paintStatusSelect(sel, items, counts, cur){
 function layoutLists(){
   const sort = $('#agSortF'); if(!sort) return;
   const sr = isSR();
-  if(sr){ $('#agFilters').appendChild(sort); $('#agPending').before($('#agToday')); }
-  else { $('#agControls').appendChild(sort); $('#agControls').before($('#agToday')); }
+  const lsF = $('#lsSort').closest('.field');
+  if(sr){ $('#agFilters').appendChild(sort); $('#agPending').before($('#agToday')); $('#lsFilters').appendChild(lsF); }
+  else { $('#agControls').appendChild(sort); $('#agControls').before($('#agToday')); $('#tp-listing .controls').appendChild(lsF); }
   $('#agSortF label').classList.toggle('sr', !sr);
   $('#agFilters').hidden = !sr; $('#agChips').hidden = sr;
   $('#lsFilters').hidden = !sr; $('#lsChips').hidden = sr;
@@ -289,8 +290,8 @@ function bindLists(){
   layoutLists();
   const q = $('#agQ'); let t = null;
   q.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { AG.q = q.value; AG.limit = AG_PAGE; renderAgency(); }, 150); });
-  const s1 = $('#agSort'); s1.value = AG.sort; if(s1.value !== AG.sort){ AG.sort = 'name'; s1.value = 'name'; }
-  s1.addEventListener('change', () => { AG.sort = s1.value; AG.limit = AG_PAGE; ls.set('agSort', AG.sort); renderAgency(); });
+  const s1 = $('#agSort'); s1.value = AG.sort; if(s1.value !== AG.sort){ AG.sort = 'near'; s1.value = 'near'; }
+  s1.addEventListener('change', () => { AG.sort = s1.value; AG.limit = AG_PAGE; ls.set('agSort2', AG.sort); renderAgency(); });
   const dg = $('#agDongs');
   dg.addEventListener('click', e => { const b = e.target.closest('[data-dong]'); if(b) selectDong(b.dataset.dong, true); });
   dg.addEventListener('keydown', e => {

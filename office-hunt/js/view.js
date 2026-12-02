@@ -5,8 +5,8 @@
    - sr: 꾸밈 없는 글 위주 간단 화면. 목록 한 항목 = 단추 하나, 아이콘 없음(.ico 는 CSS 로 숨김)
    방식은 기기마다 localStorage 에 저장(연습 모드는 탭마다 다른 기기처럼 uid 별로). */
 const VIEW_INFO = {
-  visual:{ n:'화면 보며 쓰기', d:'색과 아이콘이 있는 보기 좋은 화면입니다. 전화·지도 단추가 목록에 바로 보입니다.' },
-  sr:{ n:'화면낭독기로 쓰기', d:'글 위주의 간단한 화면입니다. 목록은 상호와 거리만 나오고, 고르면 전화·지도가 나옵니다. 화면낭독기·점자단말기(한소네)를 쓰는 분께 맞습니다.' },
+  visual:{ n:'화면 보며 쓰기', s:'색과 아이콘이 있는 화면', d:'색과 아이콘이 있는 보기 좋은 화면입니다. 전화·지도 단추가 목록에 바로 보입니다.' },
+  sr:{ n:'화면낭독기로 쓰기', s:'글 위주 간단한 화면', d:'글 위주의 간단한 화면입니다. 목록은 상호와 거리만 나오고, 고르면 전화·지도가 나옵니다. 화면낭독기·점자단말기(한소네)를 쓰는 분께 맞습니다.' },
 };
 const viewKey = () => 'view_' + (DEMO && S.uid ? S.uid : 'x');
 const viewSaved = () => { const v = ls.get(viewKey(), ''); return v === 'sr' || v === 'visual' ? v : ''; };
@@ -64,20 +64,36 @@ const AG_ICO = { all:'agency', none:'st-none', called:'st-called', waiting:'st-w
 const LS_ICO = { all:'listing', review:'cond', seen:'st-visited', cand:'st-got', drop:'st-excluded', other:'memo' };
 const ACC_ICO = { ramp:'access', toilet:'access', door:'access', ext:'fire', spr:'fire', alarm:'fire', exit:'fire', bus:'route' };
 
+/* ---------- 밝기: 자동(기기 설정 따름, 기본) / 밝게 / 어둡게 ----------
+   저장값 'light'|'dark' 는 <html data-theme> 로, 자동이면 속성 없음(CSS 가 기기 설정을 따름). 처음 그릴 때 깜빡이지 않게 index.html 머리의 작은 스크립트도 같은 일을 함. */
+const THEME_INFO = { auto:'자동(기기 설정)', light:'밝게', dark:'어둡게' };
+const themeSaved = () => { const t = ls.get('theme', ''); return t === 'light' || t === 'dark' ? t : 'auto'; };
+const themeIsDark = () => { const t = themeSaved(); return t === 'dark' || (t === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); };
+function paintThemeColor(){
+  const dark = themeIsDark(), tc = document.querySelector('meta[name=theme-color]');
+  if(tc) tc.setAttribute('content', isSR() ? (dark ? '#000000' : '#ffffff') : (dark ? '#0c3a46' : '#0a6578'));
+  const cs = document.querySelector('meta[name=color-scheme]');
+  if(cs) cs.setAttribute('content', themeSaved() === 'auto' ? 'light dark' : themeSaved());
+}
+function applyTheme(){
+  const t = themeSaved(), h = document.documentElement;
+  if(t === 'auto') h.removeAttribute('data-theme'); else h.dataset.theme = t;
+  paintThemeColor();
+}
+function setTheme(t){ ls.set('theme', t === 'light' || t === 'dark' ? t : 'auto'); applyTheme(); }
+try{ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', paintThemeColor); }catch(e){}
+
 /* ---------- 방식 적용 · 바꾸기 ---------- */
 function applyView(){
   const v = viewSaved() || 'visual';
   document.documentElement.dataset.view = v;
-  const tc = document.querySelector('meta[name=theme-color]');
-  if(tc) tc.setAttribute('content', v === 'sr' ? (matchMedia('(prefers-color-scheme: dark)').matches ? '#000000' : '#ffffff') : '#0a6578');
+  paintThemeColor();
   fillSlots();
   if(typeof layoutLists === 'function') layoutLists();
-  // 부동산 정렬: 저장해 둔 값이 없으면 화면낭독기는 "센터에서 가까운 순", 보는 화면은 "상호 가나다순"
-  if(typeof AG !== 'undefined' && ls.get('agSort', null) == null){ AG.sort = v === 'sr' ? 'near' : 'name'; const s = $('#agSort'); if(s) s.value = AG.sort; }
 }
 function setView(v){
   v = v === 'sr' ? 'sr' : 'visual';
-  ls.set(viewKey(), v); applyView();
+  ls.set(viewKey(), v); applyTheme(); applyView();
   if(appShown){
     renderAgency(); renderListing(); renderLog(); paintViewSettings();
     if(D){ if(D.kind === 'a') patchAgency(); else if(!D.isNew && S.listings[D.id]) $('#dActs').innerHTML = lsActs(S.listings[D.id]); }
@@ -93,19 +109,12 @@ function viewChoiceHtml(cur){
 function gateView(){
   viewWait = true;
   showGate(`<h1 id="viewH">어떻게 쓰시겠어요?</h1>
-    <p>쓰는 방식에 맞게 화면을 다르게 보여 드립니다. 나중에 설정이나 위쪽 <b>보는 방식</b> 단추에서 언제든 바꿀 수 있어요.</p>
+    <p>쓰는 방식에 맞게 화면을 다르게 보여 드립니다. 나중에 설정에서 언제든 바꿀 수 있어요.</p>
     <div id="viewChoose">${viewChoiceHtml('')}</div>`, '#viewH');
-}
-/* 머리줄의 "보는 방식" 단추 */
-function openViewModal(){
-  const cur = viewSaved() || 'visual';
-  openModal(`<h2>보는 방식 바꾸기</h2><div class="mbody"><p>지금: <b>${VIEW_INFO[cur].n}</b></p>${viewChoiceHtml(cur)}</div><div class="row end"><button type="button" class="btn" data-close>닫기</button></div>`, { focus:'h2' });
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-view-pick]'); if(!b) return;
-  const v = b.dataset.viewPick, inModal = !!b.closest('#modalBox');
-  setView(v);
-  if(inModal){ closeModal(); announce('보는 방식을 ' + VIEW_INFO[v].n + '(으)로 바꿨습니다'); }
-  else { viewWait = false; route(); }
+  setView(b.dataset.viewPick);
+  viewWait = false; route();
 });
-applyView();
+applyTheme(); applyView();
