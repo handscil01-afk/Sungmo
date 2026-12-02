@@ -1,4 +1,4 @@
-const CACHE = 'office-hunt-v1';
+const CACHE = 'office-hunt-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './css/app.css',
   './js/config.js', './js/util.js', './js/store.js', './js/pwa.js', './js/data.js', './js/core.js', './js/session.js', './js/lists.js', './js/detail.js', './js/settings.js', './js/app.js',
