@@ -41,6 +41,12 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
       <button class="icon-btn fsbtn" data-act="fs" aria-label="전체화면 켜기"></button>
     </div>
   </header>
+  <nav id="tabbar" class="tabbar" role="tablist" aria-label="화면 고르기">
+    <button id="tab-agency" class="tab" role="tab" aria-selected="true" aria-controls="tp-agency" tabindex="0" data-tab="agency"><span class="ti" aria-hidden="true">🏢</span><span>부동산</span></button>
+    <button id="tab-listing" class="tab" role="tab" aria-selected="false" aria-controls="tp-listing" tabindex="-1" data-tab="listing"><span class="ti" aria-hidden="true">🏠</span><span>매물</span></button>
+    <button id="tab-log" class="tab" role="tab" aria-selected="false" aria-controls="tp-log" tabindex="-1" data-tab="log"><span class="ti" aria-hidden="true">📝</span><span>기록</span></button>
+    <button id="tab-settings" class="tab" role="tab" aria-selected="false" aria-controls="tp-settings" tabindex="-1" data-tab="settings"><span class="ti" aria-hidden="true">⚙️</span><span>설정</span></button>
+  </nav>
 
   <main id="main" class="main">
     <section id="tp-agency" class="panel" role="tabpanel" aria-labelledby="tab-agency">
@@ -86,12 +92,6 @@ else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\
     </section>
   </main>
 
-  <nav id="tabbar" class="tabbar" role="tablist" aria-label="화면 고르기">
-    <button id="tab-agency" class="tab" role="tab" aria-selected="true" aria-controls="tp-agency" tabindex="0" data-tab="agency"><span class="ti" aria-hidden="true">🏢</span><span>부동산</span></button>
-    <button id="tab-listing" class="tab" role="tab" aria-selected="false" aria-controls="tp-listing" tabindex="-1" data-tab="listing"><span class="ti" aria-hidden="true">🏠</span><span>매물</span></button>
-    <button id="tab-log" class="tab" role="tab" aria-selected="false" aria-controls="tp-log" tabindex="-1" data-tab="log"><span class="ti" aria-hidden="true">📝</span><span>기록</span></button>
-    <button id="tab-settings" class="tab" role="tab" aria-selected="false" aria-controls="tp-settings" tabindex="-1" data-tab="settings"><span class="ti" aria-hidden="true">⚙️</span><span>설정</span></button>
-  </nav>
 
   <!-- 부동산·매물 상세 (탭 위에 겹치는 화면) -->
   <div id="detail" class="detail" hidden></div>
