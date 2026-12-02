@@ -23,7 +23,7 @@ function onTabKey(e){
   else if(e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i + TAB_KEYS.length - 1) % TAB_KEYS.length;
   else if(e.key === 'Home') n = 0; else if(e.key === 'End') n = TAB_KEYS.length - 1;
   if(n < 0) return;
-  e.preventDefault(); const t = $('#tab-' + TAB_KEYS[n]); t.tabIndex = 0; $$$('[role=tab]').forEach(x => { if(x !== t) x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); t.focus();
+  e.preventDefault(); const t = $('#tab-' + TAB_KEYS[n]); t.tabIndex = 0; $$$('#tabbar [role=tab]').forEach(x => { if(x !== t) x.tabIndex = x.getAttribute('aria-selected') === 'true' ? 0 : -1; }); t.focus();
 }
 function netChanged(c){
   if(!appShown) return;
@@ -42,9 +42,10 @@ const ACT = {
   addListingFrom(){ if(D && D.kind === 'a') openListing(null, { agency:D.id }, document.activeElement); },
   editAgency(){ editAgencyModal(); },
   saveStx(){ agencySaveStx(); },
-  asgMe(){ if(D) saveAgency(D.id, { asg:S.uid, asgN:S.name }, '담당: ' + S.name); },
-  asgOff(){ if(D) saveAgency(D.id, { asg:null, asgN:null }, '담당 해제'); },
-  reClear(){ if(D && S.agencies[D.id] && S.agencies[D.id].re){ $('#dRe').value = ''; saveAgency(D.id, { re:null }, '다시 연락 날짜 지움'); } },
+  asgMe(){ if(D) saveAgency(D.id, { asg:S.uid, asgN:S.name }, '담당: ' + S.name, undefined, '담당을 맡음'); },
+  asgOff(){ if(D) saveAgency(D.id, { asg:null, asgN:null }, '담당 해제', undefined, '담당 해제'); },
+  agMore(){ agMore(); },
+  reClear(){ if(D && S.agencies[D.id] && S.agencies[D.id].re){ $('#dRe').value = ''; saveAgency(D.id, { re:null }, '다시 연락 날짜 지움', undefined, '다시 연락 날짜 지움'); } },
   editNote(el){ noteAction('editNote', el.dataset.nid); },
   delNote(el){ noteAction('delNote', el.dataset.nid); },
   delRecord(){ deleteRecord(); },
@@ -64,8 +65,12 @@ const ACT = {
 };
 document.addEventListener('click', e => {
   const open = e.target.closest('[data-open]');
-  if(open){ e.preventDefault(); openRecord(open.dataset.open, open); return; }
-  const tab = e.target.closest('[role=tab]');
+  if(open && !e.target.closest('a[data-app]')){ e.preventDefault(); openRecord(open.dataset.open, open); return; }
+  const mapA = e.target.closest('a[data-app]');
+  if(mapA && isMobileUA() && !e.ctrlKey && !e.metaKey){ e.preventDefault(); openMapApp(mapA); return; }
+  const dtab = e.target.closest('[data-dtab]');
+  if(dtab){ selectDTab(dtab.dataset.dtab, true); return; }
+  const tab = e.target.closest('[data-tab]');
   if(tab){ selectTab(tab.dataset.tab); return; }
   const st = e.target.closest('[data-st]');
   if(st && D && D.kind === 'a'){ agencyStatus(st.dataset.st); return; }
@@ -76,12 +81,13 @@ document.addEventListener('click', e => {
 });
 document.addEventListener('keydown', e => {
   if(e.target.closest && e.target.closest('#tabbar')) onTabKey(e);
+  if(e.target.closest && e.target.closest('#dTabs')) dTabKey(e);
   if(e.key === 'Enter' && e.target.id === 'dStx'){ e.preventDefault(); agencySaveStx(); }
 });
 document.addEventListener('change', e => {
   if(e.target.id === 'dRe' && D && D.kind === 'a'){
     const v = e.target.value, a = S.agencies[D.id]; if(!a || (a.re || '') === v) return;
-    saveAgency(D.id, { re:v || null }, v ? '다시 연락할 날짜 ' + dateKo(v) : '다시 연락 날짜 지움');
+    saveAgency(D.id, { re:v || null }, v ? '다시 연락할 날짜 ' + dateKo(v) : '다시 연락 날짜 지움', undefined, v ? '다시 연락 날짜를 ' + dateKo(v) + '로 정함' : '다시 연락 날짜 지움');
   } else if(e.target.id === 'impFile'){ const f = e.target.files[0]; e.target.value = ''; if(f) onImportFile(f); }
 });
 
@@ -98,7 +104,7 @@ function showApp(){
     if(S.newRecovery){ const c = S.newRecovery; S.newRecovery = null; S.secret = S.secret || { recovery:c }; setTimeout(() => showRecovery(true), 200); }
   };
   let tries = 0;
-  const iv = setInterval(() => { if(allLoaded() || ++tries > 50){ clearInterval(iv); finish(); } }, 100);
+  const iv = setInterval(() => { if(allLoaded() || ++tries > 50){ clearInterval(iv); Promise.race([GEO.p, new Promise(r => setTimeout(r, 2000))]).then(finish); } }, 100);
   setInterval(() => { paintLastEdit(); }, 60000);
 }
 function setupHeader(){

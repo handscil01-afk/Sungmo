@@ -88,32 +88,45 @@ async function write(up, okMsg){
     return false;
   }
 }
+/* "최근" 기록: 실제로 한 일(상태 변경·메모·담당·확인·고침·매물 추가 등)만 act 에 남김. 불러오기는 남기지 않음 */
+const ro = w => { w = String(w || '').trim(); const c = w.charCodeAt(w.length - 1); if(c < 0xAC00 || c > 0xD7A3) return '로'; const j = (c - 0xAC00) % 28; return (j === 0 || j === 8) ? '로' : '으로'; };
+const actObj = what => ({ n:S.name, by:S.uid, at:DB.ts(), what });
+const hasAct = r => !!(r && r.act && r.act.n && r.act.at);
 const agTitle = a => ((a.dong ? a.dong + ' ' : '') + (a.name || '')).trim();
 const lsTitle = l => ((l.addr || '주소 없음') + '').trim();
 function logEntry(up, t, ref, rn){
   up['log/' + DB.key('log')] = { by:S.uid, n:S.name, at:DB.ts(), t, ref:ref || '', rn:rn || '' };
 }
-function saveAgency(id, fields, logT, okMsg){
+function saveAgency(id, fields, logT, okMsg, what){
   const up = {}; const cur = S.agencies[id] || {};
   const f = clean({ ...fields, by:S.uid, n:S.name, at:DB.ts() });
   for(const k in f) up['agencies/' + id + '/' + k] = f[k];
+  if(what) up['agencies/' + id + '/act'] = actObj(what);
   if(logT) logEntry(up, logT, 'a:' + id, agTitle({ ...cur, ...fields }));
   return write(up, okMsg);
 }
-function saveListing(id, fields, logT, okMsg){
+function saveListing(id, fields, logT, okMsg, what){
   const up = {}; const cur = S.listings[id] || {};
   const f = clean({ ...fields, by:S.uid, n:S.name, at:DB.ts() });
   for(const k in f) up['listings/' + id + '/' + k] = f[k];
+  if(what) up['listings/' + id + '/act'] = actObj(what);
   if(logT) logEntry(up, logT, 'l:' + id, lsTitle({ ...cur, ...fields }));
   return write(up, okMsg);
 }
 function noteBucket(kind){ return kind === 'a' ? 'agencyNotes' : 'listingNotes'; }
 function notesOf(kind, id){ const o = (kind === 'a' ? S.aNotes : S.lNotes)[id] || {}; return Object.entries(o).map(([k, v]) => ({ k, ...v })).sort((a, b) => (a.at || 0) - (b.at || 0)); }
 function titleOf(kind, id){ return kind === 'a' ? agTitle(S.agencies[id] || {}) : lsTitle(S.listings[id] || {}); }
+/* 메모를 쓰면 그 부동산·매물의 "최근"도 갱신 (서버 규칙상 by·n·at 도 함께 씀) */
+function stampParent(up, kind, id, what){
+  if(!(kind === 'a' ? S.agencies : S.listings)[id]) return;
+  const p = (kind === 'a' ? 'agencies/' : 'listings/') + id;
+  up[p + '/by'] = S.uid; up[p + '/n'] = S.name; up[p + '/at'] = DB.ts(); up[p + '/act'] = actObj(what);
+}
 async function addNote(kind, id, text){
   const k = DB.key(noteBucket(kind) + '/' + id);
   const up = {}; up[noteBucket(kind) + '/' + id + '/' + k] = { t:text, by:S.uid, n:S.name, at:DB.ts() };
   logEntry(up, '메모 남김', kind + ':' + id, titleOf(kind, id));
+  stampParent(up, kind, id, '메모 남김');
   return write(up, '메모를 남겼습니다');
 }
 async function editNote(kind, id, nid, text){

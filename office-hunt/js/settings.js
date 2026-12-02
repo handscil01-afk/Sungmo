@@ -152,7 +152,7 @@ function exportAgencies(){
   const cfg = cfgLabels();
   const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '최근입력자', '최근입력시각', '메모']];
   Object.entries(S.agencies).sort((a, b) => String(a[1].dong || '').localeCompare(String(b[1].dong || ''), 'ko') || String(a[1].name).localeCompare(String(b[1].name), 'ko')).forEach(([id, a]) => {
-    rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, a.n, a.at ? fullTime(a.at) : '', lastNote('a', id)]);
+    rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, hasAct(a) ? a.act.n : '', hasAct(a) ? fullTime(a.act.at) : '', lastNote('a', id)]);
   });
   download('부동산_' + ymd() + '.csv', toCSV(rows)); toast('부동산 ' + (rows.length - 1) + '곳을 CSV로 내보냈습니다');
 }
@@ -167,7 +167,7 @@ function exportListings(){
     const ag = l.agency && S.agencies[l.agency];
     const r = [l.addr, l.unit, l.floor, l.area, l.area != null ? toM2(l.area) : '', l.deposit, l.rent, l.mgmt, ag ? agTitle(ag) : '', l.link, l.visit, lsStatusText(l, cfg), l.use === 'y' ? '예' : l.use === 'n' ? '아니오' : '확인 필요', l.prev === 'other' ? (l.prevx || '기타') : (PREV.find(o => o.k === l.prev) || {}).n || '', yn(l.g1f), yn(l.gok)];
     ACC_ITEMS.forEach(i => { r.push(yn(l['c_' + i.k]), l['m_' + i.k]); });
-    r.push(l.n, l.at ? fullTime(l.at) : '', lastNote('l', id)); rows.push(r);
+    r.push(hasAct(l) ? l.act.n : '', hasAct(l) ? fullTime(l.act.at) : '', lastNote('l', id)); rows.push(r);
   });
   download('매물_' + ymd() + '.csv', toCSV(rows)); toast('매물 ' + (rows.length - 1) + '건을 CSV로 내보냈습니다');
 }
