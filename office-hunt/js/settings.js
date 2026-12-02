@@ -12,7 +12,7 @@ function staffHtml(){
   return '<ul class="items staff">' + ppl.map(([u, r]) => {
     const on = !!S.live[u], mst = S.meta && S.meta.master === u;
     const kick = isMaster() && !mst && u !== S.uid ? `<button type="button" class="btn sm danger" data-act="kick" data-uid="${esc(u)}" aria-label="${esc(r.n)} 내보내기">내보내기</button>` : '';
-    return `<li class="item row-item"><div class="item-main plain"><span class="t1">${esc(r.n)}${mst ? ' <span class="tag">마스터</span>' : ''}${u === S.uid ? ' <span class="tag">나</span>' : ''}</span>${srComma}<span class="t3">${esc(r.dev || '')}${srComma}${on ? '지금 접속 중' : '마지막 접속 ' + esc(fullTime(r.seen))}</span></div>${kick}</li>`;
+    return `<li class="item row-item"><div class="item-main plain"><span class="t1">${esc(r.n)}${mst ? ' <span class="tag">마스터</span>' : ''}${u === S.uid ? ' <span class="tag">나</span>' : ''}</span>${srComma}<span class="t3">${esc(r.dev || '')}${r.dev ? ' · ' : ''}${on ? '지금 접속 중' : '마지막 접속 ' + esc(fullTime(r.seen))}</span></div>${kick}</li>`;
   }).join('') + '</ul>';
 }
 function paintStaff(){ const b = $('#staffBox'); if(b) setHtmlSafe(b, staffHtml()); }
