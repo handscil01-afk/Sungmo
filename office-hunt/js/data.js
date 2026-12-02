@@ -1,0 +1,99 @@
+'use strict';
+/* ===================== 고정 값 · 계산 · CSV ===================== */
+const DEFAULT_COND = `사무실 임차 매물 문의
+
+[조건]
+- 지역: 동작구 내
+- 보증금: 5,000만 원
+- 월세: 최대한 낮은 곳
+- 면적: 10평 내외 (1명이 책상을 두고 근무할 수 있는 정도면 충분합니다.)
+- 건축물대장상 용도: 노유자시설 (필수 조건입니다.)
+
+[매물 범위]
+건축물대장상 이미 노유자시설로 되어 있는 곳
+ (어린이집, 노인복지시설, 주간보호센터 등이 있었던 자리나, 그런 시설이 있는 건물의 작은 호실도 괜찮습니다.)
+
+[있으면 좋은 조건]
+- 1층이거나 엘리베이터가 있는 곳
+- 위반건축물이 아닌 곳
+
+매물을 보내주실 때 건축물대장상 용도를 함께 알려주시면 감사하겠습니다.`;
+
+const AG_ST = [
+  { k:'none', n:'안 가 봄' }, { k:'called', n:'전화함' }, { k:'waiting', n:'연락 기다림' }, { k:'visited', n:'다녀옴' },
+  { k:'got', n:'매물 받음' }, { k:'nolist', n:'해당 매물 없음' }, { k:'excl', n:'제외' }, { k:'other', n:'기타' },
+];
+const LS_ST = [
+  { k:'review', n:'검토 중' }, { k:'seen', n:'보러 감' }, { k:'cand', n:'후보' }, { k:'drop', n:'탈락' }, { k:'other', n:'기타' },
+];
+const VERIFY = [{ k:'unk', n:'미확인' }, { k:'ok', n:'확인됨' }, { k:'gone', n:'폐업·없음' }];
+const PREV = [{ k:'child', n:'어린이집' }, { k:'elder', n:'노인복지시설' }, { k:'day', n:'주간보호센터' }, { k:'other', n:'기타' }];
+const YNU = [{ k:'y', n:'예' }, { k:'n', n:'아니오' }, { k:'u', n:'모름' }];
+const USE3 = [{ k:'y', n:'예, 노유자시설입니다' }, { k:'n', n:'아니오' }, { k:'u', n:'확인 필요' }];
+// 접근성·안전 점검 항목 (각각 예/아니오/모름 + 짧은 메모)
+const ACC_ITEMS = [
+  { k:'ramp', n:'경사로 있음, 출입구 턱 없음' },
+  { k:'toilet', n:'장애인 화장실' },
+  { k:'door', n:'출입문 폭이 휠체어가 지나갈 만큼 넓음' },
+  { k:'ext', n:'소화기' },
+  { k:'spr', n:'스프링클러' },
+  { k:'alarm', n:'자동화재탐지설비' },
+  { k:'exit', n:'비상구·피난 통로' },
+  { k:'bus', n:'주변 대중교통' },
+];
+const DONGS = ['노량진동', '상도동', '상도1동', '본동', '흑석동', '동작동', '사당동', '대방동', '신대방동'];
+const LS_FIELDS = ['addr', 'floor', 'area', 'deposit', 'rent', 'mgmt', 'agency', 'link', 'visit', 'use', 'prev', 'prevx', 'g1f', 'gok', 'st', 'stx'];
+
+/* 상태 이름 (설정에서 고친 이름이 있으면 그것을 씀) */
+function agLabel(k, cfg){ const o = AG_ST.find(x => x.k === k) || AG_ST[0]; return (cfg && cfg.ag && cfg.ag[o.k]) || o.n; }
+function lsLabel(k, cfg){ const o = LS_ST.find(x => x.k === k) || LS_ST[0]; return (cfg && cfg.ls && cfg.ls[o.k]) || o.n; }
+function agStatusText(a, cfg){ return a.st === 'other' && a.stx ? a.stx : agLabel(a.st || 'none', cfg); }
+function lsStatusText(a, cfg){ return a.st === 'other' && a.stx ? a.stx : lsLabel(a.st || 'review', cfg); }
+
+/* 매물 점검 요약 */
+function listingSummary(l){
+  const must = l.use === 'y' ? 'y' : l.use === 'n' ? 'n' : 'u';
+  const good = (l.g1f === 'y' ? 1 : 0) + (l.gok === 'y' ? 1 : 0);
+  const acc = ACC_ITEMS.filter(i => l['c_' + i.k] === 'y').length;
+  return { must, good, goodMax:2, acc, accMax:ACC_ITEMS.length };
+}
+function basicHints(l){
+  const out = [];
+  if(l.deposit !== undefined && l.deposit !== null && l.deposit !== '') out.push({ ok:Number(l.deposit) <= 5000, t:Number(l.deposit) <= 5000 ? '보증금 5,000만 원 이내' : '보증금 5,000만 원 넘음' });
+  if(l.area !== undefined && l.area !== null && l.area !== ''){ const a = Number(l.area); out.push({ ok:a >= 8 && a <= 12, t:(a >= 8 && a <= 12) ? '면적 10평 내외' : '면적 10평 내외가 아님' }); }
+  return out;
+}
+const dongFromAddr = a => { const m = /([가-힣]+[0-9]?동)(?![가-힣])/.exec(a || ''); return m && m[1] !== '동작구' ? m[1] : ''; };
+const normName = s => String(s || '').replace(/\s+/g, '').replace(/[()（）\-·]/g, '').toLowerCase();
+const agKey = a => a.regno ? 'r:' + String(a.regno).replace(/\s/g, '') : 'n:' + normName(a.name) + '|' + normName(a.addr);
+const seedId = a => 's' + hash36(agKey(a));
+const telHref = p => 'tel:' + String(p || '').replace(/[^0-9+*#]/g, '');
+function smsHref(p, body){
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  return 'sms:' + String(p || '').replace(/[^0-9+]/g, '') + (ios ? '&' : '?') + 'body=' + encodeURIComponent(body);
+}
+const naverSearch = (a) => 'https://search.naver.com/search.naver?query=' + encodeURIComponent((a.dong || '') + ' ' + (a.name || '') + ' 부동산');
+const naverMap = (a) => 'https://map.naver.com/p/search/' + encodeURIComponent((a.addr || (a.dong ? '동작구 ' + a.dong : '')) + ' ' + (a.name || ''));
+const kakaoMap = (a) => 'https://map.kakao.com/?q=' + encodeURIComponent((a.addr || (a.dong ? '동작구 ' + a.dong : '')) + ' ' + (a.name || ''));
+const naverMapAddr = s => 'https://map.naver.com/p/search/' + encodeURIComponent(s || '');
+const kakaoMapAddr = s => 'https://map.kakao.com/?q=' + encodeURIComponent(s || '');
+// http(s) 주소만 링크로 허용
+const safeUrl = u => { u = String(u || '').trim(); if(!u) return ''; if(!/^https?:\/\//i.test(u)) u = 'https://' + u; try{ const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ''; }catch(e){ return ''; } };
+
+/* ===================== CSV (엑셀에서 열리게 UTF-8 BOM) ===================== */
+const csvCell = v => { v = String(v ?? ''); if(/^[=@]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+const toCSV = rows => rows.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+function parseCSV(text){
+  text = String(text).replace(/^﻿/, '');
+  const rows = []; let row = [], cell = '', q = false;
+  for(let i = 0; i < text.length; i++){
+    const c = text[i];
+    if(q){ if(c === '"'){ if(text[i + 1] === '"'){ cell += '"'; i++; } else q = false; } else cell += c; }
+    else if(c === '"') q = true;
+    else if(c === ','){ row.push(cell); cell = ''; }
+    else if(c === '\n' || c === '\r'){ if(c === '\r' && text[i + 1] === '\n') i++; row.push(cell); cell = ''; if(row.some(x => x !== '')) rows.push(row); row = []; }
+    else cell += c;
+  }
+  row.push(cell); if(row.some(x => x !== '')) rows.push(row);
+  return rows;
+}

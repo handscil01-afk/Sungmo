@@ -1,0 +1,16 @@
+{
+ "name": "사무실 찾기",
+ "short_name": "사무실 찾기",
+ "description": "동작구에서 노유자시설 사무실을 찾는 일을 직원들이 함께 기록하는 도구",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": ["fullscreen", "standalone"],
+ "background_color": "#1f5f8b",
+ "theme_color": "#1f5f8b",
+ "lang": "ko",
+ "icons": [
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ]
+}

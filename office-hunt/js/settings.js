@@ -1,0 +1,240 @@
+'use strict';
+/* ===================== 설정 화면 · 마스터 메뉴 · CSV ===================== */
+let setBuilt = false, condBase = '', labBase = {};
+
+function inviteLink(){
+  if(!S.secret || !S.secret.key) return '';
+  return location.origin + location.pathname + location.search + '#k=' + S.secret.key;
+}
+function staffHtml(){
+  const ppl = Object.entries(S.roster).filter(([, r]) => r && r.n).sort((a, b) => (b[1].seen || 0) - (a[1].seen || 0));
+  if(!ppl.length) return '<p class="muted">아직 직원이 없습니다.</p>';
+  return '<ul class="items staff">' + ppl.map(([u, r]) => {
+    const on = !!S.live[u], mst = S.meta && S.meta.master === u;
+    const kick = isMaster() && !mst && u !== S.uid ? `<button type="button" class="btn sm danger" data-act="kick" data-uid="${esc(u)}" aria-label="${esc(r.n)} 내보내기">내보내기</button>` : '';
+    return `<li class="item row-item"><div class="item-main plain"><span class="t1">${esc(r.n)}${mst ? ' <span class="tag">마스터</span>' : ''}${u === S.uid ? ' <span class="tag">나</span>' : ''}</span>${srComma}<span class="t3">${esc(r.dev || '')}${srComma}${on ? '지금 접속 중' : '마지막 접속 ' + esc(fullTime(r.seen))}</span></div>${kick}</li>`;
+  }).join('') + '</ul>';
+}
+function paintStaff(){ const b = $('#staffBox'); if(b) setHtmlSafe(b, staffHtml()); }
+function masterHtml(){
+  if(!S.secret) return '<p class="muted">불러오는 중입니다.</p>';
+  const link = inviteLink();
+  return `<p>직원에게 이 <b>초대 링크</b>를 보내면, 링크를 누르는 것만으로 직원으로 등록됩니다. 링크는 팀 비밀 키가 들어 있으니 직원에게만 보내세요.</p>
+    <div class="field"><label for="invLink">초대 링크</label><input id="invLink" type="text" readonly value="${esc(link)}"></div>
+    <div class="row wrap"><button type="button" class="btn primary" data-act="inviteShare">초대 링크 보내기</button><button type="button" class="btn" data-act="inviteCopy">초대 링크 복사</button></div>
+    <div class="row wrap"><button type="button" class="btn" data-act="rekey">초대 키 새로 만들기</button><button type="button" class="btn" data-act="showRecovery">마스터 복구 코드 보기</button></div>
+    <div class="row wrap"><button type="button" class="btn" data-act="seedLoad">동작구 부동산 기본 목록 불러오기</button></div>`;
+}
+function paintSettingsMaster(){
+  const b = $('#masterBox'); if(!b) return;
+  setHtmlSafe(b, masterHtml());
+  const i = $('#invLink'); if(i && S.secret && i.value !== inviteLink()) i.value = inviteLink();   // 초점이 안에 있어 다시 못 그렸어도 링크 값은 바꿈
+}
+
+function buildSettings(){
+  const box = $('#setBox');
+  const cond = S.cfg.conditions ? S.cfg.conditions.t : DEFAULT_COND; condBase = cond;
+  const labs = cfgLabels(); labBase = {};
+  const labInput = (grp, o, fn) => { const v = (labs[grp] && labs[grp][o.k]) || ''; labBase[grp + '_' + o.k] = v; return `<div class="field"><label for="lb_${grp}_${o.k}">${esc(o.n)}</label><input id="lb_${grp}_${o.k}" data-grp="${grp}" data-k="${o.k}" type="text" maxlength="20" value="${esc(v)}" placeholder="${esc(o.n)}"></div>`; };
+  box.innerHTML = `
+  <section class="sec" aria-labelledby="sMeH"><h2 id="sMeH" tabindex="-1">내 정보</h2>
+    <form id="nameChg" class="stack"><div class="field"><label for="meName">내 이름</label><input id="meName" type="text" maxlength="20" required value="${esc(S.name)}"></div>
+    <p class="muted small">이 기기: ${esc(S.dev)}${DEMO ? ' · 연습 모드(이 브라우저 안에서만 저장)' : ''}</p>
+    <div class="row"><button class="btn" type="submit">이름 바꾸기</button></div></form></section>
+  <section class="sec" aria-labelledby="sStaffH"><h2 id="sStaffH" tabindex="-1">접속한 직원</h2><div id="staffBox"></div></section>
+  ${isMaster() ? '<section class="sec" aria-labelledby="sMasH"><h2 id="sMasH" tabindex="-1">마스터 메뉴</h2><div id="masterBox"></div></section>' : ''}
+  <section class="sec" aria-labelledby="sCondH"><h2 id="sCondH" tabindex="-1">조건 문구 고치기</h2>
+    <p class="muted small">위쪽 <b>조건 보기</b>와 문자로 보내는 글이 이 문구입니다. 직원 누구나 고칠 수 있고, 고친 사람이 기록에 남습니다.</p>
+    <form id="condForm" class="stack"><div class="field"><label for="condTa">조건 문구</label><textarea id="condTa" rows="16">${esc(cond)}</textarea></div>
+    <p id="condMeta" class="muted small"></p><p id="condNotice" class="notice" role="status" hidden></p>
+    <div class="row wrap"><button class="btn primary" type="submit">조건 문구 저장</button><button type="button" class="btn" data-act="condReset">기본 문구로 되돌리기</button></div></form></section>
+  <section class="sec" aria-labelledby="sLabH"><h2 id="sLabH" tabindex="-1">상태 이름 고치기</h2>
+    <p class="muted small">비워 두면 기본 이름을 씁니다.</p>
+    <form id="labForm" class="stack"><fieldset class="fs"><legend>부동산 상태 이름</legend>${AG_ST.map(o => labInput('ag', o)).join('')}</fieldset>
+    <fieldset class="fs"><legend>매물 상태 이름</legend>${LS_ST.map(o => labInput('ls', o)).join('')}</fieldset>
+    <p id="labNotice" class="notice" role="status" hidden></p>
+    <div class="row"><button class="btn primary" type="submit">상태 이름 저장</button></div></form></section>
+  <section class="sec" aria-labelledby="sDataH"><h2 id="sDataH" tabindex="-1">자료 내보내기·불러오기</h2>
+    <p class="muted small">CSV 파일은 엑셀에서 바로 열립니다.</p>
+    <div class="row wrap"><button type="button" class="btn" data-act="exportAg">부동산 CSV 내보내기</button><button type="button" class="btn" data-act="exportLs">매물 CSV 내보내기</button></div>
+    <div class="row wrap"><button type="button" class="btn" data-act="importAg">부동산 CSV·JSON 불러오기</button><input id="impFile" type="file" accept=".csv,.json,text/csv,application/json" hidden></div>
+    <p class="muted small">불러오기 파일의 첫 줄은 <b>상호, 대표자, 주소, 동, 전화, 등록번호</b> 같은 제목이어야 하고, 이미 있는 곳(등록번호 또는 상호+주소가 같은 곳)은 건너뜁니다.</p></section>
+  <section class="sec" aria-labelledby="sViewH"><h2 id="sViewH" tabindex="-1">화면</h2>
+    <div class="field"><label for="fsSize">글자 크기</label><select id="fsSize"><option value="m">보통</option><option value="l">크게</option><option value="xl">아주 크게</option></select></div>
+    ${pwaSettingsHtml()}</section>
+  <section class="sec"><h2>이 앱에 대해</h2><p class="muted small">사무실 찾기 ${APP_VER}판 · ${esc(APP_ADDR)}</p></section>`;
+  const fsz = $('#fsSize'); fsz.value = ls.get('fsize', 'm'); fsz.addEventListener('change', () => { ls.set('fsize', fsz.value); applyFontSize(); });
+  pwaSettingsBind(box); setBuilt = true;
+  paintStaff(); paintSettingsMaster(); paintCondMeta();
+}
+function applyFontSize(){ document.documentElement.dataset.fs = ls.get('fsize', 'm'); }
+function paintCondMeta(){
+  const c = S.cfg.conditions, m = $('#condMeta'); if(!m) return;
+  m.textContent = c ? '마지막으로 고친 사람: ' + c.n + ' · ' + fullTime(c.at) : '아직 고친 적이 없는 기본 문구입니다.';
+}
+function goConditionsEdit(){
+  selectTab('settings', false);
+  const h = $('#sCondH'); if(h){ h.scrollIntoView({ block:'start' }); h.focus(); }
+}
+/* 다른 직원이 설정(조건 문구·상태 이름)을 바꿨을 때 */
+function cfgChanged(){
+  if(!setBuilt) return;
+  const c = S.cfg.conditions, ta = $('#condTa');
+  const remote = c ? c.t : DEFAULT_COND;
+  if(remote !== condBase){
+    const foreign = c && c.by !== S.uid;
+    if(ta.value === condBase){ ta.value = remote; condBase = remote; if(foreign){ const n = $('#condNotice'); n.hidden = false; n.textContent = c.n + '님이 방금 조건 문구를 고쳤습니다. 새 문구로 바꿨습니다.'; } }
+    else { condBase = remote; const n = $('#condNotice'); n.hidden = false; n.textContent = (c ? c.n : '다른 직원') + '님이 방금 조건 문구를 고쳤습니다. 입력 중인 글은 그대로 두었습니다. 저장하면 내 글이 남습니다.'; }
+  }
+  paintCondMeta();
+  const labs = cfgLabels(); let kept = false;
+  $$$('#labForm [data-grp]').forEach(inp => {
+    const key = inp.dataset.grp + '_' + inp.dataset.k, remote = (labs[inp.dataset.grp] && labs[inp.dataset.grp][inp.dataset.k]) || '';
+    if(remote === labBase[key]) return;
+    if(inp.value === labBase[key]) inp.value = remote; else kept = true;
+    labBase[key] = remote;
+  });
+  if(kept){ const n = $('#labNotice'); n.hidden = false; n.textContent = '다른 직원이 상태 이름을 고쳤습니다. 입력 중인 칸은 그대로 두었습니다.'; }
+  // 목록의 상태 이름도 바뀜
+  ['agency', 'listing'].forEach(k => {
+    const L = LISTS[k]; L.dirty = true;
+    if(listShown(k)){ if(labs.by && labs.by !== S.uid){ L.pend.add('_cfg'); showPending(k); } else L.render(); }
+  });
+}
+document.addEventListener('submit', async e => {
+  const f = e.target;
+  if(f.id === 'nameChg'){
+    e.preventDefault(); const v = $('#meName').value.trim().slice(0, 20); if(!v) return;
+    try{ await DB.update('roster/' + S.uid, { n:v }); S.name = v; ls.set('name_' + (DEMO ? S.uid : 'x'), v); toast('이름을 바꿨습니다'); }catch(err){ toast('이름을 바꾸지 못했습니다'); }
+  } else if(f.id === 'condForm'){
+    e.preventDefault(); const t = $('#condTa').value.replace(/\r\n/g, '\n').trim();
+    if(!t){ toast('조건 문구가 비어 있습니다'); return; }
+    const up = { 'config/conditions':{ t, by:S.uid, n:S.name, at:DB.ts() } }; logEntry(up, '고침', 'c:', '조건 문구');
+    if(await write(up, '조건 문구를 저장했습니다')){ condBase = t; $('#condNotice').hidden = true; }
+  } else if(f.id === 'labForm'){
+    e.preventDefault(); const lab = { ag:{}, ls:{} };
+    $$$('#labForm [data-grp]').forEach(i => { const v = i.value.trim(); if(v) lab[i.dataset.grp][i.dataset.k] = v; });
+    const up = { 'config/labels':{ ag:Object.keys(lab.ag).length ? lab.ag : null, ls:Object.keys(lab.ls).length ? lab.ls : null, by:S.uid, n:S.name, at:DB.ts() } }; logEntry(up, '고침', 'c:', '상태 이름');
+    if(await write(up, '상태 이름을 저장했습니다')){ $$$('#labForm [data-grp]').forEach(i => { labBase[i.dataset.grp + '_' + i.dataset.k] = i.value.trim(); }); $('#labNotice').hidden = true; }
+  }
+});
+
+/* ----- 마스터 기능 ----- */
+async function shareInvite(){
+  const url = inviteLink(); if(!url) return;
+  if(navigator.share){ try{ await navigator.share({ title:'사무실 찾기 초대', text:'사무실 찾기 초대 링크입니다. 누르면 바로 들어와집니다. 다른 사람에게 전달하지 마세요.', url }); return; }catch(e){ if(e && e.name === 'AbortError') return; } }
+  copyInvite();
+}
+function copyInvite(){ copyText(inviteLink()).then(() => toast('초대 링크를 복사했습니다'), () => { const i = $('#invLink'); if(i){ i.focus(); i.select(); } toast('복사하지 못했습니다. 칸의 링크를 길게 눌러 복사해 주세요'); }); }
+function showRecovery(first){
+  const rc = fmtRecovery((S.secret && S.secret.recovery) || S.newRecovery || '');
+  openModal(`<h2>${first ? '마스터 복구 코드를 적어 두세요' : '마스터 복구 코드'}</h2><div class="mbody"><p>마스터 기기를 잃어버렸거나 브라우저 정보가 지워졌을 때, 이 코드를 처음 화면의 <b>마스터 기기를 잃어버렸어요</b>에 넣으면 다른 기기가 마스터가 됩니다. <b>종이에 적어 안전한 곳에 두세요.</b> 다른 사람에게 알려 주지 마세요.</p>
+    <p class="code" id="rcCode" tabindex="0" aria-label="복구 코드 ${esc(rc.replace(/-/g, ' '))}">${esc(rc)}</p></div>
+    <div class="row wrap"><button type="button" class="btn" data-copy>코드 복사</button><button type="button" class="btn primary" data-close>${first ? '적어 두었습니다' : '닫기'}</button></div>`,
+    { focus:'h2', onClick(e){ if(e.target.closest('[data-copy]')) copyText(rc).then(() => toast('복구 코드를 복사했습니다'), () => toast('복사하지 못했습니다')); } });
+}
+function kickStaff(uid){
+  const r = S.roster[uid]; if(!r) return;
+  confirmModal(r.n + '님을 내보낼까요?', '<p>내보내면 이 기기는 더 이상 자료를 보거나 고칠 수 없고, 같은 초대 링크로도 다시 들어오지 못합니다. 이미 남긴 기록과 메모는 그대로 남습니다.</p>', '내보내기', async () => {
+    const up = { ['members/' + uid]:null, ['roster/' + uid]:null, ['banned/' + uid]:true }; logEntry(up, '직원을 내보냄: ' + r.n, 's:', '직원');
+    await write(up, r.n + '님을 내보냈습니다');
+  }, { danger:true });
+}
+function rekey(){
+  confirmModal('초대 키를 새로 만들까요?', '<p>새로 만들면 <b>예전에 보낸 초대 링크로는 더 이상 들어올 수 없습니다</b>. 이미 들어온 직원은 그대로 쓸 수 있습니다. 링크가 새어 나갔을 때 쓰세요.</p>', '새로 만들기', async () => {
+    try{ await DB.set('secret/key', randKey(32)); toast('초대 키를 새로 만들었습니다. 새 링크를 보내 주세요'); }catch(e){ toast('만들지 못했습니다'); }
+  });
+}
+
+/* ----- CSV 내보내기 ----- */
+const lastNote = (kind, id) => notesOf(kind, id).map(n => n.n + ' ' + fullTime(n.at) + ': ' + n.t.replace(/\s+/g, ' ')).join(' / ');
+function exportAgencies(){
+  const cfg = cfgLabels();
+  const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '최근입력자', '최근입력시각', '메모']];
+  Object.entries(S.agencies).sort((a, b) => String(a[1].dong || '').localeCompare(String(b[1].dong || ''), 'ko') || String(a[1].name).localeCompare(String(b[1].name), 'ko')).forEach(([id, a]) => {
+    rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, a.n, a.at ? fullTime(a.at) : '', lastNote('a', id)]);
+  });
+  download('부동산_' + ymd() + '.csv', toCSV(rows)); toast('부동산 ' + (rows.length - 1) + '곳을 CSV로 내보냈습니다');
+}
+function exportListings(){
+  const cfg = cfgLabels();
+  const yn = v => v === 'y' ? '예' : v === 'n' ? '아니오' : v === 'u' ? '모름' : '';
+  const head = ['주소', '호실', '층', '면적(평)', '면적(㎡)', '보증금(만원)', '월세(만원)', '관리비(만원)', '소개한 부동산', '링크', '방문날짜', '상태', '노유자시설 여부', '이전 시설', '1층 또는 엘리베이터', '위반건축물 아님'];
+  ACC_ITEMS.forEach(i => { head.push(i.n, i.n + ' 메모'); });
+  head.push('최근입력자', '최근입력시각', '메모');
+  const rows = [head];
+  Object.entries(S.listings).forEach(([id, l]) => {
+    const ag = l.agency && S.agencies[l.agency];
+    const r = [l.addr, l.unit, l.floor, l.area, l.area != null ? toM2(l.area) : '', l.deposit, l.rent, l.mgmt, ag ? agTitle(ag) : '', l.link, l.visit, lsStatusText(l, cfg), l.use === 'y' ? '예' : l.use === 'n' ? '아니오' : '확인 필요', l.prev === 'other' ? (l.prevx || '기타') : (PREV.find(o => o.k === l.prev) || {}).n || '', yn(l.g1f), yn(l.gok)];
+    ACC_ITEMS.forEach(i => { r.push(yn(l['c_' + i.k]), l['m_' + i.k]); });
+    r.push(l.n, l.at ? fullTime(l.at) : '', lastNote('l', id)); rows.push(r);
+  });
+  download('매물_' + ymd() + '.csv', toCSV(rows)); toast('매물 ' + (rows.length - 1) + '건을 CSV로 내보냈습니다');
+}
+
+/* ----- 불러오기 (CSV·JSON·기본 목록) ----- */
+function normalizeAgency(r){
+  const a = { name:String(r.name || '').trim(), rep:String(r.rep || '').trim(), addr:String(r.addr || '').trim(), dong:String(r.dong || '').trim(), regno:String(r.regno || '').trim() };
+  a.phones = (Array.isArray(r.phones) ? r.phones : phonesFromText(r.phones)).map(s => String(s).trim()).filter(Boolean).slice(0, 8);
+  if(!a.dong) a.dong = dongFromAddr(a.addr);
+  if(r.ver === 'ok' || r.ver === 'gone') { a.ver = r.ver; a.verAt = r.verAt || null; a.verNote = r.verNote || null; }
+  if(r.re && /^\d{4}-\d\d-\d\d$/.test(r.re)) a.re = r.re;
+  if(r.st && AG_ST.some(o => o.k === r.st)) a.st = r.st;
+  return a;
+}
+async function importAgencies(list, src){
+  const have = new Set(Object.values(S.agencies).map(agKey));
+  const add = []; let skip = 0, bad = 0;
+  list.forEach(raw => {
+    const a = normalizeAgency(raw);
+    if(!a.name){ bad++; return; }
+    const k = agKey(a); if(have.has(k)){ skip++; return; }
+    have.add(k); add.push(a);
+  });
+  let okN = 0;
+  for(let i = 0; i < add.length; i += 60){
+    const up = {}, chunk = add.slice(i, i + 60);
+    chunk.forEach(a => { const id = seedId(a); const f = clean({ ...a, src, by:S.uid, n:S.name, at:DB.ts() }); for(const k in f) up['agencies/' + id + '/' + k] = f[k]; });
+    if(i + 60 >= add.length) logEntry(up, add.length + '곳을 ' + (src === 'seed' ? '기본 목록에서' : '파일에서') + ' 불러옴', 'i:', '부동산 목록');
+    if(await write(up, false)) okN += chunk.length; else break;
+  }
+  openModal(`<h2>불러오기 결과</h2><div class="mbody"><p><b>${okN}곳</b>을 새로 넣었습니다.</p>${skip ? `<p>이미 있는 ${skip}곳은 건너뛰었습니다.</p>` : ''}${bad ? `<p>상호가 없는 ${bad}줄은 넣지 못했습니다.</p>` : ''}${add.length > okN ? `<p class="msg">${add.length - okN}곳은 저장하지 못했습니다. 연결을 확인하고 다시 해 보세요.</p>` : ''}</div><div class="row end"><button class="btn primary" data-close>확인</button></div>`);
+}
+const HEADMAP = { '상호':'name', '상호명':'name', '이름':'name', '사업장명':'name', '중개업소명':'name', '대표자':'rep', '대표':'rep', '주소':'addr', '소재지':'addr', '도로명주소':'addr', '동':'dong', '전화':'phones', '전화번호':'phones', '연락처':'phones', '등록번호':'regno', '다시연락일':'re' };
+function csvToAgencies(text){
+  const rows = parseCSV(text); if(rows.length < 2) return [];
+  const head = rows[0].map(h => HEADMAP[h.trim()] || (h.trim() === '상태' ? 'stLabel' : ''));
+  if(!head.includes('name')) return null;
+  const cfg = cfgLabels();
+  return rows.slice(1).map(r => {
+    const o = {}; head.forEach((k, i) => { if(k && r[i] != null && String(r[i]).trim() !== '') o[k] = String(r[i]).trim(); });
+    if(o.stLabel){ const hit = AG_ST.find(x => x.n === o.stLabel || agLabel(x.k, cfg) === o.stLabel); if(hit) o.st = hit.k; delete o.stLabel; }
+    if(o.phones) o.phones = o.phones.split(/[\/;,\n]+/).map(s => s.trim()).filter(Boolean);
+    return o;
+  });
+}
+async function readFileText(file){
+  const buf = await file.arrayBuffer();
+  try{ return new TextDecoder('utf-8', { fatal:true }).decode(buf); }
+  catch(e){ try{ return new TextDecoder('euc-kr').decode(buf); }catch(e2){ return new TextDecoder('utf-8').decode(buf); } }
+}
+async function onImportFile(file){
+  try{
+    const text = await readFileText(file); let list;
+    if(/\.json$/i.test(file.name) || /^\s*[\[{]/.test(text)){ const j = JSON.parse(text); list = Array.isArray(j) ? j : j.items; }
+    else list = csvToAgencies(text);
+    if(!list){ openModal('<h2>불러오지 못했습니다</h2><div class="mbody"><p>첫 줄에 <b>상호</b>라는 제목이 있어야 합니다.</p></div><div class="row end"><button class="btn primary" data-close>확인</button></div>'); return; }
+    if(!list.length){ toast('파일에 부동산이 없습니다'); return; }
+    confirmModal('부동산 ' + list.length + '곳을 불러올까요?', '<p>이미 있는 곳은 건너뛰고 새로운 곳만 넣습니다.</p>', '불러오기', () => importAgencies(list, 'csv'));
+  }catch(e){ toast('파일을 읽지 못했습니다'); }
+}
+async function loadSeed(){
+  let j;
+  try{ const r = await fetch('data/dongjak-seed.json', { cache:'no-cache' }); if(!r.ok) throw 0; j = await r.json(); }catch(e){ toast('기본 목록 파일을 불러오지 못했습니다'); return; }
+  const items = (j && j.items) || [];
+  if(!items.length){
+    openModal(`<h2>기본 목록이 비어 있습니다</h2><div class="mbody"><p>아직 공공데이터로 만든 동작구 부동산 목록이 들어 있지 않습니다. ${esc(j.note || '')}</p><p>대신 <b>부동산 CSV·JSON 불러오기</b>로 목록 파일을 넣거나, 부동산 화면에서 하나씩 추가할 수 있습니다.</p></div><div class="row end"><button class="btn primary" data-close>확인</button></div>`);
+    return;
+  }
+  confirmModal('동작구 부동산 ' + items.length + '곳을 불러올까요?', `<p>${esc(j.source || '공공데이터')}${j.fetchedAt ? ' (' + esc(j.fetchedAt) + ' 기준)' : ''}에서 가져온 목록입니다. 이미 있는 곳은 건너뜁니다.</p>`, '불러오기', () => importAgencies(items, 'seed'));
+}

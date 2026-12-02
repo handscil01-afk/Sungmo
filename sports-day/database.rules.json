@@ -458,6 +458,153 @@
           }
         }
       }
+    },
+    "office1": {
+      "meta": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.child('master').exists() && newData.child('master').val() === auth.uid) || (data.child('master').val() === auth.uid && newData.child('master').val() === auth.uid) || (newData.child('master').val() === auth.uid && root.child('office1/secret/recovery').exists() && root.child('office1/recover/' + auth.uid).val() === root.child('office1/secret/recovery').val()))",
+        ".validate": "newData.hasChildren(['master','n','at'])",
+        "master": {
+          ".validate": "newData.isString()"
+        },
+        "n": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      },
+      "secret": {
+        ".read": "auth != null && root.child('office1/meta/master').val() === auth.uid",
+        ".write": "auth != null && root.child('office1/meta/master').val() === auth.uid",
+        "key": {
+          ".validate": "newData.isString() && newData.val().length >= 20 && newData.val().length <= 100"
+        },
+        "recovery": {
+          ".validate": "newData.isString() && newData.val().length >= 12 && newData.val().length <= 100"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      },
+      "recover": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (root.child('office1/meta/master').val() === auth.uid || (auth.uid === $uid && (!newData.exists() || newData.val() === root.child('office1/secret/recovery').val())))",
+          ".validate": "newData.isString()"
+        }
+      },
+      "banned": {
+        "$uid": {
+          ".read": "auth != null && (root.child('office1/meta/master').val() === auth.uid || auth.uid === $uid)",
+          ".write": "auth != null && root.child('office1/meta/master').val() === auth.uid",
+          ".validate": "newData.val() === true"
+        }
+      },
+      "members": {
+        ".read": "auth != null && root.child('office1/meta/master').val() === auth.uid",
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && (root.child('office1/meta/master').val() === auth.uid || (auth.uid === $uid && !root.child('office1/banned/' + $uid).exists() && (data.exists() || (root.child('office1/secret/key').exists() && newData.child('key').val() === root.child('office1/secret/key').val()))))",
+          ".validate": "!newData.exists() || (newData.hasChildren(['key','at']) && newData.child('key').isString() && newData.child('key').val().length <= 100)"
+        }
+      },
+      "roster": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "$uid": {
+          ".write": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid) && (root.child('office1/meta/master').val() === auth.uid || auth.uid === $uid)",
+          ".validate": "!newData.exists() || (newData.child('n').isString() && newData.child('n').val().length >= 1 && newData.child('n').val().length <= 20 && newData.child('dev').isString() && newData.child('dev').val().length <= 40)"
+        }
+      },
+      "live": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "$uid": {
+          ".write": "auth != null && auth.uid === $uid && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+          ".validate": "!newData.exists() || newData.child('at').isNumber()"
+        }
+      },
+      "config": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        ".write": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "conditions": {
+          ".validate": "newData.hasChildren(['t','by','n','at']) && newData.child('by').val() === auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 5000"
+        },
+        "labels": {
+          ".validate": "newData.hasChildren(['by','n','at']) && newData.child('by').val() === auth.uid"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      },
+      "agencies": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "$id": {
+          ".write": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid) && (newData.exists() || root.child('office1/meta/master').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['name','by','n','at']) && newData.child('by').val() === auth.uid && newData.child('name').isString() && newData.child('name').val().length <= 100",
+          "by": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "$f": {
+            ".validate": "newData.parent().child('by').val() === auth.uid && (!newData.isString() || newData.val().length <= 3000)"
+          }
+        }
+      },
+      "listings": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "$id": {
+          ".write": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid) && (newData.exists() || root.child('office1/meta/master').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['by','n','at']) && newData.child('by').val() === auth.uid",
+          "by": {
+            ".validate": "newData.val() === auth.uid"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "at": {
+            ".validate": "newData.isNumber() && newData.val() <= now + 60000"
+          },
+          "$f": {
+            ".validate": "newData.parent().child('by').val() === auth.uid && (!newData.isString() || newData.val().length <= 3000)"
+          }
+        }
+      },
+      "agencyNotes": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "$pid": {
+          "$nid": {
+            ".write": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid) && ((!data.exists() && newData.exists()) || data.child('by').val() === auth.uid || (!newData.exists() && root.child('office1/meta/master').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['t','by','n','at']) && newData.child('by').val() === auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 3000 && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000"
+          }
+        }
+      },
+      "listingNotes": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "$pid": {
+          "$nid": {
+            ".write": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid) && ((!data.exists() && newData.exists()) || data.child('by').val() === auth.uid || (!newData.exists() && root.child('office1/meta/master').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['t','by','n','at']) && newData.child('by').val() === auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 3000 && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000"
+          }
+        }
+      },
+      "log": {
+        ".read": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid)",
+        "$id": {
+          ".write": "auth != null && (root.child('office1/members/' + auth.uid).exists() || root.child('office1/meta/master').val() === auth.uid) && ((!data.exists() && newData.exists()) || root.child('office1/meta/master').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['by','n','at','t']) && newData.child('by').val() === auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 500 && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000"
+        }
+      },
+      "$other": {
+        ".validate": "false"
+      }
     }
   }
 }

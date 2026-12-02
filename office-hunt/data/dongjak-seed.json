@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "source": "서울시 부동산 중개업소 정보(공공데이터)",
+  "fetchedAt": "",
+  "note": "공공데이터 사이트에 접속할 수 없는 환경에서 만들어 아직 비어 있습니다. 공공데이터 파일(동작구 영업 중인 중개업소)을 받으면 items 에 {name, rep, addr, dong, phones, regno} 형식으로 넣거나, 앱의 '부동산 CSV·JSON 불러오기'로 넣으세요.",
+  "items": []
+}
