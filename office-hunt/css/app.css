@@ -244,7 +244,15 @@ fieldset.fs.tight .rad{min-height:44px;padding:0 .55rem}
   #tp-agency{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .6rem}
   #tp-agency>*{flex:1 1 100%;min-width:0}
   #tp-agency>.panel-head{flex:none;margin:0}
-  #tp-agency>.controls{flex:1 1 0}
+  #tp-agency>.controls{flex:1 1 0;order:1;min-width:20rem}
+  #tp-agency>.controls .grow{min-width:9rem}
+  #tp-agency>.installBanner{order:-1}
+  #tp-agency>.panel-head{order:0}
+  #tp-agency>.dongs,#tp-agency>.chips{flex:1 1 40%;order:2;margin-top:0;margin-bottom:0}
+  #tp-agency>.today{order:3}
+  #tp-agency>.pending{order:4}
+  #tp-agency>.list{order:5}
+  #tp-agency>.list~*{order:6}
   .tab{flex-direction:row;gap:.4rem;font-size:.85rem} .tab .ti{font-size:1.1rem}
   .brand{font-size:.95rem}
   .hdr{padding:.2rem .6rem}
