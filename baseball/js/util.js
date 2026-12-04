@@ -11,9 +11,9 @@ const ls = {
 /* 규칙 버전과 저장 불러오기 뼈대
    RULES_VER: 경기 계산·화면 정의가 바뀌어 두 기기가 서로 맞지 않게 되는 때 올림. 온라인 방(cfg.ver)과 상태(ver)에 실어 보내고, 다르면 들어가지 못하게 막음.
    migrate(kind, obj): 저장해 둔 설정·경기·리그를 불러올 때 거치는 자리. 새 칸은 더하기만 하고, 없는 칸의 기본값은 MIGRATIONS에 단계(to)로 적음.
-   지금은 단계가 없어서 아무것도 바꾸지 않음. 단계를 적용했을 때만 obj.mv(저장 형식 번호)를 남김. */
+   단계를 적용했을 때만 obj.mv(저장 형식 번호)를 남김. */
 const RULES_VER = 1;
-const MIGRATIONS = { set:[], game:[], league:[] };   // 예: game:[{ to:2, run: G => { G.inningLog ||= []; } }]
+const MIGRATIONS = { set:[{ to:2, run: S => { if(S.throwSec === 6) S.throwSec = 0; } }], game:[], league:[] };   // set 2: 송구 선택 시간 기본값을 제한 없음으로 (예전 기본 6초로 저장된 기기도 한 번 바꿈)   // 예: game:[{ to:2, run: G => { G.inningLog ||= []; } }]
 function migrate(kind, obj){
   if(!obj || typeof obj !== 'object') return obj;
   let v = obj.mv || 1;
@@ -28,7 +28,7 @@ function migrate(kind, obj){
 // mgrAsk: 감독 모드에서 작전을 묻는 때(key 중요한 순간만 · every 매 타석) · mgrPitch: 감독 모드에서 공 하나하나 읽기
 // sndKind: 효과음 종류(rec 녹음한 야구 소리 · synth 간단한 소리) · revOdds: 비디오 판독 확률을 숫자(num)로·말(word)로
 // awaySec: 온라인 방장이 끊긴 상대 차례를 컴퓨터가 대신 고르기까지 초(0이면 끔) · duck: 안내를 읽는 동안 중계 소리 줄이기 · watch: 관전 자동 재생 간격(초) · autoFS: 자동 전체화면 · installDismissed: 설치 안내 배너를 닫았는지
-const SET_DEF = { fs:1, theme:'dark', voice:'sr', dice:false, pad:'phone', snd:true, vib:true, quick:true, watch:4, autoFS:true, installDismissed:false, rate:1, name:'', chatRead:true, vmode:'call', mgrAsk:'key', mgrPitch:false, revOdds:'num', sndKind:'rec', view:null, crowd:true, easy:1, cast:true, duck:true, awaySec:60, pickThrow:true, throwSec:6, deliver:'both', rev:2,
+const SET_DEF = { fs:1, theme:'dark', voice:'sr', dice:false, pad:'phone', snd:true, vib:true, quick:true, watch:4, autoFS:true, installDismissed:false, rate:1, name:'', chatRead:true, vmode:'call', mgrAsk:'key', mgrPitch:false, revOdds:'num', sndKind:'rec', view:null, crowd:true, easy:1, cast:true, duck:true, awaySec:60, pickThrow:true, throwSec:0, deliver:'both', rev:2,
   // 직접 고르기(정밀 모드)에서 사람이 고를 항목. 고르지 않는 항목은 컴퓨터가 정함
   picks:{ pt:true, loc:'full', edge:true, pow:true, bat:'full', guess:true } };
 const SET = { ...SET_DEF, ...migrate('set', ls.get('bb_set', {})) };
