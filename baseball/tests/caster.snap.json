@@ -62,18 +62,19 @@
   "step": 6,
   "ret": {
    "at": 6.47,
-   "end": 11.29
+   "end": 12.87
   },
   "clips": [
    "0.04 p_throw3",
    "1.27 c_hit3",
    "2.45 c_high2",
-   "3.03 c_right",
+   "3.03 pos_1B_at",
    "4.01 c_chase",
-   "6.47 r_catch2",
-   "7.65 a_out3",
-   "9.33 bat_2",
-   "9.91 out_1"
+   "6.47 pos_1B_c",
+   "8.05 r_catch2",
+   "9.23 a_out3",
+   "10.91 bat_2",
+   "11.49 out_1"
   ]
  },
  {
@@ -115,27 +116,28 @@
   "step": 19,
   "ret": {
    "at": 5.56,
-   "end": 22.28
+   "end": 23.36
   },
   "clips": [
    "0 p_throw4",
    "1.29 c_hit3",
    "2.47 c_high2",
-   "3.05 c_left",
-   "5.56 r_supercatch2",
-   "6.24 a_def2",
-   "7.32 change",
-   "8.1 inn_1b",
-   "8.98 team_swallow_s",
-   "10.06 j_attack",
-   "11.14 j_score",
-   "12.62 team_whale_s",
-   "14.1 num_0",
-   "15.78 j_vs",
-   "16.56 num_0",
-   "18.24 team_swallow_s",
-   "19.32 j_tie",
-   "20.6 bat_1"
+   "3.05 pos_LF_at",
+   "5.56 pos_LF_c",
+   "6.64 r_supercatch2",
+   "7.32 a_def2",
+   "8.4 change",
+   "9.18 inn_1b",
+   "10.06 team_swallow_s",
+   "11.14 j_attack",
+   "12.22 j_score",
+   "13.7 team_whale_s",
+   "15.18 num_0",
+   "16.86 j_vs",
+   "17.64 num_0",
+   "19.32 team_swallow_s",
+   "20.4 j_tie",
+   "21.68 bat_1"
   ]
  },
  {
@@ -243,17 +245,19 @@
   "step": 60,
   "ret": {
    "at": 4.42,
-   "end": 11.62
+   "end": 14.78
   },
   "clips": [
    "0.16 p_throw2",
    "1.29 c_hit3",
    "2.47 c_ground1",
-   "4.42 r_groundout1",
-   "5.9 r_score2",
-   "7.18 bat_1",
-   "8.86 run_3",
-   "10.14 out_2"
+   "4.42 pos_2B_c",
+   "6.1 thr_0",
+   "7.58 r_groundout1",
+   "9.06 r_score2",
+   "10.34 bat_1",
+   "12.02 run_3",
+   "13.3 out_2"
   ]
  },
  {
@@ -291,26 +295,27 @@
   "step": 78,
   "ret": {
    "at": 5.52,
-   "end": 20.06
+   "end": 21.14
   },
   "clips": [
    "0 p_throw3",
    "1.22 c_soft1",
    "2.1 c_high1",
-   "3.78 c_left",
-   "5.52 r_supercatch1",
-   "6.1 a_def3",
-   "7.28 end",
-   "8.96 j_score",
-   "10.44 team_whale_s",
-   "11.92 num_0",
-   "13.6 j_vs",
-   "14.38 num_3",
-   "15.16 team_swallow_s",
-   "16.24 c_winner",
-   "16.92 team_swallow",
-   "18.6 a_end1",
-   "19.18 c_thanks"
+   "3.78 c_far2",
+   "5.52 pos_LF_c",
+   "6.6 r_supercatch1",
+   "7.18 a_def3",
+   "8.36 end",
+   "10.04 j_score",
+   "11.52 team_whale_s",
+   "13 num_0",
+   "14.68 j_vs",
+   "15.46 num_3",
+   "16.24 team_swallow_s",
+   "17.32 c_winner",
+   "18 team_swallow",
+   "19.68 a_end1",
+   "20.26 c_thanks"
   ]
  },
  {
@@ -319,24 +324,25 @@
   "step": 70,
   "ret": {
    "at": 1.21,
-   "end": 15.8
+   "end": 16.98
   },
   "clips": [
    "0 p_throw4",
    "1.28 r_k_look",
    "2.66 a_k2",
-   "3.34 change",
-   "4.12 inn_3t",
-   "5.8 team_thunder_s",
-   "6.58 j_attack",
-   "7.66 j_score",
-   "9.14 team_thunder_s",
-   "9.92 num_2",
-   "10.6 j_vs",
-   "11.38 num_1",
-   "11.96 team_turtle_s",
-   "13.34 c_last",
-   "14.52 bat_9"
+   "3.34 a_inn_run1",
+   "4.52 change",
+   "5.3 inn_3t",
+   "6.98 team_thunder_s",
+   "7.76 j_attack",
+   "8.84 j_score",
+   "10.32 team_thunder_s",
+   "11.1 num_2",
+   "11.78 j_vs",
+   "12.56 num_1",
+   "13.14 team_turtle_s",
+   "14.52 c_last",
+   "15.7 bat_9"
   ]
  },
  {
@@ -379,7 +385,7 @@
    "0 p_throw5",
    "1.38 c_hit4",
    "2.66 c_ground1",
-   "4.24 c_left",
+   "4.24 pos_3B_to",
    "5.78 r_error2",
    "7.26 a_error2",
    "8.24 bat_7",
