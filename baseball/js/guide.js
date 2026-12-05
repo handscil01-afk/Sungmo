@@ -4,12 +4,17 @@
    읽을 글을 문장 부호로 나누고, 그 안의 낱말 묶음을 녹음 문구(voice/guide-lines.json)와 가장 길게 맞춰 voice/guide/아이디.mp3로 틂.
    녹음에 없는 부분(선수 이름, 투구 수 같은 숫자)은 기기 음성으로 읽어 이어 붙임(기기 음성이 없으면 건너뜀). */
 const GUIDE = { map:null, p:null, buf:{}, loading:{}, q:[], src:null, utt:null, gen:0 };
+const GUIDE_SKIP = '-';   // 녹음 목록에서 '읽지 않음'
 const guideNorm = s => String(s).replace(/[^0-9A-Za-z가-힣]/g, '');
 // 화면 글과 녹음 문구가 조금 다른 곳 (화면 글 → 녹음 아이디)
 const GUIDE_ALIAS = {
   '0볼':'g_c_b0', '1볼':'g_c_b1', '2볼':'g_c_b2', '3볼':'g_c_b3', '0스트라이크':'g_c_s0', '1스트라이크':'g_c_s1', '2스트라이크':'g_c_s2',
   '0아웃':'g_out_0', '1아웃':'g_out_1', '2아웃':'g_out_2', '노아웃':'g_out_0', '원아웃':'g_out_1', '투아웃':'g_out_2',
   '정밀모드직접고르기':'g_m_detail', '가운데높이로':'g_h_1', '더보기':'g_o_more', '공격':'g_off', '수비':'g_def', '번':null,
+};
+const GUIDE_ALIAS_TEXT = {
+  '어떤 방식으로 할까요?':['어떤 모드로 할까요?'], '경기 시작':['시작하기'], '처음부터 다시 고르기':['바꾸기'],
+  '관전 중':[], '무엇을 볼까요?':['관전 중입니다. 무엇을 볼까요?'],
 };
 function guideLoadMap(){
   if(GUIDE.map || GUIDE.p) return GUIDE.p;
@@ -21,9 +26,12 @@ function guideLoadMap(){
     (j.bundles || []).forEach(b => b.lines.forEach(l => { const k = guideNorm(l.text), to = /^x_/.test(l.id) ? rm : m; if(k && !to[k] && made.has(l.id)) to[k] = l.id; }));
     GUIDE.rmap = rm;
     Object.entries(GUIDE_ALIAS).forEach(([k, id]) => { if(id) m[k] = id; });
+    Object.entries(GUIDE_ALIAS_TEXT).forEach(([k, ts]) => { const ids = ts.map(t => m[guideNorm(t)]); if(ids.every(Boolean)) m[guideNorm(k)] = ids.length ? ids : GUIDE_SKIP; });
+    // "1회초" 같은 붙은 말은 녹음한 "1회" + "초"로
+    for(let i = 1; i <= 9; i++) ['초', '말'].forEach(h => { const a = m[`${i}회`], b = m[h]; if(a && b && !m[`${i}회${h}`]) m[`${i}회${h}`] = [a, b]; });
     // 팀 줄임 이름(웨일즈)도 녹음한 팀 이름으로
     if(typeof TEAMS !== 'undefined') TEAMS.forEach(t => { const id = `g_t_${t.key}`; if(Object.values(m).includes(id) && t.short) m[guideNorm(t.short)] = m[guideNorm(t.short)] || id; });
-    GUIDE.map = m; GUIDE.ids = [...Object.values(m), ...Object.values(rm)];
+    GUIDE.map = m; GUIDE.ids = [...Object.values(m), ...Object.values(rm)].flat().filter(id => id !== GUIDE_SKIP);
   }).catch(() => { GUIDE.map = {}; GUIDE.rmap = {}; GUIDE.ids = []; });
   return GUIDE.p;
 }
@@ -41,9 +49,9 @@ function guidePreload(){ guideLoadMap().then(() => [...new Set(GUIDE.ids)].forEa
 function guidePlan(text, map){
   map = map || GUIDE.map || {}; const out = [];
   const pushTTS = t => { t = t.trim(); if(!t) return; const last = out[out.length - 1]; if(last && last.tts != null) last.tts += ' ' + t; else out.push({ tts:t }); };
-  String(text).split(/(?<=[.?!,:·])\s+|[()]/).forEach(part => {
-    // "1번 치기" → 번호 + 선택지, "제3구" 같은 붙은 말도 낱말로
-    const words = part.replace(/(\d+)번\s/g, '$1번 ').split(/\s+/).filter(Boolean);
+  // 문장 끝에서만 나눔: 쉼표가 든 녹음 문구("히트 앤드 런, 걸었음")도 찾을 수 있게. 괄호는 빼고 이어 읽음
+  String(text).replace(/[()]/g, ' ').split(/(?<=[.?!:·])\s+/).forEach(part => {
+    const words = part.split(/\s+/).filter(w => guideNorm(w));
     let i = 0;
     while(i < words.length){
       let hit = null;
@@ -51,7 +59,7 @@ function guidePlan(text, map){
         const id = map[guideNorm(words.slice(i, j).join(''))];
         if(id){ hit = [id, j]; break; }
       }
-      if(hit){ out.push({ id: hit[0] }); i = hit[1]; continue; }
+      if(hit){ [].concat(hit[0]).forEach(id => { if(id !== GUIDE_SKIP) out.push({ id }); }); i = hit[1]; continue; }
       // 낱말 끝의 조사·문장 부호만 다른 경우(예: "투구 수 80개" 같은 것은 기기 음성)
       pushTTS(words[i]); i++;
     }
@@ -70,9 +78,18 @@ function guideSay(text, relay){
   const gen = GUIDE.gen;
   guideLoadMap().then(() => {
     if(gen !== GUIDE.gen) return;
-    const plan = [...(relay ? guidePlan(relay, GUIDE.rmap) : []), ...(text ? guidePlan(text) : [])];
+    // 문자 중계는 캐스터 목소리 조각을 먼저 찾고, 없으면 안내 목소리 조각(경기 소개 같은 글)으로
+    const plan = [...(relay ? guidePlan(relay, { ...GUIDE.map, ...GUIDE.rmap }) : []), ...(text ? guidePlan(text) : [])];
     plan.forEach(x => { if(x.id) guideLoad(x.id); });
-    GUIDE.q = plan; guideNext(gen);
+    GUIDE.q = plan;
+    // 중계 음성(캐스터·해설)이 말하는 중이면 끝날 때까지 기다렸다가 읽음: 두 목소리가 겹치지 않게 (최대 20초)
+    const t0 = Date.now(), wait = () => {
+      if(gen !== GUIDE.gen) return;
+      const c = SFX.ctx, left = c && typeof CAST !== 'undefined' && CAST.src.length ? CAST.until - c.currentTime : 0;
+      if(left > 0.05 && Date.now() - t0 < 20000) return setTimeout(wait, Math.min(500, left * 1000 + 80));
+      guideNext(gen);
+    };
+    wait();
   });
 }
 function guideNext(gen){

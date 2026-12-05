@@ -43,8 +43,7 @@ function speakGame(lines, q){
   lines = (lines || []).filter(Boolean);
   if(SET.voice === 'rec' && typeof guideSay === 'function'){
     if(!lines.length && !q) return;
-    if(typeof castDuck === 'function') castDuck(12);
-    guideSay(q || '', lines.join(' '));
+    guideSay(q || '', lines.join(' '));   // 중계 음성이 끝난 뒤에 읽으므로 중계 소리를 줄이지 않음
     return;
   }
   speak([...lines, q].filter(Boolean).join(' '));
@@ -53,7 +52,7 @@ function speakGame(lines, q){
 function speak(text){
   if(!text) return;
   // 안내를 읽는 동안 중계는 작게. 기기 음성은 끝날 때까지(최대 12초), 낭독기·글은 글자 수로 어림함
-  if(SET.voice !== 'off' && typeof castDuck === 'function') castDuck(selfVoice() ? 12 : Math.min(6, 0.8 + text.length * 0.09));
+  if(SET.voice !== 'off' && SET.voice !== 'rec' && typeof castDuck === 'function') castDuck(selfVoice() ? 12 : Math.min(6, 0.8 + text.length * 0.09));
   if(selfVoice()) selfSay(text);
   else if(SET.voice === 'sr' || SET.voice === 'cast') liveSay(text);
 }
