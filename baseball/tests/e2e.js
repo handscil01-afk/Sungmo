@@ -252,31 +252,36 @@ const PORT = 8766;
     const setOpt = (await opts(page)).find(o => /설정과 게임 방법/.test(o.t)) || (await opts(page)).find(o => /^설정/.test(o.t));
     if(!setOpt){ errors.push(`${name}: 처음 화면에서 설정을 찾지 못함: ${(await q(page)).slice(0, 40)} / ${(await opts(page)).map(o => o.t).join(', ')}`); await ctx.close(); continue; }
     await page.keyboard.press(setOpt.n);
-    if(!(await q(page)).includes('설정, 게임 탭')) errors.push(`${name}: 설정 첫 탭이 게임이 아님: ${(await q(page)).slice(0, 40)}`);
+    if(!(await q(page)).includes('설정, 경기 탭')) errors.push(`${name}: 설정 첫 탭이 경기가 아님: ${(await q(page)).slice(0, 40)}`);
+    const gfxSet = await page.evaluate(() => VIEW.gfx), tabsWant = gfxSet ? '경기,규칙,소리,화면,기타' : '경기,규칙,소리,화면,접근성,기타';
     const tabsSeen = [];
-    for(let i = 0; i < 6; i++){ tabsSeen.push(((await q(page)).match(/설정, (\S+) 탭/) || [])[1]); await shot(page, `${name}-settings-${i}`); await noOverflow(page, `${name} 설정 ${i}`); await page.keyboard.press('9'); }
-    if(tabsSeen.join() !== '게임,규칙,조작·접근성,화면,소리,저장') errors.push(`${name}: 설정 탭 순서가 이상함 ${tabsSeen.join()}`);
-    if(!(await q(page)).includes('설정, 게임 탭')) errors.push(`${name}: 탭을 한 바퀴 돌아도 처음으로 오지 않음`);
+    for(let i = 0; i < tabsWant.split(',').length; i++){ tabsSeen.push(((await q(page)).match(/설정, (\S+) 탭/) || [])[1]); await shot(page, `${name}-settings-${i}`); await noOverflow(page, `${name} 설정 ${i}`); await page.keyboard.press('9'); }
+    if(tabsSeen.join() !== tabsWant) errors.push(`${name}: 설정 탭 순서가 이상함 ${tabsSeen.join()}`);
+    if(!(await q(page)).includes('설정, 경기 탭')) errors.push(`${name}: 탭을 한 바퀴 돌아도 처음으로 오지 않음`);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());   // 명령 칸에 초점이 있으면 화살표는 글자 칸이 씀
-    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');   // 조작·접근성
-    if(!(await q(page)).includes('조작·접근성 탭')) errors.push(`${name}: 화살표로 탭이 옮겨지지 않음`);
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');   // 소리
+    if(!(await q(page)).includes('소리 탭')) errors.push(`${name}: 화살표로 탭이 옮겨지지 않음`);
     await page.keyboard.press('ArrowLeft');
     if(!(await q(page)).includes('규칙 탭')) errors.push(`${name}: 왼쪽 화살표가 동작하지 않음`);
-    await page.keyboard.press('ArrowRight');
-    // 화면 보며 하기에서는 이름과 값이 따로 그려지므로 단추 전체 글을 읽음
-    const deliver = async () => { const n = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n; return page.$eval(`#opts .opt[data-n="${n}"]`, e => e.innerText.replace(/\s+/g, ' ')); };
-    if(!(await deliver()).includes('소리와 글')) errors.push(`${name}: 결과 전달 기본값이 소리와 글이 아님: ${await deliver()}`);
-    const dn = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n;
-    await page.keyboard.press(dn); if(!(await deliver()).includes('소리만')) errors.push(`${name}: 결과 전달이 소리만으로 바뀌지 않음`);
-    await page.keyboard.press(dn); if(!(await deliver()).includes('글만')) errors.push(`${name}: 결과 전달이 글만으로 바뀌지 않음`);
-    await page.keyboard.press(dn);
-    // 진동 뜻 익히기
-    const vn = (await opts(page)).find(o => /진동 뜻 익히기/.test(o.t)).n;
-    await page.keyboard.press(vn);
-    if(!(await q(page)).includes('진동 뜻 익히기') || (await opts(page)).length < 8) errors.push(`${name}: 진동 뜻 화면이 이상함`);
-    await page.keyboard.press('.');
+    if(gfxSet){ if(await page.evaluate(() => setTabs().includes('접근성'))) errors.push(`${name}: 화면 보며 하기에 접근성 탭이 보임`); for(let k = 0; k < 3; k++) await page.keyboard.press('ArrowRight'); }   // 규칙 → 기타
+    else {
+      for(let k = 0; k < 6 && !(await q(page)).includes('접근성 탭'); k++) await page.keyboard.press('ArrowRight');   // 규칙 → 접근성
+      if(!(await q(page)).includes('접근성 탭')) errors.push(`${name}: 접근성 탭으로 가지 못함: ${(await q(page)).slice(0, 30)}`);
+      // 화면 보며 하기에서는 이름과 값이 따로 그려지므로 단추 전체 글을 읽음
+      const deliver = async () => { const n = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n; return page.$eval(`#opts .opt[data-n="${n}"]`, e => e.innerText.replace(/\s+/g, ' ')); };
+      if(!(await deliver()).includes('소리와 글')) errors.push(`${name}: 결과 전달 기본값이 소리와 글이 아님: ${await deliver()}`);
+      const dn = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n;
+      await page.keyboard.press(dn); if(!(await deliver()).includes('소리만')) errors.push(`${name}: 결과 전달이 소리만으로 바뀌지 않음`);
+      await page.keyboard.press(dn); if(!(await deliver()).includes('글만')) errors.push(`${name}: 결과 전달이 글만으로 바뀌지 않음`);
+      await page.keyboard.press(dn);
+      // 진동 뜻 익히기
+      const vn = (await opts(page)).find(o => /진동 뜻 익히기/.test(o.t)).n;
+      await page.keyboard.press(vn);
+      if(!(await q(page)).includes('진동 뜻 익히기') || (await opts(page)).length < 8) errors.push(`${name}: 진동 뜻 화면이 이상함`);
+      await page.keyboard.press('.');
+    }
     // 화면 탭: 글자 크기·화면 색 바꾸기
-    await page.keyboard.press('9'); await page.keyboard.press('1'); await page.keyboard.press('2');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('2'); await page.keyboard.press(gfxSet ? '3' : '4');
     await shot(page, `${name}-settings`); await noOverflow(page, name + ' 설정');
     await page.keyboard.press('.'); await page.keyboard.press('.');
     await ctx.close();

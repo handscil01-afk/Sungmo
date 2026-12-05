@@ -31,7 +31,7 @@ bundle('G6-07', '목록·키 안내', [
   ('g_o_done2', '다 됐어요'), ('g_q_roster', '명단입니다. 위 글을 한 줄씩 읽어 보세요.'), ('g_q_log', '경기 기록입니다. 위 글을 한 줄씩 읽어 보세요.'),
   ('g_o_who', '지금 타자와 투수'), ('g_o_recent', '최근 기록'), ('g_o_throw2', '던지기'),
   ('g_k_cant', '번은 지금 고를 수 없습니다.'), ('g_k_noback', '뒤로 갈 곳이 없습니다.'), ('g_k_game', '경기 중에만 쓰는 키입니다.'),
-  ('g_k_again', '우물 정 키를 누르면 선택지를 다시 듣습니다.')])
+  ('g_k_again', '우물 정 키를 누르면 선택지를 다시 듣습니다.'), ('g_m_last', '지난번 설정으로 바로 시작')])
 ids = [l['id'] for b in g['bundles'] + B for l in b['lines']]; assert len(ids) == len(set(ids)), [i for i in ids if ids.count(i) > 1]
 g['bundles'] += B
 json.dump(g, open(P, 'w'), ensure_ascii=False, indent=1)

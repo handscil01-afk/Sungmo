@@ -25,12 +25,19 @@ function homeScreen(){
 const MODE_NAME = { simple:'간단 모드', detail:'정밀 모드', manager:'감독 모드' };
 const NEW = { kind:'1p', mode:'simple', unit:'pitch', a:null, b:null, first:1, innings:3, diff:1 };
 const teamLabel = k => { const t = teamInfo(k); return `${t.name} (${STYLES[t.style].name})`; };
+// 지난번 설정으로 바로 시작: 혼자·둘이 하기·관전마다 마지막으로 시작한 경기 설정을 기기에 저장 (차례로 묻는 화면을 건너뜀)
+const LAST_KEYS = ['mode', 'unit', 'a', 'b', 'first', 'innings', 'diff'];
+function saveLastNew(){ if(!['1p', '2p', 'watch'].includes(NEW.kind)) return; const all = ls.get('bb_lastnew', {}); all[NEW.kind] = Object.fromEntries(LAST_KEYS.map(k => [k, NEW[k]])); ls.set('bb_lastnew', all); }
+function lastNew(){ const x = (ls.get('bb_lastnew', {}) || {})[NEW.kind]; if(!x || !MODE_NAME[x.mode]) return null; if([x.a, x.b].some(k => !k || (k === 'center' && typeof CENTER !== 'undefined' && !CENTER))) return null; return x; }   // 지운 우리 센터 팀이면 쓰지 않음
+function lastNewText(x){ return `${MODE_NAME[x.mode]}${x.mode === 'simple' ? (x.unit === 'pa' ? ' 타석 한 번에' : ' 공 하나씩') : ''}, ${x.innings}이닝, ${teamInfo(x.a).name} 대 ${teamInfo(x.b).name}`; }
 function modeScreen(){
+  const last = NEW.kind === 'league' || NEW.kind === 'online' ? null : lastNew();
   return { q: NEW.kind === 'league' ? '내 팀 경기를 어떤 방식으로 할까요? 나중에 리그 설정에서 바꿀 수 있습니다.' : '어떤 방식으로 할까요?', back: v => go(NEW.kind === 'online' ? onlineHome : NEW.kind === 'league' ? leagueHome : homeScreen, v), opts:[
     { n:1, t:'간단 모드', s:'주사위로 결과를 정하는 쉬운 야구입니다. 처음 해 보는 분께 알맞습니다.', act: v => { NEW.mode = 'simple'; go(unitScreen, v); } },
     { n:2, t:'정밀 모드 (직접 고르기)', s:`공 하나마다 무엇을 직접 고를지 정합니다 (지금: ${pickName()}). 선수 능력치, 컨디션, 바람, 수비 위치가 결과를 바꿉니다.`,
       act: v => { NEW.mode = 'detail'; if(NEW.kind === 'watch') go(() => teamScreen(0), v); else go(() => picksScreen(w => go(() => teamScreen(0), w), v2 => go(modeScreen, v2)), v); } },
     { n:3, t:'감독 모드', s:'선수들이 알아서 던지고 치고, 감독은 타순, 선발 투수, 작전, 대타, 투수 교체만 지시합니다. 중요한 순간에만 묻습니다.', act: v => { NEW.mode = 'manager'; go(() => teamScreen(0), v); } },
+    { n:4, t:'지난번 설정으로 바로 시작', hide: !last, s: last ? lastNewText(last) : '', act: v => { Object.assign(NEW, last); startGame(newOpts(), v); } },
   ] };
 }
 function unitScreen(){
@@ -118,7 +125,7 @@ function readyScreen(){
   if(NEW.kind === '1p') say.push(`컴퓨터 수준: ${['쉬움', '보통', '어려움'][NEW.diff]}.`);
   if(NEW.kind === '2p') say.push('수비하는 사람이 먼저 공을 고르고, 기기를 넘겨 공격하는 사람이 고릅니다.');
   return { q:'이대로 시작할까요?', say, back: v => go(NEW.kind === '1p' ? diffScreen : inningsScreen, v), opts:[
-    { n:1, t:'경기 시작', act: v => startGame(newOpts(), v) },
+    { n:1, t:'경기 시작', act: v => { saveLastNew(); startGame(newOpts(), v); } },
     { n:2, t:'처음부터 다시 고르기', act: v => go(modeScreen, v) },
   ] };
 }
@@ -148,7 +155,7 @@ function matchSetupScreen(){
     { n:5, key:'inn', t:`이닝: ${NEW.innings}이닝`, act: () => { const L = [1, 3, 5, 7, 9]; NEW.innings = L[(L.indexOf(NEW.innings) + 1) % L.length]; stay(`${NEW.innings}이닝`); } },
     { n:6, key:'diff', hide: k !== '1p', t:`컴퓨터 수준: ${['쉬움', '보통', '어려움'][NEW.diff]}`, act: () => { NEW.diff = (NEW.diff + 1) % 3; stay(`컴퓨터 수준 ${['쉬움', '보통', '어려움'][NEW.diff]}`); } },
     { n:7, key:'picks', hide: NEW.mode !== 'detail' || k === 'watch', t:`직접 고를 것: ${pickName()}`, act: v => go(() => picksScreen(w => go(matchSetupScreen, w), w => go(matchSetupScreen, w)), v) },
-    { n:9, key:'start', t: k === 'online' ? '방 만들기' : '경기 시작', act: v => { NEW.quick = false; if(k === 'watch') NEW.first = 1; if(k === 'online') createRoomFlow(v); else startGame(newOpts(), v); } },
+    { n:9, key:'start', t: k === 'online' ? '방 만들기' : '경기 시작', act: v => { NEW.quick = false; if(k === 'watch') NEW.first = 1; if(k === 'online') createRoomFlow(v); else { saveLastNew(); startGame(newOpts(), v); } } },
   ] };
 }
 
@@ -175,85 +182,79 @@ function viewScreen(after){
     { n:2, t: VIEWS.a11y, s:'보이스오버·톡백, 점자 단말기, 숫자판 키보드로 합니다. 모든 상황을 말과 글로 알려 줍니다.', act: v => { setView('a11y'); after(v); } },
   ] };
 }
-/* 설정: 탭 여섯 개를 한 화면 틀로. 번호 1~8은 그 탭의 항목, 9번은 다음 탭. 좌우 화살표·탭 단추로도 탭을 옮김.
-   탭: 게임 · 규칙 · 조작·접근성 · 화면 · 소리 · 저장. 설정 값 이름(SET.*)은 그대로 */
-const SET_TABS = ['게임', '규칙', '조작·접근성', '화면', '소리', '저장'];
+/* 설정: 탭마다 번호 1~8은 그 탭의 항목, 9번은 다음 탭. 좌우 화살표·탭 단추로도 탭을 옮김.
+   탭: 경기(내가 고르는 방법) · 규칙(경기 규칙) · 소리 · 화면 · 접근성(소리와 글로 하기만) · 기타(팀·온라인·저장·도움말)
+   화면 보며 하기에서는 낭독기·키보드용 항목(접근성 탭)을 보이지 않음. 한 탭에 보이는 항목은 8개까지. 설정 값 이름(SET.*)은 그대로 */
+const setTabs = () => VIEW.gfx ? ['경기', '규칙', '소리', '화면', '기타'] : ['경기', '규칙', '소리', '화면', '접근성', '기타'];
 const DELIVER = { both:'소리와 글', sound:'소리만', text:'글만' };
 let SET_TAB = 0;
 function settingsScreen(backTo, tab){
+  const TABS = setTabs(), n = TABS.length;
   if(tab != null) SET_TAB = tab;
-  const T = SET_TAB, n = SET_TABS.length;
+  if(SET_TAB >= n) SET_TAB = 0;
+  const T = SET_TAB;
   const ch = (fn, label) => () => { fn(); saveSet(); stay(label()); };
   const here = () => go(() => settingsScreen(backTo), 'click');
   const goTab = (idx, v) => go(() => settingsScreen(backTo, idx), v);
-  const tabs = [
-    // 게임
-    [
-      { t:`화면 방식: ${VIEWS[SET.view] || VIEWS.a11y}`, s:'고르면 화면 방식 고르기로 갑니다. 읽어 주기와 관중 소리도 그 방식에 맞게 바뀝니다.', act: v => go(() => viewScreen(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`타격 난이도: ${EASY_NAME[SET.easy ?? 1]}`, s:'쉬움일수록 잘 맞히고 안타·볼넷·진루가 많아집니다. 다음 경기부터 적용합니다. (리그의 다른 팀 경기는 늘 현실)', act: ch(() => { SET.easy = cycle([1, 2, 0], SET.easy ?? 1); }, () => `타격 난이도 ${EASY_NAME[SET.easy]}`) },
-      { t:`정밀 모드에서 직접 고를 것: ${pickName()}`, s:'구종만 · 구종과 코스 · 전부 · 내 맘대로', act: v => go(() => picksScreen(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`세밀하게 고르기: 구속 ${onOff(picks().pow9)} · 스윙 ${onOff(picks().swing9)} · 노려 치기 ${onOff(picks().aim)}`, s:'구속 9단계, 스윙 세기 9단계, 노려 치기를 켜고 끕니다.', act: v => go(() => picksFine(w => go(() => settingsScreen(backTo), w), null, true), v) },
-      { t:`타이밍 맞춰 치기: ${onOff(!!SET.timing)}`, hide: !VIEW.gfx, s:'정밀 모드에서 치기를 고르면 공이 들어오는 순간에 맞춰 한 번 더 누릅니다. 타이밍이 좋으면 잘 맞고, 빠르거나 늦으면 빗맞습니다. 끝까지 누르지 않으면 지켜봅니다. 온라인 대전에서는 쓰지 않습니다.', act: ch(() => { SET.timing = !SET.timing; }, () => `타이밍 맞춰 치기 ${onOff(!!SET.timing)}`) },
-      { t:`송구 고르기: ${SET.pickThrow === false ? '끔' : '켬'}`, s:'정밀 모드에서 내가 수비할 때, 땅볼을 잡은 뒤 던질 베이스를 직접 고릅니다. 끄면 컴퓨터가 정합니다.', act: ch(() => { SET.pickThrow = SET.pickThrow === false; }, () => `송구 고르기 ${SET.pickThrow === false ? '끔' : '켬'}`) },
-      { t: CENTER ? `우리 센터 팀 고치기 (${CENTER.name})` : '우리 센터 팀 만들기', s:'이용자 이름과 별명으로 팀과 선수를 만들고 능력치를 정합니다. 혼자·둘이 하기, 관전, 리그, 선수 육성에서 고를 수 있습니다.', act: v => go(() => centerEdit(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`관전 자동 재생 간격: ${SET.watch}초`, act: ch(() => { SET.watch = cycle([2, 4, 6, 8, 12], SET.watch); }, () => `자동 재생 ${SET.watch}초`) },
-    ],
-    // 규칙
-    [
-      { t:`판정 과정 보기: ${onOff(SET.dice)}`, s:'주사위와 확률을 기록에 함께 보여 줍니다. 테이블 게임처럼 판정을 확인할 수 있습니다.', act: ch(() => { SET.dice = !SET.dice; }, () => `판정 과정 보기 ${onOff(SET.dice)}`) },
-      { t:`송구 선택 시간: ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`, hide: SET.pickThrow === false, s:'시간을 정하면 그 안에 고르지 않을 때 컴퓨터가 정합니다. 제한 없음(기본), 6초, 10초 순서로 바뀝니다.', act: ch(() => { SET.throwSec = SET.throwSec === 0 ? 6 : SET.throwSec === 6 ? 10 : 0; }, () => `송구 선택 시간 ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`) },
-      { t:`비디오 판독 기회: 팀마다 ${SET.rev ?? 2}번`, s:'새로 시작하는 경기부터 적용합니다. 0번이면 판독이 없습니다. (리그와 육성은 늘 2번)', act: ch(() => { SET.rev = ((SET.rev ?? 2) + 1) % 4; }, () => `비디오 판독 기회 ${SET.rev}번`) },
-      { t:`콜드게임: ${onOff(!!SET.mercy)}`, s:'켜면 9이닝 경기에서 7회가 끝난 뒤 10점 이상 차이가 나면 그대로 경기를 끝냅니다. 내가 하는 경기에만 적용하고, 리그의 다른 팀 경기는 끝까지 합니다. 새로 시작하는 경기부터 적용합니다.', act: ch(() => { SET.mercy = !SET.mercy; }, () => `콜드게임 ${onOff(!!SET.mercy)}`) },
-      { t:`날씨와 비: ${onOff(SET.weather !== false)}`, s:'켜면 리그와 선수 육성에서 가끔 비 때문에 경기가 취소(시즌 끝에 다시 함)되거나, 경기 중에 잠시 멈춥니다. 5회를 마친 뒤에 비가 그치지 않으면 강우 콜드게임으로 끝납니다. 돔구장은 비가 오지 않습니다.', act: ch(() => { SET.weather = SET.weather === false; }, () => `날씨와 비 ${onOff(SET.weather !== false)}`) },
-      { t:`온라인에서 상대가 없을 때: ${SET.awaySec === 0 ? '기다리기만' : (SET.awaySec ?? 60) + '초 뒤 컴퓨터가 대신 고르기'}`, s:'방장일 때, 상대 기기의 연결이 끊긴 채 이 시간이 지나면 컴퓨터가 상대 차례를 대신 고릅니다. 상대가 돌아오면 바로 다시 상대가 고릅니다.', act: ch(() => { SET.awaySec = cycle([60, 120, 30, 0], SET.awaySec ?? 60); }, () => `상대가 없을 때 ${SET.awaySec === 0 ? '기다리기만' : SET.awaySec + '초 뒤 대신 고르기'}`) },
-    ],
-    // 조작·접근성
-    [
-      { t:`읽어 주기: ${VOICES[SET.voice]}`, s:'화면 낭독기를 쓰지 않는다면 기기 음성으로 바꾸세요. 화면 낭독기와 기기 음성을 함께 켜면 두 번 읽습니다.', act: ch(() => { SET.voice = cycle(Object.keys(VOICES), SET.voice); }, () => `읽어 주기 ${VOICES[SET.voice]}`) },
-      { t:`선택지 읽기: ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`, hide: SET.voice !== 'rec', s:'녹음한 안내 목소리로 읽을 때, 공마다 같은 선택지를 다시 읽을지 정합니다. 바뀔 때만(기본)이면 질문만 읽고, 우물 정(#) 키로 선택지를 다시 듣습니다.', act: ch(() => { SET.optRead = SET.optRead === 'always' ? 'change' : 'always'; }, () => `선택지 읽기 ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`) },
-      { t:`경기 결과 전달: ${DELIVER[SET.deliver || 'both']}`, s:'소리와 글: 중계 음성으로 듣고, 결과 글도 화면과 점자 단말기에 남깁니다(낭독기는 중계와 겹치지 않게 질문부터 읽습니다). 소리만: 결과 글을 숨깁니다. 글만: 중계 음성으로 결과를 말하지 않고 낭독기가 글을 읽습니다.',
+  const I = {
+    view: { t:`화면 방식: ${VIEWS[SET.view] || VIEWS.a11y}`, s:'고르면 화면 방식 고르기로 갑니다. 읽어 주기와 관중 소리도 그 방식에 맞게 바뀝니다.', act: v => go(() => viewScreen(w => go(() => settingsScreen(backTo), w)), v) },
+    easy: { t:`타격 난이도: ${EASY_NAME[SET.easy ?? 1]}`, s:'쉬움일수록 잘 맞히고 안타·볼넷·진루가 많아집니다. 다음 경기부터 적용합니다. (리그의 다른 팀 경기는 늘 현실)', act: ch(() => { SET.easy = cycle([1, 2, 0], SET.easy ?? 1); }, () => `타격 난이도 ${EASY_NAME[SET.easy]}`) },
+    picks: { t:`정밀 모드에서 직접 고를 것: ${pickName()}`, s:'구종만 · 구종과 코스 · 전부 · 내 맘대로', act: v => go(() => picksScreen(w => go(() => settingsScreen(backTo), w)), v) },
+    fine: { t:`세밀하게 고르기: 구속 ${onOff(picks().pow9)} · 스윙 ${onOff(picks().swing9)} · 노려 치기 ${onOff(picks().aim)}`, s:'구속 9단계, 스윙 세기 9단계, 노려 치기를 켜고 끕니다.', act: v => go(() => picksFine(w => go(() => settingsScreen(backTo), w), null, true), v) },
+    timing: { t:`타이밍 맞춰 치기: ${onOff(!!SET.timing)}`, hide: !VIEW.gfx, s:'정밀 모드에서 치기를 고르면 공이 들어오는 순간에 맞춰 한 번 더 누릅니다. 타이밍이 좋으면 잘 맞고, 빠르거나 늦으면 빗맞습니다. 끝까지 누르지 않으면 지켜봅니다. 온라인 대전에서는 쓰지 않습니다.', act: ch(() => { SET.timing = !SET.timing; }, () => `타이밍 맞춰 치기 ${onOff(!!SET.timing)}`) },
+    pickThrow: { t:`송구 고르기: ${SET.pickThrow === false ? '끔' : '켬'}`, s:'정밀 모드에서 내가 수비할 때, 땅볼을 잡은 뒤 던질 베이스를 직접 고릅니다. 끄면 컴퓨터가 정합니다.', act: ch(() => { SET.pickThrow = SET.pickThrow === false; }, () => `송구 고르기 ${SET.pickThrow === false ? '끔' : '켬'}`) },
+    center: { t: CENTER ? `우리 센터 팀 고치기 (${CENTER.name})` : '우리 센터 팀 만들기', s:'이용자 이름과 별명으로 팀과 선수를 만들고 능력치를 정합니다. 혼자·둘이 하기, 관전, 리그, 선수 육성에서 고를 수 있습니다.', act: v => go(() => centerEdit(w => go(() => settingsScreen(backTo), w)), v) },
+    watch: { t:`관전 자동 재생 간격: ${SET.watch}초`, act: ch(() => { SET.watch = cycle([2, 4, 6, 8, 12], SET.watch); }, () => `자동 재생 ${SET.watch}초`) },
+    dice: { t:`판정 과정 보기: ${onOff(SET.dice)}`, s:'주사위와 확률을 기록에 함께 보여 줍니다. 테이블 게임처럼 판정을 확인할 수 있습니다.', act: ch(() => { SET.dice = !SET.dice; }, () => `판정 과정 보기 ${onOff(SET.dice)}`) },
+    throwSec: { t:`송구 선택 시간: ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`, hide: SET.pickThrow === false, s:'시간을 정하면 그 안에 고르지 않을 때 컴퓨터가 정합니다. 제한 없음(기본), 6초, 10초 순서로 바뀝니다.', act: ch(() => { SET.throwSec = SET.throwSec === 0 ? 6 : SET.throwSec === 6 ? 10 : 0; }, () => `송구 선택 시간 ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`) },
+    rev: { t:`비디오 판독 기회: 팀마다 ${SET.rev ?? 2}번`, s:'새로 시작하는 경기부터 적용합니다. 0번이면 판독이 없습니다. (리그와 육성은 늘 2번)', act: ch(() => { SET.rev = ((SET.rev ?? 2) + 1) % 4; }, () => `비디오 판독 기회 ${SET.rev}번`) },
+    mercy: { t:`콜드게임: ${onOff(!!SET.mercy)}`, s:'켜면 9이닝 경기에서 7회가 끝난 뒤 10점 이상 차이가 나면 그대로 경기를 끝냅니다. 내가 하는 경기에만 적용하고, 리그의 다른 팀 경기는 끝까지 합니다. 새로 시작하는 경기부터 적용합니다.', act: ch(() => { SET.mercy = !SET.mercy; }, () => `콜드게임 ${onOff(!!SET.mercy)}`) },
+    weather: { t:`날씨와 비: ${onOff(SET.weather !== false)}`, s:'켜면 리그와 선수 육성에서 가끔 비 때문에 경기가 취소(시즌 끝에 다시 함)되거나, 경기 중에 잠시 멈춥니다. 5회를 마친 뒤에 비가 그치지 않으면 강우 콜드게임으로 끝납니다. 돔구장은 비가 오지 않습니다.', act: ch(() => { SET.weather = SET.weather === false; }, () => `날씨와 비 ${onOff(SET.weather !== false)}`) },
+    away: { t:`온라인에서 상대가 없을 때: ${SET.awaySec === 0 ? '기다리기만' : (SET.awaySec ?? 60) + '초 뒤 컴퓨터가 대신 고르기'}`, s:'방장일 때, 상대 기기의 연결이 끊긴 채 이 시간이 지나면 컴퓨터가 상대 차례를 대신 고릅니다. 상대가 돌아오면 바로 다시 상대가 고릅니다.', act: ch(() => { SET.awaySec = cycle([60, 120, 30, 0], SET.awaySec ?? 60); }, () => `상대가 없을 때 ${SET.awaySec === 0 ? '기다리기만' : SET.awaySec + '초 뒤 대신 고르기'}`) },
+    voice: { t:`읽어 주기: ${VOICES[SET.voice]}`, s:'화면 낭독기를 쓰지 않는다면 기기 음성으로 바꾸세요. 화면 낭독기와 기기 음성을 함께 켜면 두 번 읽습니다.', act: ch(() => { SET.voice = cycle(Object.keys(VOICES), SET.voice); }, () => `읽어 주기 ${VOICES[SET.voice]}`) },
+    optRead: { t:`선택지 읽기: ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`, hide: SET.voice !== 'rec', s:'녹음한 안내 목소리로 읽을 때, 공마다 같은 선택지를 다시 읽을지 정합니다. 바뀔 때만(기본)이면 질문만 읽고, 우물 정(#) 키로 선택지를 다시 듣습니다.', act: ch(() => { SET.optRead = SET.optRead === 'always' ? 'change' : 'always'; }, () => `선택지 읽기 ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`) },
+    deliver: { t:`경기 결과 전달: ${DELIVER[SET.deliver || 'both']}`, s:'소리와 글: 중계 음성으로 듣고, 결과 글도 화면과 점자 단말기에 남깁니다(낭독기는 중계와 겹치지 않게 질문부터 읽습니다). 소리만: 결과 글을 숨깁니다. 글만: 중계 음성으로 결과를 말하지 않고 낭독기가 글을 읽습니다.',
         act: ch(() => { SET.deliver = cycle(['both', 'sound', 'text'], SET.deliver || 'both'); }, () => `경기 결과 전달 ${DELIVER[SET.deliver]}`) },
-      { t:`코스 번호 배열: ${SET.pad === 'pc' ? '컴퓨터 숫자판식 (7 8 9가 위)' : '전화기식 (1 2 3이 위)'}`, s:'코스를 고를 때 숫자와 스트라이크 존 칸을 맞추는 방법입니다. 쓰는 키보드의 숫자 배열에 맞추세요.', act: ch(() => { SET.pad = SET.pad === 'pc' ? 'phone' : 'pc'; }, () => `코스 번호 ${SET.pad === 'pc' ? '7 8 9가 높은 공' : '1 2 3이 높은 공'}`) },
-      { t:`숫자판 방향 배치: ${onOff(!!SET.padDir)}`, hide: VIEW.gfx, s:'켜면 코스·높이·붙이기를 숫자판 방향대로 놓습니다. 왼손 타자는 좌우가 뒤집힙니다.', act: ch(() => { SET.padDir = !SET.padDir; }, () => `숫자판 방향 배치 ${onOff(!!SET.padDir)}`) },
-      { t:`명령 칸 숫자 바로 고르기: ${onOff(SET.quick)}`, s:'켜면 명령 칸에 숫자 하나만 적어도 바로 고릅니다. 끄면 입력 키를 눌러야 고릅니다. 선택지가 열 개를 넘는 화면에서는 두 자리를 연달아 누르세요.', act: ch(() => { SET.quick = !SET.quick; }, () => `숫자 바로 고르기 ${onOff(SET.quick)}`) },
-      { t:`진동: ${onOff(SET.vib)}`, s:'안드로이드 휴대폰에서 스트라이크, 볼, 안타, 홈런, 아웃, 득점 등을 진동 모양으로 알립니다.', act: ch(() => { SET.vib = !SET.vib; }, () => `진동 ${onOff(SET.vib)}`) },
-      { t:'진동 뜻 익히기', s:'진동 모양을 하나씩 느껴 보고 뜻을 듣습니다.', act: v => go(() => vibScreen(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`저시력 크게 보기: ${onOff(!!SET.lowvis)}`, hide: VIEW.gfx, s:'켜면 단추와 글자를 크게 보여 줍니다. 끄면 한 화면에 더 많이 보이게 작게 보여 줍니다.', act: ch(() => { SET.lowvis = !SET.lowvis; applySet(); }, () => `저시력 크게 보기 ${onOff(!!SET.lowvis)}`) },
-    ],
-    // 화면
-    [
-      { t:`글자 크기: ${FS_NAMES[SET.fs]}`, act: ch(() => { SET.fs = (SET.fs + 1) % FS_NAMES.length; }, () => `글자 크기 ${FS_NAMES[SET.fs]}`) },
-      { t:`야구장 시간: ${({ auto:'자동 (저녁 6시부터 밤)', day:'낮', night:'밤' })[SET.night || 'auto']}`, hide: !VIEW.gfx, s:'밤에는 조명탑이 켜진 밤 야구장 그림으로 경기합니다. 다음 경기부터 바뀝니다.', act: ch(() => { SET.night = cycle(['auto', 'day', 'night'], SET.night || 'auto'); }, () => `야구장 시간 ${({ auto:'자동', day:'낮', night:'밤' })[SET.night]}`) },
-      { t:`화면 색: ${THEMES[SET.theme]}`, hide: VIEW.gfx, act: ch(() => { SET.theme = cycle(Object.keys(THEMES), SET.theme); }, () => `화면 색 ${THEMES[SET.theme]}`) },
-      { t: FS.on() ? '전체화면 끄기' : '전체화면 켜기', hide: isStandalone(), s: FS.supported() ? '' : '이 기기에서는 홈 화면에 설치하면 넓게 쓸 수 있습니다.', act: () => FS.toggle() },
-      { t:`자동 전체화면: ${onOff(SET.autoFS)}`, hide: isStandalone(), s:'켜면 화면을 처음 누를 때 전체화면으로 바뀝니다.', act: ch(() => { SET.autoFS = !SET.autoFS; FS.userExit = false; }, () => `자동 전체화면 ${onOff(SET.autoFS)}`) },
-      { t:'홈 화면에 설치하기', hide: !canInstall(), act: () => doInstall() },
-    ],
-    // 소리
-    [
-      { t:`효과음: ${sndName()}`, s:'야구장 소리(피칭, 타격, 스트라이크, 안타, 홈런, 공수교대 등) · 간단한 소리 · 끄기 순서로 바뀝니다.', act: ch(() => { if(!SET.snd){ SET.snd = true; SET.sndKind = 'rec'; } else if(SET.sndKind !== 'synth') SET.sndKind = 'synth'; else SET.snd = false; crowdSync(); }, () => `효과음 ${sndName()}`) },
-      { t:`중계 음성: ${castName()}${SET.deliver === 'text' ? ' (결과 전달이 글만이라 쉬는 중)' : ''}`, s:'캐스터 목소리로 경기를 중계하고, 해설위원이 맞장구와 한마디를 합니다. 끔 → 캐스터만 → 해설 가끔 → 해설 자주 순서로 바뀝니다.',
+    pad: { t:`코스 번호 배열: ${SET.pad === 'pc' ? '컴퓨터 숫자판식 (7 8 9가 위)' : '전화기식 (1 2 3이 위)'}`, s:'코스를 고를 때 숫자와 스트라이크 존 칸을 맞추는 방법입니다. 쓰는 키보드의 숫자 배열에 맞추세요.', act: ch(() => { SET.pad = SET.pad === 'pc' ? 'phone' : 'pc'; }, () => `코스 번호 ${SET.pad === 'pc' ? '7 8 9가 높은 공' : '1 2 3이 높은 공'}`) },
+    padDir: { t:`숫자판 방향 배치: ${onOff(!!SET.padDir)}`, hide: VIEW.gfx, s:'켜면 코스·높이·붙이기를 숫자판 방향대로 놓습니다. 왼손 타자는 좌우가 뒤집힙니다.', act: ch(() => { SET.padDir = !SET.padDir; }, () => `숫자판 방향 배치 ${onOff(!!SET.padDir)}`) },
+    quick: { t:`명령 칸 숫자 바로 고르기: ${onOff(SET.quick)}`, s:'켜면 명령 칸에 숫자 하나만 적어도 바로 고릅니다. 끄면 입력 키를 눌러야 고릅니다. 선택지가 열 개를 넘는 화면에서는 두 자리를 연달아 누르세요.', act: ch(() => { SET.quick = !SET.quick; }, () => `숫자 바로 고르기 ${onOff(SET.quick)}`) },
+    vib: { t:`진동: ${onOff(SET.vib)}`, s:'안드로이드 휴대폰에서 스트라이크, 볼, 안타, 홈런, 아웃, 득점 등을 진동 모양으로 알립니다.', act: ch(() => { SET.vib = !SET.vib; }, () => `진동 ${onOff(SET.vib)}`) },
+    vibInfo: { t:'진동 뜻 익히기', s:'진동 모양을 하나씩 느껴 보고 뜻을 듣습니다.', act: v => go(() => vibScreen(w => go(() => settingsScreen(backTo), w)), v) },
+    lowvis: { t:`저시력 크게 보기: ${onOff(!!SET.lowvis)}`, hide: VIEW.gfx, s:'켜면 단추와 글자를 크게 보여 줍니다. 끄면 한 화면에 더 많이 보이게 작게 보여 줍니다.', act: ch(() => { SET.lowvis = !SET.lowvis; applySet(); }, () => `저시력 크게 보기 ${onOff(!!SET.lowvis)}`) },
+    fs: { t:`글자 크기: ${FS_NAMES[SET.fs]}`, act: ch(() => { SET.fs = (SET.fs + 1) % FS_NAMES.length; }, () => `글자 크기 ${FS_NAMES[SET.fs]}`) },
+    night: { t:`야구장 시간: ${({ auto:'자동 (저녁 6시부터 밤)', day:'낮', night:'밤' })[SET.night || 'auto']}`, hide: !VIEW.gfx, s:'밤에는 조명탑이 켜진 밤 야구장 그림으로 경기합니다. 다음 경기부터 바뀝니다.', act: ch(() => { SET.night = cycle(['auto', 'day', 'night'], SET.night || 'auto'); }, () => `야구장 시간 ${({ auto:'자동', day:'낮', night:'밤' })[SET.night]}`) },
+    theme: { t:`화면 색: ${THEMES[SET.theme]}`, hide: VIEW.gfx, act: ch(() => { SET.theme = cycle(Object.keys(THEMES), SET.theme); }, () => `화면 색 ${THEMES[SET.theme]}`) },
+    fsBtn: { t: FS.on() ? '전체화면 끄기' : '전체화면 켜기', hide: isStandalone(), s: FS.supported() ? '' : '이 기기에서는 홈 화면에 설치하면 넓게 쓸 수 있습니다.', act: () => FS.toggle() },
+    autoFS: { t:`자동 전체화면: ${onOff(SET.autoFS)}`, hide: isStandalone(), s:'켜면 화면을 처음 누를 때 전체화면으로 바뀝니다.', act: ch(() => { SET.autoFS = !SET.autoFS; FS.userExit = false; }, () => `자동 전체화면 ${onOff(SET.autoFS)}`) },
+    install: { t:'홈 화면에 설치하기', hide: !canInstall(), act: () => doInstall() },
+    snd: { t:`효과음: ${sndName()}`, s:'야구장 소리(피칭, 타격, 스트라이크, 안타, 홈런, 공수교대 등) · 간단한 소리 · 끄기 순서로 바뀝니다.', act: ch(() => { if(!SET.snd){ SET.snd = true; SET.sndKind = 'rec'; } else if(SET.sndKind !== 'synth') SET.sndKind = 'synth'; else SET.snd = false; crowdSync(); }, () => `효과음 ${sndName()}`) },
+    cast: { t:`중계 음성: ${castName()}${SET.deliver === 'text' ? ' (결과 전달이 글만이라 쉬는 중)' : ''}`, s:'캐스터 목소리로 경기를 중계하고, 해설위원이 맞장구와 한마디를 합니다. 끔 → 캐스터만 → 해설 가끔 → 해설 자주 순서로 바뀝니다.',
         act: ch(() => { const k = ['off', 'c', 'some', 'often'], i = (k.indexOf(castKey()) + 1) % k.length; SET.cast = k[i] !== 'off'; SET.analyst = k[i] === 'c' ? 'off' : k[i] === 'off' ? (SET.analyst || 'some') : k[i]; if(SET.cast){ SET.snd = true; castSample(); } }, () => `중계 음성 ${castName()}`) },
-      { t:`해설 스타일: ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`, hide: !Object.keys((typeof CAST !== 'undefined' && CAST.styles) || {}).length, s:'녹음이 준비된 해설 스타일을 고릅니다. 스타일에 없는 말은 차분한 녹음으로 나옵니다.', act: ch(() => { SET.castStyle = SET.castStyle === 'hype' ? 'calm' : 'hype'; if(typeof castPreload === 'function') castPreload(); }, () => `해설 스타일 ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`) },
-      { t:`안내 때 중계 줄이기: ${onOff(SET.duck !== false)}`, hide: SET.voice === 'off', s:'질문과 선택지를 읽어 주는 동안 중계 음성을 작게 줄였다가, 읽기가 끝나면 부드럽게 되돌립니다.', act: ch(() => { SET.duck = SET.duck === false; }, () => `안내 때 중계 줄이기 ${onOff(SET.duck !== false)}`) },
-      { t:`중계 볼카운트: ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount || 'idle']}`, s:'중계 음성이 공마다 볼카운트를 말할지 정합니다. "오래 고를 때만"이면 고르는 데 6초 넘게 걸릴 때 한 번 말합니다.',
+    castStyle: { t:`해설 스타일: ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`, hide: !Object.keys((typeof CAST !== 'undefined' && CAST.styles) || {}).length, s:'녹음이 준비된 해설 스타일을 고릅니다. 스타일에 없는 말은 차분한 녹음으로 나옵니다.', act: ch(() => { SET.castStyle = SET.castStyle === 'hype' ? 'calm' : 'hype'; if(typeof castPreload === 'function') castPreload(); }, () => `해설 스타일 ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`) },
+    duck: { t:`안내 때 중계 줄이기: ${onOff(SET.duck !== false)}`, hide: VIEW.gfx || SET.voice === 'off' || SET.voice === 'rec', s:'질문과 선택지를 읽어 주는 동안 중계 음성을 작게 줄였다가, 읽기가 끝나면 부드럽게 되돌립니다.', act: ch(() => { SET.duck = SET.duck === false; }, () => `안내 때 중계 줄이기 ${onOff(SET.duck !== false)}`) },
+    castCount: { t:`중계 볼카운트: ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount || 'idle']}`, s:'중계 음성이 공마다 볼카운트를 말할지 정합니다. "오래 고를 때만"이면 고르는 데 6초 넘게 걸릴 때 한 번 말합니다.',
         act: ch(() => { SET.castCount = cycle(['idle', 'always', 'off'], SET.castCount || 'idle'); }, () => `중계 볼카운트 ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount]}`) },
-      { t:`관중 소리: ${onOff(SET.crowd)}`, s:'화면 보며 하기에서 경기 내내 야구장 관중 소리를 작게 깔아 줍니다. 효과음이 꺼져 있으면 나지 않습니다.', act: ch(() => { SET.crowd = !SET.crowd; crowdSync(); }, () => `관중 소리 ${onOff(SET.crowd)}`) },
-      { t:`기기 음성 빠르기: ${SET.rate}배`, s:'읽어 주기가 기기 음성일 때만 씁니다.', act: ch(() => { SET.rate = cycle([0.8, 1, 1.2, 1.5, 2], SET.rate); }, () => `음성 빠르기 ${SET.rate}배`) },
-      { t:'소리 시험', s:'읽어 주기, 효과음, 중계 음성, 진동을 시험합니다.', act: v => { playFx(['pitch', 'bat', 'hit']); if(castOn()) castSample(); speak('소리 시험입니다. 딱! 잘 맞은 타구, 안타!'); if(v === 'click' && SET.voice === 'sr') note(['소리 시험입니다. 딱! 잘 맞은 타구, 안타!'], v); } },
-    ],
-    // 저장
-    [
-      { t:'저장된 경기 지우기', hide: !loadSaved(), act: () => openDlg('저장된 경기 지우기', ['이어 하던 경기를 지울까요? 되돌릴 수 없습니다.'], [
+    crowd: { t:`관중 소리: ${onOff(SET.crowd)}`, hide: !VIEW.gfx, s:'화면 보며 하기에서 경기 내내 야구장 관중 소리를 작게 깔아 줍니다. 효과음이 꺼져 있으면 나지 않습니다.', act: ch(() => { SET.crowd = !SET.crowd; crowdSync(); }, () => `관중 소리 ${onOff(SET.crowd)}`) },
+    rate: { t:`기기 음성 빠르기: ${SET.rate}배`, hide: VIEW.gfx || (SET.voice !== 'tts' && SET.voice !== 'rec'), s:'읽어 주기가 기기 음성일 때만 씁니다.', act: ch(() => { SET.rate = cycle([0.8, 1, 1.2, 1.5, 2], SET.rate); }, () => `음성 빠르기 ${SET.rate}배`) },
+    test: { t:'소리 시험', s:'읽어 주기, 효과음, 중계 음성, 진동을 시험합니다.', act: v => { playFx(['pitch', 'bat', 'hit']); if(castOn()) castSample(); speak('소리 시험입니다. 딱! 잘 맞은 타구, 안타!'); if(v === 'click' && SET.voice === 'sr') note(['소리 시험입니다. 딱! 잘 맞은 타구, 안타!'], v); } },
+    del: { t:'저장된 경기 지우기', hide: !loadSaved(), act: () => openDlg('저장된 경기 지우기', ['이어 하던 경기를 지울까요? 되돌릴 수 없습니다.'], [
         { label:'지우기', act: () => { ls.del('bb_game'); stay('저장된 경기를 지웠습니다.'); } }, { label:'그만두기' }]) },
-      { t:`받은 채팅 읽어 주기: ${onOff(SET.chatRead)}`, s:'온라인 대전에서 상대가 보낸 채팅을 바로 읽어 줍니다. 채팅 목록은 늘 화면에 남습니다.', act: ch(() => { SET.chatRead = !SET.chatRead; }, () => `채팅 읽어 주기 ${onOff(SET.chatRead)}`) },
-      { t:'게임 방법과 키 안내', act: v => go(() => helpScreen(() => go(() => settingsScreen(backTo), 'click')), v) },
-    ],
-  ];
+    chat: { t:`받은 채팅 읽어 주기: ${onOff(SET.chatRead)}`, s:'온라인 대전에서 상대가 보낸 채팅을 바로 읽어 줍니다. 채팅 목록은 늘 화면에 남습니다.', act: ch(() => { SET.chatRead = !SET.chatRead; }, () => `채팅 읽어 주기 ${onOff(SET.chatRead)}`) },
+    help: { t: VIEW.gfx ? '게임 방법' : '게임 방법과 키 안내', act: v => go(() => helpScreen(() => go(() => settingsScreen(backTo), 'click')), v) },
+  };
+  const ORDER = {
+    '경기':[I.easy, I.picks, I.fine, I.timing, I.pickThrow, I.throwSec, I.watch],
+    '규칙':[I.rev, I.mercy, I.weather, I.dice],
+    '소리':[I.snd, I.crowd, I.cast, I.castStyle, I.castCount, I.duck, I.rate, I.vib, I.test],
+    '화면':[I.view, I.fs, I.lowvis, I.night, I.theme, I.fsBtn, I.autoFS, I.install],
+    '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.vibInfo],
+    '기타':[I.center, I.chat, I.away, I.del, I.help],
+  };
+  const tabs = TABS.map(t => ORDER[t]);
   const opts = tabs[T].filter(o => !o.hide).map((o, i) => ({ ...o, n: i + 1 }));
-  opts.push({ n:9, t:`다음 탭: ${SET_TABS[(T + 1) % n]}`, s:'왼쪽·오른쪽 화살표로도 탭을 옮깁니다.', act: v => goTab((T + 1) % n, v) });
-  const strip = `<div class="tabs" role="tablist" aria-label="설정 탭">${SET_TABS.map((t, i) => `<button type="button" role="tab" class="tab${i === T ? ' on' : ''}" data-tab="${i}" aria-selected="${i === T}" tabindex="${i === T ? 0 : -1}">${esc(t)}</button>`).join('')}</div>`;
-  return { top: strip, q:`설정, ${SET_TABS[T]} 탭, ${T + 1}번째 탭 ${n}개 중. 고를 때마다 값이 바뀝니다. 9번은 다음 탭입니다.`, back: v => backTo(v), opts,
+  opts.push({ n:9, t:`다음 탭: ${TABS[(T + 1) % n]}`, s:'왼쪽·오른쪽 화살표로도 탭을 옮깁니다.', act: v => goTab((T + 1) % n, v) });
+  const strip = `<div class="tabs" role="tablist" aria-label="설정 탭">${TABS.map((t, i) => `<button type="button" role="tab" class="tab${i === T ? ' on' : ''}" data-tab="${i}" aria-selected="${i === T}" tabindex="${i === T ? 0 : -1}">${esc(t)}</button>`).join('')}</div>`;
+  return { top: strip, q:`설정, ${TABS[T]} 탭, ${T + 1}번째 탭 ${n}개 중. 고를 때마다 값이 바뀝니다. 9번은 다음 탭입니다.`, back: v => backTo(v), opts,
     onTab: (x, via, rel) => goTab(rel ? (T + x + n) % n : x, via) };
 }
 // 진동 뜻 익히기: 번호를 누르면 그 진동을 울리고 뜻을 말해 줌
