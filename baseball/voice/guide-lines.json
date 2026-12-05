@@ -1,0 +1,1170 @@
+{
+ "voice": "Kore",
+ "style": "한국어 안내 음성, 차분하고 또렷한 30대 여성 아나운서. 게임 메뉴와 질문을 읽어 주는 목소리. 감정을 싣지 않고 일정한 속도와 높이로, 또박또박.",
+ "bundles": [
+  {
+   "code": "G4-01",
+   "title": "경기 질문 (공격·투구)",
+   "lines": [
+    {
+     "id": "g_q_bat",
+     "text": "어떻게 할까요?"
+    },
+    {
+     "id": "g_q_bat2",
+     "text": "어떻게 칠까요?"
+    },
+    {
+     "id": "g_q_pitch",
+     "text": "어떤 공을 던질까요?"
+    },
+    {
+     "id": "g_q_def2",
+     "text": "어떻게 승부할까요?"
+    },
+    {
+     "id": "g_q_loc",
+     "text": "어디로 던질까요? 몸쪽은 타자 쪽입니다."
+    },
+    {
+     "id": "g_q_height",
+     "text": "어느 높이로 던질까요? 좌우는 포수가 정합니다."
+    },
+    {
+     "id": "g_q_edge",
+     "text": "얼마나 붙일까요? 바깥쪽 칸일수록 존에서 멀어집니다."
+    },
+    {
+     "id": "g_q_pow",
+     "text": "얼마나 세게 던질까요?"
+    },
+    {
+     "id": "g_q_guess",
+     "text": "무엇을 노릴까요?"
+    },
+    {
+     "id": "g_q_swing",
+     "text": "스윙을 얼마나 세게 할까요? 번호가 클수록 세게 칩니다."
+    },
+    {
+     "id": "g_q_aim",
+     "text": "어느 칸으로 올 공을 노릴까요? 가운데 칸은 노리지 않는 것과 같습니다."
+    },
+    {
+     "id": "g_q_align",
+     "text": "수비 위치를 고르세요."
+    },
+    {
+     "id": "g_q_tactic",
+     "text": "작전을 고르세요."
+    },
+    {
+     "id": "g_q_pick",
+     "text": "누구를 견제할까요?"
+    },
+    {
+     "id": "g_q_steal",
+     "text": "누구를 뛰게 할까요?"
+    },
+    {
+     "id": "g_q_sub",
+     "text": "누구로 바꿀까요?"
+    }
+   ]
+  },
+  {
+   "code": "G4-02",
+   "title": "경기 질문 (송구·판정·끝)",
+   "lines": [
+    {
+     "id": "g_thr_gb",
+     "text": "땅볼을 잡았습니다."
+    },
+    {
+     "id": "g_thr_hit",
+     "text": "공을 잡았습니다. 주자들이 더 가려고 합니다."
+    },
+    {
+     "id": "g_thr_tag",
+     "text": "뜬공을 잡았습니다. 주자들이 태그업을 노립니다."
+    },
+    {
+     "id": "g_q_throw",
+     "text": "어디로 던질까요?"
+    },
+    {
+     "id": "g_q_appeal",
+     "text": "아슬아슬한 판정입니다. 어떻게 할까요?"
+    },
+    {
+     "id": "g_q_review",
+     "text": "비디오 판독을 신청할까요?"
+    },
+    {
+     "id": "g_q_handoff",
+     "text": "기기를 넘겨받았으면 1번을 누르세요."
+    },
+    {
+     "id": "g_q_more",
+     "text": "더 보기입니다. 무엇을 할까요?"
+    },
+    {
+     "id": "g_q_watch",
+     "text": "관전 중입니다. 무엇을 볼까요?"
+    },
+    {
+     "id": "g_q_end",
+     "text": "경기가 끝났습니다. 무엇을 할까요?"
+    },
+    {
+     "id": "g_q_end_as",
+     "text": "올스타전이 끝났습니다. 무엇을 할까요?"
+    },
+    {
+     "id": "g_q_again",
+     "text": "경기가 끝났습니다. 한 판 더 할까요?"
+    },
+    {
+     "id": "g_q_wait",
+     "text": "방장이 한 판 더를 고르면 새 경기가 시작됩니다."
+    },
+    {
+     "id": "g_off",
+     "text": "공격입니다."
+    },
+    {
+     "id": "g_def",
+     "text": "수비입니다."
+    },
+    {
+     "id": "g_turn",
+     "text": "차례입니다."
+    },
+    {
+     "id": "g_nokey",
+     "text": "없는 번호입니다."
+    }
+   ]
+  },
+  {
+   "code": "G4-03",
+   "title": "선택지 (공격)",
+   "lines": [
+    {
+     "id": "g_o_swing",
+     "text": "치기"
+    },
+    {
+     "id": "g_o_hard",
+     "text": "강하게 치기"
+    },
+    {
+     "id": "g_o_normal",
+     "text": "보통 치기"
+    },
+    {
+     "id": "g_o_contact",
+     "text": "맞히기"
+    },
+    {
+     "id": "g_o_take",
+     "text": "지켜보기"
+    },
+    {
+     "id": "g_o_bunt",
+     "text": "번트"
+    },
+    {
+     "id": "g_o_sbunt",
+     "text": "기습 번트"
+    },
+    {
+     "id": "g_o_hitrun",
+     "text": "히트 앤드 런"
+    },
+    {
+     "id": "g_o_hitrun_on",
+     "text": "히트 앤드 런, 걸었음"
+    },
+    {
+     "id": "g_o_guess",
+     "text": "노림수"
+    },
+    {
+     "id": "g_o_fast",
+     "text": "직구 계열 노리기"
+    },
+    {
+     "id": "g_o_break",
+     "text": "변화구 노리기"
+    },
+    {
+     "id": "g_o_noguess",
+     "text": "구종 노리지 않기"
+    },
+    {
+     "id": "g_o_pull",
+     "text": "당겨치기"
+    },
+    {
+     "id": "g_o_oppo",
+     "text": "밀어치기"
+    },
+    {
+     "id": "g_o_nodir",
+     "text": "방향 노리지 않기"
+    },
+    {
+     "id": "g_o_steal",
+     "text": "도루"
+    }
+   ]
+  },
+  {
+   "code": "G4-04",
+   "title": "선택지 (수비)",
+   "lines": [
+    {
+     "id": "g_o_throw",
+     "text": "공 던지기"
+    },
+    {
+     "id": "g_o_last",
+     "text": "지난 공 그대로"
+    },
+    {
+     "id": "g_o_sign",
+     "text": "포수 사인대로 던지기"
+    },
+    {
+     "id": "g_o_align",
+     "text": "수비 위치 바꾸기"
+    },
+    {
+     "id": "g_o_tactic",
+     "text": "작전"
+    },
+    {
+     "id": "g_o_pickoff",
+     "text": "견제"
+    },
+    {
+     "id": "g_o_ibb",
+     "text": "고의 볼넷"
+    },
+    {
+     "id": "g_o_pchange",
+     "text": "투수 교체"
+    },
+    {
+     "id": "g_o_pstate",
+     "text": "지금 투수 상태 듣기"
+    },
+    {
+     "id": "g_o_strike",
+     "text": "스트라이크로 승부"
+    },
+    {
+     "id": "g_o_bait",
+     "text": "유인구"
+    },
+    {
+     "id": "g_o_attack",
+     "text": "정면 승부"
+    },
+    {
+     "id": "g_o_bait2",
+     "text": "유인구 승부"
+    },
+    {
+     "id": "g_o_defsub",
+     "text": "대수비"
+    },
+    {
+     "id": "g_o_done",
+     "text": "다 됐어요, 공 고르러 가기"
+    },
+    {
+     "id": "g_o_auto",
+     "text": "맡기기"
+    },
+    {
+     "id": "g_o_more",
+     "text": "더 보기"
+    }
+   ]
+  },
+  {
+   "code": "G4-05",
+   "title": "코스와 붙이기",
+   "lines": [
+    {
+     "id": "g_z_00",
+     "text": "높은 몸쪽"
+    },
+    {
+     "id": "g_z_01",
+     "text": "높은 가운데"
+    },
+    {
+     "id": "g_z_02",
+     "text": "높은 바깥쪽"
+    },
+    {
+     "id": "g_z_10",
+     "text": "몸쪽"
+    },
+    {
+     "id": "g_z_11",
+     "text": "한가운데"
+    },
+    {
+     "id": "g_z_12",
+     "text": "바깥쪽"
+    },
+    {
+     "id": "g_z_20",
+     "text": "낮은 몸쪽"
+    },
+    {
+     "id": "g_z_21",
+     "text": "낮은 가운데"
+    },
+    {
+     "id": "g_z_22",
+     "text": "낮은 바깥쪽"
+    },
+    {
+     "id": "g_h_0",
+     "text": "높게"
+    },
+    {
+     "id": "g_h_1",
+     "text": "가운데 높이"
+    },
+    {
+     "id": "g_h_2",
+     "text": "낮게"
+    },
+    {
+     "id": "g_e_in",
+     "text": "존 안쪽으로"
+    },
+    {
+     "id": "g_e_edge",
+     "text": "구석에 걸치게"
+    },
+    {
+     "id": "g_e_out",
+     "text": "존 밖으로 빼기"
+    }
+   ]
+  },
+  {
+   "code": "G4-06",
+   "title": "구종과 세기",
+   "lines": [
+    {
+     "id": "g_pt_FB",
+     "text": "직구"
+    },
+    {
+     "id": "g_pt_SI",
+     "text": "투심"
+    },
+    {
+     "id": "g_pt_CT",
+     "text": "커터"
+    },
+    {
+     "id": "g_pt_SL",
+     "text": "슬라이더"
+    },
+    {
+     "id": "g_pt_CU",
+     "text": "커브"
+    },
+    {
+     "id": "g_pt_CH",
+     "text": "체인지업"
+    },
+    {
+     "id": "g_pt_FK",
+     "text": "포크"
+    },
+    {
+     "id": "g_w_1",
+     "text": "가장 느리게"
+    },
+    {
+     "id": "g_w_2",
+     "text": "아주 가볍게"
+    },
+    {
+     "id": "g_w_3",
+     "text": "힘 빼고"
+    },
+    {
+     "id": "g_w_4",
+     "text": "조금 약하게"
+    },
+    {
+     "id": "g_w_5",
+     "text": "보통"
+    },
+    {
+     "id": "g_w_6",
+     "text": "조금 세게"
+    },
+    {
+     "id": "g_w_7",
+     "text": "힘 주고"
+    },
+    {
+     "id": "g_w_8",
+     "text": "전력 투구"
+    },
+    {
+     "id": "g_w_9",
+     "text": "최대 전력"
+    }
+   ]
+  },
+  {
+   "code": "G4-07",
+   "title": "수비 위치·송구·주자",
+   "lines": [
+    {
+     "id": "g_al_i0",
+     "text": "내야 전진 수비"
+    },
+    {
+     "id": "g_al_i1",
+     "text": "내야 보통 수비"
+    },
+    {
+     "id": "g_al_i2",
+     "text": "내야 후진 수비"
+    },
+    {
+     "id": "g_al_o0",
+     "text": "외야 전진 수비"
+    },
+    {
+     "id": "g_al_o1",
+     "text": "외야 보통 수비"
+    },
+    {
+     "id": "g_al_o2",
+     "text": "외야 후진 수비"
+    },
+    {
+     "id": "g_b_0",
+     "text": "1루로"
+    },
+    {
+     "id": "g_b_1",
+     "text": "2루로"
+    },
+    {
+     "id": "g_b_2",
+     "text": "3루로"
+    },
+    {
+     "id": "g_b_3",
+     "text": "홈으로"
+    },
+    {
+     "id": "g_b_none",
+     "text": "던지지 않고 중계"
+    },
+    {
+     "id": "g_b_rec",
+     "text": "컴퓨터 추천"
+    },
+    {
+     "id": "g_b_ai",
+     "text": "컴퓨터가 고르게 하기"
+    },
+    {
+     "id": "g_r_1",
+     "text": "1루 주자"
+    },
+    {
+     "id": "g_r_2",
+     "text": "2루 주자"
+    },
+    {
+     "id": "g_r_3",
+     "text": "3루 주자"
+    }
+   ]
+  },
+  {
+   "code": "G4-08",
+   "title": "판정·차례·더 보기",
+   "lines": [
+    {
+     "id": "g_o_appeal",
+     "text": "강하게 어필하기"
+    },
+    {
+     "id": "g_o_accept",
+     "text": "판정 받아들이기"
+    },
+    {
+     "id": "g_o_review",
+     "text": "판독 신청"
+    },
+    {
+     "id": "g_o_noreview",
+     "text": "신청하지 않기"
+    },
+    {
+     "id": "g_o_ready",
+     "text": "준비됐어요"
+    },
+    {
+     "id": "g_o_board",
+     "text": "점수판"
+    },
+    {
+     "id": "g_o_roster",
+     "text": "명단"
+    },
+    {
+     "id": "g_o_autopa",
+     "text": "이번 타석 맡기기"
+    },
+    {
+     "id": "g_o_autoinn",
+     "text": "이번 이닝 맡기기"
+    },
+    {
+     "id": "g_o_set",
+     "text": "설정"
+    },
+    {
+     "id": "g_o_leave",
+     "text": "방에서 나가기"
+    },
+    {
+     "id": "g_o_quit",
+     "text": "경기 그만하기"
+    },
+    {
+     "id": "g_o_back",
+     "text": "돌아가기"
+    },
+    {
+     "id": "g_o_cancel",
+     "text": "취소"
+    },
+    {
+     "id": "g_o_chat",
+     "text": "채팅과 음성 대화"
+    }
+   ]
+  },
+  {
+   "code": "G4-09",
+   "title": "관전·경기 끝 메뉴",
+   "lines": [
+    {
+     "id": "g_o_nextp",
+     "text": "다음 공"
+    },
+    {
+     "id": "g_o_nextpa",
+     "text": "다음 타석"
+    },
+    {
+     "id": "g_o_topa",
+     "text": "이번 타석 끝까지"
+    },
+    {
+     "id": "g_o_toinn",
+     "text": "이번 이닝 끝까지"
+    },
+    {
+     "id": "g_o_toend",
+     "text": "경기 끝까지"
+    },
+    {
+     "id": "g_o_career",
+     "text": "육성 화면으로"
+    },
+    {
+     "id": "g_o_league",
+     "text": "리그 화면으로"
+    },
+    {
+     "id": "g_o_allstar",
+     "text": "올스타 휴식기로 돌아가기"
+    },
+    {
+     "id": "g_o_log",
+     "text": "경기 기록 전체"
+    },
+    {
+     "id": "g_o_hl",
+     "text": "명장면 다시 보기"
+    },
+    {
+     "id": "g_o_again",
+     "text": "같은 설정으로 다시 하기"
+    },
+    {
+     "id": "g_o_again2",
+     "text": "한 판 더"
+    },
+    {
+     "id": "g_o_home",
+     "text": "처음 화면으로"
+    }
+   ]
+  },
+  {
+   "code": "G4-10",
+   "title": "번호",
+   "lines": [
+    {
+     "id": "g_n_1",
+     "text": "1번"
+    },
+    {
+     "id": "g_n_2",
+     "text": "2번"
+    },
+    {
+     "id": "g_n_3",
+     "text": "3번"
+    },
+    {
+     "id": "g_n_4",
+     "text": "4번"
+    },
+    {
+     "id": "g_n_5",
+     "text": "5번"
+    },
+    {
+     "id": "g_n_6",
+     "text": "6번"
+    },
+    {
+     "id": "g_n_7",
+     "text": "7번"
+    },
+    {
+     "id": "g_n_8",
+     "text": "8번"
+    },
+    {
+     "id": "g_n_9",
+     "text": "9번"
+    },
+    {
+     "id": "g_n_0",
+     "text": "0번"
+    },
+    {
+     "id": "g_n_star",
+     "text": "별표"
+    },
+    {
+     "id": "g_n_hash",
+     "text": "우물 정"
+    }
+   ]
+  },
+  {
+   "code": "G4-11",
+   "title": "투구 순서",
+   "lines": [
+    {
+     "id": "g_pn_1",
+     "text": "제1구"
+    },
+    {
+     "id": "g_pn_2",
+     "text": "제2구"
+    },
+    {
+     "id": "g_pn_3",
+     "text": "제3구"
+    },
+    {
+     "id": "g_pn_4",
+     "text": "제4구"
+    },
+    {
+     "id": "g_pn_5",
+     "text": "제5구"
+    },
+    {
+     "id": "g_pn_6",
+     "text": "제6구"
+    },
+    {
+     "id": "g_pn_7",
+     "text": "제7구"
+    },
+    {
+     "id": "g_pn_8",
+     "text": "제8구"
+    },
+    {
+     "id": "g_pn_9",
+     "text": "제9구"
+    },
+    {
+     "id": "g_pn_10",
+     "text": "제10구"
+    },
+    {
+     "id": "g_pn_11",
+     "text": "제11구"
+    },
+    {
+     "id": "g_pn_12",
+     "text": "제12구"
+    },
+    {
+     "id": "g_pn_13",
+     "text": "제13구"
+    },
+    {
+     "id": "g_pn_14",
+     "text": "제14구"
+    },
+    {
+     "id": "g_pn_15",
+     "text": "제15구"
+    }
+   ]
+  },
+  {
+   "code": "G4-12",
+   "title": "볼카운트·아웃",
+   "lines": [
+    {
+     "id": "g_c_b0",
+     "text": "노 볼"
+    },
+    {
+     "id": "g_c_b1",
+     "text": "원 볼"
+    },
+    {
+     "id": "g_c_b2",
+     "text": "투 볼"
+    },
+    {
+     "id": "g_c_b3",
+     "text": "쓰리 볼"
+    },
+    {
+     "id": "g_c_s0",
+     "text": "노 스트라이크"
+    },
+    {
+     "id": "g_c_s1",
+     "text": "원 스트라이크"
+    },
+    {
+     "id": "g_c_s2",
+     "text": "투 스트라이크"
+    },
+    {
+     "id": "g_c_full",
+     "text": "풀카운트"
+    },
+    {
+     "id": "g_out_0",
+     "text": "노 아웃"
+    },
+    {
+     "id": "g_out_1",
+     "text": "원 아웃"
+    },
+    {
+     "id": "g_out_2",
+     "text": "투 아웃"
+    }
+   ]
+  },
+  {
+   "code": "G4-13",
+   "title": "주자 상황·이닝",
+   "lines": [
+    {
+     "id": "g_run_none",
+     "text": "주자 없음"
+    },
+    {
+     "id": "g_run_1",
+     "text": "주자 1루"
+    },
+    {
+     "id": "g_run_2",
+     "text": "주자 2루"
+    },
+    {
+     "id": "g_run_3",
+     "text": "주자 3루"
+    },
+    {
+     "id": "g_run_12",
+     "text": "주자 1, 2루"
+    },
+    {
+     "id": "g_run_13",
+     "text": "주자 1, 3루"
+    },
+    {
+     "id": "g_run_23",
+     "text": "주자 2, 3루"
+    },
+    {
+     "id": "g_run_full",
+     "text": "만루"
+    },
+    {
+     "id": "g_inn_1",
+     "text": "1회"
+    },
+    {
+     "id": "g_inn_2",
+     "text": "2회"
+    },
+    {
+     "id": "g_inn_3",
+     "text": "3회"
+    },
+    {
+     "id": "g_inn_4",
+     "text": "4회"
+    },
+    {
+     "id": "g_inn_5",
+     "text": "5회"
+    },
+    {
+     "id": "g_inn_6",
+     "text": "6회"
+    },
+    {
+     "id": "g_inn_7",
+     "text": "7회"
+    },
+    {
+     "id": "g_inn_8",
+     "text": "8회"
+    },
+    {
+     "id": "g_inn_9",
+     "text": "9회"
+    },
+    {
+     "id": "g_top",
+     "text": "초"
+    },
+    {
+     "id": "g_bot",
+     "text": "말"
+    }
+   ]
+  },
+  {
+   "code": "G4-14",
+   "title": "타순",
+   "lines": [
+    {
+     "id": "g_bat_1",
+     "text": "1번 타자"
+    },
+    {
+     "id": "g_bat_2",
+     "text": "2번 타자"
+    },
+    {
+     "id": "g_bat_3",
+     "text": "3번 타자"
+    },
+    {
+     "id": "g_bat_4",
+     "text": "4번 타자"
+    },
+    {
+     "id": "g_bat_5",
+     "text": "5번 타자"
+    },
+    {
+     "id": "g_bat_6",
+     "text": "6번 타자"
+    },
+    {
+     "id": "g_bat_7",
+     "text": "7번 타자"
+    },
+    {
+     "id": "g_bat_8",
+     "text": "8번 타자"
+    },
+    {
+     "id": "g_bat_9",
+     "text": "9번 타자"
+    },
+    {
+     "id": "g_score",
+     "text": "점수는"
+    },
+    {
+     "id": "g_vs",
+     "text": "대"
+    },
+    {
+     "id": "g_tie",
+     "text": "동점입니다."
+    }
+   ]
+  },
+  {
+   "code": "G4-15",
+   "title": "처음 화면",
+   "lines": [
+    {
+     "id": "g_q_home",
+     "text": "무엇을 할까요?"
+    },
+    {
+     "id": "g_m_1p",
+     "text": "혼자 하기"
+    },
+    {
+     "id": "g_m_2p",
+     "text": "둘이 하기"
+    },
+    {
+     "id": "g_m_online",
+     "text": "온라인 대전"
+    },
+    {
+     "id": "g_m_league",
+     "text": "리그"
+    },
+    {
+     "id": "g_m_career",
+     "text": "선수 육성"
+    },
+    {
+     "id": "g_m_watch",
+     "text": "컴퓨터끼리 관전"
+    },
+    {
+     "id": "g_m_resume",
+     "text": "이어하기"
+    },
+    {
+     "id": "g_m_help",
+     "text": "설정과 게임 방법"
+    },
+    {
+     "id": "g_m_install",
+     "text": "홈 화면에 설치하기"
+    },
+    {
+     "id": "g_m_mini",
+     "text": "미니게임"
+    },
+    {
+     "id": "g_q_mode",
+     "text": "어떤 모드로 할까요?"
+    },
+    {
+     "id": "g_m_simple",
+     "text": "간단 모드"
+    },
+    {
+     "id": "g_m_detail",
+     "text": "정밀 모드, 직접 고르기"
+    },
+    {
+     "id": "g_m_manager",
+     "text": "감독 모드"
+    }
+   ]
+  },
+  {
+   "code": "G4-16",
+   "title": "경기 준비",
+   "lines": [
+    {
+     "id": "g_q_simple",
+     "text": "간단 모드를 어떻게 진행할까요?"
+    },
+    {
+     "id": "g_m_onebyone",
+     "text": "공 하나씩"
+    },
+    {
+     "id": "g_m_perpa",
+     "text": "타석 한 번에"
+    },
+    {
+     "id": "g_q_team",
+     "text": "어느 팀으로 할까요?"
+    },
+    {
+     "id": "g_q_team2",
+     "text": "상대 팀을 고르세요."
+    },
+    {
+     "id": "g_m_anyteam",
+     "text": "아무 팀이나"
+    },
+    {
+     "id": "g_m_prevteam",
+     "text": "앞 쪽 팀 보기"
+    },
+    {
+     "id": "g_m_nextteam",
+     "text": "다른 팀 더 보기"
+    },
+    {
+     "id": "g_q_side",
+     "text": "먼저 공격할까요?"
+    },
+    {
+     "id": "g_m_first",
+     "text": "먼저 공격"
+    },
+    {
+     "id": "g_m_later",
+     "text": "나중에 공격"
+    },
+    {
+     "id": "g_m_random",
+     "text": "무작위"
+    },
+    {
+     "id": "g_q_inn",
+     "text": "몇 이닝 경기를 할까요?"
+    }
+   ]
+  },
+  {
+   "code": "G4-17",
+   "title": "경기 준비 2",
+   "lines": [
+    {
+     "id": "g_m_inn1",
+     "text": "1이닝"
+    },
+    {
+     "id": "g_m_inn3",
+     "text": "3이닝"
+    },
+    {
+     "id": "g_m_inn5",
+     "text": "5이닝"
+    },
+    {
+     "id": "g_m_inn7",
+     "text": "7이닝"
+    },
+    {
+     "id": "g_m_inn9",
+     "text": "9이닝"
+    },
+    {
+     "id": "g_q_diff",
+     "text": "컴퓨터 팀의 수준을 고르세요."
+    },
+    {
+     "id": "g_m_easy",
+     "text": "쉬움"
+    },
+    {
+     "id": "g_m_normal",
+     "text": "보통"
+    },
+    {
+     "id": "g_m_hard",
+     "text": "어려움"
+    },
+    {
+     "id": "g_q_start",
+     "text": "이대로 시작할까요?"
+    },
+    {
+     "id": "g_m_start",
+     "text": "시작하기"
+    },
+    {
+     "id": "g_m_change",
+     "text": "바꾸기"
+    }
+   ]
+  },
+  {
+   "code": "G4-18",
+   "title": "팀 이름",
+   "lines": [
+    {
+     "id": "g_t_star",
+     "text": "손잡다 핸즈"
+    },
+    {
+     "id": "g_t_whale",
+     "text": "서울 블루웨일즈"
+    },
+    {
+     "id": "g_t_thunder",
+     "text": "대구 썬더볼츠"
+    },
+    {
+     "id": "g_t_hawk",
+     "text": "부산 레드호크스"
+    },
+    {
+     "id": "g_t_swallow",
+     "text": "광주 스위프트"
+    },
+    {
+     "id": "g_t_turtle",
+     "text": "인천 스톤터틀즈"
+    },
+    {
+     "id": "g_t_meteor",
+     "text": "대전 메테오스"
+    },
+    {
+     "id": "g_t_knight",
+     "text": "수원 나이츠"
+    },
+    {
+     "id": "g_t_beacon",
+     "text": "창원 비컨스"
+    },
+    {
+     "id": "g_t_windy",
+     "text": "제주 윈디스"
+    },
+    {
+     "id": "g_t_center",
+     "text": "우리 팀"
+    },
+    {
+     "id": "g_t_dream",
+     "text": "드림 올스타"
+    },
+    {
+     "id": "g_t_nanum",
+     "text": "나눔 올스타"
+    }
+   ]
+  }
+ ]
+}

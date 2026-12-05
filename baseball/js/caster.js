@@ -63,10 +63,12 @@ function castUnduck(){
   try{ g.cancelScheduledValues(c.currentTime); g.setTargetAtTime(1, c.currentTime, 0.3); }catch(e){}
 }
 // 조각들을 at초 뒤부터 이어서 틂 (앞 중계가 아직 나오는 중이면 끝난 뒤에). 끝나는 시각을 돌려줌
-function castPlay(ids, at = 0){
+// late(초)를 주면: 앞 조각 때문에 정한 시각보다 late초 넘게 늦어지면 말하지 않음 (화면보다 밀린 말은 빼서 중계가 늦어지지 않게)
+function castPlay(ids, at = 0, late = null){
   const c = audio(); if(!c || !castOn()) return 0;
   if(c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});   // 멈춰 있으면(음성 대화·다른 앱 소리 뒤) 다시 켬
   let t = Math.max(c.currentTime + at, CAST.until);
+  if(late != null && t > c.currentTime + at + late) return Math.max(0, CAST.until - c.currentTime);
   ids.filter(Boolean).forEach(id => {
     const name = castFile(id); if(!name) return;
     const b = CAST.buf[name]; if(!b){ castLoad(name); return; }
@@ -122,8 +124,11 @@ function castResult(res, opt = {}){
     batBig: () => evs.some(e => e.k === 'contact' && e.big), batF: () => evs.some(e => e.k === 'contact' && e.foul), batter: () => isE(evs, 'batter'), change: () => isE(evs, 'inning') })[n]();
   const hasAll = n => ({ start: () => evAll.some(e => e.k === 'game' && e.e === 'start'), change: () => isE(evAll, 'inning'), pchange: () => isE(evAll, 'pchange'), batter: () => isE(evAll, 'batter') })[n](), A = G.anim;
   const whiffed = call('whiff'), pl = evs.find(e => e.k === 'play');
-  const plan = [];   // [시각(초), [조각…]] 시각 순서대로
-  const at = (t, ...ids) => { ids = ids.flat(3).filter(Boolean); if(ids.length) plan.push([t, ids]); };
+  const plan = [];   // [시각(초), [조각…], 늦어도 되는 초(없으면 꼭 말함)] 시각 순서대로
+  const at = (t, ...ids) => { ids = ids.flat(3).filter(Boolean); if(ids.length) plan.push([t, ids, null]); };
+  // 덧붙이는 말: 앞 말 때문에 late초 넘게 밀리면 빼 버림 (화면은 벌써 다음 장면인데 지난 장면을 말하지 않게)
+  const atL = (t, late, ...ids) => { ids = ids.flat(3).filter(Boolean); if(ids.length) plan.push([t, ids, late]); };
+  const rec = id => !!(CAST.idx && CAST.idx[id]);
   // 경기 시작: 캐스터·해설 소개 (녹음이 있으면), 두 팀, 플레이볼
   if(hasAll('start')){
     const hello = CAST.idx && CAST.idx.c_hello ? ['c_hello', 'c_with', anaRate() ? 'a_hello' : null] : ['intro'];
@@ -184,11 +189,18 @@ function castResult(res, opt = {}){
         post.push(dive && !caught ? 'r_sigh2' : null, hitWord()); }
       else if(has('hit')) post.push(dive && !caught ? 'r_sigh2' : null, hitWord());
       else if(has('out')){
-        // 누가 잡았는지(녹음 pos_<포지션>_c)와 어디로 던지는지(thr_<베이스>): 녹음이 있을 때만 말함
-        if(pl && pl.pos && CAST.idx && CAST.idx[`pos_${pl.pos}_c`]) post.push(`pos_${pl.pos}_c`);
-        if(pl && pl.kind === 'go' && pl.tgt != null && CAST.idx && CAST.idx[`thr_${pl.tgt}`]) post.push(`thr_${pl.tgt}`);
-        if(bb.type === 'gb') post.push(pl && pl.kind !== 'go' ? pick1('r_groundout2', 'r_groundout3') : pick1('r_groundout1', 'r_groundout2', 'r_groundout3'));   // "1루에서 아웃"은 타자가 1루에서 아웃될 때만 (선행 주자를 2루·3루·홈에서 잡았을 때는 아님)
+        // 누가 잡았는지(pos_<포지션>_c)와 어디로 던지는지(thr_<베이스>)는 결과에 몰아 말하지 않고 그 일이 일어나는 순간에 (늦으면 뺌)
+        // 타구 방향을 '1루수 앞으로'처럼 야수 이름으로 이미 말했으면 '1루수가 잡았습니다'는 되풀이하지 않음
+        const named = fit.some(id => /^pos_/.test(id)), fe = ev.find(e => e.k === 'field' || e.k === 'pickup');
+        const who = pl && pl.pos && rec(`pos_${pl.pos}_c`) ? `pos_${pl.pos}_c` : null;
+        if(bb.type === 'gb'){
+          if(who && !named && fe) atL(tl.contact + fe.t, 0.3, who);
+          if(pl && pl.kind === 'go' && pl.tgt != null && rec(`thr_${pl.tgt}`) && fe) atL(tl.contact + fe.t + 0.2, 0.35, `thr_${pl.tgt}`);
+          post.push(pl && pl.kind !== 'go' ? pick1('r_groundout2', 'r_groundout3') : pick1('r_groundout1', 'r_groundout2', 'r_groundout3'));   // "1루에서 아웃"은 타자가 1루에서 아웃될 때만 (선행 주자를 2루·3루·홈에서 잡았을 때는 아님)
+        }
         else if(caught && (caught.dive || caught.far)) post.push(pick1('r_supercatch1', 'r_supercatch2', 'r_supercatch3'));
+        // 뜬공·직선타: 야수 이름을 아직 말하지 않았으면 '중견수가 잡았습니다'가 곧 결과 (잡았습니다를 두 번 말하지 않음)
+        else if(who && !named && Math.random() < 0.6) post.push(who);
         else post.push(Math.random() < 0.25 ? 'r_out_sad' : bb.type === 'ld' ? pick1('r_catch1', 'r_catch2', 'r_catch3') : pick1('r_catch1', 'r_catch2', 'r_catch3', 'r_catch4'));   // "평범한 뜬공"은 직선타에는 쓰지 않음
       }
       else if(has('safe')) post.push(pick1('r_safe1', 'r_safe2', 'r_safe3'));
@@ -199,7 +211,12 @@ function castResult(res, opt = {}){
         (ps.call || []).filter(c => c.base != null && !c.catch && c.t > hitT + 0.2 && !(c.base === 0 && !c.out)).sort((a, b) => a.t - b.t)
           .forEach(c => at(tl.contact + c.t, c.out ? 'r_steal_out' : c.base === 3 ? pick1('r_score1', 'r_score2', 'r_score3', 'r_score4') : pick1('r_safe1', 'r_safe3')));
         CAST.scoreSaid = (ps.call || []).some(c => c.base === 3 && !c.out && c.t > hitT + 0.2);
-      } else { resAt = tl.result; at(resAt, post, later); }
+      } else {
+        resAt = tl.result; at(resAt, post, later);
+        // 아웃·실책 사이에 3루 주자가 들어오면(희생타 따위) 홈을 밟는 순간에 득점 (결과보다 앞서면 결과 바로 뒤)
+        const home = ps && (ps.call || []).filter(c => c.base === 3 && !c.out).sort((a, b) => a.t - b.t)[0];
+        if(home && !has('hr')){ at(Math.max(resAt + 0.05, tl.contact + home.t), pick1('r_score2', 'r_score3', 'r_score1')); CAST.scoreSaid = true; }
+      }
     } else {
       // 공이 미트에 들어가는(또는 방망이가 헛도는) 순간 판정, 이어서 볼카운트
       resAt = tl.contact;
@@ -216,6 +233,7 @@ function castResult(res, opt = {}){
       // 몰린 카운트: 투 스트라이크(타자)·쓰리 볼(투수)이 되는 공에서 가끔 한마디
       if(!endPA && has('strike') && G.strikes === 2 && Math.random() < 0.35) call.push('c_twostrike');
       if(!endPA && has('ballc') && G.balls === 3 && Math.random() < 0.35) call.push('c_threeball');
+      if(call.includes('c_twostrike') || call.includes('c_threeball')) CAST.agree = true;   // 해설이 '그렇죠'로 받을 수 있음
       if(!endPA && (G.balls || G.strikes) && SET.castCount === 'always') call.push(G.balls === 3 && G.strikes === 2 ? 'full' : [`cnt_b${G.balls}`, `cnt_s${G.strikes}`]);
       at(resAt, call);
     }
@@ -237,21 +255,27 @@ function castResult(res, opt = {}){
     const ps = A.bb && A.bb.ps, ev = (ps && ps.ev) || [], caught = ev.find(e => e.k === 'catch');
     const sc = G.teams.map(runsOf), prev = CAST.score || sc, bi = batIdx(G), diff = d => d[bi] - d[1 - bi];
     let line = null;
+    const brk = A.t && !['FB', 'SI'].includes(A.t);   // 변화구
     // (가끔 기준) 타석이 끝나는 결과는 대부분, 공 하나하나에도 서너 공에 한 번쯤 한마디
     if(has('hr')) line = ana(0.95, 'a_hr1', 'a_hr2', 'a_hr3', 'a_wow');
     else if(caught && (caught.dive || caught.far)) line = ana(0.95, 'a_def1', 'a_def2', 'a_def3', 'a_wow', 'a_oh');
     else if(has('b2') || has('b3')) line = ana(0.85, 'a_hit1', 'a_hit2', 'a_hit3', 'a_run1');
-    else if(has('hit')) line = ana(0.7, 'a_hit1', 'a_hit2', 'a_hit3', 'a_yes2', 'a_yes3', 'a_yes4');
+    else if(has('hit')) line = ana(0.7, 'a_hit1', 'a_hit2', 'a_hit3');   // '맞습니다·그렇죠'처럼 받는 말은 캐스터가 의견을 말했을 때만 (결과 뒤에는 어색함)
     else if(pl && (pl.kind === 'dp' || pl.kind === 'ldp')) line = ana(0.9, 'a_dp1', 'a_dp2');
     else if(pl && pl.kind === 'err') line = ana(0.9, 'a_error1', 'a_error2', 'a_ah');
-    else if(has('k')) line = ana(0.65, 'a_k1', 'a_k2', 'a_k3', A.res === 'whiff' ? 'a_whiff1' : 'a_pitch_good');
+    else if(has('k')) line = A.res === 'whiff' ? ana(0.65, 'a_k1', 'a_k2', brk ? 'a_whiff1' : 'a_k1') : ana(0.65, 'a_k1', 'a_k3', 'a_pitch_good');   // 코너워크는 지켜본 삼진, 따라 나간 방망이는 변화구 헛스윙
     else if(has('ball')) line = ana(0.7, 'a_walk1', 'a_walk2', 'a_ball2', 'a_ball1');
-    else if(has('out') && A.res === 'inplay') line = ana(0.55, 'a_out1', 'a_out2', 'a_out3', A.bb && A.bb.type === 'gb' ? 'a_gb1' : 'a_fly1', 'a_dp2');
+    else if(has('out') && A.res === 'inplay'){
+      // 잘 맞은 타구가 잡히면 '잘 맞았는데요·정면으로', 빗맞은 타구면 '급했어요', 땅볼·뜬공 말은 그 타구일 때만
+      const t = A.bb && A.bb.type, hard = has('batBig') || t === 'ld';
+      line = hard ? ana(0.55, 'a_out1', 'a_out2', 'a_dp2') : ana(0.5, 'a_out3', t === 'gb' ? 'a_gb1' : t === 'fb' ? 'a_fly1' : 'a_dp2', 'a_dp2');
+    }
     else if((has('batF') || has('foul')) && G.strikes === 2) line = ana(0.4, 'a_foul1', 'a_foul2');
     else if(has('ballc') && G.balls === 3 && G.strikes === 2) line = ana(0.8, 'a_full1', 'a_full2');
     else if(has('ballc') && G.balls >= 2) line = ana(0.35, 'a_ball1', 'a_ball2');
     else if(has('ballc')) line = ana(0.2, 'a_ball1', 'a_ball2', 'a_watch');
-    else if(has('strike') || whiffed) line = ana(0.25, 'a_pitch_good', 'a_k3', whiffed ? 'a_whiff1' : 'a_k2', 'a_yes3');
+    else if(whiffed) line = ana(0.25, 'a_k2', brk ? 'a_whiff1' : 'a_pitch_good');
+    else if(has('strike')) line = ana(0.25, 'a_pitch_good', 'a_k3');
     else if(has('batF') || has('foul')) line = ana(0.15, 'a_foul2', 'a_watch');
     // 투수가 많이 던졌으면 가끔 체력 이야기
     if(!line && curPitcher(G).n >= 80) line = ana(0.12, 'a_tired1', 'a_tired2');
@@ -261,13 +285,18 @@ function castResult(res, opt = {}){
       else if(diff(sc) === 0 && diff(prev) < 0) line = ana(0.8, 'a_tie1') || line;
       else if(!line) line = ana(0.4, 'a_score1', 'a_score2', 'a_score3');
     }
-    if(typeof line === 'string') at(resAt + 0.01, line);
+    // 이닝이 끝나는 공이면 이닝 평가 해설이 곧 이어지므로, 홈런·호수비·점수 흐름이 아닌 한마디는 뺌 (해설이 연달아 두 번 말하지 않게)
+    // 캐스터가 '투 스트라이크, 타자가 몰렸습니다'처럼 의견을 말한 공에는 해설이 받는 말('그렇죠')을 할 수 있음
+    if(!line && CAST.agree) line = ana(0.5, 'a_yes3', 'a_yes1', 'a_yes2');
+    CAST.agree = false;
+    if(hasAll('change') && !opt.noAfter && !has('hr') && !(caught && (caught.dive || caught.far)) && !has('score')) line = null;
+    if(typeof line === 'string') atL(resAt + 0.01, has('hr') ? 4 : 2.2, line);
     CAST.score = sc;
   }
   // 송구를 묻는 순간("송구 선택!")과 던지지 않기로 한 순간, 히트 앤드 런이 걸린 공의 해설 한마디 (녹음이 있을 때만)
   if(isE(evAll, 'throwq') && CAST.idx && CAST.idx.thr_ask) at(0, 'thr_ask');
   { const th = evAll.filter(e => e.k === 'throw').pop(); if(th && th.chosen && th.base < 0 && CAST.idx && CAST.idx.thr_none) at(resAt, 'thr_none'); }
-  if(isE(evs, 'hitrun') && pitched) at(resAt + 0.02, ana(0.3, 'a_hitrun1', 'a_hitrun2'));
+  if(isE(evs, 'hitrun') && pitched) atL(resAt + 0.02, 1.2, ana(0.3, 'a_hitrun1', 'a_hitrun2'));
   // 득점
   if(has('score') && !has('hr') && !CAST.scoreSaid) at(resAt, pick1('r_score1', 'r_score2'));
   CAST.scoreSaid = false;
@@ -288,9 +317,9 @@ function castResult(res, opt = {}){
       after.push(inningTalk(half), 'change', `inn_${Math.min(12, G.inning)}${G.top ? 't' : 'b'}`, teamClip(batTeam(G)), 'j_attack',
         'j_score', teamClip(G.teams[0]), numClip(runsOf(G.teams[0])), 'j_vs', numClip(runsOf(G.teams[1])), teamClip(G.teams[1]));
       // 지금 누가 앞서는지, 후반·마지막 이닝, 점수 차에 따른 한마디 (녹음이 없는 줄은 건너뜀)
-      if(tied) after.push(Math.random() < 0.6 ? 'j_tie' : null, G.inning >= 5 ? ana(0.3, 'c_even') : null);
+      if(tied){ after.push(Math.random() < 0.6 ? 'j_tie' : null); if(G.inning >= 5 && Math.random() < 0.3 * anaRate()) after.push('c_even', ana(0.6, 'a_yes3', 'a_close1')); }
       else if(Math.random() < 0.5) after.push(teamClip(G.teams[lead]), 'j_lead');
-      if(G.top && G.inning === G.innings - 2 && G.innings >= 5) after.push('c_late');
+      if(G.top && G.inning === G.innings - 2 && G.innings >= 5) after.push('c_late', ana(0.4, 'a_late1', 'a_yes1'));
       if(G.top && G.inning >= G.innings) after.push('c_last');
       if(gap >= 5 && G.inning >= 4) after.push(ana(0.5, 'a_big1'));
       else if(gap >= 1 && gap <= 3 && G.inning >= G.innings - 2 && Math.random() < 0.3) after.push(ana(0.6, 'a_behind1'));
@@ -303,9 +332,9 @@ function castResult(res, opt = {}){
       // 득점권이면 캐스터가 짚고 해설이 받음, 만루·후반 접전은 해설 한마디
       if(G.bases[1] != null || G.bases[2] != null){
         if(G.bases.every(x => x != null)) after.push(Math.random() < 0.5 ? 'c_loaded' : null, ana(0.4, 'a_loaded1', 'a_pinch1'));
-        else if(G.outs < 2 && G.bases[1] != null && G.bases[2] != null && Math.random() < 0.4) after.push('c_pinch');
-        else if(G.inning >= 7 && Math.abs(runsOf(G.teams[0]) - runsOf(G.teams[1])) <= 1 && Math.random() < 0.3) after.push('c_crucial');
-        else if(Math.random() < 0.3 * anaRate() && CAST.idx && CAST.idx.c_scoring) after.push('c_scoring', pick1('a_chance1', 'a_chance2', 'a_yes1', 'a_yes3'));
+        else if(G.outs < 2 && G.bases[1] != null && G.bases[2] != null && Math.random() < 0.4) after.push('c_pinch', ana(0.4, 'a_pinch1', 'a_yes4'));
+        else if(G.inning >= 7 && Math.abs(runsOf(G.teams[0]) - runsOf(G.teams[1])) <= 1 && Math.random() < 0.3) after.push('c_crucial', ana(0.4, 'a_yes2', 'a_careful'));
+        else if(Math.random() < 0.3 * anaRate() && CAST.idx && CAST.idx.c_scoring) after.push('c_scoring', pick1('a_chance2', 'a_yes1', 'a_yes3'));   // 캐스터가 '득점 기회'를 말했으니 해설은 같은 말(득점권입니다)을 되풀이하지 않고 받음
       }
       else if(G.inning >= 7 && Math.abs(runsOf(G.teams[0]) - runsOf(G.teams[1])) <= 1) after.push(ana(0.4, 'a_close1', 'a_late1'));
       else if(G.outs === 2) after.push(ana(0.25, 'a_twoout1', 'a_careful'));
@@ -318,9 +347,9 @@ function castResult(res, opt = {}){
   // 새로 말할 것이 없으면(온라인에서 차례만 바뀐 상태 따위) 하던 중계를 끊지 않음
   if(!plan.length && !after.length) return null;
   castStop();
-  if(after.length) plan.push([plan.length ? plan[plan.length - 1][0] : resAt, after.flat(3).filter(Boolean)]);
+  if(after.length) plan.push([plan.length ? plan[plan.length - 1][0] : resAt, after.flat(3).filter(Boolean), null]);
   let end = 0;
-  plan.forEach(([t, ids]) => { end = castPlay(ids, t); });
+  plan.forEach(([t, ids, late]) => { end = castPlay(ids, t, late); });
   return { at: resAt, end, hit: hitAt };
 }
 
