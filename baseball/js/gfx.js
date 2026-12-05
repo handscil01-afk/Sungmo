@@ -8,7 +8,7 @@
 const GX = { W:256, H:224, cv:null, ctx:null, key:'', anim:null, queue:[], raf:0, img:{}, tinted:{}, meta:{}, cam:{ x:0, y:0 }, lastAnimN:null, lastPlayN:null };
 const PAL = { sky:'#5c94fc', stand:'#3c3c64', fence:'#00682c', grass:'#38a838', grass2:'#4cbc4c', dirt:'#c88850', dirt2:'#b87840', line:'#fcfcfc',
   skin:'#f8b878', white:'#fcfcfc', black:'#000000', glove:'#a85010', bat:'#e4a050', ball:'#fcfcfc', ink:'#fcfc54', red:'#f83800' };
-const GX_FILES = ['bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-props'];
+const GX_FILES = ['steal-cut', 'bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-props'];
 // 결과 글씨 (banners.png를 쓸 때는 이 순서로 한 줄에 하나씩, 128×32)
 const BANNERS = ['스트라이크!', '볼', '헛스윙!', '파울', '안타!', '2루타!', '3루타!', '홈런!', '아웃!', '삼진!', '볼넷', '세이프!', '몸에 맞는 공'];
 const BANNERS2 = ['비디오 판독', '판정 번복!', '원심 유지', '견제!', '도루!', '병살!', '끝내기!', '게임 셋!'];
@@ -542,6 +542,8 @@ function drawBasePlay(o, k){
   // 계산한 시각(주자 도착 tR, 송구·태그 tB)의 차이를 그대로: 먼저 닿는 쪽이 0.7 근처, 늦는 쪽은 차이만큼 뒤
   let arrive = o.safe ? 0.7 : 0.84, tagT = o.safe ? 0.8 : 0.66;
   if(o.tR && o.tB){ const m0 = Math.min(o.tR, o.tB); arrive = clamp(0.68 + (o.tR - m0) / 1.5, 0.6, 0.95); tagT = clamp(0.68 + (o.tB - m0) / 1.5, 0.6, 0.95); }
+  // 주자가 베이스에 닿기 직전부터는 크게 그린 슬라이딩 장면(img/steal-cut.png)으로: 주자 옷은 공격 팀 색, 태그하는 야수는 수비 팀 색
+  if(GX.img['steal-cut'] && k > Math.min(arrive, tagT) - 0.12){ stealCut(T.color, F.color, flip, k - (Math.min(arrive, tagT) - 0.12)); return; }
   // 심판 (뒤쪽)
   if(GX.meta.umpire) drawPerson('umpire', X(196), 132, '#ff00ff', k > Math.max(arrive, tagT) + 0.04 ? (o.safe ? 'u2' : 'u1') : 'u0', flip);
   // 야수: 공을 기다리다 받으면 글러브를 베이스 쪽으로
@@ -559,6 +561,26 @@ function drawBasePlay(o, k){
   }
   // 공: 오른쪽 위(포수·투수 쪽)에서 날아와 글러브로
   if(k < tagT){ const q = Math.max(0, (k - (tagT - 0.35)) / 0.35); if(q > 0) ball(X(300 - 160 * q), 70 + 60 * q, 3); }
+}
+// 슬라이딩 확대 장면: 자홍색(주자 옷)과 파란색(야수 옷)을 밝기는 살린 채 두 팀 색으로 바꿔 한 번만 만들어 둠
+function stealCut(runCol, fieldCol, flip, t){
+  const key = 'steal-cut' + runCol + fieldCol;
+  if(!GX.tinted[key]){
+    const im = GX.img['steal-cut'], c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
+    const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height), p = d.data, rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+    const A = rgb(runCol), B = rgb(fieldCol);
+    for(let i = 0; i < p.length; i += 4){
+      if(!p[i + 3]) continue;
+      const r = p[i], g = p[i + 1], b = p[i + 2], L = Math.max(r, g, b) / 255;
+      const to = r > 120 && b > 100 && g < 110 && b > g + 50 && r > g + 50 ? A : b > 120 && r < 100 && b > g + 40 && b > r + 60 ? B : null;
+      if(to){ const f = 0.35 + 0.75 * L; p[i] = Math.min(255, to[0] * f); p[i + 1] = Math.min(255, to[1] * f); p[i + 2] = Math.min(255, to[2] * f); }
+    }
+    x.putImageData(d, 0, 0); GX.tinted[key] = c;
+  }
+  const ctx = GX.ctx, z = 1 + 0.08 * Math.max(0, 1 - t * 4);   // 들어올 때 살짝 당겨 보이게
+  R(0, 0, 256, 224, PAL.grass);
+  ctx.save(); ctx.translate(128, 112); ctx.scale(flip ? -z : z, z); ctx.drawImage(GX.tinted[key], -128, -112); ctx.restore();
 }
 // 비디오 판독: 오래된 TV 화면 안에서 느리게 다시 봄
 function drawReview(o, k, phase){
