@@ -53,7 +53,7 @@ function badgeGive(L, id, when){
 // 내 선수 (2군이면 career.p, 1군이면 팀 명단 안)
 function badgeMe(L){
   const c = L.career; if(!c) return null;
-  if(c.where === 'minor' && c.p) return c.p;
+  if((c.where === 'minor' || c.where === 'abroad') && c.p) return c.p;
   const f = typeof findPlayer === 'function' ? findPlayer(L, c.id) : null;
   return f ? f.p : c.p || null;
 }

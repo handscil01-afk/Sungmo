@@ -74,7 +74,7 @@ const errors = [];
   await new Promise(r => setTimeout(r, 800));
   const browser = await chromium.launch();
   const open = async (view, w, h, tag) => {
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: view === 'gfx' });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: view === 'gfx' }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     await ctx.addInitScript(v => { try{ if(!localStorage.getItem('bb_set')) localStorage.setItem('bb_set', JSON.stringify({ view: v })); }catch(e){} }, view);
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));

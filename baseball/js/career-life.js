@@ -84,6 +84,7 @@ function gameBonus(L, ln, G, minor){
 // 새 시즌: 계약이 남았으면 그대로, 끝났으면 구단이 새 계약을 제시함(첫 화면에서 받기·올려 부르기·FA 선언을 고름). 2군은 늘 같은 조건으로 자동 계약
 function negotiate(L){
   const c = life(L), old = c.salary;
+  if(c.where === 'abroad') return [];   // 해외 구단 연봉은 career-saga.js에서 정함
   if(c.where === 'minor'){ c.salary = 3000; c.contract = { years:1, salary:3000, bonus:0, until:L.season, team:L.my }; return []; }
   if(c.contract && c.contract.until >= L.season){ c.salary = c.contract.salary; return [`계약이 ${c.contract.until - L.season + 1}시즌 남았습니다. 연봉 ${won(c.salary)}.`]; }
   c.offer = contractOffer(L, L.my);
@@ -205,6 +206,7 @@ function visitScreen(msg){
     { n:8, key:'donate', t:`기부하기 (연봉의 10%, ${won(Math.round(c.salary * 0.1))})`, s: c.donated === L.season ? '이번 시즌에는 이미 했습니다.' : '인기가 4 오릅니다. 시즌에 한 번.', act: () => { const cost = Math.round(c.salary * 0.1); if(c.donated === L.season){ stay('이번 시즌에는 이미 기부했습니다.'); return; } if(c.money < cost){ stay('돈이 모자랍니다.'); return; } c.money -= cost; c.donated = L.season; c.fame += 4; saveLeague(); stay(`기부했습니다. 인기 4 올라 ${c.fame}.`); } },
     { n:6, key:'vac', day:true, t:'휴가 (150만 원)', s: lock || '하루를 통째로 쉽니다. 피로가 크게 풀리고 컨디션이 좋아집니다.', act: v => done ? stay(lock) : vacation(v) },
     { n:5, key:'clinic', day:true, t: c.hurt > 0 ? '재활 센터 (100만 원)' : '마사지 숍 (50만 원)', s: lock || (c.hurt > 0 ? '부상이 2일 빨리 낫습니다.' : '컨디션이 한 단계 좋아집니다.'), act: v => done ? stay(lock) : clinic(v) },
+    { n:11, key:'people', t:'사람 만나기', s:'아는 사람을 만나 이야기 나누고 선물하고 데이트합니다. 하루 한 번.', act: v => typeof peopleScreen === 'function' ? go(peopleScreen, v) : stay('') },
     { n:10, key:'mini', t:'미니게임 연습장', s:'타격 연습장, 번트 챌린지, 도루 챌린지. 재미로 하는 연습이라 하루 일정과 상관없습니다.', act: v => mgOpen('career', v) },
   ] };
 }
@@ -214,7 +216,7 @@ const TOWN = [
   { id:'stadium', name:'야구장', desc:'오늘 경기', home:'play', at:[34, 9, 33, 23] },
   { id:'field', name:'훈련장', desc:'하루 한 번 훈련', home:'train', at:[71, 16, 27, 17] },
   { id:'shop', name:'스포츠 용품점', desc:'장비 · 소모품', keys:['shop'], at:[3, 38, 27, 17] },
-  { id:'plaza', name:'광장', desc:'팬 사인회', keys:['fans'], at:[34, 36, 32, 20] },
+  { id:'plaza', name:'광장', desc:'팬 사인회 · 사람 만나기', keys:['fans', 'people'], at:[34, 36, 32, 20] },
   { id:'academy', name:'코치 아카데미', desc:'특별 코치 레슨', keys:['coach'], at:[70, 38, 27, 17] },
   { id:'hospital', name:'병원', desc:'마사지 · 재활', keys:['clinic'], at:[2, 61, 28, 20] },
   { id:'house', name:'내 집', desc:'가방 · 집 구하기', keys:['bag', 'house'], at:[35, 62, 30, 20] },

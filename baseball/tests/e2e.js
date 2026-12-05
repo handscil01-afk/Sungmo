@@ -56,7 +56,7 @@ const PORT = 8766;
     errors.push(`${tag}: 4000번 안에 끝나지 않음`);
   }
   for(const [name, w, h] of sizes){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: name !== 'tablet' });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: name !== 'tablet' }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`${name} console: ${m.text()}`); });
@@ -288,7 +288,7 @@ const PORT = 8766;
   }
   // 송구 선택: 사람이 수비할 때 땅볼을 잡으면 던질 곳을 묻고, 고르면(또는 시간이 지나면) 이어서 진행해야 함
   for(const [view, key] of [['그림', '1'], ['소리와 글', '2']]){
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`송구 선택(${view}): ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`송구 선택(${view}) console: ${m.text()}`); });
@@ -312,7 +312,7 @@ const PORT = 8766;
   }
   // 세밀하게 고르기(구속·스윙 9단계, 노려 치기)와 히트 앤드 런: 해당 화면이 나오고, 끝까지 진행되어야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`세밀하게 고르기: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`세밀하게 고르기 console: ${m.text()}`); });
@@ -350,7 +350,7 @@ const PORT = 8766;
   }
   // 두 자리 입력(선택지 10개 넘는 화면)과 경기 결과 전달 방식
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`접근성: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -379,7 +379,7 @@ const PORT = 8766;
   }
   // 육성: 계약·FA·장비 수리·강화·휴가·훈련 화면이 열리고 고를 수 있어야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`육성 화면: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`육성 화면 console: ${m.text()}`); });
@@ -414,7 +414,7 @@ const PORT = 8766;
   }
   // 효과음 타이밍: 함성은 안타가 정해지는 때(플레이가 다 끝나기 전)에 터지고 크기가 사건에 맞으며, 미트 소리는 스트라이크·볼·헛스윙마다 공이 닿을 때 남
   {
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`효과음 시험: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -461,7 +461,7 @@ const PORT = 8766;
   }
   // 옛 경기 저장(새 칸이 없는 이어 하기 파일)을 불러와 끝까지 진행할 수 있어야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`옛 경기 저장: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`옛 경기 저장 console: ${m.text()}`); });
@@ -492,7 +492,7 @@ const PORT = 8766;
   }
   // 덕킹: 중계가 나오는 중에 안내 음성(speak)이 시작되면 중계 음량이 줄어들었다가 돌아와야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`덕킹 시험: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -512,7 +512,7 @@ const PORT = 8766;
   // 접근성 점검: 여러 화면에서 모든 선택지가 "N번. 이름"으로 시작하는 이름을 갖고, 번호가 겹치지 않고, 읽는 순서가 질문 → 선택지 → 뒤로인지
   {
     const audit = async view => {
-      const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+      const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(`접근성 점검: ${e.message}`));
       await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -554,7 +554,7 @@ const PORT = 8766;
   }
   // 경기가 끝났다는 표시는 그 결과에서 경기가 끝났을 때만: 육성·건너뛰기에서 내 타석 뒤에 경기가 끝까지 진행되어도 내 타석에 "끝내기!"를 붙이지 않음
   {
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`끝내기 표시 시험: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press('1');

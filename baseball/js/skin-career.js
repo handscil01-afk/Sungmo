@@ -86,7 +86,7 @@ function crHome(S){
     ${crBtn(bag, 'ct', `${itemIco(c.equip && c.equip.bat ? ITEMS.indexOf(itemOf(c.equip.bat)) : 19)}<b>가방</b>`)}
     ${crBtn(info, 'ct', `${crFace(crFaceOf(L, c, p), col, 'sm', L.my)}<b>내 선수</b>`)}
   </div>
-  ${(() => { const sm = [[crOpt(S, 'stand'), 'stand', '팀 순위'], [crOpt(S, 'lead'), 'lead', '기록 순위'], [crOpt(S, 'arch'), 'arch', '명예의 전당'], [crOpt(S, 'cab'), 'cab', '진열장'], [crOpt(S, 'set'), 'set', '설정']].filter(x => x[0]); return hubBtns(sm, sm.length > 4 ? 5 : 4).replace('class="hb ', 'class="hb sm '); })()}`;
+  ${(() => { const sm = [[crOpt(S, 'stand'), 'stand', '팀 순위'], [crOpt(S, 'lead'), 'lead', '기록 순위'], [crOpt(S, 'arch'), 'arch', crOpt(S, 'saga') ? '명예전당' : '명예의 전당'], [crOpt(S, 'cab'), 'cab', '진열장'], [crOpt(S, 'saga'), 'saga', '이야기'], [crOpt(S, 'set'), 'set', '설정']].filter(x => x[0]); return hubBtns(sm, sm.length > 5 ? 6 : sm.length > 4 ? 5 : 4).replace('class="hb ', 'class="hb sm '); })()}`;
 }
 
 // 승격 경쟁 막대(2군일 때)와 라이벌 카드
@@ -222,9 +222,11 @@ const WHO = { gm:[0, '단장'], fan:[1, '팬'], agent:[2, '에이전트'], legen
 function crTalk(S){
   const L = crL(); if(!L || !L.career) return null;
   const c = L.career, p = myP(L), col = crColor(L), w = WHO[S.who];
-  const who = w ? `<span class="tk-p" style="background-image:url(${skTint('cr-people2', col)});background-position:${(w[0] % 4) * 100 / 3}% ${Math.floor(w[0] / 4) * 100}%" aria-hidden="true"></span>` : crFace(crFaceOf(L, c, p), col, 'mid', L.my);
-  const name = w ? w[1] : p.name;
-  const notes = (S.note || []).map(l => `<p>${esc(l)}</p>`).join('');
+  // 그림이 없는 사람(히로인·가족 등, career-saga.js)은 이름 첫 글자 동그라미
+  const who = S.who === 'h' || (!w && S.ini) ? `<span class="tk-p tk-ini" style="--ic:${S.iniCol || col}" aria-hidden="true"><b>${esc(S.ini || '?')}</b></span>`
+    : w ? `<span class="tk-p" style="background-image:url(${skTint('cr-people2', col)});background-position:${(w[0] % 4) * 100 / 3}% ${Math.floor(w[0] / 4) * 100}%" aria-hidden="true"></span>` : crFace(crFaceOf(L, c, p), col, 'mid', L.my);
+  const name = S.whoName || (w ? w[1] : p.name);
+  const notes = [...(S.more || []), ...(S.note || [])].map(l => `<p>${esc(l)}</p>`).join('');
   const opts = (S.opts || []).filter(o => !o.hide).map(o => o.team
     ? `<button type="button" class="tk-o team" data-sk="opt" data-n="${o.n}">${emb(teamInfo(o.team), 'big')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`
     : `<button type="button" class="tk-o" data-sk="opt" data-n="${o.n}"><span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');

@@ -15,7 +15,7 @@ const PORT = 8769, URL0 = `http://localhost:${PORT}/baseball/?emu=1`;
   const browser = await chromium.launch({ args:['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
   const errors = [];
   const mk = async (name, url) => {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, permissions:['microphone'] });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, permissions:['microphone'] }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(`${name}: ${e.message}`));
     p.on('console', m => { if(m.type() === 'error' && !/favicon/.test(m.text())) errors.push(`${name} console: ${m.text()}`); });

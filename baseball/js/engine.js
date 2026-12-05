@@ -832,10 +832,10 @@ function playPitch(G, Psel, Bsel){
   G.pitchNo++; P.n++; P.load += POWER[Psel.w || 5].cost; fx(G, 'pitch');
   (P.ptc ||= {})[Psel.t] = (P.ptc[Psel.t] || 0) + 1;   // 구종별 투구 수 (상대 투수 분석)
   const pt = PITCH[Psel.t], vel = expVel(P, Psel.t, Psel.w) + Math.round(gauss(G) * 0.8);
-  const pq = 0.45 * P.stf + 0.35 * gradeOf(P, Psel.t) + (pt.fast ? (vel - 147) * 0.7 : 4) + POWER[Psel.w || 5].q + P.cond * 4 - fatigue(P) * 14;
+  const pq = 0.45 * P.stf + 0.35 * gradeOf(P, Psel.t) + (pt.fast ? (vel - 147) * 0.7 : 4) + POWER[Psel.w || 5].q + P.cond * 4 - fatigue(P) * 14 + (P.sk ? skillMod(G, P, 'pq', Psel) : 0);
   // 제구: 겨냥한 곳에서 얼마나 벗어나는지
   const aim = aimXY(Psel);
-  const sig = 0.25 * (1.45 - P.ctl / 100) * POWER[Psel.w || 5].err * pt.err * (1 + fatigue(P) * 0.8) * (1 - P.cond * 0.06);
+  const sig = 0.25 * (1.45 - P.ctl / 100) * POWER[Psel.w || 5].err * pt.err * (1 + fatigue(P) * 0.8) * (1 - P.cond * 0.06) * (P.sk ? 1 + skillMod(G, P, 'sig', Psel) : 1);
   const x = aim.x + gauss(G) * sig, y = aim.y + gauss(G) * sig;
   const zd = Math.max(Math.abs(x), Math.abs(y)), inZone = zd <= 1;
   G.lastLoc = { x, y };
@@ -899,7 +899,7 @@ function playPitch(G, Psel, Bsel){
   else if(swingIntent){
     if(inZone) swing = true;
     else {
-      const eye = B.eye + B.cond * 4 + SP.eye;
+      const eye = B.eye + B.cond * 4 + SP.eye + (B.sk ? skillMod(G, B, 'eye', Psel) : 0);
       const lure = pt.chase * ((y < 0 || x > 0) ? 1 : 0.5);
       swing = !check(G, '선구안', (eye / 100) * (0.6 + (zd - 1) * 2.0) - lure, '참음', '방망이가 나감');
     }
@@ -924,7 +924,7 @@ function playPitch(G, Psel, Bsel){
   const tmQ = Bsel.tm != null && Number.isFinite(Bsel.tm) ? 1 - Math.min(1, Math.abs(Bsel.tm)) : null;
   const tmAdj = tmQ == null ? 0 : (tmQ - 0.55) * 22;
   if(tmQ != null) emit(G, `판정 타이밍: ${Bsel.tm < -0.12 ? '빠름' : Bsel.tm > 0.12 ? '늦음' : '딱 맞음'}, 보정 ${tmAdj > 0 ? '+' : ''}${Math.round(tmAdj)}.`, 'd');
-  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus + tmAdj;
+  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus + tmAdj + (B.sk ? skillMod(G, B, 'bq', Psel) : 0);
   const cen = clamp(1 - zd, 0, 1);
   const pCon = 0.84 + EZ(G, [0, 0.01, 0.04]) + (bq - pq) / 110 - (inZone ? 0.12 * (1 - cen) : 0.14 + (zd - 1) * 1.0);
   const kk = sw <= 4 ? 'contact' : sw >= 7 ? 'power' : 'swing';
@@ -975,7 +975,7 @@ function playPitch(G, Psel, Bsel){
   const dirFit = !Bsel.d ? 0 : (Bsel.d === 'oppo' ? x : -x) > 0.25 ? 0.08 : (Bsel.d === 'oppo' ? x : -x) < -0.25 ? -0.08 : 0;
   if(dirFit) emit(G, dirFit > 0 ? '노린 방향으로 칠 수 있는 공입니다.' : '노린 방향과 반대쪽 공입니다.', 'd');
   const q = clamp(rnd(G) * 0.75 + 0.08 + dirFit + (tmQ == null ? 0 : (tmQ - 0.55) * 0.14) + EZ(G, [0, 0.015, 0.05]) + (bq - pq) / 220 + (inZone ? 0.18 * cen : -0.12), 0, 1);
-  const ev = clamp(0.45 * q + 0.45 * soft(B.pow + B.cond * 4, 0.5) / 100 + SP.ev + (pt.fast && vel >= 153 ? 0.02 : 0) + gauss(G) * 0.035, 0, 1.08);
+  const ev = clamp(0.45 * q + 0.45 * soft(B.pow + B.cond * 4, 0.5) / 100 + SP.ev + (pt.fast && vel >= 153 ? 0.02 : 0) + (B.sk ? skillMod(G, B, 'ev', Psel) : 0) + (P.sk ? skillMod(G, P, 'evp', Psel) : 0) + gauss(G) * 0.035, 0, 1.08);
   emit(G, `판정 타구: 정확도 ${Math.round(q * 100)}, 힘 ${Math.round(ev * 100)}.`, 'd');
   fx(G, q > 0.75 ? 'batBig' : 'bat'); G.anim.res = 'inplay';
   G.hrun = hr;
@@ -1578,4 +1578,35 @@ function mgrImportant(G, ti){
   if(batIdx(G) === ti) return risp || (b[0] != null && G.outs === 0) || (late && close && on);
   const P = curPitcher(G);
   return risp || fatigue(P) > 0.2 || P.st.r >= 4 || (late && close && on);
+}
+
+/* ---------- 특수 능력(스킬): 육성 선수가 배우는 능력 (career-saga.js에서 배우고 p.sk에 이름표로 저장) ----------
+   경기 계산의 몇 군데(타격 질 bq, 선구안 eye, 타구 속도 ev, 구위 pq, 제구 오차 sig, 상대 타구 속도 evp)에 상황에 따라 더함 */
+const SKILL_FX = {
+  clutch:   { bq: G => G.bases[1] != null || G.bases[2] != null ? 6 : 0 },                       // 찬스에 강함: 득점권
+  late:     { bq: G => skLate(G) ? 5 : 0, ev: G => skLate(G) ? 0.02 : 0 },                         // 승부사: 7회 뒤 접전
+  first:    { bq: G => !G.balls && !G.strikes ? 7 : 0 },                                          // 초구 공략
+  cut:      { bq: G => G.strikes >= 2 ? 6 : 0 },                                                  // 끈질긴 커트
+  power:    { ev: () => 0.03 },                                                                   // 파워 히터
+  eagle:    { eye: () => 8 },                                                                     // 매의 눈
+  lead:     { bq: G => !G.outs && G.bases.every(x => x == null) ? 5 : 0, eye: G => !G.outs ? 4 : 0 },   // 공격 첨병
+  fastk:    { bq: (G, s) => PITCH[s.t] && PITCH[s.t].fast ? 6 : 0 },                              // 빠른 공 킬러
+  breakk:   { bq: (G, s) => PITCH[s.t] && !PITCH[s.t].fast ? 6 : 0 },                             // 변화구 공략
+  heart:    { bq: G => G.bases.every(x => x != null) ? 8 : 0, pq: G => G.bases.every(x => x != null) ? 8 : 0 },   // 강심장: 만루
+  ace:      { pq: G => G.bases[1] != null || G.bases[2] != null ? 6 : 0 },                       // 위기 관리
+  doctork:  { pq: G => G.strikes >= 2 ? 6 : 0 },                                                  // 닥터 K
+  iron:     { pq: (G, s, p) => (p.n || 0) > 70 ? 5 : 0 },                                         // 강철 어깨: 투구 수가 많아도
+  pinpoint: { sig: () => -0.15 },                                                                 // 정밀 제구
+  strike1:  { sig: G => !G.balls && !G.strikes ? -0.25 : 0 },                                     // 초구 스트라이크
+  closer:   { pq: G => G.inning >= G.innings ? 6 : 0 },                                           // 마무리 본능
+  heavy:    { evp: () => -0.025 },                                                                // 묵직한 공
+  cheer:    { bq: G => skLate(G) ? 4 : 0, pq: G => skLate(G) ? 4 : 0 },                           // 응원의 힘 (연인)
+  nation:   { bq: G => G.inning >= G.innings - 1 ? 3 : 0, pq: G => G.inning >= G.innings - 1 ? 3 : 0 },   // 큰 경기 체질 (국가대표)
+  abroad:   { bq: (G, s) => PITCH[s.t] && PITCH[s.t].fast ? 3 : 0, pq: () => 2 },                 // 넓은 세계 (해외 경험)
+};
+function skLate(G){ const a = runsOf(G.teams[0]), h = runsOf(G.teams[1]); return G.inning >= Math.max(1, G.innings - 2) && Math.abs(a - h) <= 2; }
+function skillMod(G, p, key, sel){
+  let n = 0;
+  for(const id of p.sk){ const f = SKILL_FX[id] && SKILL_FX[id][key]; if(f) n += f(G, sel || {}, p) || 0; }
+  return n;
 }

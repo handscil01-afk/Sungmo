@@ -41,7 +41,7 @@ const PORT = 8767;
   };
   // 화면 보며 하기 새 화면: 정밀 수비는 한 화면에서 구종·코스·세기를 누르고 던지기, 공격은 타이밍 맞춰 치기로 끝까지
   for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `새 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`${tag} console: ${m.text()}`); });
@@ -91,7 +91,7 @@ const PORT = 8767;
   }
   // 만들기 화면(화면 보며 하기): 누르면 고르기만 하고 "다음"·"시작"으로 정함. 리그 만들기 한 화면, 선수 만들기 세 단계, 팀 고르기, 온라인 방 설정
   for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `만들기 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error' || m.type() === 'warning') errors.push(`${tag} console: ${m.text()}`); });
@@ -154,7 +154,7 @@ const PORT = 8767;
   }
   // 선수 육성 화면: 라커룸 → 마을 지도(장소 누르기) → 용품점에서 사기 → 가방에서 장착 → 훈련 → 선수 카드, 화면마다 한 화면에 들어가는지
   for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `육성 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error' || m.type() === 'warning') errors.push(`${tag} console: ${m.text()}`); });
@@ -207,7 +207,7 @@ const PORT = 8767;
   }
   // 구단 사무실: 화면 보며 하기에서 트레이드를 눌러서 하고, 시즌 끝에 드래프트
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch:true });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = '구단 사무실';
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press('1');
@@ -229,7 +229,7 @@ const PORT = 8767;
   }
   // 올스타 휴식기: 시즌 절반에 나오고, 홈런 더비를 끝까지 보고, 올스타전 결과를 보고, 휴식기를 끝냄 (소리와 글로 하기는 번호 키로)
   for(const view of ['1', '2']){
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch: view === '1' });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch: view === '1' }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `올스타(${view === '1' ? '화면' : '소리와 글'})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press(view);
@@ -248,7 +248,7 @@ const PORT = 8767;
   }
   // 우리 센터 팀: 소리와 글로 하기에서 번호 키와 명령 칸만으로 팀 이름·선수 이름을 정해 저장하고, 팀 고르기에서 골라 경기를 끝까지
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = '우리 센터 팀(소리와 글)';
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press('2');

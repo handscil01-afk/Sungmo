@@ -14,7 +14,7 @@ const PORT = +process.env.SHOW_PORT || 8771;
   const browser = await chromium.launch();
   const errors = [];
   const open = async (name, w, h) => {
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     await ctx.addInitScript(() => { window.__show = true; });
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`${name}: ${e.message}`));

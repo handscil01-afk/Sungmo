@@ -107,7 +107,7 @@ async function mock(uid, op, a, b){
   const errors = [];
   const check = (ok, msg) => { if(!ok) errors.push(msg); };
   const open = async (tag, uid, view, name, w = 390, h = 844) => {
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: view === 'gfx' });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: view === 'gfx' }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     await ctx.addInitScript(([v, n]) => { try{ if(!localStorage.getItem('bb_set')) localStorage.setItem('bb_set', JSON.stringify({ view:v, name:n, installDismissed:true })); }catch(e){} }, [view, name]);
     const p = await ctx.newPage();
     p.on('pageerror', e => errors.push(`${tag}: ${e.message}`));

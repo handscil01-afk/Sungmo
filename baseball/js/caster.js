@@ -376,13 +376,17 @@ function castIdleArm(){
   clearTimeout(CAST.idleT);
   if(!castOn() || (SET.castCount || 'idle') !== 'idle' || typeof G === 'undefined' || !G || G.over) return;
   const key = `${G.at}:${G.pitchNo}:${G.balls}:${G.strikes}:${G.outs}`;
-  CAST.idleT = setTimeout(() => {
+  const fire = () => {
     if(!G || G.over || key !== `${G.at}:${G.pitchNo}:${G.balls}:${G.strikes}:${G.outs}` || CAST.idleKey === key) return;
+    // 안내 목소리(녹음·기기 음성)가 아직 질문·선택지를 읽는 중이면 끝난 뒤로 미룸 (겹치지 않게)
+    const busy = (typeof GUIDE !== 'undefined' && (GUIDE.src || (GUIDE.q && GUIDE.q.length))) || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking);
+    if(busy){ CAST.idleT = setTimeout(fire, 1500); return; }
     CAST.idleKey = key;
     const ids = [G.bases.some(x => x != null) ? 'p_set3' : pick1('p_set1', 'p_set2')];   // 오래 고르는 동안 투구 전 뜸
     if(G.balls || G.strikes) ids.push(G.balls === 3 && G.strikes === 2 ? 'full' : [`cnt_b${G.balls}`, `cnt_s${G.strikes}`]);
     ids.push(`out_${G.outs}`, runClip(G.bases));
     castPlay(ids.flat(), 0);
-  }, 6000);
+  };
+  CAST.idleT = setTimeout(fire, 6000);
 }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => clearTimeout(CAST.idleT), { capture:true }));

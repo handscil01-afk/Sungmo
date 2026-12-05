@@ -21,7 +21,7 @@ const PIT_TRAIN = [['vel', '구속 훈련', '구속'], ['ctl', '제구 훈련', 
 const CR = () => { LSRC = 'career'; return LG(); };
 const C = L => L.career;
 // 내 선수: 2군이면 career.p, 1군이면 팀 명단 안에 있음
-const myP = L => C(L).where === 'minor' ? C(L).p : (findPlayer(L, C(L).id) || {}).p;
+const myP = L => C(L).where === 'minor' || C(L).where === 'abroad' ? C(L).p : (findPlayer(L, C(L).id) || {}).p;
 const isPit = p => !!p.vel;
 const ratingBat = p => (p.con * 1.2 + p.pow + p.eye * 0.8 + p.spd * 0.4 + p.def * 0.6) / 4;
 const ratingPit = p => (p.ctl + p.stf + (p.vel - 120) * 1.5) / 3;
@@ -401,7 +401,7 @@ function careerSimDay(via, listen){
 // 새 시즌 준비 (화면 없이 계산만). 돌려주는 값: { out 말할 글, retire 은퇴 사유 또는 null }
 function nextSeasonCore(L){
   const c = C(L);
-  if(c.where === 'minor'){ const p = c.p; p.cs = sumStats(p.cs, p.ss); p.ss = {}; p.seasons = (p.seasons || 0) + 1; p.age++; p.rookie = false; develop(L, p); }
+  if(c.where === 'minor' || c.where === 'abroad'){ const p = c.p; p.cs = sumStats(p.cs, p.ss); p.ss = {}; p.seasons = (p.seasons || 0) + 1; p.age++; p.rookie = false; develop(L, p); }
   const rv = typeof rivalSeasonEnd === 'function' ? rivalSeasonEnd(L) : [];
   leagueNextSeason(L);
   c.minor = {}; c.fatigue = 0; c.camp = typeof CAMP_DAYS !== 'undefined' ? CAMP_DAYS : 0;   // 새 시즌 개막 전 스프링캠프
@@ -425,6 +425,7 @@ function careerRetire(via, why){
   (L.retired ||= []).push({ id:p.id, name:p.name, team:L.my, pit:isPit(p), pos: isPit(p) ? p.role : POS[p.pos], age:p.age, seasons:p.seasons, cs:p.cs, awards:p.awards || [], hof, season:L.season });
   if(hof) (L.hof ||= []).push({ id:p.id, name:p.name, team:L.my, pit:isPit(p), cs:p.cs, awards:p.awards || [], season:L.season });
   crLog(L, `${p.name} 은퇴.${hof ? ' 명예의 전당 헌액!' : ''}`);
+  if(typeof sagaEpilogue === 'function') c.final.push(...sagaEpilogue(L));   // 국가대표·해외·연인 이야기 (career-saga.js)
   if(typeof badgeCheck === 'function') badgeCheck(L);
   saveLeague(); go(careerHome, via, c.final);
 }

@@ -166,7 +166,7 @@ const root = path.join(__dirname, '..', '..'), PORT = 9100 + Math.floor(Math.ran
   const E = [];
   try{
     for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
-      const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+      const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
       const page = await ctx.newPage(), tag = `화면(${name})`;
       page.on('pageerror', e => E.push(`${tag}: ${e.message}`));
       page.on('console', m => { if(m.type() === 'error' || m.type() === 'warning') E.push(`${tag} console: ${m.text()}`); });
@@ -219,7 +219,7 @@ const root = path.join(__dirname, '..', '..'), PORT = 9100 + Math.floor(Math.ran
     }
     // 소리와 글로 하기: 번호 키로 출석 도장과 신문
     {
-      const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+      const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
       const page = await ctx.newPage(), tag = '소리와 글';
       page.on('pageerror', e => E.push(`${tag}: ${e.message}`));
       await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press('2');

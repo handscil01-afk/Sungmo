@@ -595,6 +595,7 @@ html.skin .sk-body.f3 .pc-tm{ display:none; } html.skin .sk-body.f3 .ct .tico, h
 /* 대화 창 */
 html.skin .talk{ display:grid; grid-template-columns:auto minmax(0, 1fr); gap:8px; align-items:end; }
 html.skin .tk-who{ display:grid; justify-items:center; gap:2px; }
+html.skin .tk-ini{ display:grid; place-items:center; width:4.6rem !important; height:4.6rem !important; margin:.6rem .4rem; border-radius:50%; background:var(--ic); color:#fff; border:3px solid rgba(255,255,255,.85); box-shadow:0 3px 0 rgba(0,0,0,.25); } html.skin .tk-ini b{ font-size:1.9rem; font-weight:900; }
 html.skin .tk-p{ display:block; width:5.4rem; height:6.9rem; background-size:400% 200%; background-repeat:no-repeat; image-rendering:pixelated; filter:drop-shadow(0 3px 0 rgba(0,0,0,.3)); }
 html.skin .tk-nm{ font-size:.72rem; font-weight:900; color:#fff; background:linear-gradient(180deg, #23417e, #142b5c); border:2px solid #fff; border-radius:8px; padding:1px 8px; white-space:nowrap; }
 html.skin .tk-bub{ position:relative; padding:10px 12px; border-radius:16px; background:#fff; border:3px solid var(--line); color:var(--ink); box-shadow:0 3px 0 var(--line2); }
@@ -868,7 +869,7 @@ html.skin .sk-body.f2 .res .ban3{ width:7.5rem; } html.skin .sk-body.f2 .res .em
 /* ===== 허브 화면 (skin-hub.js) ===== */
 /* 같은 크기 아이콘 단추 */
 html.skin .hb{ display:grid; gap:6px; grid-auto-rows:1fr; }
-html.skin .hb.c1{ grid-template-columns:1fr; } html.skin .hb.c2{ grid-template-columns:repeat(2, minmax(0, 1fr)); } html.skin .hb.c3{ grid-template-columns:repeat(3, minmax(0, 1fr)); } html.skin .hb.c4{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+html.skin .hb.c1{ grid-template-columns:1fr; } html.skin .hb.c2{ grid-template-columns:repeat(2, minmax(0, 1fr)); } html.skin .hb.c3{ grid-template-columns:repeat(3, minmax(0, 1fr)); } html.skin .hb.c4{ grid-template-columns:repeat(4, minmax(0, 1fr)); } html.skin .hb.c6{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
 html.skin .hb-b{ display:grid; justify-items:center; align-content:center; gap:4px; min-height:4.2rem; padding:.45rem .25rem; border-radius:14px; border:3px solid var(--line); color:#fff; text-shadow:0 1px 0 #0b3a8c;
   background:linear-gradient(180deg, #4aa9ff 0%, #2378e6 55%, #1a62c9 100%); box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 var(--line2); }
 html.skin .hb-b b{ font-size:.78rem; font-weight:900; line-height:1.15; text-align:center; word-break:keep-all; }
