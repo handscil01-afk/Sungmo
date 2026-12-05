@@ -37,6 +37,8 @@ function suspend(lines){
   return { lines: out, ms, tail: [sp.tail, ...lines.slice(i + 1).map(l => l.s || l)] };
 }
 function go(make, via = 'init', lines = []){
+  // 화면이 넘어가면 앞 화면에서 읽던 안내는 멈춤 (녹음 안내 목소리·기기 음성). 새 화면의 안내는 아래에서 다시 읽음
+  if(selfVoice()) shutUp();
   if(UI.holdT){ clearTimeout(UI.holdT); UI.holdT = 0; document.documentElement.classList.remove('hold'); }
   // 중계 음성이 끝날 때까지 다음 선택을 받지 않음 (자동 시험은 window.__susp를 켠 때만)
   const lock = UI.castLock && !(navigator.webdriver && !window.__susp) ? UI.castLock : 0; UI.castLock = 0;

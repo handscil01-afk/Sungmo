@@ -33,6 +33,11 @@ function selfSay(text){
   if(SET.voice === 'tts') ttsSay(text);
   else if(SET.voice === 'rec' && typeof guideSay === 'function') guideSay(text);
 }
+// 읽던 안내를 바로 멈춤 (녹음 안내 목소리와 기기 음성 모두)
+function shutUp(){
+  if(typeof guideStop === 'function') guideStop();
+  if(ttsOK()){ try{ window.__utt = null; speechSynthesis.cancel(); }catch(e){} }
+}
 // 경기 결과 글(문자 중계)과 질문을 함께 읽음. 녹음한 안내 목소리면 결과 글은 캐스터 목소리 조각으로, 질문은 안내 목소리로
 function speakGame(lines, q){
   lines = (lines || []).filter(Boolean);

@@ -347,6 +347,7 @@ function castResult(res, opt = {}){
   // 새로 말할 것이 없으면(온라인에서 차례만 바뀐 상태 따위) 하던 중계를 끊지 않음
   if(!plan.length && !after.length) return null;
   castStop();
+  if(typeof shutUp === 'function' && typeof selfVoice === 'function' && selfVoice()) shutUp();   // 안내를 읽던 중이면 멈추고 중계부터 (겹치지 않게)
   if(after.length) plan.push([plan.length ? plan[plan.length - 1][0] : resAt, after.flat(3).filter(Boolean), null]);
   let end = 0;
   plan.forEach(([t, ids, late]) => { end = castPlay(ids, t, late); });
