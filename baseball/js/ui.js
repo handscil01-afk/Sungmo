@@ -247,7 +247,14 @@ function note(lines, via, kind){
   else speak(lines.join(' '));
 }
 // 질문. 녹음한 안내 목소리로만 쓸 때(rec)는 화면을 읽어 줄 낭독기가 없으므로 선택지까지 이어서 읽음
-function qText(){ const q = (UI.S && UI.S.q) || ''; return SET.voice === 'rec' && UI.S && UI.S.opts && UI.S.opts.length ? `${q} ${optionsText()}.` : q; }
+// 녹음 안내 목소리(rec)는 질문 뒤에 선택지도 읽음. '바뀔 때만'(기본)이면 바로 앞에 읽은 선택지와 같을 때(공마다 같은 화면) 질문만 읽음 (# 키로 다시 듣기)
+function qText(force){
+  const q = (UI.S && UI.S.q) || '';
+  if(SET.voice !== 'rec' || !UI.S || !UI.S.opts || !UI.S.opts.length) return q;
+  const o = optionsText();
+  if(!force && SET.optRead !== 'always' && UI.optSaid === o) return q;
+  UI.optSaid = o; return `${q} ${o}.`;
+}
 function optionsText(){
   return (UI.S.opts || []).filter(o => !o.hide).map(o => `${o.n}번 ${o.t}`).join(', ');
 }
@@ -261,6 +268,7 @@ const KEY_HELP = [
   '빼기(-): 지금 타자와 투수 정보 듣기.',
   '곱하기(*): 이 키 안내.',
   '나누기(/): 최근 기록 듣기.',
+  '우물 정(#): 질문과 선택지 다시 듣기.',
   '명령 칸에는 숫자나 낱말(상황, 점수, 선수, 기록, 도움, 뒤로, 또는 선택지 이름)을 적고 입력합니다.',
 ];
 // 두 자리 입력: 선택지가 10개를 넘는 화면에서는 숫자를 연달아(약 0.8초 안에) 누르면 두 자리 번호가 됨 (1, 0 → 10). 한 자리만 누르고 기다리면 그 번호를 고름
@@ -286,16 +294,17 @@ function keyCmd(k, via){
   if(k === '.') return back(via);
   if(k === '0') return typeof gameStatus === 'function' && G && UI.S.board ? note(gameStatus(), via, 'status') : note([`${UI.S.q || ''}`, optionsText() + '.'], via);
   if(k === '*') return note(KEY_HELP, via);
+  if(k === '#') return note([qText(true)], via);
   if(G && UI.S.board){
     if(k === '+') return note(scoreboard(G), via, 'score');
     if(k === '-') return note(whoInfo(), via, 'who');
     if(k === '/') return note(recentLines(8), via, 'recent');
   } else if('+-/'.includes(k)) return note(['경기 중에만 쓰는 키입니다.'], via);
 }
-const WORDS = { '상황':'0', '점수':'+', '점수판':'+', '선수':'-', '정보':'-', '도움':'*', '도움말':'*', '키':'*', '?':'*', '기록':'/', '뒤로':'.', '취소':'.' };
+const WORDS = { '상황':'0', '점수':'+', '점수판':'+', '선수':'-', '정보':'-', '도움':'*', '도움말':'*', '키':'*', '?':'*', '기록':'/', '뒤로':'.', '취소':'.', '다시':'#', '선택지':'#' };
 function textCmd(v){
   v = v.trim(); if(!v) return;
-  if(/^[0-9.+\-*/]$/.test(v)) return keyCmd(v, 'key');
+  if(/^[0-9.+\-*/#]$/.test(v)) return keyCmd(v, 'key');
   if(/^[0-9]{2}$/.test(v) && (UI.S.opts || []).some(o => !o.hide && String(o.n) === v)) return choose(v, 'key');   // 두 자리 번호를 한꺼번에 적은 경우
   if(UI.S.onText) return UI.S.onText(v, 'key');   // 이름·방 코드·채팅처럼 글을 받는 화면
   if(WORDS[v]) return keyCmd(WORDS[v], 'key');
@@ -330,6 +339,7 @@ function keyName(e){
   if(e.key === '-' || e.code === 'NumpadSubtract') return '-';
   if(e.key === '*' || e.code === 'NumpadMultiply') return '*';
   if(e.key === '/' || e.code === 'NumpadDivide') return '/';
+  if(e.key === '#') return '#';
   return null;
 }
 document.addEventListener('keydown', e => {

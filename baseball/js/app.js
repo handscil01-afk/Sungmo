@@ -210,6 +210,7 @@ function settingsScreen(backTo, tab){
     // 조작·접근성
     [
       { t:`읽어 주기: ${VOICES[SET.voice]}`, s:'화면 낭독기를 쓰지 않는다면 기기 음성으로 바꾸세요. 화면 낭독기와 기기 음성을 함께 켜면 두 번 읽습니다.', act: ch(() => { SET.voice = cycle(Object.keys(VOICES), SET.voice); }, () => `읽어 주기 ${VOICES[SET.voice]}`) },
+      { t:`선택지 읽기: ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`, hide: SET.voice !== 'rec', s:'녹음한 안내 목소리로 읽을 때, 공마다 같은 선택지를 다시 읽을지 정합니다. 바뀔 때만(기본)이면 질문만 읽고, 우물 정(#) 키로 선택지를 다시 듣습니다.', act: ch(() => { SET.optRead = SET.optRead === 'always' ? 'change' : 'always'; }, () => `선택지 읽기 ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`) },
       { t:`경기 결과 전달: ${DELIVER[SET.deliver || 'both']}`, s:'소리와 글: 중계 음성으로 듣고, 결과 글도 화면과 점자 단말기에 남깁니다(낭독기는 중계와 겹치지 않게 질문부터 읽습니다). 소리만: 결과 글을 숨깁니다. 글만: 중계 음성으로 결과를 말하지 않고 낭독기가 글을 읽습니다.',
         act: ch(() => { SET.deliver = cycle(['both', 'sound', 'text'], SET.deliver || 'both'); }, () => `경기 결과 전달 ${DELIVER[SET.deliver]}`) },
       { t:`코스 번호 배열: ${SET.pad === 'pc' ? '컴퓨터 숫자판식 (7 8 9가 위)' : '전화기식 (1 2 3이 위)'}`, s:'코스를 고를 때 숫자와 스트라이크 존 칸을 맞추는 방법입니다. 쓰는 키보드의 숫자 배열에 맞추세요.', act: ch(() => { SET.pad = SET.pad === 'pc' ? 'phone' : 'pc'; }, () => `코스 번호 ${SET.pad === 'pc' ? '7 8 9가 높은 공' : '1 2 3이 높은 공'}`) },

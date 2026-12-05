@@ -25,7 +25,7 @@ function guideLoadMap(){
     const m = {}, rm = {}, made = new Set(ix.guide || []);
     (j.bundles || []).forEach(b => b.lines.forEach(l => { const k = guideNorm(l.text), to = /^x_/.test(l.id) ? rm : m; if(k && !to[k] && made.has(l.id)) to[k] = l.id; }));
     GUIDE.rmap = rm;
-    Object.entries(GUIDE_ALIAS).forEach(([k, id]) => { if(id) m[k] = id; });
+    Object.entries(GUIDE_ALIAS).forEach(([k, id]) => { if(id && !m[k]) m[k] = id; });   // 그 말을 따로 녹음했으면 녹음한 것을 씀
     Object.entries(GUIDE_ALIAS_TEXT).forEach(([k, ts]) => { const ids = ts.map(t => m[guideNorm(t)]); if(ids.every(Boolean)) m[guideNorm(k)] = ids.length ? ids : GUIDE_SKIP; });
     // "1회초" 같은 붙은 말은 녹음한 "1회" + "초"로
     for(let i = 1; i <= 9; i++) ['초', '말'].forEach(h => { const a = m[`${i}회`], b = m[h]; if(a && b && !m[`${i}회${h}`]) m[`${i}회${h}`] = [a, b]; });
@@ -79,7 +79,7 @@ function guideSay(text, relay){
   guideLoadMap().then(() => {
     if(gen !== GUIDE.gen) return;
     // 문자 중계는 캐스터 목소리 조각을 먼저 찾고, 없으면 안내 목소리 조각(경기 소개 같은 글)으로
-    const plan = [...(relay ? guidePlan(relay, { ...GUIDE.map, ...GUIDE.rmap }) : []), ...(text ? guidePlan(text) : [])];
+    const plan = [...(relay ? guidePlan(relay, { ...GUIDE.map, ...GUIDE.rmap }) : []), ...(text ? guidePlan(text, { ...GUIDE.rmap, ...GUIDE.map }) : [])];   // 질문·안내는 안내 목소리 먼저, 없으면 캐스터 목소리 조각(최근 기록 듣기 같은 중계 글)
     plan.forEach(x => { if(x.id) guideLoad(x.id); });
     GUIDE.q = plan;
     // 중계 음성(캐스터·해설)이 말하는 중이면 끝날 때까지 기다렸다가 읽음: 두 목소리가 겹치지 않게 (최대 20초)
