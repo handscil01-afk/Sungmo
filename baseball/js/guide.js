@@ -39,10 +39,22 @@ function guideLoad(id){
   const c = audio(); if(!c || GUIDE.buf[id] || GUIDE.loading[id]) return GUIDE.loading[id];
   GUIDE.loading[id] = fetch(new URL(`voice/guide/${id}.mp3`, document.baseURI).href).then(r => r.arrayBuffer())
     .then(ab => new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if(p && p.then) p.then(ok, no); }))
-    .then(b => { GUIDE.buf[id] = b; }).catch(() => {});
+    .then(b => {
+      GUIDE.buf[id] = b;
+      // 풀어 둔 소리는 250개까지만 (오래된 것부터 버림: 다시 쓰면 저장된 파일을 다시 풂)
+      const ks = Object.keys(GUIDE.buf); if(ks.length > 250) ks.slice(0, ks.length - 250).forEach(k => { delete GUIDE.buf[k]; delete GUIDE.loading[k]; });
+    }).catch(() => { delete GUIDE.loading[id]; });
   return GUIDE.loading[id];
 }
-function guidePreload(){ guideLoadMap().then(() => [...new Set(GUIDE.ids)].forEach(guideLoad)); }
+// 미리 받기: 파일만 받아 두고(서비스 워커·브라우저가 저장) 소리로 풀기는 읽을 때 함. 960개쯤을 한꺼번에 풀면 휴대폰 메모리가 모자람
+function guidePreload(){
+  if(GUIDE.pre) return; GUIDE.pre = true;
+  guideLoadMap().then(() => {
+    const ids = [...new Set(GUIDE.ids)];
+    const next = () => { const id = ids.shift(); if(!id) return; fetch(new URL(`voice/guide/${id}.mp3`, document.baseURI).href).catch(() => {}).then(next); };
+    for(let k = 0; k < 4; k++) next();   // 4개씩 차례로
+  });
+}
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(SET.voice === 'rec') guidePreload(); }, { capture:true, once:true }));
 
 // 글 → [{id} | {tts:글}] 순서. 낱말(띄어쓰기) 단위로, 앞에서부터 가장 긴 녹음 문구를 찾음
