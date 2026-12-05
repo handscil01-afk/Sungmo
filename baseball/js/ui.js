@@ -51,7 +51,7 @@ function go(make, via = 'init', lines = []){
   const castNow = UI.castNow; UI.castNow = false;   // 중계 음성이 결과를 말하면 화면 낭독기는 질문만
   const sayAll = UI.S.say.filter(l => !l.after).map(l => l.s || l), say = castNow ? [] : sayAll;
   // 녹음한 안내 목소리(rec)로 쓸 때는 중계 음성이 끝난 뒤 문자 중계(결과 글)도 이어서 읽음 (결과 전달이 '소리만'이면 빼고)
-  const relay = castNow && SET.voice === 'rec' && SET.deliver !== 'sound' ? sayAll : [];
+  const relay = castNow && SET.voice === 'rec' && SET.deliver !== 'sound' && typeof relayExtra === 'function' ? relayExtra(sayAll) : [];
   if(lock){
     document.documentElement.classList.add('castwait'); UI.castEnd = performance.now() + lock;
     UI.castT = setTimeout(() => {
