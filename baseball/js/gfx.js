@@ -121,10 +121,10 @@ function drawPerson(kind, x, foot, team, pose, flip, row = 0){
 // 투수 폼: 선수 꾸미기로 정한 폼(P.form)이 있으면 그것, 없으면 투수마다 정해짐 (오버핸드 60%, 사이드암 25%, 언더핸드 15%). 그림 줄 번호
 function armSlot(P){ if(P.form != null) return P.form; let h = 7; for(const c of String(P.name) + P.id) h = (h * 31 + c.charCodeAt(0)) | 0; const v = Math.abs(h) % 20; return v < 12 ? 0 : v < 17 ? 1 : 2; }
 // 화면 배치: 그림 파일 배경과 코드로 그린 배경의 자리가 다름
-const LAY_IMG = { pitcher:[128, 121], batR:[76, 214], batL:[180, 214], catcher:[128, 244], zone:[128, 160, 12, 11], release:[[121, 88], [114, 96], [118, 108]] };
+const LAY_IMG = { pitcher:[128, 110], batR:[76, 214], batL:[180, 214], catcher:[128, 244], zone:[128, 160, 12, 11], release:[[121, 77], [114, 85], [118, 97]] };
 const LAY_CODE = { pitcher:[128, 102], batR:[106, 202], batL:[150, 202], catcher:[128, 218], zone:[128, 186, 10, 9], release:[[130, 92], [126, 96], [128, 100]] };
-// 밤 경기(G.night): 밤 야구장 그림(bg-pitch-n)은 마운드가 9점 위에 있어서 투수만 올림
-const LAY_NIGHT = { ...LAY_IMG, pitcher:[128, 112], release: LAY_IMG.release.map(([x, y]) => [x, y - 9]) };
+// 밤 경기(G.night): 지금 밤 야구장 그림(bg-pitch-n)은 낮 그림과 마운드 자리가 같음 (다른 그림으로 바꾸면 다시 잼)
+const LAY_NIGHT = LAY_IMG;
 const nightOn = () => typeof G !== 'undefined' && !!G && !!G.night;
 const lay = () => GX.img['bg-pitch'] && GX.meta.pitcher ? (nightOn() && GX.img['bg-pitch-n'] ? LAY_NIGHT : LAY_IMG) : LAY_CODE;
 

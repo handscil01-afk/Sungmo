@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """GPT로 만든 큰 도트 그림을 게임 크기(256x224 화면 기준) 스프라이트로 바꿈.
 사용법: python3 -I baseball/tools/sprites.py <원본 폴더>   (결과는 baseball/img/ 와 img/index.json)
+- "green": true 이면 순수 초록 배경을 지운다. 결과 index.json은 이미 있는 항목을 남기고 이번 그림만 고친다.
 - 투명 배경이 아니면(체크무늬) 테두리에서부터 밝은 무채색을 지워 배경을 만든다(검정 윤곽선에서 멈춤).
 - 빈 줄·빈 칸으로 동작 칸을 나누고, 같은 비율로 줄인 뒤 색 수를 줄이고 반투명을 없앤다.
 - 칸은 모두 같은 크기로 맞추고, 발끝을 칸 아래에, 모자(자홍색) 가운데를 칸 가운데에 맞춘다."""
@@ -29,6 +30,14 @@ def remove_checker(im):
         seen[y, x] = True
         stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
     a[..., 3] = np.where(seen, 0, 255)
+    return Image.fromarray(a.astype(np.uint8))
+
+def remove_green(im):
+    """순수 초록(#00FF00) 배경과 초록이 섞인 가장자리를 지움"""
+    a = np.array(im).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    key = g > np.maximum(r, b) * 1.3 + 30
+    a[..., 3] = np.where(key, 0, 255)
     return Image.fromarray(a.astype(np.uint8))
 
 def runs(profile, gap):
@@ -118,6 +127,9 @@ def tidy(im, colors=20):
     q = np.array(rgb).astype(int)
     r, g, b = q[..., 0], q[..., 1], q[..., 2]
     mag = (r > 150) & (b > 150) & (g < 110)
+    # 줄일 때 자홍색 줄과 흰 바탕이 섞인 분홍 점도 팀 색 자리로 (그대로 두면 팀 색으로 안 바뀜)
+    mag |= (r > 180) & (b > 180) & (g < 175) & (r - g > 70) & (b - g > 70)
+    q[(r > 200) & (b > 200) & (g >= 175) & ~mag] = [252, 252, 252]   # 옅은 분홍 얼룩은 흰 바탕으로
     q[mag] = [255, 0, 255]
     q[(r + g + b) < 90] = [0, 0, 0]
     out = np.dstack([q.astype(np.uint8), a[..., 3]])
@@ -263,12 +275,15 @@ def icons(name, im, cols, rows, size=32):
     print(name, out.size)
     return { 'w': size, 'h': size, 'n': cols, 'rows': rows }
 
-meta = {}
+# 이미 있는 그림의 칸 정보는 남기고, 이번에 만든 그림만 고침
+try: meta = json.load(open(os.path.join(OUT, 'index.json')))
+except Exception: meta = {}
 cfg = json.load(open(os.path.join(SRC, 'sprites.json')))
 for name, c in cfg.items():
     im = load(c['file'])
     if c.get('crop'): im = im.crop(tuple(c['crop']))
     if c.get('checker'): im = remove_checker(im)
+    if c.get('green'): im = remove_green(im)
     kind = c['kind']
     if kind == 'bg': meta[name] = background(name, im)
     elif kind == 'bgwide': meta[name] = bgwide(name, im, c['size'])
