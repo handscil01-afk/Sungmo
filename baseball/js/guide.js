@@ -16,13 +16,15 @@ function guideLoadMap(){
   const get = f => fetch(new URL(f, document.baseURI).href).then(r => r.json());
   // 녹음 문구 목록 중 실제로 녹음해 둔 것(voice/index.json의 guide)만 씀. 아직 녹음하지 않은 문구는 기기 음성으로
   GUIDE.p = Promise.all([get('voice/guide-lines.json'), get('voice/index.json')]).then(([j, ix]) => {
-    const m = {}, made = new Set(ix.guide || []);
-    (j.bundles || []).forEach(b => b.lines.forEach(l => { const k = guideNorm(l.text); if(k && !m[k] && made.has(l.id)) m[k] = l.id; }));
+    // 메뉴·질문(안내 목소리 g_)과 문자 중계(캐스터 목소리 x_)는 따로 찾음: 한 문장 안에서 목소리가 섞이지 않게
+    const m = {}, rm = {}, made = new Set(ix.guide || []);
+    (j.bundles || []).forEach(b => b.lines.forEach(l => { const k = guideNorm(l.text), to = /^x_/.test(l.id) ? rm : m; if(k && !to[k] && made.has(l.id)) to[k] = l.id; }));
+    GUIDE.rmap = rm;
     Object.entries(GUIDE_ALIAS).forEach(([k, id]) => { if(id) m[k] = id; });
     // 팀 줄임 이름(웨일즈)도 녹음한 팀 이름으로
     if(typeof TEAMS !== 'undefined') TEAMS.forEach(t => { const id = `g_t_${t.key}`; if(Object.values(m).includes(id) && t.short) m[guideNorm(t.short)] = m[guideNorm(t.short)] || id; });
-    GUIDE.map = m; GUIDE.ids = Object.values(m);
-  }).catch(() => { GUIDE.map = {}; GUIDE.ids = []; });
+    GUIDE.map = m; GUIDE.ids = [...Object.values(m), ...Object.values(rm)];
+  }).catch(() => { GUIDE.map = {}; GUIDE.rmap = {}; GUIDE.ids = []; });
   return GUIDE.p;
 }
 function guideLoad(id){
@@ -36,8 +38,8 @@ function guidePreload(){ guideLoadMap().then(() => [...new Set(GUIDE.ids)].forEa
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(SET.voice === 'rec') guidePreload(); }, { capture:true, once:true }));
 
 // 글 → [{id} | {tts:글}] 순서. 낱말(띄어쓰기) 단위로, 앞에서부터 가장 긴 녹음 문구를 찾음
-function guidePlan(text){
-  const map = GUIDE.map || {}, out = [];
+function guidePlan(text, map){
+  map = map || GUIDE.map || {}; const out = [];
   const pushTTS = t => { t = t.trim(); if(!t) return; const last = out[out.length - 1]; if(last && last.tts != null) last.tts += ' ' + t; else out.push({ tts:t }); };
   String(text).split(/(?<=[.?!,:·])\s+|[()]/).forEach(part => {
     // "1번 치기" → 번호 + 선택지, "제3구" 같은 붙은 말도 낱말로
@@ -61,13 +63,14 @@ function guideStop(){
   if(GUIDE.src){ try{ GUIDE.src.onended = null; GUIDE.src.stop(); }catch(e){} GUIDE.src = null; }
   if(GUIDE.utt){ GUIDE.utt = null; try{ speechSynthesis.cancel(); }catch(e){} }
 }
-function guideSay(text){
-  if(!text) return;
+// relay: 앞에 읽을 문자 중계 글(캐스터 목소리 조각으로), text: 이어서 읽을 질문·안내(안내 목소리로)
+function guideSay(text, relay){
+  if(!text && !relay) return;
   guideStop();
   const gen = GUIDE.gen;
   guideLoadMap().then(() => {
     if(gen !== GUIDE.gen) return;
-    const plan = guidePlan(text);
+    const plan = [...(relay ? guidePlan(relay, GUIDE.rmap) : []), ...(text ? guidePlan(text) : [])];
     plan.forEach(x => { if(x.id) guideLoad(x.id); });
     GUIDE.q = plan; guideNext(gen);
   });

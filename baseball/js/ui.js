@@ -57,26 +57,26 @@ function go(make, via = 'init', lines = []){
     UI.castT = setTimeout(() => {
       UI.castT = 0; document.documentElement.classList.remove('castwait');
       if(typeof castIdleArm === 'function' && UI.S && UI.S.board) castIdleArm();
-      if(castNow && (!sus || sus.ms < lock)) speak([...relay, qText()].join(' '));
+      if(castNow && (!sus || sus.ms < lock)) speakGame(relay, qText());
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, Math.max(lock, sus ? sus.ms : 0) + 50);
   }
   if(sus){
     // 앞부분만 먼저 읽고, 시간이 지나면 결과와 질문
-    speak(say.join(' '));
+    speakGame(say, '');
     UI.holdT = setTimeout(() => {
       UI.holdT = 0; document.documentElement.classList.remove('hold');
       if(typeof skinHudRefresh === 'function') skinHudRefresh();
-      speak([...(castNow ? (lock && sus.ms < lock ? [] : relay) : sus.tail), lock && sus.ms < lock ? '' : qText()].filter(Boolean).join(' '));
+      speakGame(castNow ? (lock && sus.ms < lock ? [] : relay) : sus.tail, lock && sus.ms < lock ? '' : qText());
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, sus.ms);
     return;
   }
-  const msg = [...say, lock && castNow ? '' : qText()].filter(Boolean).join(' ');
+  const q2 = lock && castNow ? '' : qText(), msg = [...say, q2].filter(Boolean).join(' ');
   if(via === 'click'){
     setTimeout(() => { const el = UI.S.focusCmd ? $('#cmd') : say.length ? $('#say') : $('#q'); if(el) el.focus({ preventScroll:false }); }, 40);
-    if(selfVoice()) selfSay(msg);
-  } else if(via === 'key' || via === 'auto') speak(msg);
+    if(SET.voice === 'rec') speakGame(say, q2); else if(selfVoice()) selfSay(msg);
+  } else if(via === 'key' || via === 'auto') speakGame(say, q2);
 }
 // 같은 화면을 다시 그림 (설정을 바꿨을 때, 설치 단추가 생겼을 때). 초점은 그대로
 function rerender(){ if(!UI.make) return; UI.S = UI.make(); if(UI.say.length || !UI.S.say) UI.S.say = UI.say; if(typeof badgeFlush === 'function') badgeFlush(UI.S, true); addStatusOpt(UI.S); render(); }
