@@ -27,18 +27,24 @@ function ttsSay(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
+// 앱이 직접 소리 내어 읽는 방식인지 (기기 음성 tts · 녹음한 안내 목소리 rec). 화면 낭독기(sr)는 낭독기가 읽음
+const selfVoice = () => SET.voice === 'tts' || SET.voice === 'rec';
+function selfSay(text){
+  if(SET.voice === 'tts') ttsSay(text);
+  else if(SET.voice === 'rec' && typeof guideSay === 'function') guideSay(text);
+}
 // 모든 안내는 여기로
 function speak(text){
   if(!text) return;
   // 안내를 읽는 동안 중계는 작게. 기기 음성은 끝날 때까지(최대 12초), 낭독기·글은 글자 수로 어림함
-  if(SET.voice !== 'off' && typeof castDuck === 'function') castDuck(SET.voice === 'tts' ? 12 : Math.min(6, 0.8 + text.length * 0.09));
-  if(SET.voice === 'tts') ttsSay(text);
+  if(SET.voice !== 'off' && typeof castDuck === 'function') castDuck(selfVoice() ? 12 : Math.min(6, 0.8 + text.length * 0.09));
+  if(selfVoice()) selfSay(text);
   else if(SET.voice === 'sr' || SET.voice === 'cast') liveSay(text);
 }
 // 아이폰은 처음 한 번 터치 안에서 읽어야 그 뒤로도 읽어 줌
 let ttsWarm = false;
 document.addEventListener('pointerdown', () => {
-  if(ttsWarm || SET.voice !== 'tts' || !ttsOK()) return;
+  if(ttsWarm || !selfVoice() || !ttsOK()) return;
   ttsWarm = true; try{ const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }catch(e){}
 }, true);
 

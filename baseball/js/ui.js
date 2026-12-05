@@ -55,7 +55,7 @@ function go(make, via = 'init', lines = []){
     UI.castT = setTimeout(() => {
       UI.castT = 0; document.documentElement.classList.remove('castwait');
       if(typeof castIdleArm === 'function' && UI.S && UI.S.board) castIdleArm();
-      if(castNow && !sus) speak(UI.S.q || '');
+      if(castNow && !sus) speak(qText());
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, Math.max(lock, sus ? sus.ms : 0) + 50);
   }
@@ -65,15 +65,15 @@ function go(make, via = 'init', lines = []){
     UI.holdT = setTimeout(() => {
       UI.holdT = 0; document.documentElement.classList.remove('hold');
       if(typeof skinHudRefresh === 'function') skinHudRefresh();
-      speak([...(castNow ? [] : sus.tail), lock && sus.ms < lock ? '' : UI.S.q].filter(Boolean).join(' '));
+      speak([...(castNow ? [] : sus.tail), lock && sus.ms < lock ? '' : qText()].filter(Boolean).join(' '));
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, sus.ms);
     return;
   }
-  const msg = [...say, lock && castNow ? '' : UI.S.q].filter(Boolean).join(' ');
+  const msg = [...say, lock && castNow ? '' : qText()].filter(Boolean).join(' ');
   if(via === 'click'){
     setTimeout(() => { const el = UI.S.focusCmd ? $('#cmd') : say.length ? $('#say') : $('#q'); if(el) el.focus({ preventScroll:false }); }, 40);
-    if(SET.voice === 'tts') ttsSay(msg);
+    if(selfVoice()) selfSay(msg);
   } else if(via === 'key' || via === 'auto') speak(msg);
 }
 // 같은 화면을 다시 그림 (설정을 바꿨을 때, 설치 단추가 생겼을 때). 초점은 그대로
@@ -236,12 +236,14 @@ function back(via){
 // kind: 화면 보며 하기에서 정보를 그림으로 보여 줄 때 쓰는 종류 (score 점수판 · who 타자와 투수 · status 지금 상황 · recent 최근 기록)
 function note(lines, via, kind){
   UI.note = lines;
-  if(VIEW.gfx && typeof skinNote === 'function'){ skinNote(lines, null, null, kind); if(via !== 'click') speak(lines.join(' ')); else if(SET.voice === 'tts') ttsSay(lines.join(' ')); return; }
+  if(VIEW.gfx && typeof skinNote === 'function'){ skinNote(lines, null, null, kind); if(via !== 'click') speak(lines.join(' ')); else if(selfVoice()) selfSay(lines.join(' ')); return; }
   const nt = $('#note');
   nt.innerHTML = lines.map(l => `<p>${esc(l)}</p>`).join(''); nt.hidden = false;
-  if(via === 'click'){ setTimeout(() => nt.focus(), 40); if(SET.voice === 'tts') ttsSay(lines.join(' ')); }
+  if(via === 'click'){ setTimeout(() => nt.focus(), 40); if(selfVoice()) selfSay(lines.join(' ')); }
   else speak(lines.join(' '));
 }
+// 질문. 녹음한 안내 목소리로만 쓸 때(rec)는 화면을 읽어 줄 낭독기가 없으므로 선택지까지 이어서 읽음
+function qText(){ const q = (UI.S && UI.S.q) || ''; return SET.voice === 'rec' && UI.S && UI.S.opts && UI.S.opts.length ? `${q} ${optionsText()}.` : q; }
 function optionsText(){
   return (UI.S.opts || []).filter(o => !o.hide).map(o => `${o.n}번 ${o.t}`).join(', ');
 }
