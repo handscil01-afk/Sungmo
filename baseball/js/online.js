@@ -107,9 +107,17 @@ function lobbyScreen(){
     { n:2, t:'방 코드 다시 듣기', act: v => note([`방 코드는 ${spaced(NET.code)}입니다.`], v) },
     { n:3, t:'초대 링크 보내기', hide: !host, s:'카카오톡이나 문자로 링크를 보내면, 받은 사람은 이름만 적고 바로 들어옵니다.', act: v => shareRoom(v) },
     { n:4, t:'채팅과 음성 대화', s: voiceLabel(), act: v => go(talkScreen, v) },
+    { n:6, t:'내 팀 바꾸기', hide: host || !NET.cfg, s: NET.cfg ? `지금: ${teamInfo(NET.cfg.guestTeam).name}. 방장이 정한 팀 말고 하고 싶은 팀을 고릅니다.` : '', act: v => go(guestTeamScreen, v) },
     { n:5, t:'상대 내보내기', hide: !host || !peer, act: () => openDlg('상대 내보내기', [`${peer.name}님을 방에서 내보낼까요?`], [{ label:'내보내기', act: () => netKick() }, { label:'그만두기' }]) },
     { n:9, t: host ? '방 닫기' : '방에서 나가기', act: () => leaveRoomAsk() },
   ] };
+}
+// 손님: 하고 싶은 팀 고르기 → 방장 기기에 보내고, 방장 기기가 확인해 경기 설정(cfg)을 바꾸면 대기실에 바로 보임
+function guestTeamScreen(){
+  const c = NET.cfg || {}, list = TEAMS.filter(t => t.key !== c.hostTeam);
+  return { q:'내 팀을 고르세요.', note:[`방장 팀: ${teamInfo(c.hostTeam).name}. 같은 팀은 고를 수 없습니다.`], back: v => go(lobbyScreen, v),
+    opts: list.map((t, i) => ({ n: i + 1, t: t.name + (t.key === c.guestTeam ? ' (지금 팀)' : ''), s:`${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}`,
+      act: v => { if(t.key !== c.guestTeam) netSendAct({ k:'team', key: t.key }); go(lobbyScreen, v, [t.key === c.guestTeam ? '지금 팀 그대로입니다.' : `고른 팀: ${t.name}. 방장 기기가 확인하면 바뀝니다.`]); } })) };
 }
 async function shareRoom(via){
   const url = `${location.origin}${location.pathname}?room=${NET.code}`;
@@ -221,8 +229,16 @@ const VALID_PITCH = c => c && (c.k === 'ibb' || (c.k === 'pitch' && PITCH[c.t] &
   && [0, 1, 2].includes(c.r) && [0, 1, 2].includes(c.c) && ['in', 'edge', 'out'].includes(c.e) && Number.isInteger(c.w) && c.w >= 1 && c.w <= 9));
 const VALID_BAT = c => c && ['swing', 'power', 'contact', 'take', 'bunt', 'steal'].includes(c.k) && (c.s == null || (Number.isInteger(c.s) && c.s >= 1 && c.s <= 9)) && (c.aim == null || (Number.isInteger(c.aim.r) && Number.isInteger(c.aim.c) && c.aim.r >= 0 && c.aim.r <= 2 && c.aim.c >= 0 && c.aim.c <= 2)) && [null, 'fast', 'break'].includes(c.g ?? null) && (c.k !== 'steal' || stealCands(G).includes(c.from));
 function onAct(v){
-  if(NET.role !== 'host' || !G || G.over) return;
+  if(NET.role !== 'host') return;
   let a; try{ a = JSON.parse(v.c); }catch(e){ return; }
+  // 경기 전(대기실): 손님이 자기 팀을 고름. 방장 팀과 같은 팀·없는 팀은 받지 않음 (우리 센터 팀은 상대 기기에 자료가 없어 뺌)
+  if(a.k === 'team'){
+    if(G && !G.over) return;
+    if(!TEAMS.some(t => t.key === a.key) || a.key === NET.cfg.hostTeam || a.key === NET.cfg.guestTeam) return;
+    netSetCfg({ ...NET.cfg, guestTeam: a.key }).then(() => { if(UI.make === lobbyScreen) go(lobbyScreen, 'auto', [`${NET.peer ? NET.peer.name : '손님'}님이 팀을 바꿨습니다: ${teamInfo(a.key).name}.`]); }).catch(e => netNotice(netErr(e)));
+    return;
+  }
+  if(!G || G.over) return;
   const side = 1 - NET.side, def = 1 - batIdx(G), role = side === def ? 'def' : 'off';
   if(G.review){   // 판독이 걸려 있으면 그 판독 여부만 받음
     if(a.k === 'review' && G.review.side === side){ const r = resolveReview(G, !!a.yes); gameNext('auto', r); }
