@@ -8,7 +8,7 @@
 const GX = { W:256, H:224, cv:null, ctx:null, key:'', anim:null, queue:[], raf:0, img:{}, tinted:{}, meta:{}, cam:{ x:0, y:0 }, lastAnimN:null, lastPlayN:null };
 const PAL = { sky:'#5c94fc', stand:'#3c3c64', fence:'#00682c', grass:'#38a838', grass2:'#4cbc4c', dirt:'#c88850', dirt2:'#b87840', line:'#fcfcfc',
   skin:'#f8b878', white:'#fcfcfc', black:'#000000', glove:'#a85010', bat:'#e4a050', ball:'#fcfcfc', ink:'#fcfc54', red:'#f83800' };
-const GX_FILES = ['steal-cut', 'bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-props'];
+const GX_FILES = ['steal-cut', 'bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-people2', 'cr-props'];
 // 결과 글씨 (banners.png를 쓸 때는 이 순서로 한 줄에 하나씩, 128×32)
 const BANNERS = ['스트라이크!', '볼', '헛스윙!', '파울', '안타!', '2루타!', '3루타!', '홈런!', '아웃!', '삼진!', '볼넷', '세이프!', '몸에 맞는 공'];
 const BANNERS2 = ['비디오 판독', '판정 번복!', '원심 유지', '견제!', '도루!', '병살!', '끝내기!', '게임 셋!'];
@@ -222,9 +222,8 @@ function drawPitchScene(G, A){
     });
   }
   const bp = left ? L.batL : L.batR;
-  // 서 있는 자세만 반대로 뒤집음 (왼쪽 타석은 방망이를 오른쪽에 들고 섬). 휘두르는 그림은 원래 방향 그대로
-  // 왼쪽 타석(오른손): 방망이를 오른쪽에 들고 서서 왼쪽으로 휘두르고, 휘두른 뒤 방망이가 왼쪽 위로. 오른쪽 타석은 그 반대
-  drawPerson('batter', bp[0], bp[1], T.color, bPose, (bPose === 'stance' || bPose === 'swing') ? !left : left);
+  // 타자 그림(2026-12 새 그림)은 네 칸 모두 오른손 타자가 홈플레이트(화면 오른쪽)를 보는 모습. 왼손 타자만 좌우를 뒤집음
+  drawPerson('batter', bp[0], bp[1], T.color, bPose, left);
   scoreBar(G);
   if(A && ph === 'result' && A.banner) banner(A.banner, 112, A.bannerColor || PAL.ink, 22);
 }
@@ -548,12 +547,12 @@ function drawBasePlay(o, k){
   if(GX.meta.umpire) drawPerson('umpire', X(196), 132, '#ff00ff', k > Math.max(arrive, tagT) + 0.04 ? (o.safe ? 'u2' : 'u1') : 'u0', flip);
   // 야수: 공을 기다리다 받으면 글러브를 베이스 쪽으로
   const hasRunner = GX.meta.runner && tinted('runner', T.color);
-  const fPose = k < tagT - 0.15 ? 'tag1' : 'tag0';
+  const fPose = k < tagT - 0.15 ? 'tag0' : 'tag1';   // 공을 기다리다(글러브 내밂) 받으면 태그
   // 주자: 달리다가 슬라이딩
   const rx = k < arrive ? -30 + (128 - 22 + 30) * (k / arrive) : 128 - 22 + (k - arrive) * 10;
   const sliding = k > arrive - 0.18;
   if(hasRunner){
-    drawPerson('runner', X(152), 162, F.color, fPose, flip);
+    drawPerson('runner', X(152), 162, F.color, fPose, !flip);   // 야수는 베이스(주자) 쪽을 봄
     drawPerson('runner', X(Math.min(rx, 116)), 162, T.color, sliding ? 'slideF' : (Math.floor(k * 14) % 2 ? 'run1' : 'run0'), flip);
     if(sliding) for(let i = 0; i < 4; i++) R(X(rx - 34 - i * 5) , 152 + (i % 2) * 4, 3, 3, '#f8e0b0');
   } else {
@@ -866,7 +865,7 @@ function drawSceneImg(sc, t){
     const n = Math.floor(t / 1.2), off = k === 'eye' && n % 2 === 1, q = Math.min(1, loop / 0.5);
     const sx = 128, sy = 100, tx = off ? 170 : 132, ty = off ? 190 : 168;
     const swing = !off && loop > 0.45, after = loop - 0.5;
-    drawPerson('batter', 92, 216, col, swing ? (loop < 0.6 ? 'swing' : 'swfollow') : 'stance', swing ? loop < 0.6 : true);
+    drawPerson('batter', 92, 216, col, swing ? (loop < 0.6 ? 'swing' : 'swfollow') : 'stance', false);
     if(loop < 0.5) ball(sx + (tx - sx) * q, sy + (ty - sy) * q, 1.5 + q * 3);
     else if(!off) ball(tx + after * 60, ty - after * 260, 4 - after * 3);
     else ball(tx, ty, 4.5);
@@ -919,15 +918,17 @@ function drawSceneImg(sc, t){
     const e = k.slice(3), me = (x, f) => standMe(x, f, col);
     if(e === 'senior' || e === 'rival' || e === 'coach'){
       bgImg('cr-cage');
-      cell('cr-people', e === 'coach' ? 4 : 7, 78, 216, e === 'coach' ? null : col, false, 1.6);
+      // 말을 거는 사람은 대화 창과 같은 그림(cr-people2, skin-career.js의 WHO): 레전드 3 · 라이벌 5 · 동료(선배) 6
+      cell('cr-people2', e === 'coach' ? 3 : e === 'rival' ? 5 : 6, 78, 216, col, false, 1.6);
       me(184, 216);
       if(e === 'rival') cell('cr-props', 7, 128, 120 + bob, null, false, 1.3);
-    } else if(e === 'fan'){ bgImg('cr-fansign', col); cell('cr-people', 0, 80, 218, null, false, 1.6); me(180, 218); }
-    else if(e === 'sponsor'){ bgImg('cr-shop', col); cell('cr-props', 5, 70, 216, null, false, 1.6); cell('cr-people', 2, 128, 216, null, false, 1.5); cell('cr-train', 7, 196, 216, col, false, 1.4); }
-    else if(e === 'press'){ bgImg('cr-fansign', col); cell('cr-life', 1, 128, 196, col, false, 1.3); cell('cr-people', 3, 50, 222, null, false, 1.4); cell('cr-people', 2, 208, 222, null, true, 1.4); if(Math.floor(t * 3) % 3 === 0) R(0, 0, 256, 224, 'rgba(255,255,255,0.25)'); }
+    } else if(e === 'fan'){ bgImg('cr-fansign', col); cell('cr-people2', 1, 80, 218, col, false, 1.6); me(180, 218); }
+    else if(e === 'sponsor'){ bgImg('cr-shop', col); cell('cr-props', 5, 70, 216, null, false, 1.6); cell('cr-people2', 2, 128, 216, col, false, 1.5); cell('cr-train', 7, 196, 216, col, false, 1.4); }
+    else if(e === 'press'){ bgImg('cr-fansign', col); cell('cr-life', 1, 128, 196, col, false, 1.3); cell('cr-people2', 7, 50, 222, col, false, 1.4); cell('cr-people', 2, 208, 222, null, true, 1.4); if(Math.floor(t * 3) % 3 === 0) R(0, 0, 256, 224, 'rgba(255,255,255,0.25)'); }
     else if(e === 'cold'){ bgImg('cr-room'); cell('cr-life', 4, 130, 214, col, false, 1.6); cell('cr-props', 6, 210, 200, null, false, 1.2); }
-    else if(e === 'birthday'){ bgImg('cr-room'); cell('cr-life', 6, 128, 214, col, false, 1.6); cell('cr-props', 1, 50, 214, null, false, 1.2); cell('cr-props', 2, 210, 110 + bob, null, false, 1.2); }
+    else if(e === 'birthday'){ bgImg('cr-room'); cell('cr-life', 6, 128, 214, col, false, 1.6); cell('cr-people2', 6, 200, 214, col, true, 1.4); cell('cr-props', 1, 50, 214, null, false, 1.2); cell('cr-props', 2, 210, 110 + bob, null, false, 1.2); }
     else if(e === 'family'){ bgImg('cr-room'); cell('cr-life', 2, 128, 214, col, false, 1.6); }
+    else if(e === 'dinner' || e === 'secret'){ bgImg('cr-room'); cell('cr-people2', 6, 80, 214, col, false, 1.6); me(184, 214); }
     else { bgImg('cr-room'); me(128, 214); }
   } else return false;
   title();
@@ -967,7 +968,7 @@ function drawScene(sc, t){
       if(loop < 0.5) ball(128 + (tx - 128) * q, 110 + (ty - 110) * q, 1.5 + q * 2.5);
       else if(!off) ball(tx - after * 120, ty - after * 160, 3);
       else ball(tx, ty, 4);
-      drawPerson('batter', lay().batR[0], lay().batR[1], col, swing ? (loop < 0.6 ? 'swing' : 'swfollow') : 'stance', swing ? loop < 0.6 : true);
+      drawPerson('batter', lay().batR[0], lay().batR[1], col, swing ? (loop < 0.6 ? 'swing' : 'swfollow') : 'stance', false);
       if(off && loop > 0.55) pxText('볼! 잘 골라냈습니다', 128, 130, '#58d854', 11);
     } else {
       // 투구 훈련: 포수 미트로 계속 던짐 (구속은 스피드건, 제구는 과녁, 구위는 휘는 공)

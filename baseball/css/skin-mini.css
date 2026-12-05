@@ -9,8 +9,8 @@ html.skin .mg-thumb.t-fld{ background:url(../img/bg-field.png) 50% 80% / 180% au
 html.skin .mg-thumb.t-steal{ background-position:62% 45%; }
 html.skin .mg-thumb.big{ width:6.6rem; } html.skin .mg-thumb.sm{ width:4rem; }
 html.skin .mg-thumb .mg-spr{ position:absolute; }
-html.skin .mg-thumb .th-bat{ left:42%; top:100%; width:62%; aspect-ratio:74 / 62; }
-html.skin .mg-thumb .th-bunt{ left:42%; top:96%; width:52%; aspect-ratio:74 / 62; }
+html.skin .mg-thumb .th-bat{ left:42%; top:100%; width:62%; aspect-ratio:81 / 62; }
+html.skin .mg-thumb .th-bunt{ left:42%; top:96%; width:52%; aspect-ratio:81 / 62; }
 html.skin .mg-thumb .th-run{ left:50%; top:70%; width:30%; aspect-ratio:21 / 22; }
 html.skin .mg-dotb{ position:absolute; width:8%; aspect-ratio:1; border-radius:50%; background:#fff; box-shadow:0 0 0 1.5px #000; }
 html.skin .mg-rc{ display:flex; flex-wrap:wrap; gap:4px; }
@@ -71,10 +71,10 @@ html.skin .mg-ring.sm{ width:11%; } html.skin .mg-ring:not(.on){ opacity:.45; }
 html.skin .mg-ring.hot{ border-style:solid; border-color:#ffe94d; box-shadow:0 0 18px #ffe94d, 0 0 0 3px rgba(0,0,0,.35); }
 html.skin .mg-ball{ position:absolute; width:5%; aspect-ratio:1; border-radius:50%; background:#fff; box-shadow:0 0 0 1.5px #000, 0 0 8px rgba(255,255,255,.9); transform:translate(-50%, -50%) scale(.3); opacity:0; z-index:3; }
 html.skin .mg-ball.sm{ width:3.4%; }
-html.skin .mg-spr.bat-me{ left:33%; top:100%; width:42%; aspect-ratio:74 / 62; z-index:2; }
+html.skin .mg-spr.bat-me{ left:33%; top:100%; width:42%; aspect-ratio:81 / 62; z-index:2; }
 html.skin .mg-spr.bat-me.swung{ animation:mgSwing .25s step-end 1; }   /* 스윙 칸(1)을 잠깐 보여 준 뒤 끝난 자세(2)로: 칸 사이 중간 위치를 보이지 않게 */
 @keyframes mgSwing{ from{ background-position:33.33% 0; } }
-html.skin .mg-spr.bat-bunt{ width:15%; aspect-ratio:74 / 62; z-index:2; }
+html.skin .mg-spr.bat-bunt{ width:15%; aspect-ratio:81 / 62; z-index:2; }
 html.skin .mg-spr.fld{ width:7.5%; aspect-ratio:16 / 22; }
 html.skin .mg-spr.fld.chg{ filter:drop-shadow(0 0 4px #ff5a6a); }
 html.skin .mg-spr.pit{ width:11%; aspect-ratio:1; z-index:2; }

@@ -1047,3 +1047,12 @@ html.skin .sk-body .slot .iico{ display:block !important; } html.skin .sk-body .
   html.skin .k-cr-bag2 > .bag2{ grid-row:2; } html.skin .k-cr-bag2 > .ig-wrap{ grid-row:3 / span 2; } html.skin .k-cr-bag2 > .idt{ grid-row:2; } html.skin .k-cr-bag2 > .hb{ grid-row:3; }
   html.skin .k-cr-bag2 .ig{ grid-template-columns:repeat(10, minmax(0, 1fr)) !important; }
 }
+
+/* 경기 중 고르기 화면(세로): 질문과 버튼 사이에 빈자리가 남지 않게 버튼 칸이 남은 높이를 채움 (너무 커지지 않게 상한) */
+@media (orientation:portrait){
+  html.skin .sk-body.deck > .bt-grid, html.skin .sk-body.deck > .tiles{ flex:1 1 auto !important; grid-auto-rows:minmax(3.8rem, 1fr); max-height:24rem; }
+  html.skin .sk-body.deck > .tiles{ grid-auto-rows:minmax(3.3rem, 1fr); }
+  html.skin .sk-body.deck > .bt-grid .bt b{ font-size:clamp(1.1rem, 2.5vh, 1.6rem); }
+  html.skin .sk-body.deck > .bt-grid .bt .ico, html.skin .sk-body.deck > .bt-grid .bt .pico{ width:clamp(2em, 4.5vh, 3.4rem); height:clamp(2em, 4.5vh, 3.4rem); }
+  html.skin .sk-body.deck > .bt-grid .bt small{ font-size:clamp(.66rem, 1.5vh, .9rem); -webkit-line-clamp:3; }
+}
