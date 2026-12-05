@@ -49,13 +49,15 @@ function go(make, via = 'init', lines = []){
   if(sus) document.documentElement.classList.add('hold');
   render();
   const castNow = UI.castNow; UI.castNow = false;   // 중계 음성이 결과를 말하면 화면 낭독기는 질문만
-  const say = castNow ? [] : UI.S.say.filter(l => !l.after).map(l => l.s || l);
+  const sayAll = UI.S.say.filter(l => !l.after).map(l => l.s || l), say = castNow ? [] : sayAll;
+  // 녹음한 안내 목소리(rec)로 쓸 때는 중계 음성이 끝난 뒤 문자 중계(결과 글)도 이어서 읽음 (결과 전달이 '소리만'이면 빼고)
+  const relay = castNow && SET.voice === 'rec' && SET.deliver !== 'sound' ? sayAll : [];
   if(lock){
     document.documentElement.classList.add('castwait'); UI.castEnd = performance.now() + lock;
     UI.castT = setTimeout(() => {
       UI.castT = 0; document.documentElement.classList.remove('castwait');
       if(typeof castIdleArm === 'function' && UI.S && UI.S.board) castIdleArm();
-      if(castNow && !sus) speak(qText());
+      if(castNow && (!sus || sus.ms < lock)) speak([...relay, qText()].join(' '));
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, Math.max(lock, sus ? sus.ms : 0) + 50);
   }
@@ -65,7 +67,7 @@ function go(make, via = 'init', lines = []){
     UI.holdT = setTimeout(() => {
       UI.holdT = 0; document.documentElement.classList.remove('hold');
       if(typeof skinHudRefresh === 'function') skinHudRefresh();
-      speak([...(castNow ? [] : sus.tail), lock && sus.ms < lock ? '' : qText()].filter(Boolean).join(' '));
+      speak([...(castNow ? (lock && sus.ms < lock ? [] : relay) : sus.tail), lock && sus.ms < lock ? '' : qText()].filter(Boolean).join(' '));
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, sus.ms);
     return;

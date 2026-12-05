@@ -13,9 +13,11 @@ const GUIDE_ALIAS = {
 };
 function guideLoadMap(){
   if(GUIDE.map || GUIDE.p) return GUIDE.p;
-  GUIDE.p = fetch(new URL('voice/guide-lines.json', document.baseURI).href).then(r => r.json()).then(j => {
-    const m = {};
-    (j.bundles || []).forEach(b => b.lines.forEach(l => { const k = guideNorm(l.text); if(k && !m[k]) m[k] = l.id; }));
+  const get = f => fetch(new URL(f, document.baseURI).href).then(r => r.json());
+  // 녹음 문구 목록 중 실제로 녹음해 둔 것(voice/index.json의 guide)만 씀. 아직 녹음하지 않은 문구는 기기 음성으로
+  GUIDE.p = Promise.all([get('voice/guide-lines.json'), get('voice/index.json')]).then(([j, ix]) => {
+    const m = {}, made = new Set(ix.guide || []);
+    (j.bundles || []).forEach(b => b.lines.forEach(l => { const k = guideNorm(l.text); if(k && !m[k] && made.has(l.id)) m[k] = l.id; }));
     Object.entries(GUIDE_ALIAS).forEach(([k, id]) => { if(id) m[k] = id; });
     // 팀 줄임 이름(웨일즈)도 녹음한 팀 이름으로
     if(typeof TEAMS !== 'undefined') TEAMS.forEach(t => { const id = `g_t_${t.key}`; if(Object.values(m).includes(id) && t.short) m[guideNorm(t.short)] = m[guideNorm(t.short)] || id; });
