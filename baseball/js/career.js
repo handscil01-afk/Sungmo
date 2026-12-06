@@ -128,6 +128,7 @@ function careerStatus(L){
   return out;
 }
 function careerHome(){
+  if(typeof castStop === 'function') castStop();   // 경기 화면을 떠나면 남은 중계·해설을 끊음
   LSRC = 'career';
   const L = LG();
   if(!L || !L.career) return { q:'선수 육성 모드입니다. 새 선수를 만들까요?', back: v => go(homeScreen, v),

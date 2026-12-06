@@ -277,9 +277,15 @@ function vnBeats(S, L){
     if(!t || /^[.,]$/.test(t)) return;
     const m = /^([가-힣 ]{2,12}): (".*")$/.exec(t); if(m){ out.push({ k: spk, t: m[2] }); return; }
     // 따옴표 말과 해설을 차례대로
+    // '기자가 "…" 하고 묻습니다.'처럼 말 뒤에 붙은 조각(하고·라고·라며)은 앞 해설과 합쳐 말보다 먼저 보여 줌 → "기자가 묻습니다." 다음에 말
     const re = /"[^"]+"/g; let at = 0, x;
-    while((x = re.exec(t))){ const pre = t.slice(at, x.index).trim(); if(pre) out.push({ k:'n', t: pre }); out.push({ k: spk, t: x[0] }); at = x.index + x[0].length; }
-    const rest = t.slice(at).trim(); if(rest && !/^[.!?]$/.test(rest)) out.push({ k:'n', t: rest });
+    while((x = re.exec(t))){
+      let pre = t.slice(at, x.index).trim(); at = x.index + x[0].length;
+      const tail = /^\s*(?:하고|라고|이라고|라며|하며|하면서)\s+([^"]*?[.!?])(?=\s|$)/.exec(t.slice(at));
+      if(tail){ pre = `${pre} ${tail[1]}`.trim(); at += tail[0].length; }
+      if(pre && !/^[.!?,]$/.test(pre)) out.push({ k:'n', t: pre }); out.push({ k: spk, t: x[0] });
+    }
+    const rest = t.slice(at).trim(); if(rest && !/^[.!?,]$/.test(rest)) out.push({ k:'n', t: rest });
   };
   if(S.pick) out.push({ k:'me', t: /^["「]/.test(S.pick) ? S.pick : S.pick });
   (S.say || []).forEach(add);
@@ -290,6 +296,24 @@ function vnBeats(S, L){
   }
   if(!out.length) out.push({ k:'n', t:'…' });
   return { beats: out, chips: chips.filter(Boolean) };
+}
+// 사람 만나기: 히로인 카드 (일러스트 상반신 · 이름 · 사이 · 호감도 막대 · 도움)
+function crPeople(S){
+  const L = crL(); if(!L || !L.career || typeof HEROES !== 'object') return null;
+  const s = SG(L), today = s.date === dayKey(L);
+  const cards = Object.keys(HEROES).map(id => {
+    const h = HEROES[id], o = (S.opts || []).find(x => !x.hide && x.hid === id), a = s.aff[id] || 0, t = heroTier(L, id);
+    const face = `<i class="pp-face" style="background-position:${HERO_ROW[id] * 100 / 3}% 0" aria-hidden="true"></i>`;
+    if(!o) return `<div class="pp-card off" style="--hc:${h.col}">${face}<span class="pp-tx"><b>???</b><small>아직 만나지 않은 사람</small></span></div>`;
+    const perk = t ? HBUFF[id][t].split(/[,.]/)[0] : '친구가 되면 도움을 받아요';
+    return `<button type="button" class="pp-card" style="--hc:${h.col}" data-sk="opt" data-n="${o.n}">${face}
+      <span class="pp-tx"><span class="pp-rel">${esc(hWord(s, id))}</span><b>${esc(h.n)}</b><small>${esc(h.job)}</small>
+      <span class="pp-aff" aria-label="호감도 ${a}">${lifeIco(LIFE_I.love, 'sm')}<span class="pp-bar"><i style="width:${clamp(a, 0, 100)}%"></i></span><em>${a}</em></span>
+      <span class="pp-perk">${esc(perk)}</span></span></button>`;
+  }).join('');
+  const back = (S.opts || []).find(o => !o.hide && !o.hid);
+  return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}${today ? '<p class="pp-note">오늘은 이미 사람을 만났습니다.</p>' : ''}
+    <div class="pp-grid">${cards}</div>${back ? `<button type="button" class="pp-back" data-sk="opt" data-n="${back.n}">${skIco('back')}<b>${esc(back.t)}</b></button>` : ''}`;
 }
 function crTalk(S){
   const L = crL(); if(!L || !L.career) return null;
@@ -456,7 +480,7 @@ function setupSet(key, v){
   rerender();
 }
 
-const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick };
+const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick };
 function careerSkin(S){
   const f = S && S.kind && CAREER_SK[S.kind];
   if(!f) return null;

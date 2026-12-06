@@ -119,10 +119,11 @@ function drawPerson(kind, x, foot, team, pose, flip, row = 0){
     let f0 = POSE_FRAME[pose] || 0, r = row;
     if(f0 >= m.n){ r = Math.floor(f0 / m.n); f0 %= m.n; }
     const fr = Math.min(m.n - 1, f0), ctx = GX.ctx, k = m.scale || 1; r = Math.min(m.rows - 1, r);
-    const dx = Math.round(x - m.w / 2), dy = Math.round(foot - m.h);
-    ctx.save(); smooth(k);
-    if(flip){ ctx.translate(dx + m.w, dy); ctx.scale(-1, 1); ctx.drawImage(im, fr * m.w * k, r * m.h * k, m.w * k, m.h * k, 0, 0, m.w, m.h); }
-    else ctx.drawImage(im, fr * m.w * k, r * m.h * k, m.w * k, m.h * k, dx, dy, m.w, m.h);
+    const z = m.z || 1, W = Math.round(m.w * z), H = Math.round(m.h * z);   // z: 그림 파일보다 크게 그릴 때 (타자 그림은 몸이 길어서 키움)
+    const dx = Math.round(x - W / 2), dy = Math.round(foot - H);
+    ctx.save(); smooth(k / z);
+    if(flip){ ctx.translate(dx + W, dy); ctx.scale(-1, 1); ctx.drawImage(im, fr * m.w * k, r * m.h * k, m.w * k, m.h * k, 0, 0, W, H); }
+    else ctx.drawImage(im, fr * m.w * k, r * m.h * k, m.w * k, m.h * k, dx, dy, W, H);
     ctx.restore();
     return;
   }

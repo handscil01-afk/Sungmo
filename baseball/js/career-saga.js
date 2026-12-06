@@ -653,6 +653,7 @@ function sgNext(L){
   return null;
 }
 function sgScreen(L, it, sc){
+  if(typeof castStop === 'function') castStop();   // 경기 화면을 떠나면 남은 중계·해설을 끊음
   const c = C(L), p = myP(L), s = SG(L);
   const who = sc.name ? `${sc.name}: ` : '';
   const S0 = { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, heroine: it.t === 'hero' ? it.id : sc.heroine, full: sc.full, cg: sc.cg, text: sc.text, more: sc.more,
@@ -765,8 +766,8 @@ function sagaEpilogue(L){
 function peopleScreen(msg){
   const L = CR(), s = SG(L), ids = Object.keys(HEROES).filter(id => s.met[id]);
   const note = ids.length ? [] : ['아직 만난 사람이 없습니다. 시즌을 보내다 보면 여러 사람을 만나게 됩니다.'];
-  return { q:'누구를 만날까요?', say: msg, note, back: v => go(careerHome, v), opts:[
-    ...ids.map((id, i) => ({ n: i + 1, t:`${HEROES[id].n} (${HEROES[id].job})`, s:`${hWord(s, id)}, 호감도 ${s.aff[id] || 0}${heroTier(L, id) ? ` · ${HBUFF[id][heroTier(L, id)].split(/[,.]/)[0]}` : ''}`, act: v => go(() => heroMeet(id), v) })),
+  return { kind:'cr-people', q:'누구를 만날까요?', say: msg, note, back: v => go(careerHome, v), opts:[
+    ...ids.map((id, i) => ({ n: i + 1, hid: id, t:`${HEROES[id].n} (${HEROES[id].job})`, s:`${hWord(s, id)}, 호감도 ${s.aff[id] || 0}${heroTier(L, id) ? ` · ${HBUFF[id][heroTier(L, id)].split(/[,.]/)[0]}` : ''}`, act: v => go(() => heroMeet(id), v) })),
     { n:9, t:'돌아가기', act: v => go(careerHome, v) }] };
 }
 // face: 방금 한 일에 맞춘 표정(0 기본 · 1 웃음 · 2 부끄러움 · 3 걱정), date: 데이트 배경

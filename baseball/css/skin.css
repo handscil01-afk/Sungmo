@@ -1077,7 +1077,7 @@ html.skin .vn{ position:relative; flex:1; min-height:0; min-width:0; display:gri
   background-color:#1c2a4a; background-position:center top; background-size:cover; background-repeat:no-repeat; overflow:hidden; }
 html.skin .vn::after{ content:''; position:absolute; inset:auto 0 0 0; height:58%; background:linear-gradient(180deg, rgba(10,20,45,0), rgba(10,20,45,.55) 45%, rgba(10,20,45,.78)); pointer-events:none; }
 html.skin .vn > *{ position:relative; z-index:1; }
-html.skin .vn-top .crres{ margin:0; background:rgba(255,255,255,.88); backdrop-filter:blur(4px); }
+html.skin .vn-top .crres{ margin:0; background:linear-gradient(180deg, rgba(29,79,158,.94), rgba(18,58,124,.94)); backdrop-filter:blur(4px); }
 html.skin .vn-stage{ position:relative; min-height:5rem; display:flex; align-items:flex-end; justify-content:center; }
 html.skin .vn-ch{ display:block; height:min(100%, 26rem); max-width:70%; aspect-ratio:var(--ar); background-repeat:no-repeat; image-rendering:auto;
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); animation:vnIn .35s ease-out both; }
@@ -1085,6 +1085,11 @@ html.skin .vn-ini{ display:grid; place-items:center; width:min(9rem, 60%); aspec
   box-shadow:0 6px 14px rgba(0,0,0,.35); animation:vnIn .35s ease-out both; } html.skin .vn-ini b{ font-size:3.4rem; font-weight:900; }
 html.skin .vn-me{ display:grid; place-items:center; margin-bottom:1rem; animation:vnIn .35s ease-out both; } html.skin .vn-me .crf{ width:8rem; height:8rem; border-radius:50%; border:5px solid #fff; background-color:#fff; box-shadow:0 6px 14px rgba(0,0,0,.35); }
 html.skin .vn-ch.full{ height:min(100%, 34rem); max-width:62%; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation:vnFull .5s ease-out both; }
+/* 사람은 상반신만: 아래쪽(다리)은 대화 상자 위에서 잘라 냄 */
+html.skin .vn-them{ overflow:hidden; -webkit-mask-image:linear-gradient(180deg, #000 88%, transparent); mask-image:linear-gradient(180deg, #000 88%, transparent); }
+html.skin .vn-stage.cg .vn-them{ overflow:visible; -webkit-mask-image:none; mask-image:none; }
+html.skin .vn-ch{ height:min(140%, 30rem); max-width:none; translate:0 30%; }
+html.skin .vn-ch.full{ height:min(190%, 52rem); max-width:none; translate:0 50%; }
 @keyframes vnFull{ from{ opacity:0; transform:translateX(-14px) scale(.97); } to{ opacity:1; transform:none; } }
 /* 장면 일러스트: 사진처럼 흰 테두리 */
 html.skin .vn-stage.cg .vn-them{ justify-content:center; align-items:center; padding:4px 0; }
@@ -1137,6 +1142,7 @@ html.skin .sk-body.f3 .vn-opts:not(.teams){ grid-template-columns:repeat(2, minm
   html.skin .vn{ grid-template-columns:minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows:auto minmax(min-content, 1fr) auto; column-gap:12px; background-position:center 12%; }
   html.skin .vn::after{ inset:0 0 0 auto; width:60%; height:auto; background:linear-gradient(90deg, rgba(10,20,45,0), rgba(10,20,45,.6) 25%, rgba(10,20,45,.8)); }
   html.skin .vn-top{ grid-column:2; grid-row:1; } html.skin .vn-stage{ grid-column:1; grid-row:1 / 4; }
+  html.skin .vn-ch{ height:min(118%, 30rem); translate:0 24%; }
   html.skin .vn-box{ grid-column:2; grid-row:2; align-self:end; margin-top:14px; } html.skin .vn-opts{ grid-column:2; grid-row:3; }
 }
 @media (orientation:landscape) and (max-height:620px){
@@ -1146,3 +1152,25 @@ html.skin .sk-body.f3 .vn-opts:not(.teams){ grid-template-columns:repeat(2, minm
   html.skin .sk-body.f3 .vn-opts:has(> :nth-child(5)) .vn-o > .lico, html.skin .sk-body.f3 .vn-opts:has(> :nth-child(5)) .vn-o > .pico{ width:1.5rem; height:1.5rem; }
   html.skin .sk-body.f3 .vn-chips{ margin-top:4px; gap:3px; } html.skin .sk-body.f3 .vn-chips > span{ font-size:.68rem; padding:1px 7px; }
 }
+
+/* 사람 만나기: 히로인 카드 */
+html.skin .k-cr-people{ display:flex; flex-direction:column; gap:8px; }
+html.skin .pp-note{ margin:0; padding:6px 10px; border-radius:12px; background:#fff6c8; border:2px solid #e0a000; color:#5a3a00; font-weight:800; font-size:.85rem; }
+html.skin .pp-grid{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); grid-auto-rows:minmax(0, 1fr); gap:10px; }
+html.skin .pp-card{ position:relative; display:flex; flex-direction:column; min-height:0; overflow:hidden; padding:0; font:inherit; text-align:left; color:var(--ink); cursor:pointer;
+  border-radius:18px; border:3px solid var(--hc); background:#fff; box-shadow:0 4px 0 color-mix(in srgb, var(--hc) 70%, #000); }
+html.skin .pp-card:active{ translate:0 2px; box-shadow:0 2px 0 color-mix(in srgb, var(--hc) 70%, #000); }
+html.skin .pp-face{ flex:1 1 auto; min-height:4.5rem; display:block; background:url(../img/hero-full.png) no-repeat, linear-gradient(180deg, color-mix(in srgb, var(--hc) 30%, #fff), color-mix(in srgb, var(--hc) 8%, #fff));
+  background-size:400% auto, cover; background-position-y:4%; border-bottom:3px solid var(--hc); }
+html.skin .pp-card.off{ cursor:default; box-shadow:none; opacity:.75; } html.skin .pp-card.off .pp-face{ filter:brightness(0) opacity(.35); }
+html.skin .pp-tx{ display:flex; flex-direction:column; gap:2px; padding:6px 10px 8px; }
+html.skin .pp-tx b{ font-size:1.08rem; font-weight:900; line-height:1.15; } html.skin .pp-tx small{ font-size:.74rem; color:var(--ink2, #555); line-height:1.25; }
+html.skin .pp-rel{ position:absolute; top:8px; left:8px; padding:2px 9px; border-radius:999px; background:var(--hc); color:#fff; font-size:.74rem; font-weight:900; text-shadow:0 1px 0 rgba(0,0,0,.35); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+html.skin .pp-aff{ display:flex; align-items:center; gap:5px; margin-top:2px; } html.skin .pp-aff .lico{ width:1.3rem; height:1.3rem; }
+html.skin .pp-bar{ flex:1; height:9px; border-radius:99px; background:#e8e2ef; overflow:hidden; border:1px solid rgba(0,0,0,.15); } html.skin .pp-bar i{ display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg, #ff8fb8, #ff3d7f); }
+html.skin .pp-aff em{ font-style:normal; font-weight:900; font-size:.82rem; color:#d6336c; min-width:1.6em; text-align:right; }
+html.skin .pp-perk{ font-size:.74rem; font-weight:800; color:#0d6b3a; line-height:1.25; }
+html.skin .pp-back{ display:flex; align-items:center; gap:8px; padding:10px 14px; border-radius:14px; border:3px solid var(--line); background:#eef3ff; font:inherit; color:var(--ink); cursor:pointer; box-shadow:0 3px 0 var(--line2); }
+html.skin .pp-back svg{ width:1.2rem; height:1.2rem; }
+@media (orientation:landscape){ html.skin .pp-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+@media (orientation:landscape) and (max-height:520px){ html.skin .pp-tx small, html.skin .pp-perk{ display:none; } }
