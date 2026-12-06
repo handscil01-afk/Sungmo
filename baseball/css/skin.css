@@ -434,6 +434,11 @@ html.skin .sk-body.f2 .emb.img.big{ width:2.2rem; height:2.2rem; }
 
 /* ===== 도트 그림 아이콘·배너·처음 화면 그림 ===== */
 html.skin .pico{ display:block; flex:none; width:1.9em; height:1.9em; background:url(../img/icons-play.png) 0 0 / 400% 300% no-repeat; image-rendering:auto; filter:drop-shadow(0 1px 0 rgba(0,0,0,.45)); }
+html.skin .pico.opi{ background-image:url(../img/icons-op.png); background-size:400% 400%; }
+html.skin .lico{ display:inline-block; flex:none; width:1.5rem; height:1.5rem; background:url(../img/icons-life.png) 0 0 / 400% 400% no-repeat; image-rendering:auto; vertical-align:middle; }
+html.skin .lico.pico{ width:1.9em; height:1.9em; } html.skin .lico.sm{ width:1.05rem; height:1.05rem; }
+html.skin .crres .lico{ width:1.55rem; height:1.55rem; filter:drop-shadow(0 1px 0 rgba(0,0,0,.5)); } html.skin .crres .fat small{ display:inline; } html.skin .crres .fat{ grid-template-columns:auto 1fr; align-items:center; column-gap:3px; } html.skin .crres .fat .fb{ grid-column:1 / -1; }
+html.skin .vn-chips > span{ display:inline-flex; align-items:center; gap:3px; } html.skin .vn-chips .lico{ width:1.15rem; height:1.15rem; margin-left:-4px; } html.skin .vn-o > .lico{ width:2rem; height:2rem; }
 html.skin .bt .pico{ grid-row:1 / 3; width:2.4em; height:2.4em; }
 html.skin .mn .pico, html.skin .mid .pico{ width:1.5em; height:1.5em; }
 html.skin .mico{ display:block; flex:none; width:2.7rem; height:2.7rem; background:url(../img/icons-menu.png) 0 0 / 300% 300% no-repeat; image-rendering:auto; filter:drop-shadow(0 2px 0 rgba(0,0,0,.3)); }
@@ -1081,8 +1086,14 @@ html.skin .vn-ini{ display:grid; place-items:center; width:min(9rem, 60%); aspec
 html.skin .vn-me{ display:grid; place-items:center; margin-bottom:1rem; animation:vnIn .35s ease-out both; } html.skin .vn-me .crf{ width:8rem; height:8rem; border-radius:50%; border:5px solid #fff; background-color:#fff; box-shadow:0 6px 14px rgba(0,0,0,.35); }
 html.skin .vn-ch.full{ height:min(100%, 34rem); max-width:62%; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation:vnFull .5s ease-out both; }
 @keyframes vnFull{ from{ opacity:0; transform:translateX(-14px) scale(.97); } to{ opacity:1; transform:none; } }
+/* 장면 일러스트: 사진처럼 흰 테두리 */
+html.skin .vn-stage.cg .vn-them{ justify-content:center; align-items:center; padding:4px 0; }
+html.skin .vn-stage.cg{ min-height:0; } html.skin .vn-stage.cg .vn-them{ position:absolute; inset:0; height:auto; min-height:0; }
+html.skin .vn-cg{ display:flex; align-items:center; justify-content:center; width:100%; height:100%; min-height:0; animation:vnCg .55s ease-out both; }
+html.skin .vn-cg img{ display:block; max-width:min(100%, 30rem); max-height:100%; width:auto; height:auto; min-height:0; border-radius:12px; border:4px solid #fff; box-shadow:0 10px 24px rgba(0,0,0,.45); transform:rotate(-1.2deg); }
+@keyframes vnCg{ from{ opacity:0; transform:scale(.94) translateY(10px); } to{ opacity:1; transform:none; } }
 @keyframes vnIn{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
-@media (prefers-reduced-motion:reduce){ html.skin .vn-ch.full, html.skin .vn-ch, html.skin .vn-ini, html.skin .vn-me{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ html.skin .vn-cg, html.skin .vn-ch.full, html.skin .vn-ch, html.skin .vn-ini, html.skin .vn-me{ animation:none; } }
 /* 주고받는 말: 말하는 사람은 밝게 앞으로, 듣는 사람은 어둡게. 나는 오른쪽 */
 html.skin .vn-stage > span{ display:flex; align-items:flex-end; justify-content:center; height:100%; transition:filter .25s, transform .25s; }
 html.skin .vn-them{ flex:1; min-width:0; } html.skin .vn.duo .vn-stage{ justify-content:space-between; } html.skin .vn.duo .vn-them{ justify-content:flex-start; padding-left:4%; }
@@ -1095,8 +1106,8 @@ html.skin .vn-box.me{ border-color:var(--tc, #2f7de0); background:rgba(240,248,2
 html.skin .vn-box.narr{ background:rgba(20,32,62,.88); border-color:rgba(255,255,255,.55); color:#fff; } html.skin .vn-box.narr .vn-txt{ font-weight:700; font-style:italic; color:#eef4ff; }
 html.skin .vn-more{ position:absolute; right:12px; bottom:6px; font-size:.75rem; color:#2f6fd6; animation:vnBlink 1s steps(2) infinite; } html.skin .vn-box.narr .vn-more{ color:#ffd34d; }
 @keyframes vnBlink{ 50%{ opacity:0; } }
-html.skin .vn-chips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; } html.skin .vn-chips span{ padding:2px 9px; border-radius:999px; font-size:.74rem; font-weight:900; color:#5a3a00; background:#ffe680; border:2px solid #e0a000; }
-html.skin .vn-chips span.dn{ color:#fff; background:#d33447; border-color:#8c1d2b; }
+html.skin .vn-chips{ display:flex; flex-wrap:wrap; gap:5px; margin-top:8px; } html.skin .vn-chips > span{ padding:2px 9px; border-radius:999px; font-size:.74rem; font-weight:900; color:#5a3a00; background:#ffe680; border:2px solid #e0a000; }
+html.skin .vn-chips > span.dn{ color:#fff; background:#d33447; border-color:#8c1d2b; }
 html.skin .vn-txt{ display:block; } html.skin .vn-note{ display:grid; }
 html.skin .vn-opts.wait{ grid-template-columns:minmax(0, 1fr) auto; } html.skin .vn-o.skip{ padding:.45rem 1rem; } html.skin .vn-o.skip b{ white-space:nowrap; } html.skin .vn-o.nx{ background:linear-gradient(180deg, #fff6b0, #ffd34d); border-color:#c28a00; box-shadow:0 3px 0 #a06f00; color:#4a2a00; }
 html.skin .vn-o.nx small{ color:#7a5200; } html.skin .vn-o.skip{ justify-content:center; text-align:center; background:rgba(230,238,250,.92); border-color:#8ea3c4; box-shadow:0 3px 0 #6c7fa3; color:#33496f; }
@@ -1131,4 +1142,7 @@ html.skin .sk-body.f3 .vn-opts:not(.teams){ grid-template-columns:repeat(2, minm
 @media (orientation:landscape) and (max-height:620px){
   html.skin .vn-top{ display:none; } html.skin .vn{ padding-top:6px; }
   html.skin .vn-o{ min-height:2.4rem; padding:.3rem .7rem; } html.skin .vn-txt{ font-size:.92rem; }
+  html.skin .sk-body.f3 .vn-opts:not(.teams):has(> :nth-child(5)){ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  html.skin .sk-body.f3 .vn-opts:has(> :nth-child(5)) .vn-o > .lico, html.skin .sk-body.f3 .vn-opts:has(> :nth-child(5)) .vn-o > .pico{ width:1.5rem; height:1.5rem; }
+  html.skin .sk-body.f3 .vn-chips{ margin-top:4px; gap:3px; } html.skin .sk-body.f3 .vn-chips > span{ font-size:.68rem; padding:1px 7px; }
 }

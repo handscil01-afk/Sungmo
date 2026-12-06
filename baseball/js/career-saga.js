@@ -265,11 +265,15 @@ const HDATE = {
   seo:['노래방에서 응원가 메들리를 불렀습니다.', '놀이공원에서 롤러코스터를 세 번 탔습니다.', '야구 배팅 센터에서 내기를 했다가 졌습니다.'],
 };
 // 히로인 장면을 대화 창으로
+// 장면 일러스트(img/cg-*.jpg): 첫 만남 · 고백 · 결혼(추억 모음). 본 것은 s.cg에 기록해 추억 앨범에서 다시 봄
+const CG = { meet:['첫 만남', 'meet'], love:['고백', 'love'], wed:['추억 모음', 'all'] };
+const cgUrl = (id, k) => `img/cg-${id}-${CG[k][1]}.jpg`;
+function cgSeen(L, id, k){ const s = SG(L); s.cg ||= {}; (s.cg[id] ||= []).includes(k) || s.cg[id].push(k); return cgUrl(id, k); }
 function heroScene(L, id, lv){
   const h = HEROES[id], d = HSC[id][lv], s = SG(L);
   if(!d) return null;
   if(lv > 0 && hLevel(s.aff[id] || 0) < lv) return null;
-  return { who:'h', name:h.n, ini:h.ini, col:h.col, heroine:id, full: lv === 0 || lv === 3, title: lv ? `${h.n}: ${HLV[lv][1]}` : `${josa(h.n, '과', '와')}의 첫 만남`,
+  return { who:'h', name:h.n, ini:h.ini, col:h.col, heroine:id, full: lv === 3, cg: lv === 0 ? cgSeen(L, id, 'meet') : null, title: lv ? `${h.n}: ${HLV[lv][1]}` : `${josa(h.n, '과', '와')}의 첫 만남`,
     text:d.text, more:[...(lv ? [`(${HLV[lv][1]})`] : [`${h.job}. ${h.about}`]), ...d.more], opts:d.opts };
 }
 
@@ -651,7 +655,7 @@ function sgNext(L){
 function sgScreen(L, it, sc){
   const c = C(L), p = myP(L), s = SG(L);
   const who = sc.name ? `${sc.name}: ` : '';
-  const S0 = { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, heroine: it.t === 'hero' ? it.id : sc.heroine, full: sc.full, text: sc.text, more: sc.more,
+  const S0 = { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, heroine: it.t === 'hero' ? it.id : sc.heroine, full: sc.full, cg: sc.cg, text: sc.text, more: sc.more,
     q: `${sc.title ? `${sc.title}. ` : ''}${who}${sc.text} ${(sc.more || []).join(' ')}`.trim(),
     opts: sc.opts.map(([t, fn, sub], i) => ({ n: i + 1, t, s: sub, act: v => {
       if(!sc.keep) s.q.shift();
@@ -779,7 +783,17 @@ function heroMeet(id, face, date){
     { n:3, t:'데이트하기 (100만 원)', hide: far || lv < 2, s: lock || '친구 이상일 때. 호감도가 크게 오르고 피로가 풀립니다.', act: v => done ? stay(lock) : heroAct(id, 'date', v) },
     { n:4, t:'마음을 고백하기', hide: !(a >= 70 && !s.lover && !s.married), s:'연인이 되면 특별한 효과가 생깁니다.', act: v => heroAct(id, 'love', v) },
     { n:5, t:`청혼하기 (반지 ${won(1500)})`, hide: !(s.lover === id && !s.married && a >= 95), s:'평생을 함께할 사람에게.', act: v => heroAct(id, 'wed', v) },
+    { n:6, t:'추억 앨범', hide: !((s.cg || {})[id] || []).length, s:`함께한 장면 ${((s.cg || {})[id] || []).length}장`, act: v => go(() => heroAlbum(id, 0), v) },
     { n:9, t:'돌아가기', act: v => go(peopleScreen, v) }] };
+}
+// 추억 앨범: 본 장면 일러스트를 하나씩
+function heroAlbum(id, i){
+  const L = CR(), s = SG(L), h = HEROES[id], list = ((s.cg || {})[id] || []).filter(k => CG[k]), k = list[i % list.length];
+  const cap = { meet:`${josa(h.n, '과', '와')} 처음 만난 날.`, love:`${josa(h.n, '과', '와')} 연인이 된 날.`, wed:`${josa(h.n, '과', '와')} 함께한 날들.` }[k];
+  return { kind:'cr-talk', saga:true, title:`추억 앨범 ${i % list.length + 1}/${list.length}`, who:'h', whoName:h.n, heroine:id, cg: cgUrl(id, k), album:true,
+    text:`${CG[k][0]}: ${cap}`, q:`${h.n} 추억 앨범, ${i % list.length + 1}번째 장면. ${CG[k][0]}. ${cap}`, back: v => go(() => heroMeet(id), v), opts:[
+    { n:1, t:'다음 장면', hide: list.length < 2, act: v => go(() => heroAlbum(id, i + 1), v) },
+    { n:9, t:'돌아가기', act: v => go(() => heroMeet(id), v) }] };
 }
 function giftScreen(id){
   const L = CR(), c = life(L), h = HEROES[id];
@@ -817,7 +831,8 @@ function heroAct(id, kind, via){
     say.push(...chalCheck(L, {}));
   }
   const pick = { talk: c.where === 'abroad' ? '영상 통화하기' : '이야기 나누기', date:'데이트하기', love:'마음을 고백하기', wed:'청혼하기' }[kind];
-  saveLeague(); go(() => ({ ...heroMeet(id, kind === 'love' ? 2 : 1, kind === 'date'), pick, full: kind !== 'talk' }), via, say.filter(Boolean));
+  const cg = kind === 'love' ? cgSeen(L, id, 'love') : kind === 'wed' ? cgSeen(L, id, 'wed') : null;
+  saveLeague(); go(() => ({ ...heroMeet(id, kind === 'love' ? 2 : 1, kind === 'date'), pick, full: kind !== 'talk', cg }), via, say.filter(Boolean));
 }
 
 /* ---------- 이야기 메뉴 ---------- */

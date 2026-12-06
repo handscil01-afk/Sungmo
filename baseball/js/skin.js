@@ -54,6 +54,11 @@ const SK_ICON = {
   team:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c0-3 2.5-5.5 5.5-5.5S13.5 16 13.5 19M10.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/>',
   hear:'<path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
 };
+// GPT 도트 아이콘 4×4: img/icons-op.png(경기 작전), img/icons-life.png(생활)
+const opIco = i => `<span class="pico opi" style="background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%" aria-hidden="true"></span>`;
+const lifeIco = (i, cls = '') => `<span class="lico ${cls}" style="background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%" aria-hidden="true"></span>`;
+const OP_I = { inDn:0, inMid:1, inUp:2, ofDn:3, ofMid:4, ofUp:5, fast:6, curve:7, nope:8, auto:9, check:10, star:11, swap:12, sub:13, pswap:14, look:15 };
+const LIFE_I = { money:0, fame:1, good:2, bad:3, tired:4, hurt:5, sp:6, love:7, gear:8, rest:9, practice:10, skip:11, msg:12, gift:13, date:14, dice:15 };
 const skIco = (k, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[k] || ''}</svg>`;
 const grade = v => v >= 80 ? 'A' : v >= 65 ? 'B' : v >= 45 ? 'C' : v >= 32 ? 'D' : 'E';
 // 팀 엠블럼: img/emblems.png(5칸 × 2줄, TEAMS 순서). 없는 팀이면 팀 색 동그라미에 첫 글자
@@ -297,6 +302,10 @@ function optIcon(o){
     : /^직구 계열/.test(t) ? 'fast' : /^변화구 노리/.test(t) ? 'curve' : /노리지 않/.test(t) ? 'take' : /^설정/.test(t) ? 'gear' : /맡기기$/.test(t) ? 'next'
     : /^준비|^다 됐어요/.test(t) ? 'check' : /^추천 타순/.test(t) ? 'star' : /순서 바꾸기|투수 바꾸기/.test(t) ? 'swap' : /벤치 선수/.test(t) ? 'sub' : /상대 팀 보기|신중하게/.test(t) ? 'take'
     : /상태 듣기/.test(t) ? 'hear' : /^아무 팀/.test(t) ? 'dice' : /만들기$/.test(t) ? 'plus' : /^돌아가기/.test(t) ? 'back' : /^연습 경기/.test(t) ? 'ball' : /^쉬기/.test(t) ? 'rest' : /건너뛰기/.test(t) ? 'next' : '';
+  const OPK = { inDn:'inDn', inUp:'inUp', inMid:'inMid', ofDn:'ofDn', ofUp:'ofUp', ofMid:'ofMid', fast:'fast', curve:'curve', take: /노리지 않/.test(t) ? 'nope' : 'look', next: /맡기기$/.test(t) ? 'auto' : '', check:'check', star:'star', swap: /투수 바꾸기/.test(t) ? 'pswap' : 'swap', sub:'sub' };
+  const LFK = { gear:'gear', rest:'rest', dice:'dice', ball: /^연습 경기/.test(t) ? 'practice' : '', next: /건너뛰기/.test(t) ? 'skip' : '' };
+  if(OPK[k0]) return opIco(OP_I[OPK[k0]]);
+  if(LFK[k0]) return lifeIco(LIFE_I[LFK[k0]], 'pico');
   if(k0) return skIco(k0);
   const k = /^강하게|풀스윙/.test(t) ? 'power' : /^맞히기/.test(t) ? 'contact' : /^지켜보기|^지켜/.test(t) ? 'take' : /번트/.test(t) ? 'bunt' : /도루|대주자|히트 앤드 런/.test(t) ? 'run'
     : /^치기|보통 치기|스윙|타자에게|적극|대타/.test(t) ? 'swing' : /노림수|노려/.test(t) ? 'target' : /사인대로|포수/.test(t) ? 'sign' : /수비 위치/.test(t) ? 'field' : /작전|고의|견제|교체/.test(t) ? 'flag'

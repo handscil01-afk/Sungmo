@@ -53,9 +53,8 @@ function crStat(p, c, k){
 // 위쪽 자원 줄: 돈·인기·컨디션·피로
 function crRes(L){
   const c = L.career, p = myP(L), f = clamp(c.fatigue || 0, 0, 100);
-  const face = ['😫', '😟', '🙂', '😀', '😆'][(p.cond ?? 0) + 2];
-  return `<div class="crres"><span class="rs"><i class="ri money"></i><b>${esc(won(c.money || 0))}</b></span><span class="rs"><i class="ri fame">♥</i><b>${c.fame || 0}</b></span>
-    <span class="rs"><i class="ri cond">${face}</i><b>${esc(COND[p.cond ?? 0])}</b></span><span class="rs fat"><small>피로</small><span class="fb"><i style="width:${f}%;background:${f > 70 ? '#ff4d5e' : f > 40 ? '#ffb800' : '#2ec463'}"></i></span></span></div>`;
+  return `<div class="crres"><span class="rs">${lifeIco(LIFE_I.money)}<b>${esc(won(c.money || 0))}</b></span><span class="rs">${lifeIco(LIFE_I.fame)}<b>${c.fame || 0}</b></span>
+    <span class="rs">${lifeIco((p.cond ?? 0) >= 0 ? LIFE_I.good : LIFE_I.bad)}<b>${esc(COND[p.cond ?? 0])}</b></span>${c.hurt > 0 ? `<span class="rs">${lifeIco(LIFE_I.hurt)}<b>${c.hurt}일</b></span>` : ''}<span class="rs fat">${lifeIco(LIFE_I.tired, 'sm')}<small>피로</small><span class="fb"><i style="width:${f}%;background:${f > 70 ? '#ff4d5e' : f > 40 ? '#ffb800' : '#2ec463'}"></i></span></span></div>`;
 }
 const crOpt = (S, key) => (S.opts || []).find(o => !o.hide && o.key === key);
 const crBtn = (o, cls, inner) => o ? `<button type="button" class="${cls}" data-sk="opt" data-n="${o.n}">${inner}</button>` : '';
@@ -303,23 +302,26 @@ function crTalk(S){
   const meName = p.name;
   const name = b.k === 'me' ? meName : b.k === 'them' ? them : '';
   const nameCol = b.k === 'me' ? col : themCol;
-  const notes = end ? [...(S.after ? [] : S.more && (S.say || []).length ? S.more : []), ...(S.note || [])].filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('') : '';
+  const notes = end && !S.cg ? [...(S.after ? [] : S.more && (S.say || []).length ? S.more : []), ...(S.note || [])].filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('') : '';
   const list = (S.opts || []).filter(o => !o.hide), teams = list.some(o => o.team);
   const opts = list.map(o => o.team
     ? `<button type="button" class="vn-o team" data-sk="opt" data-n="${o.n}">${emb(teamInfo(o.team), 'big')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`
-    : `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}" data-sk="opt" data-n="${o.n}"><span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');
+    : `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}" data-sk="opt" data-n="${o.n}">${vnOptIco(o.t)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');
   const cols = teams ? ' teams' : list.length >= 5 && list.every(o => !o.s && o.t.length <= 14) ? ' two' : '';
-  const meOn = S.who !== 'me' && beats.some(x => x.k === 'me');
-  const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${esc(t)}</span>`).join('')}</div>` : '';
+  const meOn = S.who !== 'me' && !S.cg && beats.some(x => x.k === 'me');
+  const chipIco = t => /호감도/.test(t) ? LIFE_I.love : /인기/.test(t) ? LIFE_I.fame : /컨디션/.test(t) ? (/나쁨|최악/.test(t) ? LIFE_I.bad : LIFE_I.good) : /능력 포인트/.test(t) ? LIFE_I.sp : /원/.test(t) ? LIFE_I.money : /피로/.test(t) ? LIFE_I.tired : -1;
+  const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${chipIco(t) >= 0 ? lifeIco(chipIco(t)) : ''}${esc(t)}</span>`).join('')}</div>` : '';
   return `<div class="vn spk-${b.k}${meOn ? ' duo' : ''}" style="background-image:url(${talkBg(S, L)})">
     <div class="vn-top">${crRes(L)}</div>
-    <div class="vn-stage"><span class="vn-them">${talkChar(S, L, col)}</span>${meOn ? `<span class="vn-mine">${talkMe(L, col)}</span>` : ''}</div>
+    <div class="vn-stage${S.cg ? ' cg' : ''}"><span class="vn-them">${S.cg ? `<span class="vn-cg"><img src="${S.cg}" alt=""></span>` : talkChar(S, L, col)}</span>${meOn ? `<span class="vn-mine">${talkMe(L, col)}</span>` : ''}</div>
     <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol}">${esc(name)}</b>` : ''}
       <span class="vn-txt">${esc(b.t)}</span>${chipHTML}${notes ? `<span class="vn-note">${notes}</span>` : ''}
       ${end ? '' : `<span class="vn-more" aria-hidden="true">▼</span>`}</button>
     ${end ? `<div class="vn-opts${cols}">${opts}</div>` : `<div class="vn-opts wait"><button type="button" class="vn-o nx" data-sk="vn"><span class="tx"><b>다음</b><small>${vi + 1} / ${beats.length}</small></span><span class="chev">${skIco('next1')}</span></button><button type="button" class="vn-o skip" data-sk="vnall"><span class="tx"><b>건너뛰기</b></span></button></div>`}
   </div>`;
 }
+// 사람 만나기 선택지 아이콘
+const vnOptIco = t => { const i = /^이야기 나누기|영상 통화/.test(t) ? LIFE_I.msg : /^선물|선물하기$/.test(t) ? LIFE_I.gift : /^데이트/.test(t) ? LIFE_I.date : /고백|청혼/.test(t) ? LIFE_I.love : -1; return i >= 0 ? lifeIco(i) : ''; };
 // 대화에서 나(내 선수)는 오른쪽에 얼굴로
 function talkMe(L, col){ const c = L.career, p = myP(L); return `<span class="vn-me" aria-hidden="true">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}</span>`; }
 
