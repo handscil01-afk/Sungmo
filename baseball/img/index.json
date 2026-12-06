@@ -3,7 +3,8 @@
   "w": 256,
   "h": 224,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 4
  },
  "bg-field": {
   "w": 512,
@@ -15,19 +16,22 @@
   "w": 35,
   "h": 40,
   "n": 4,
-  "rows": 3
+  "rows": 3,
+  "scale": 4
  },
  "batter": {
-  "w": 81,
+  "w": 82,
   "h": 62,
   "n": 4,
-  "rows": 1
+  "rows": 1,
+  "scale": 4
  },
  "catcher": {
   "w": 51,
   "h": 58,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 4
  },
  "fielder": {
   "w": 18,
@@ -43,22 +47,25 @@
   "scale": 2
  },
  "umpire": {
-  "w": 44,
+  "w": 45,
   "h": 46,
   "n": 5,
-  "rows": 1
+  "rows": 1,
+  "scale": 4
  },
  "umpire-s": {
-  "w": 21,
+  "w": 22,
   "h": 22,
   "n": 5,
-  "rows": 1
+  "rows": 1,
+  "scale": 4
  },
  "runner": {
   "w": 58,
   "h": 46,
   "n": 4,
-  "rows": 2
+  "rows": 2,
+  "scale": 4
  },
  "banners2": {
   "w": 384,
@@ -215,7 +222,8 @@
   "w": 256,
   "h": 224,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 4
  },
  "bg-field-n": {
   "w": 512,
@@ -227,97 +235,113 @@
   "w": 256,
   "h": 224,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "cr-camp": {
   "w": 256,
   "h": 224,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "cr-stage": {
   "w": 256,
   "h": 224,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "cr-people2": {
   "w": 47,
   "h": 60,
   "n": 4,
-  "rows": 2
+  "rows": 2,
+  "scale": 3
  },
  "faces": {
   "w": 96,
   "h": 96,
   "n": 4,
-  "rows": 3
+  "rows": 3,
+  "scale": 3
  },
  "emblems": {
   "w": 96,
   "h": 96,
   "n": 5,
-  "rows": 2
+  "rows": 2,
+  "scale": 3
  },
  "icons-menu": {
   "w": 80,
   "h": 80,
   "n": 3,
-  "rows": 3
+  "rows": 3,
+  "scale": 3
  },
  "icons-play": {
   "w": 64,
   "h": 64,
   "n": 4,
-  "rows": 3
+  "rows": 3,
+  "scale": 3
  },
  "awards": {
   "w": 64,
   "h": 64,
   "n": 4,
-  "rows": 2
+  "rows": 2,
+  "scale": 3
  },
  "items": {
   "w": 48,
   "h": 48,
   "n": 5,
-  "rows": 4
+  "rows": 4,
+  "scale": 3
  },
  "banners3": {
   "w": 256,
   "h": 44,
   "n": 1,
-  "rows": 8
+  "rows": 8,
+  "scale": 2
  },
  "logo": {
   "w": 360,
   "h": 120,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "hero": {
   "w": 480,
   "h": 320,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "cr-town": {
   "w": 512,
   "h": 768,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "cr-locker": {
   "w": 480,
   "h": 320,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "cr-beach": {
   "w": 256,
   "h": 224,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "icons-train": {
   "w": 64,
@@ -329,13 +353,15 @@
   "w": 512,
   "h": 768,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "cr-award": {
   "w": 512,
   "h": 768,
   "n": 1,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "trophies": {
   "w": 128,
@@ -371,7 +397,8 @@
   "w": 192,
   "h": 192,
   "n": 3,
-  "rows": 1
+  "rows": 1,
+  "scale": 2
  },
  "mg-machine": {
   "w": 96,
@@ -390,5 +417,19 @@
   "h": 224,
   "n": 1,
   "rows": 1
+ },
+ "cr-heroes": {
+  "w": 47,
+  "h": 60,
+  "n": 4,
+  "rows": 4,
+  "scale": 4
+ },
+ "cr-people3": {
+  "w": 39,
+  "h": 60,
+  "n": 4,
+  "rows": 2,
+  "scale": 4
  }
 }

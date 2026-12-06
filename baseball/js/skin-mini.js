@@ -49,7 +49,7 @@ function mgStartSkin(S){
   return `<div class="mg-intro">${mgThumb(S.g, 'big')}<div class="mg-it"><b>${esc(g.name)}</b><small>${esc(g.short)}</small><span class="mg-rc">${mgRecChip(S.g)}</span></div></div>
     ${heard}${listHTML(g.rules, 'mg-rules')}
     ${tm ? `<button type="button" class="crplay" data-sk="opt" data-n="${tm.n}"><span class="pp">▶</span><span><b>${esc(tm.t)}</b><small>${esc(tm.s)}</small></span></button>` : ''}
-    <div class="minors">${[pk, hr, ls2].filter(Boolean).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}"><span>${esc(o.t)}</span></button>`).join('')}</div>`;
+    <div class="minors">${[pk, hr, ls2].filter(Boolean).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>`;
 }
 
 /* ---------- 놀이 화면 ---------- */

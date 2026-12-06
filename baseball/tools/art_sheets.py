@@ -32,20 +32,37 @@ def clean_alpha(im):
     a[..., 3] = np.where(a[..., 3] >= 160, 255, 0)
     return Image.fromarray(a)
 
+def soft(im, w, h):
+    """고해상도용: 미리 곱한 알파로 LANCZOS 축소 (색 수를 줄이지 않고 가장자리도 부드럽게)"""
+    a = np.array(im.convert('RGBA')).astype(float)
+    a[..., :3] *= a[..., 3:4] / 255
+    sm = np.array(Image.fromarray(a.astype(np.uint8)).resize((w, h), Image.LANCZOS)).astype(float)
+    al = sm[..., 3:4]
+    sm[..., :3] = np.where(al > 0, sm[..., :3] * 255 / np.maximum(al, 1), 0)
+    sm[..., 3] = np.where(sm[..., 3] < 24, 0, sm[..., 3])
+    return Image.fromarray(np.clip(sm, 0, 255).astype(np.uint8))
+
+# "scale": k 를 주면 칸·배경을 k배 크기로 부드럽게 저장 (index.json의 w·h는 그대로, scale만 더함). 도트로 다시 깎지 않음
 conf = json.load(open(CONF))
 idx_path = os.path.join(OUT, 'index.json')
 index = json.load(open(idx_path))
 for c in conf:
     im = Image.open(os.path.join(SRC, c['src']))
-    if c['kind'] == 'bg':
+    K = c.get('scale', 1)
+    if c['kind'] == 'bg' and K > 1:
+        out = im.convert('RGB').resize((c['w'] * K, c['h'] * K), Image.LANCZOS)
+        out = out.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
+        out.save(os.path.join(OUT, c['out'] + '.png'), optimize=True)
+        index[c['out']] = { 'w': c['w'], 'h': c['h'], 'n': 1, 'rows': 1, 'scale': K }
+    elif c['kind'] == 'bg':
         out = im.convert('RGB').resize((c['w'], c['h']), Image.LANCZOS)
         out = crisp(out, c.get('colors', 64)).convert('RGB')
         out.save(os.path.join(OUT, c['out'] + '.png'))
         index[c['out']] = { 'w': c['w'], 'h': c['h'], 'n': 1, 'rows': 1 }
     else:
         im = clean_alpha(im)
-        W, H = im.size; cols, rows, cw, ch = c['cols'], c['rows'], c['cw'], c['ch']
-        pad = c.get('pad', 1)
+        W, H = im.size; cols, rows, cw, ch = c['cols'], c['rows'], c['cw'] * K, c['ch'] * K
+        pad = c.get('pad', 1) * K
         cells = []
         for r in range(rows):
             for k in range(cols):
@@ -58,11 +75,11 @@ for c in conf:
         sheet = Image.new('RGBA', (cw * cols, ch * rows), (0, 0, 0, 0))
         for i, x in enumerate(cells):
             w, h = max(1, round(x.size[0] * s)), max(1, round(x.size[1] * s))
-            y = crisp(x.resize((w, h), Image.LANCZOS), c.get('colors', 48))
+            y = soft(x, w, h) if K > 1 else crisp(x.resize((w, h), Image.LANCZOS), c.get('colors', 48))
             ox = (i % cols) * cw + (cw - w) // 2
             oy = (i // cols) * ch + ((ch - pad - h) if c.get('align') == 'bottom' else (ch - h) // 2)
             sheet.alpha_composite(y, (ox, oy))
         sheet.save(os.path.join(OUT, c['out'] + '.png'))
-        index[c['out']] = { 'w': cw, 'h': ch, 'n': cols, 'rows': rows }
+        index[c['out']] = { 'w': cw // K, 'h': ch // K, 'n': cols, 'rows': rows, **({ 'scale': K } if K > 1 else {}) }
     print('만듦:', c['out'])
 json.dump(index, open(idx_path, 'w'), ensure_ascii=False, indent=1)

@@ -107,7 +107,7 @@ function crCamp(S){
   const c = L.career, p = myP(L);
   const tiles = (S.opts || []).filter(o => !o.hide && o.stat).map(o => `<button type="button" class="trt" data-sk="opt" data-n="${o.n}">${trainIco(TRAIN_IDX[o.stat])}<b>${esc(ABIL_NAME[o.stat])} 집중</b><span class="tv">지금 <em>${p[o.stat]}</em></span><span class="tp"><i style="width:${clamp((c.pts && c.pts[o.stat]) || 0, 0, 10) * 10}%"></i></span></button>`).join('');
   const SHORT = { scrim:'연습 경기', rest:'쉬기', skip:'남은 날 건너뛰기' };
-  const others = (S.opts || []).filter(o => !o.hide && !o.stat).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}"><span>${esc(SHORT[o.key] || o.t)}</span></button>`).join('');
+  const others = (S.opts || []).filter(o => !o.hide && !o.stat).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(SHORT[o.key] || o.t)}</span></button>`).join('');
   return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}
     <div class="camp"><b>스프링캠프 ${S.day}일째</b><small>개막까지 ${c.camp}일 · 하루에 하나를 고릅니다</small><span class="camp-d">${[1, 2, 3].map(d => `<i class="${d < S.day ? 'done' : d === S.day ? 'now' : ''}"></i>`).join('')}</span></div>
     <div class="trg">${tiles}</div><div class="minors">${others}</div>`;
@@ -124,7 +124,10 @@ function crVisit(S){
     return `<button type="button" class="spot${off ? ' off' : ''}${hurt ? ' hurt' : ''}" data-sk="spot" data-spot="${t.id}" style="left:${t.at[0]}%;top:${t.at[1]}%;width:${t.at[2]}%;height:${t.at[3]}%">
       <span class="sign"><b>${esc(t.name)}</b><small>${esc(off ? '오늘은 끝' : t.desc)}</small></span>${off ? '<em class="stamp">오늘은 끝</em>' : ''}</button>`;
   }).join('');
-  return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}<div class="townw"><div class="town">${spots}</div></div>`;
+  // 가로 화면: 지도 옆에 장소 목록 (세로 화면에서는 숨김)
+  const side = TOWN.map(t => { const os = (t.keys || []).map(k => crOpt(S, k)).filter(Boolean), off = done && os.length && os.every(o => o.day);
+    return `<button type="button" class="tl${off ? ' off' : ''}" data-sk="spot" data-spot="${t.id}" tabindex="-1" aria-hidden="true"><b>${esc(t.name)}</b><small>${esc(off ? '오늘은 끝' : t.desc)}</small></button>`; }).join('');
+  return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}<div class="townw"><div class="town">${spots}</div><div class="townl">${side}</div></div>`;
 }
 function crSpot(id){
   const t = TOWN.find(x => x.id === id); if(!t) return;
@@ -155,7 +158,7 @@ function crShop(S){
   };
   return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}
     <div class="shopg">${goods.map(card).join('')}</div>
-    ${other.length ? `<div class="minors">${other.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}"><span>${esc(o.t.replace(/ \(.*\)$/, ''))}</span></button>`).join('')}</div>` : ''}`;
+    ${other.length ? `<div class="minors">${other.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/ \(.*\)$/, ''))}</span></button>`).join('')}</div>` : ''}`;
 }
 
 /* ---------- 가방 ---------- */
@@ -173,7 +176,7 @@ function crBag(S){
       <div class="bag-me">${crFace(crFaceOf(L, c, p), col, 'mid', L.my)}<div class="slots">${['bat', 'glove', 'shoes', 'wrist', 'acc'].map(slot).join('')}</div><small class="bag-sum">장착 ${sum}개 · 누르면 벗기</small></div>
       <div class="bag-inv">${items.length ? items.map(o => { const it = itemOf(o.item); return `<button type="button" class="inv${o.on ? ' on' : ''}" data-sk="opt" data-n="${o.n}">${itemIco(ITEMS.indexOf(it))}<b>${esc(it.name)}</b><small>${o.on ? '장착 중' : '눌러서 장착'}</small></button>`; }).join('') : '<p class="bag-empty">아직 산 장비가 없습니다.<br>마을의 스포츠 용품점에서 사세요.</p>'}</div>
     </div>
-    <div class="minors">${other.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}"><span>${esc(o.t)}</span></button>`).join('')}</div>`;
+    <div class="minors">${other.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>`;
 }
 
 /* ---------- 훈련 ---------- */
@@ -216,25 +219,107 @@ function crFacePick(S){
   return `<div class="faceg">${(S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="facec" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${crFace(o.face, col, 'mid')}</button>`).join('')}</div>`;
 }
 
-/* ---------- 대화 창 (이벤트·계약·FA) ---------- */
-// 말하는 사람: cr-people2(4칸 × 2줄) 칸 번호와 이름. me는 내 선수 얼굴
-const WHO = { gm:[0, '단장'], fan:[1, '팬'], agent:[2, '에이전트'], legend:[3, '레전드 선수'], coach:[4, '코치'], rival:[5, '라이벌 신인'], mate:[6, '동료 선수'], press:[7, '기자'] };
+/* ---------- 대화 창 (이벤트·계약·FA·이야기) ----------
+   게임 대화 장면처럼: 장면 배경 그림 위에 말하는 사람을 크게 세우고, 아래에 이름표가 달린 대화 상자와 선택지.
+   배경(img/sc-*.jpg, cr-*.png)은 세로 그림이라 세로 화면은 거의 그대로, 가로 화면은 위쪽만 보임 */
+// 말하는 사람: [그림, 칸 번호, 이름]. cr-people2·cr-people3은 4칸 × 2줄(자홍색은 팀 색), cr-heroes는 히로인 4명 × 표정 4칸
+const WHO = { gm:['cr-people2', 0, '단장'], fan:['cr-people2', 1, '팬'], agent:['cr-people2', 2, '에이전트'], legend:['cr-people2', 3, '레전드 선수'], coach:['cr-people2', 4, '코치'],
+  rival:['cr-people2', 5, '라이벌 신인'], mate:['cr-people2', 6, '동료 선수'], press:['cr-people2', 7, '기자'],
+  mom:['cr-people3', 0, '어머니'], teacher:['cr-people3', 1, '고교 은사'], interp:['cr-people3', 2, '통역'], natc:['cr-people3', 3, '국가대표 감독'],
+  doyun:['cr-people3', 4, '입단 동기'], senior:['cr-people3', 5, '선배'], junho:['cr-people3', 6, '어린이 팬'], rookie:['cr-people3', 7, '신인 후배'] };
+const HERO_ROW = { sky:0, chae:1, jiyu:2, seo:3 };
+const SHEET_AR = { 'cr-people2':'47 / 60', 'cr-people3':'156 / 240', 'cr-heroes':'188 / 240' };
+// 히로인: 이름으로 찾음 (이야기 장면은 who:'h' + 이름). 표정 0 기본 · 1 웃음 · 2 부끄러움 · 3 걱정
+const heroOf = S => S.heroine || (typeof HEROES === 'object' && S.who === 'h' ? Object.keys(HEROES).find(k => HEROES[k].n === S.whoName) : null);
+function heroFace(S){
+  if(S.face != null) return S.face;
+  const t = `${S.title || ''} ${S.text || ''} ${(S.say || []).map(l => l.s || l).join(' ')}`;
+  return /고백|설레|연인|좋아해|마음/.test(t) ? 2 : /걱정|미안|아파|다쳤|괜찮아요\?|속상|힘들/.test(t) ? 3 : /축하|최고|웃|좋아요|고마/.test(t) ? 1 : 0;
+}
+// 장면 배경: 정해 준 것(S.bg) → 히로인·사람·제목에 맞춰 고름
+const SC_BG = { cafe:'img/sc-cafe.jpg', park:'img/sc-park.jpg', wedding:'img/sc-wedding.jpg', nation:'img/sc-nation.jpg', abroad:'img/sc-abroad.jpg', press:'img/sc-press.jpg',
+  locker:'img/cr-locker.png', office:'img/cr-office.png', camp:'img/cr-camp.png', stage:'img/cr-stage.png', beach:'img/cr-beach.png' };
+const HERO_BG = { sky:'press', chae:'locker', jiyu:'cafe', seo:'nation' };
+const EV_BG = { press:'press', fan:'nation', sponsor:'office', dinner:'cafe', secret:'cafe', birthday:'cafe', coach:'camp', senior:'locker', rival:'locker', cold:'locker', family:'park' };
+function talkBg(S, L){
+  if(S.bg) return SC_BG[S.bg] || S.bg;
+  const t = `${S.title || ''}`, h = heroOf(S), c = L.career;
+  if(/결혼|청혼/.test(t)) return SC_BG.wedding;
+  if(S.date) return SC_BG[S.heroine === 'jiyu' ? 'cafe' : 'park'];
+  if(/고백|연인/.test(t) || (S.heroine && S.face === 2)) return SC_BG.park;
+  if(h) return SC_BG[HERO_BG[h]];
+  if(/국가대표|대표팀|아시안|프리미어|올림픽|클래식/.test(t) || S.who === 'natc') return SC_BG.nation;
+  if(c.where === 'abroad' || /해외/.test(t)) return SC_BG.abroad;
+  if(S.scene && S.scene.kind && EV_BG[S.scene.kind.replace(/^ev-/, '')]) return SC_BG[EV_BG[S.scene.kind.replace(/^ev-/, '')]];
+  if(S.who === 'press' || /기자|인터뷰|회견/.test(t)) return SC_BG.press;
+  if(['gm', 'agent'].includes(S.who) || /계약|결산|FA/.test(t)) return SC_BG.office;
+  if(S.who === 'mom' || S.who === 'teacher') return SC_BG.park;
+  return SC_BG.locker;
+}
+// 서 있는 사람 그림 (없으면 첫 글자 동그라미, 나는 얼굴)
+function talkChar(S, L, col){
+  const h = heroOf(S), w = WHO[S.who];
+  if(h && HERO_ROW[h] != null) return `<i class="vn-ch" style="--ar:${SHEET_AR['cr-heroes']};background-image:url(img/cr-heroes.png);background-size:400% 400%;background-position:${heroFace(S) * 100 / 3}% ${HERO_ROW[h] * 100 / 3}%" aria-hidden="true"></i>`;
+  if(w) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:400% 200%;background-position:${(w[1] % 4) * 100 / 3}% ${Math.floor(w[1] / 4) * 100}%" aria-hidden="true"></i>`;
+  if(S.who === 'h' || S.ini) return `<span class="vn-ini" style="--ic:${S.iniCol || col}" aria-hidden="true"><b>${esc(S.ini || '?')}</b></span>`;
+  const c = L.career, p = myP(L);
+  return `<span class="vn-me" aria-hidden="true">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}</span>`;
+}
+// 결과 글을 주고받는 말로 나눔: "…" 따옴표는 상대가 한 말, 나머지는 해설, 호감도·인기·컨디션 같은 변화는 보상 배지
+const VN_CHIP = /\([^()]*(?:[+-]\d|호감도)[^()]*\)|인기 \d+(?: (?:올랐|내렸)습니다)?\.|컨디션 [가-힣 ]+\.|능력 포인트 \d+ 얻음 \(지금 \d+\)\.?|상금 [\d,억만 ]+원\.?/g;
+function vnBeats(S, L){
+  const out = [], chips = [];
+  const spk = S.who && S.who !== 'me' ? 'them' : 'n';
+  const add = (raw) => {
+    let t = String(raw.s || raw).trim(); if(!t) return;
+    t = t.replace(VN_CHIP, m => { chips.push((m[0] === '(' ? m.slice(1, m.lastIndexOf(')')) : m.replace(/\.$/, '')).trim()); return ' '; }).replace(/\s+/g, ' ').trim();
+    if(!t || /^[.,]$/.test(t)) return;
+    const m = /^([가-힣 ]{2,12}): (".*")$/.exec(t); if(m){ out.push({ k: spk, t: m[2] }); return; }
+    // 따옴표 말과 해설을 차례대로
+    const re = /"[^"]+"/g; let at = 0, x;
+    while((x = re.exec(t))){ const pre = t.slice(at, x.index).trim(); if(pre) out.push({ k:'n', t: pre }); out.push({ k: spk, t: x[0] }); at = x.index + x[0].length; }
+    const rest = t.slice(at).trim(); if(rest && !/^[.!?]$/.test(rest)) out.push({ k:'n', t: rest });
+  };
+  if(S.pick) out.push({ k:'me', t: /^["「]/.test(S.pick) ? S.pick : S.pick });
+  (S.say || []).forEach(add);
+  if(!S.after){
+    if(!(S.say || []).length) (S.more || []).forEach(l => out.push({ k:'n', t: l }));
+    const mt = S.text || skClean(S.q);
+    if(mt && /"[^"]+"/.test(mt) && !/^"/.test(mt)) add(mt); else if(mt) out.push({ k: spk === 'them' ? 'them' : 'n', t: mt, main:true });
+  }
+  if(!out.length) out.push({ k:'n', t:'…' });
+  return { beats: out, chips: chips.filter(Boolean) };
+}
 function crTalk(S){
   const L = crL(); if(!L || !L.career) return null;
-  const c = L.career, p = myP(L), col = crColor(L), w = WHO[S.who];
-  // 그림이 없는 사람(히로인·가족 등, career-saga.js)은 이름 첫 글자 동그라미
-  const who = S.who === 'h' || (!w && S.ini) ? `<span class="tk-p tk-ini" style="--ic:${S.iniCol || col}" aria-hidden="true"><b>${esc(S.ini || '?')}</b></span>`
-    : w ? `<span class="tk-p" style="background-image:url(${skTint('cr-people2', col)});background-position:${(w[0] % 4) * 100 / 3}% ${Math.floor(w[0] / 4) * 100}%" aria-hidden="true"></span>` : crFace(crFaceOf(L, c, p), col, 'mid', L.my);
-  const name = S.whoName || (w ? w[1] : p.name);
-  const notes = [...(S.more || []), ...(S.note || [])].map(l => `<p>${esc(l)}</p>`).join('');
-  const opts = (S.opts || []).filter(o => !o.hide).map(o => o.team
-    ? `<button type="button" class="tk-o team" data-sk="opt" data-n="${o.n}">${emb(teamInfo(o.team), 'big')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`
-    : `<button type="button" class="tk-o" data-sk="opt" data-n="${o.n}"><span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');
-  return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}
-    <div class="talk"><div class="tk-who">${who}<span class="tk-nm">${esc(name)}</span></div>
-      <div class="tk-bub"><p>${esc(S.text || skClean(S.q))}</p>${notes ? `<div class="tk-note">${notes}</div>` : ''}</div></div>
-    <div class="tk-opts${(S.opts || []).some(o => o.team) ? ' teams' : ''}">${opts}</div>`;
+  const c = L.career, p = myP(L), col = crColor(L), w = WHO[S.who], h = heroOf(S);
+  const them = S.whoName || (h ? HEROES[h].n : w ? w[2] : S.who === 'h' ? '' : '');
+  const themCol = h ? HEROES[h].col : S.iniCol || col;
+  const { beats, chips } = vnBeats(S, L), last = beats.length - 1;
+  if(S._vi == null) S._vi = navigator.webdriver && !window.__vnStep ? last : 0;   // 자동 시험은 바로 끝 줄부터
+  const vi = clamp(S._vi, 0, last), b = beats[vi], end = vi >= last;
+  const meName = p.name;
+  const name = b.k === 'me' ? meName : b.k === 'them' ? them : '';
+  const nameCol = b.k === 'me' ? col : themCol;
+  const notes = end ? [...(S.after ? [] : S.more && (S.say || []).length ? S.more : []), ...(S.note || [])].filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('') : '';
+  const list = (S.opts || []).filter(o => !o.hide), teams = list.some(o => o.team);
+  const opts = list.map(o => o.team
+    ? `<button type="button" class="vn-o team" data-sk="opt" data-n="${o.n}">${emb(teamInfo(o.team), 'big')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`
+    : `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}" data-sk="opt" data-n="${o.n}"><span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');
+  const cols = teams ? ' teams' : list.length >= 5 && list.every(o => !o.s && o.t.length <= 14) ? ' two' : '';
+  const meOn = S.who !== 'me' && beats.some(x => x.k === 'me');
+  const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${esc(t)}</span>`).join('')}</div>` : '';
+  return `<div class="vn spk-${b.k}${meOn ? ' duo' : ''}" style="background-image:url(${talkBg(S, L)})">
+    <div class="vn-top">${crRes(L)}</div>
+    <div class="vn-stage"><span class="vn-them">${talkChar(S, L, col)}</span>${meOn ? `<span class="vn-mine">${talkMe(L, col)}</span>` : ''}</div>
+    <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol}">${esc(name)}</b>` : ''}
+      <span class="vn-txt">${esc(b.t)}</span>${chipHTML}${notes ? `<span class="vn-note">${notes}</span>` : ''}
+      ${end ? '' : `<span class="vn-more" aria-hidden="true">▼</span>`}</button>
+    ${end ? `<div class="vn-opts${cols}">${opts}</div>` : `<div class="vn-opts wait"><button type="button" class="vn-o nx" data-sk="vn"><span class="tx"><b>다음</b><small>${vi + 1} / ${beats.length}</small></span><span class="chev">${skIco('next1')}</span></button><button type="button" class="vn-o skip" data-sk="vnall"><span class="tx"><b>건너뛰기</b></span></button></div>`}
+  </div>`;
 }
+// 대화에서 나(내 선수)는 오른쪽에 얼굴로
+function talkMe(L, col){ const c = L.career, p = myP(L); return `<span class="vn-me" aria-hidden="true">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}</span>`; }
 
 /* ---------- 오늘 경기 대진 카드 ---------- */
 function crGame(S){
@@ -271,7 +356,7 @@ function crLogSkin(S){
   });
   if(!rows.length) rows.push('<div class="pg-r tl-i"><span class="tl-dot"></span><span>아직 기록이 없습니다.</span></div>');
   return `<div class="pg panel tl">${rows.join('')}${pgNav()}</div>
-    <div class="minors">${(S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}"><span>${esc(o.t)}</span></button>`).join('')}</div>`;
+    <div class="minors">${(S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>`;
 }
 
 /* ---------- 우리 센터 팀 만들기 (center.js) ---------- */

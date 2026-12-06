@@ -37,6 +37,22 @@ const SK_ICON = {
   list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   home:'<path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  inDn:'<path d="M12 20 4 12l8-8 8 8z"/><path d="M12 8v7M9.5 12.5 12 15l2.5-2.5"/>',
+  inUp:'<path d="M12 20 4 12l8-8 8 8z"/><path d="M12 15V8M9.5 10.5 12 8l2.5 2.5"/>',
+  inMid:'<path d="M12 20 4 12l8-8 8 8z"/><circle cx="12" cy="12" r="2"/>',
+  ofDn:'<path d="M2.5 11a13 13 0 0 1 19 0"/><path d="M12 9v10M8.5 15.5 12 19l3.5-3.5"/>',
+  ofUp:'<path d="M2.5 11a13 13 0 0 1 19 0"/><path d="M12 19V9M8.5 12.5 12 9l3.5 3.5"/>',
+  ofMid:'<path d="M2.5 11a13 13 0 0 1 19 0"/><circle cx="12" cy="15" r="2"/>',
+  fast:'<circle cx="15" cy="12" r="6"/><path d="M2 9h5M3 12h4M2 15h5"/>',
+  curve:'<path d="M4 18C6 8 14 5 20 7"/><circle cx="19" cy="7" r="2.2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  sub:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M18 8v6M15 11h6"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  rest:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  team:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c0-3 2.5-5.5 5.5-5.5S13.5 16 13.5 19M10.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/>',
+  hear:'<path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
 };
 const skIco = (k, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[k] || ''}</svg>`;
 const grade = v => v >= 80 ? 'A' : v >= 65 ? 'B' : v >= 45 ? 'C' : v >= 32 ? 'D' : 'E';
@@ -91,13 +107,14 @@ function skinRender(S){
   const root = document.documentElement, game = isGame(S);
   root.classList.toggle('sk-game', game);
   root.classList.toggle('sk-menu', !game);
-  root.classList.toggle('sk-scene', !game && !!S.scene);
+  const scene = S.kind === 'cr-talk' ? null : S.scene;   // 대화 장면은 그림판 대신 배경 그림 위에 사람을 세움(skin-career.js crTalk)
+  root.classList.toggle('sk-scene', !game && !!scene);
   root.classList.toggle('sk-hero', !game && !!S.hero);
   const st = $('#skStage');
   if(typeof GX !== 'undefined'){
     GX.hud = true;
     if(game){ SK.pre = GX.lastSnap; st.hidden = false; GX.host = st; gfxRender(G, UI.lastFx || [], UI.lastLines || [], UI.lastEv || []); UI.lastFx = []; UI.lastLines = []; UI.lastEv = []; }
-    else if(S.scene){ st.hidden = false; GX.host = st; gfxScene(st, S.scene); }
+    else if(scene){ st.hidden = false; GX.host = st; gfxScene(st, scene); }
     else { st.hidden = true; GX.scene = null; }
   }
   let ov = $('#skOv'); if(!ov){ ov = document.createElement('div'); ov.id = 'skOv'; ov.className = 'sk-ov'; } if(ov.parentNode !== st) st.appendChild(ov);
@@ -131,7 +148,7 @@ function skinBody(){
 function skFit(){
   const body = $('#skBody'); if(!body || !VIEW.gfx) return;
   // 넘침: 본문이 넘치거나, 칸 안의 글이 잘림
-  const over = () => body.scrollHeight > body.clientHeight + 1 || [...body.querySelectorAll('.tile, .bt, .card, .gc')].some(e => e.scrollHeight > e.clientHeight + 8);   // 안쪽 여백만큼 겹치는 것은 괜찮음
+  const over = () => body.scrollHeight > body.clientHeight + 1 || [...body.querySelectorAll('.tile, .bt, .card, .gc, .vn')].some(e => e.scrollHeight > e.clientHeight + 8);   // 안쪽 여백만큼 겹치는 것은 괜찮음
   ['f1', 'f2', 'f3'].forEach(c => body.classList.remove(c));
   body.classList.add('fitting');   // 쪽 넘기기 상자는 잠깐 가장 작게 (다른 것들이 들어가는지 먼저 봄)
   for(const c of ['f1', 'f2', 'f3']){ if(!over()) break; body.classList.add(c); }
@@ -275,6 +292,12 @@ function rosterHTML(ti){
 // 선택지 아이콘
 function optIcon(o){
   const t = o.t;
+  // 수비 위치·작전처럼 뜻이 분명한 선택지는 전용 선 아이콘
+  const k0 = /^내야 전진/.test(t) ? 'inDn' : /^내야 후진/.test(t) ? 'inUp' : /^내야 보통/.test(t) ? 'inMid' : /^외야 전진/.test(t) ? 'ofDn' : /^외야 후진/.test(t) ? 'ofUp' : /^외야 보통/.test(t) ? 'ofMid'
+    : /^직구 계열/.test(t) ? 'fast' : /^변화구 노리/.test(t) ? 'curve' : /노리지 않/.test(t) ? 'take' : /^설정/.test(t) ? 'gear' : /맡기기$/.test(t) ? 'next'
+    : /^준비|^다 됐어요/.test(t) ? 'check' : /^추천 타순/.test(t) ? 'star' : /순서 바꾸기|투수 바꾸기/.test(t) ? 'swap' : /벤치 선수/.test(t) ? 'sub' : /상대 팀 보기|신중하게/.test(t) ? 'take'
+    : /상태 듣기/.test(t) ? 'hear' : /^아무 팀/.test(t) ? 'dice' : /만들기$/.test(t) ? 'plus' : /^돌아가기/.test(t) ? 'back' : /^연습 경기/.test(t) ? 'ball' : /^쉬기/.test(t) ? 'rest' : /건너뛰기/.test(t) ? 'next' : '';
+  if(k0) return skIco(k0);
   const k = /^강하게|풀스윙/.test(t) ? 'power' : /^맞히기/.test(t) ? 'contact' : /^지켜보기|^지켜/.test(t) ? 'take' : /번트/.test(t) ? 'bunt' : /도루|대주자|히트 앤드 런/.test(t) ? 'run'
     : /^치기|보통 치기|스윙|타자에게|적극|대타/.test(t) ? 'swing' : /노림수|노려/.test(t) ? 'target' : /사인대로|포수/.test(t) ? 'sign' : /수비 위치/.test(t) ? 'field' : /작전|고의|견제|교체/.test(t) ? 'flag'
     : /지난 공/.test(t) ? 'repeat' : /더 보기/.test(t) ? 'more' : /상황/.test(t) ? 'info' : /승부|유인구|던지|공을/.test(t) ? 'ball' : /자동 재생 멈/.test(t) ? 'pause' : /자동 재생/.test(t) ? 'play' : /^다음|끝까지/.test(t) ? 'next'
@@ -465,7 +488,7 @@ function topHTML(S){
   if(S.kind === 'cr-talk') CRT['cr-talk'] = S.saga ? (S.title || '이야기') : S.who === 'gm' ? '연봉 계약' : S.who === 'agent' ? 'FA 시장' : '이벤트!';
   const title = S.hero ? '' : S.onTab ? '설정' : CRT[S.kind] || S.skTitle || menuTitle(S).title;   // 새 화면은 S.skTitle로 제목을 정할 수 있음
   return `<div class="bar">${S.back ? `<button type="button" class="rb" data-sk="back" aria-label="뒤로">${skIco('back')}</button>` : ''}
-    <b class="ttl">${esc(title)}</b>
+    <b class="ttl${title.length > 15 ? ' long' : ''}">${esc(title)}</b>
     ${canFs ? `<button type="button" class="rb b" data-sk="fs" aria-label="${fsOn ? '전체화면 끄기' : '전체화면 켜기'}">${skIco(fsOn ? 'fsx' : 'fs')}</button>` : ''}
     ${S.hero ? `<button type="button" class="rb b" data-sk="menu" aria-label="설정">${uiGlyph('설정')[1]}</button>` : ''}</div>`;
 }
@@ -530,7 +553,8 @@ function menuOpts(S){
     return `<button type="button" class="card${S.hero ? ' hero-c' : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
   }).join('');
   const many = want.length > 6 ? ' many' : '';
-  return `<div class="cards${S.hero ? ' home' : ''}${teams ? ' teams' : ''}${setList ? ' sets' : ''}${many}">${cards}</div>`;
+  const c1 = !S.hero && !teams && !setList && want.length <= 4 && want.some(o => (o.s || '').length > 14) ? ' c1' : '';   // 설명이 있는 짧은 메뉴는 한 줄에 하나씩 넓게
+  return `<div class="cards${S.hero ? ' home' : ''}${teams ? ' teams' : ''}${setList ? ' sets' : ''}${many}${c1}">${cards}</div>`;
 }
 
 /* ---------- 창 (메모·점수표·능력치·지금 상황) ---------- */
@@ -583,6 +607,7 @@ function skinClick(e){
   else if(a === 'box' && G) skinNote(null, null, null, 'score');
   else if(a === 'stats' && G) skinNote(null, null, null, 'who');
   else if(a === 'shx') skinSheetClose();
+  else if((a === 'vn' || a === 'vnall') && UI.S){ UI.S._vi = a === 'vnall' ? 1e9 : (UI.S._vi || 0) + 1; skinBody(); const o = $('#skBody .vn-opts:not(.wait) .vn-o'); const n = $('#skBody .vn-o.nx'); (n || o) && (n || o).focus({ preventScroll:true }); }
   else if(a === 'pg'){ SK.pgi = clamp(SK.pgi + Number(b.dataset.d), 0, (SK.pgn || 1) - 1); $('#skBody').querySelectorAll('.pg').forEach(paginate); }
   else if(a === 'pt' && SK.pc){ SK.pc.t = b.dataset.t; skinBody(); }
   else if(a === 'z' && SK.pc){

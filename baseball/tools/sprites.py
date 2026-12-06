@@ -120,6 +120,17 @@ def shrink(im, s):
     sm[..., 3] = np.where(sm[..., 3] > 110, 255, 0)
     return Image.fromarray(np.clip(sm, 0, 255).astype(np.uint8))
 
+def shrink_soft(im, s):
+    """고해상도용: 미리 곱한 알파로 LANCZOS 축소, 반투명 가장자리는 그대로 (색 수도 줄이지 않음)"""
+    w, h = max(1, round(im.width * s)), max(1, round(im.height * s))
+    a = np.array(im).astype(float)
+    a[..., :3] *= a[..., 3:4] / 255
+    sm = np.array(Image.fromarray(a.astype(np.uint8)).resize((w, h), Image.LANCZOS)).astype(float)
+    al = sm[..., 3:4]
+    sm[..., :3] = np.where(al > 0, sm[..., :3] * 255 / np.maximum(al, 1), 0)
+    sm[..., 3] = np.where(sm[..., 3] < 24, 0, sm[..., 3])
+    return Image.fromarray(np.clip(sm, 0, 255).astype(np.uint8))
+
 def tidy(im, colors=20):
     """색 수를 줄이고, 자홍색 비슷한 색은 순수한 자홍색, 아주 어두운 색은 검정으로"""
     a = np.array(im)
@@ -144,15 +155,18 @@ def anchor_x(im):
     xs = np.where(m)[1]
     return int(round(xs.mean())) if len(xs) else im.width // 2
 
-def sheet(name, frame_rows, height, colors=20):
-    """frame_rows: [[칸 그림…], …]. 가장 큰 칸의 높이가 height가 되게 같은 비율로 줄임"""
+def sheet(name, frame_rows, height, colors=20, scale=1):
+    """frame_rows: [[칸 그림…], …]. 가장 큰 칸의 높이가 height가 되게 같은 비율로 줄임.
+    scale > 1 이면 그 배수 크기로 부드럽게 저장(도트로 다시 깎지 않음). index.json의 w·h는 게임 화면 크기(256x224 기준)"""
     tallest = max(f.height for row in frame_rows for f in row)
-    s = height / tallest
-    small = [[tidy(shrink(f, s), colors) for f in row] for row in frame_rows]
+    s = height * scale / tallest
+    small = [[(shrink_soft(f, s) if scale > 1 else tidy(shrink(f, s), colors)) for f in row] for row in frame_rows]
     ax = [[anchor_x(f) for f in row] for row in small]
     left = max(a for row, arow in zip(small, ax) for a in arow)
     right = max(f.width - a for row, arow in zip(small, ax) for f, a in zip(row, arow))
     cw, ch = left + right, max(f.height for row in small for f in row)
+    if scale > 1:   # 칸 크기를 배수에 맞춤
+        pad = (-cw) % scale; left += pad // 2; cw += pad; ch += (-ch) % scale
     n = max(len(r) for r in small)
     out = Image.new('RGBA', (cw * n, ch * len(small)), (0, 0, 0, 0))
     for j, (row, arow) in enumerate(zip(small, ax)):
@@ -160,6 +174,7 @@ def sheet(name, frame_rows, height, colors=20):
             out.paste(f, (i * cw + left - a, j * ch + ch - f.height), f)
     out.save(os.path.join(OUT, name + '.png'))
     print(name, out.size, 'cell', cw, ch)
+    if scale > 1: return { 'w': cw // scale, 'h': ch // scale, 'n': n, 'rows': len(small), 'scale': scale }
     return { 'w': cw, 'h': ch, 'n': n, 'rows': len(small) }
 
 def outline(im):
@@ -203,7 +218,13 @@ def banners(name, im, n_expected, cell_w=384, cell_h=80, text_h=60):
     print(name, out.size)
     return { 'w': cell_w, 'h': cell_h, 'n': 1, 'rows': len(rs), 'scale': 2 }
 
-def background(name, im, colors=32):
+def background(name, im, colors=32, scale=1):
+    if scale > 1:   # 고해상도: 색 수를 줄이지 않고 부드럽게
+        bg = im.convert('RGB').resize((256 * scale, 224 * scale), Image.LANCZOS)
+        bg = bg.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')   # 도트 그림이라 256색이면 충분 (용량 줄임)
+        bg.save(os.path.join(OUT, name + '.png'), optimize=True)
+        print(name, bg.size)
+        return { 'w': 256, 'h': 224, 'n': 1, 'rows': 1, 'scale': scale }
     bg = im.convert('RGB').resize((256, 224), Image.BOX)
     bg = bg.quantize(colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
     bg.save(os.path.join(OUT, name + '.png'))
@@ -285,7 +306,7 @@ for name, c in cfg.items():
     if c.get('checker'): im = remove_checker(im)
     if c.get('green'): im = remove_green(im)
     kind = c['kind']
-    if kind == 'bg': meta[name] = background(name, im)
+    if kind == 'bg': meta[name] = background(name, im, scale=c.get('scale', 1))
     elif kind == 'bgwide': meta[name] = bgwide(name, im, c['size'])
     elif kind == 'picture': meta[name] = picture(name, im, c['width'])
     elif kind == 'bgfill': meta[name] = bgfill(name, im, c.get('wipe'))
@@ -306,5 +327,5 @@ for name, c in cfg.items():
             fr = [frames(r) for r in rr]
         if c.get('pick'): fr = [[row[i] for i in c['pick']] for row in fr]
         print(name, [len(r) for r in fr])
-        meta[name] = sheet(name, fr, c['height'])
+        meta[name] = sheet(name, fr, c['height'], scale=c.get('scale', 1))
 json.dump(meta, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, indent=1)

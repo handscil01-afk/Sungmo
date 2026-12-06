@@ -12,12 +12,12 @@ function sgLog(L, t){ const s = SG(L); s.log.push({ season:L.season, day:L.day +
 function sgQ(L, item){ const s = SG(L); if(!s.q.some(x => x.t === item.t && x.id === item.id && x.lv === item.lv)) s.q.push(item); }
 
 /* ---------- 등장인물 ---------- */
-// who: cr-people2 그림 칸(skin-career.js의 WHO). 그림이 없는 사람은 이름 첫 글자 동그라미(ini)
+// who: 서 있는 사람 그림(skin-career.js의 WHO: cr-people2·cr-people3). 그림이 없는 사람은 이름 첫 글자 동그라미(ini)
 const PEOPLE = {
-  gm:{ n:'최정훈 단장', who:'gm' }, coach:{ n:'박태수 코치', who:'coach' }, doyun:{ n:'입단 동기 한도윤', who:'mate' },
-  senior:{ n:'강철민 선배', who:'legend' }, junho:{ n:'어린이 팬 준호', who:'fan' }, mom:{ n:'어머니', ini:'엄', col:'#c98a2b' },
-  teacher:{ n:'고교 은사 오창석 감독님', ini:'오', col:'#6b7f99' }, rookie:{ n:'신인 후배 이강', who:'rival' }, agent:{ n:'에이전트 제임스 조', who:'agent' },
-  press:{ n:'기자', who:'press' }, interp:{ n:'통역 마이크 김', ini:'M', col:'#3fa9ff' }, natc:{ n:'국가대표 감독', who:'coach' }, fan:{ n:'팬', who:'fan' }, mate:{ n:'동료 선수', who:'mate' },
+  gm:{ n:'최정훈 단장', who:'gm' }, coach:{ n:'박태수 코치', who:'coach' }, doyun:{ n:'입단 동기 한도윤', who:'doyun' },
+  senior:{ n:'강철민 선배', who:'senior' }, junho:{ n:'어린이 팬 준호', who:'junho' }, mom:{ n:'어머니', who:'mom', ini:'엄', col:'#c98a2b' },
+  teacher:{ n:'고교 은사 오창석 감독님', who:'teacher', ini:'오', col:'#6b7f99' }, rookie:{ n:'신인 후배 이강', who:'rookie' }, agent:{ n:'에이전트 제임스 조', who:'agent' },
+  press:{ n:'기자', who:'press' }, interp:{ n:'통역 마이크 김', who:'interp', ini:'M', col:'#3fa9ff' }, natc:{ n:'국가대표 감독', who:'natc' }, fan:{ n:'팬', who:'fan' }, mate:{ n:'동료 선수', who:'mate' },
 };
 const HEROES = {
   sky:  { n:'서하늘', ini:'하', col:'#ff5fa2', job:'스포츠 신문 야구 담당 기자', like:'만년필', likeCost:120, about:'밝고 당찬 성격. 특종보다 사람 이야기를 쓰고 싶어 합니다.' },
@@ -237,7 +237,21 @@ const HLOVE = {
   seo:['"관중 앞에서 고백하는 건 반칙이에요… 그래도 좋아요!"', '"응원가 마지막 줄을 바꿔야겠네요. 내 사람, 영원히!"'],
 };
 // 연인이 되면 생기는 효과
-const HPERK = { sky:'좋은 경기를 하면 서하늘의 기사 덕분에 인기가 더 오릅니다.', chae:'윤채원이 몸을 챙겨 줘서 부상이 더 빨리 낫고 피로가 덜 쌓입니다.', jiyu:'한지유의 커피와 응원으로 날마다 피로가 더 풀립니다.', seo:'특수 능력 「응원의 힘」을 얻습니다.' };
+// 호감도 단계별 도움: [없음, 친구(35), 설레는 사이(55), 연인·짝]. 히로인마다 돕는 쪽이 다름
+const HBUFF = {
+  sky:['', '활약한 날, 서하늘의 기사로 인기가 오를 때가 있습니다.', '활약한 날 인기가 자주 오르고, 가끔 인터뷰 사례금을 받습니다.', '활약할 때마다 기사가 실려 인기가 오르고, 가끔 사례금을 받습니다.'],
+  chae:['', '윤채원이 몸을 챙겨 줘서 날마다 피로가 조금 더 풀립니다.', '날마다 피로가 더 풀리고, 부상이 가끔 하루 빨리 낫습니다.', '피로가 많이 덜 쌓이고, 부상이 날마다 더 빨리 낫습니다.'],
+  jiyu:['', '한지유의 커피 덕분에 가끔 컨디션이 좋아집니다.', '컨디션이 자주 좋아집니다.', '컨디션이 자주 좋아지고, 날마다 피로도 더 풀립니다.'],
+  seo:['', '민서연의 응원 덕분에 훈련 성장 효과가 10% 커집니다.', '훈련 성장 효과가 20% 커집니다.', '훈련 성장 효과가 30% 커지고, 특수 능력 「응원의 힘」을 얻습니다.'],
+};
+const HPERK = Object.fromEntries(Object.entries(HBUFF).map(([k, v]) => [k, v[3]]));
+function heroTier(L, id){
+  const s = SG(L); if(!s.met[id]) return 0;
+  if(s.lover === id || s.married === id) return 3;
+  const lv = hLevel(s.aff[id] || 0); return lv >= 3 ? 2 : lv >= 2 ? 1 : 0;
+}
+// 훈련 성장 배수 (career.js trainDay)
+const heroTrainMul = L => 1 + 0.1 * heroTier(L, 'seo');
 const HTALK = {
   sky:['요즘 기사 쓰느라 밤을 새운대요. 응원한다고 했더니 힘이 난다고 합니다.', '다음 시즌 예상 기사에 내 이름을 제일 먼저 썼다고 몰래 알려 줍니다.', '취재 수첩 맨 뒤에 내 기록을 따로 적어 두고 있었습니다.'],
   chae:['스트레칭 순서를 새로 짜 왔다며 종이를 건넵니다.', '쉬는 날에는 꽃시장에 간다고 합니다. 다음에 같이 가자고 했습니다.', '"오늘은 표정이 밝네요. 몸도 가벼워 보여요."'],
@@ -343,7 +357,7 @@ const CHAINS = [
       ['쉬는 날 가게에서 사인회 열기', (L, c) => { addFatigue(c, 15); fl(st, 'm', 2); return ['고향에 내려가 하루 종일 사인을 했습니다. 조금 피곤합니다.']; }],
       ['"걱정 마세요, 잘될 거예요."', () => { fl(st, 'm', 0); return ['어머니가 "그래, 너만 잘하면 된다" 하십니다.']; }]] }) },
     { wait:14, scene:(L, c, p, st) => { const m = (st.f || {}).m || 0;
-      if(m === 1) return P_('mom', { name:'아버지', ini:'아', text:`가게가 고비를 넘겼다. 고맙다, ${p.name}.`, more:['처음으로 아버지가 직접 전화를 하셨습니다.'], opts:[['"건강하세요, 아버지."', (L, c, p) => [up1(p, 2), spGive(L, 1)]]] });
+      if(m === 1) return P_('mom', { who:null, name:'아버지', ini:'아', text:`가게가 고비를 넘겼다. 고맙다, ${p.name}.`, more:['처음으로 아버지가 직접 전화를 하셨습니다.'], opts:[['"건강하세요, 아버지."', (L, c, p) => [up1(p, 2), spGive(L, 1)]]] });
       if(m === 2) return P_('mom', { text:'얘, 가게 앞에 줄이 섰어! 네 사인회 소문이 나서 맛집이 됐대!', more:['어머니 목소리가 들떠 있습니다.'], opts:[['"다음엔 동료들도 데려갈게요."', (L, c) => { c.fame += 3; return ['인기 3.', spGive(L, 1)]; }]] });
       return P_('mom', { text:'가게는 정리했다. 아버지는 다른 일 시작하셨어. 네가 잘하는 게 우리 낙이다.', more:['어머니의 목소리는 담담합니다.'], opts:[['"더 잘할게요."', (L, c, p) => [up1(p)]]] }); } }] },
   { id:'senior', n:'선배의 마지막 시즌', ok:(L, c, p) => c.where === 'team' && (L.season > SG(L).s0 || p.seasons >= 1), steps:[
@@ -608,7 +622,7 @@ function sgBuild(L, it){
   if(it.t === 'recap') return { who:'gm', name:PEOPLE.gm.n, title:`${it.lv}시즌 결산`, text:`${it.lv}시즌을 돌아보세.`, more: it.lines || [], opts:[['확인', () => []]] };
   if(it.t === 'natcall'){
     const n = natNew(L);
-    return { who:'coach', name:'국가대표 감독', title:'국가대표 발탁', text:`대한민국 국가대표로 자네를 뽑았네. ${n.name}에 함께 가세.`, more:['태극 마크가 달린 유니폼이 도착했습니다.'], opts:[
+    return { who:'natc', name:'국가대표 감독', title:'국가대표 발탁', text:`대한민국 국가대표로 자네를 뽑았네. ${n.name}에 함께 가세.`, more:['태극 마크가 달린 유니폼이 도착했습니다.'], opts:[
       ['"영광입니다. 가겠습니다."', L => { SG(L).nat = n; sgQ(L, { t:'nat' }); return [`${n.name} 대표팀에 합류합니다. 경기마다 승부처 한 장면을 직접 고릅니다.`]; }],
       ['몸 상태를 이유로 사양하기', (L, c) => { c.fame = Math.max(0, c.fame - 2); return ['아쉬워하는 팬들이 많습니다. 인기 2 내렸습니다.']; }]] };
   }
@@ -637,7 +651,7 @@ function sgNext(L){
 function sgScreen(L, it, sc){
   const c = C(L), p = myP(L), s = SG(L);
   const who = sc.name ? `${sc.name}: ` : '';
-  return { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, text: sc.text, more: sc.more,
+  const S0 = { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, heroine: it.t === 'hero' ? it.id : sc.heroine, text: sc.text, more: sc.more,
     q: `${sc.title ? `${sc.title}. ` : ''}${who}${sc.text} ${(sc.more || []).join(' ')}`.trim(),
     opts: sc.opts.map(([t, fn, sub], i) => ({ n: i + 1, t, s: sub, act: v => {
       if(!sc.keep) s.q.shift();
@@ -647,8 +661,9 @@ function sgScreen(L, it, sc){
         if(sc.last || st.step + 1 >= ch.steps.length){ st.done = true; sgLog(L, `사람 이야기: ${ch.n}`); say.push(...chalCheck(L, {})); }
         else { st.step++; st.at = sgDay(L) + (ch.steps[st.step].wait || 0); } } }
       if(it.t === 'hero' && it.lv === 0) sgLog(L, `${josa(HEROES[it.id].n, '을', '를')} 만났습니다`);
-      saveLeague(); go(careerHome, v, say.filter(Boolean));
+      saveLeague(); afterGo(S0, t, say, v, (v2, l) => go(careerHome, v2, (l || []).filter(Boolean)));
     } })) };
+  return S0;
 }
 
 /* ---------- 시즌 끝 (첫 화면에 들어올 때 한 번) ---------- */
@@ -683,9 +698,11 @@ function sgCheck(L){
 /* ---------- 하루 · 경기 ---------- */
 function sagaDay(L){
   const c = C(L), p = myP(L), s = SG(L), out = []; if(!p || c.retired) return out;
-  const is = id => s.lover === id || s.married === id;
-  if(is('chae')){ if(c.hurt > 1) c.hurt--; addFatigue(c, -2); }
-  if(is('jiyu')) addFatigue(c, -4);
+  // 히로인마다 다른 도움 (호감도 단계가 오를수록 커짐: heroTier)
+  const tc = heroTier(L, 'chae'), tj = heroTier(L, 'jiyu');
+  if(tc){ addFatigue(c, -[0, 2, 3, 4][tc]); if(c.hurt > 1 && (tc >= 3 || (tc >= 2 && rnd(L) < 0.5))) c.hurt--; }
+  if(tj >= 3) addFatigue(c, -3);
+  if(tj && (p.cond || 0) < 2 && rnd(L) < [0, 0.08, 0.15, 0.22][tj]){ p.cond = (p.cond || 0) + 1; out.push(`${HEROES.jiyu.n}의 커피 한 잔에 기운이 납니다. 컨디션 ${COND[p.cond]}.`); }
   if(s.married && (p.cond || 0) < -1) p.cond = -1;
   const known = Object.keys(s.met).filter(id => (s.aff[id] || 0) >= 15);
   if(known.length && rnd(L) < 0.07){ const id = s.lover && rnd(L) < 0.6 ? s.lover : sgPick(L, known); out.push(`${HEROES[id].n}에게서 문자: "${sgPick(L, HMSG[id])}"`); aff(L, id, 1); }
@@ -714,7 +731,8 @@ function sagaGame(L, G, minor){
   const win = dec.w === c.id || dec.s === c.id, good = ln.bat ? (st.h >= 2 || st.hr >= 1) : win;
   const jh = s.ch.junho;
   if(jh && !jh.done && jh.f && jh.f.promise && !jh.f.hit && !minor && (ln.bat ? st.hr >= 1 : win)){ jh.f.hit = 1; out.push('준호와의 약속을 지켰습니다!'); }
-  if(!minor && good && (s.lover === 'sky' || s.married === 'sky')){ c.fame += 1; out.push('서하늘의 기사가 크게 실렸습니다. 인기 1.'); }
+  const ts = heroTier(L, 'sky');
+  if(!minor && good && ts && rnd(L) < [0, 0.25, 0.5, 1][ts]){ c.fame += 1; out.push(`${HEROES.sky.n}의 기사가 크게 실렸습니다. 인기 1.`); if(ts >= 2 && rnd(L) < 0.2){ c.money += 30; out.push(`인터뷰 사례금 ${won(30)}을 받았습니다.`); } }
   if(!minor && good && s.lover && rnd(L) < 0.3) out.push(`${HEROES[s.lover].n}: "${sgPick(L, HGOOD)}"`);
   out.push(...chalCheck(L, { ln, G, minor }));
   return out;
@@ -744,15 +762,18 @@ function peopleScreen(msg){
   const L = CR(), s = SG(L), ids = Object.keys(HEROES).filter(id => s.met[id]);
   const note = ids.length ? [] : ['아직 만난 사람이 없습니다. 시즌을 보내다 보면 여러 사람을 만나게 됩니다.'];
   return { q:'누구를 만날까요?', say: msg, note, back: v => go(careerHome, v), opts:[
-    ...ids.map((id, i) => ({ n: i + 1, t:`${HEROES[id].n} (${HEROES[id].job})`, s:`${hWord(s, id)}, 호감도 ${s.aff[id] || 0}`, act: v => go(() => heroMeet(id), v) })),
+    ...ids.map((id, i) => ({ n: i + 1, t:`${HEROES[id].n} (${HEROES[id].job})`, s:`${hWord(s, id)}, 호감도 ${s.aff[id] || 0}${heroTier(L, id) ? ` · ${HBUFF[id][heroTier(L, id)].split(/[,.]/)[0]}` : ''}`, act: v => go(() => heroMeet(id), v) })),
     { n:9, t:'돌아가기', act: v => go(careerHome, v) }] };
 }
-function heroMeet(id){
+// face: 방금 한 일에 맞춘 표정(0 기본 · 1 웃음 · 2 부끄러움 · 3 걱정), date: 데이트 배경
+function heroMeet(id, face, date){
   const L = CR(), c = life(L), s = SG(L), h = HEROES[id], a = s.aff[id] || 0, lv = hLevel(a), done = s.date === dayKey(L), far = c.where === 'abroad';
   const lock = done ? '오늘은 이미 사람을 만났습니다.' : '';
   const mine = s.lover === id || s.married === id;
-  const note = [`${h.n}, ${h.job}. ${hWord(s, id)}, 호감도 ${a}.`, h.about, mine ? `연인 효과: ${HPERK[id]}` : a >= 55 && !s.lover ? '호감도가 70이 넘으면 마음을 고백할 수 있습니다.' : ''].filter(Boolean);
-  return { q:`${josa(h.n, '과', '와')} 무엇을 할까요?`, note, back: v => go(peopleScreen, v), opts:[
+  const note = [`${h.n}, ${h.job}. ${hWord(s, id)}, 호감도 ${a}.`, h.about, `도움: ${HBUFF[id][heroTier(L, id)] || '친구(호감도 35)가 되면 도움을 받을 수 있습니다.'}`, heroTier(L, id) < 3 && heroTier(L, id) ? `다음 단계: ${HBUFF[id][heroTier(L, id) + 1]}` : '', a >= 55 && !s.lover && !mine ? '호감도가 70이 넘으면 마음을 고백할 수 있습니다.' : ''].filter(Boolean);
+  return { kind:'cr-talk', saga:true, title: h.n, who:'h', whoName: h.n, heroine: id, face: face ?? (mine ? 1 : 0), date, bg: far ? 'abroad' : null,
+    text: (far ? '(영상 통화) ' : '') + HMSG[id][(sgDay(L) + id.length) % HMSG[id].length],   // 그날의 한마디 (다시 그려도 바뀌지 않게 날짜로 고름)
+    q:`${josa(h.n, '과', '와')} 무엇을 할까요?`, note, back: v => go(peopleScreen, v), opts:[
     { n:1, t: far ? '영상 통화하기' : '이야기 나누기', s: lock || '호감도가 조금 오릅니다.', act: v => done ? stay(lock) : heroAct(id, 'talk', v) },
     { n:2, t:'선물하기', hide: far, s: lock || `${josa(h.n, '은', '는')} ${josa(h.like, '을', '를')} 좋아한다는 소문이 있습니다.`, act: v => done ? stay(lock) : go(() => giftScreen(id), v) },
     { n:3, t:'데이트하기 (100만 원)', hide: far || lv < 2, s: lock || '친구 이상일 때. 호감도가 크게 오르고 피로가 풀립니다.', act: v => done ? stay(lock) : heroAct(id, 'date', v) },
@@ -768,7 +789,7 @@ function giftScreen(id){
       if(c.money < cost){ stay('돈이 모자랍니다.'); return; }
       c.money -= cost; SG(L).date = dayKey(L);
       const say = [n >= 12 ? `${h.n}의 눈이 동그래집니다. "이거 어떻게 알았어요?"` : n <= 3 ? `${josa(h.n, '이', '가')} 조금 부담스러워합니다. "이렇게 비싼 건 안 받아도 돼요…"` : `${josa(h.n, '이', '가')} 환하게 웃습니다.`, aff(L, id, n)];
-      saveLeague(); go(() => heroMeet(id), v, say); } })),
+      saveLeague(); go(() => ({ ...heroMeet(id, n >= 12 ? 1 : n <= 3 ? 3 : 1), pick:`${nm} 선물하기` }), v, say); } })),
     { n:9, t:'돌아가기', act: v => go(() => heroMeet(id), v) }] };
 }
 function heroAct(id, kind, via){
@@ -795,7 +816,8 @@ function heroAct(id, kind, via){
     crLog(L, `${josa(h.n, '과', '와')} 결혼했습니다.`); sgLog(L, `${josa(h.n, '과', '와')} 결혼`);
     say.push(...chalCheck(L, {}));
   }
-  saveLeague(); go(() => heroMeet(id), via, say.filter(Boolean));
+  const pick = { talk: c.where === 'abroad' ? '영상 통화하기' : '이야기 나누기', date:'데이트하기', love:'마음을 고백하기', wed:'청혼하기' }[kind];
+  saveLeague(); go(() => ({ ...heroMeet(id, kind === 'love' ? 2 : 1, kind === 'date'), pick }), via, say.filter(Boolean));
 }
 
 /* ---------- 이야기 메뉴 ---------- */

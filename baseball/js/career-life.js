@@ -307,17 +307,29 @@ const EVENTS = [
     ['용돈을 보내 드리기 (100만 원)', (L, c, p) => { c.money = Math.max(0, c.money - 100); c.fame += 2; p.cond = Math.min(2, p.cond + 1); return ['효자라는 소문이 났습니다. 인기 2 오르고 마음도 뿌듯합니다.']; }]] },
 ];
 // 이벤트마다 말을 거는 사람 (화면 보며 하기의 대화 창 그림: cr-people2)
-const EV_WHO = { dinner:'mate', secret:'mate', senior:'mate', fan:'fan', sponsor:'agent', press:'press', cold:'me', rival:'rival', coach:'legend', birthday:'mate', family:'me' };
+const EV_WHO = { dinner:'mate', secret:'mate', senior:'mate', fan:'fan', sponsor:'agent', press:'press', cold:'me', rival:'rival', coach:'legend', birthday:'mate', family:'mom' };
 function rollEvent(L){
   const c = life(L);
   if(c.event || c.retired || rnd(L) > 0.22) return;
   const list = EVENTS.filter(e => e.ok(L, c));
   c.event = pickOne(L, list).id;
 }
+// 화면 보며 하기: 고른 뒤의 결과를 같은 대화 창에서 주고받는 말로 보여 주고 "계속"으로 넘어감 (화면 낭독기 방식은 결과를 바로 읽고 다음 화면)
+const vnMode = () => typeof document !== 'undefined' && document.documentElement.classList.contains('skin') && !(typeof SET === 'object' && SET.view === 'sr');
+function talkAfter(base, pick, say, next){
+  const lines = (say || []).filter(Boolean);
+  return { kind:'cr-talk', saga: base.saga, after:true, title: base.title, who: base.who, whoName: base.whoName, ini: base.ini, iniCol: base.iniCol, heroine: base.heroine, scene: base.scene, bg: base.bg,
+    pick, text:'', q:`${pick}. ${lines.join(' ')}`.trim(), opts:[{ n:1, t:'계속', act: next }] };
+}
+function afterGo(base, pick, say, v, next){
+  if(vnMode() && (say || []).some(Boolean)) go(() => talkAfter(base, pick, say, next), v, (say || []).filter(Boolean));
+  else next(v, say);
+}
 function eventScreen(){
   const L = CR(), c = life(L), p = myP(L), e = EVENTS.find(x => x.id === c.event);
   if(!e){ delete c.event; return careerHome(); }
-  return { kind:'cr-talk', who: EV_WHO[e.id] || 'me', text: e.q(L, p), q:`이벤트! ${e.q(L, p)} 어떻게 할까요?`, scene:{ kind:'ev-' + e.id, title:'이벤트!', color: teamInfo(L.my).color }, opts: e.opts.map(([t, fn], i) => ({ n: i + 1, t, act: v => { delete c.event; const say = fn(L, c, p); saveLeague(); go(careerHome, v, say); } })) };
+  const S0 = { kind:'cr-talk', who: EV_WHO[e.id] || 'me', text: e.q(L, p), q:`이벤트! ${e.q(L, p)} 어떻게 할까요?`, scene:{ kind:'ev-' + e.id, title:'이벤트!', color: teamInfo(L.my).color }, opts: e.opts.map(([t, fn], i) => ({ n: i + 1, t, act: v => { delete c.event; const say = fn(L, c, p); saveLeague(); afterGo(S0, t, say, v, (v2, l) => go(careerHome, v2, l)); } })) };
+  return S0;
 }
 
 /* ---------- 경기 방식 고르기 ---------- */

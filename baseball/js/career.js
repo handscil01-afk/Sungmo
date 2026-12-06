@@ -194,11 +194,13 @@ function trainDay(L, k, nm){
   if(typeof badgeTrain === 'function') badgeTrain(L);   // 훈련왕 배지 (badges.js)
   // 대성공(15%): 두 배, 보약을 먹었으면 또 두 배. 컨디션이 좋으면 조금 더
   const great = rnd(L) < 0.15, tonic = !!c.tonic; c.tonic = false;
-  const amt = (4 + rnd(L) * 3) * (great ? 2 : 1) * (tonic ? 2 : 1) * (1 + (p.cond || 0) * 0.08);
+  const cheer = typeof heroTrainMul === 'function' ? heroTrainMul(L) : 1;   // 민서연 응원 (career-saga.js)
+  const amt = (4 + rnd(L) * 3) * (great ? 2 : 1) * (tonic ? 2 : 1) * (1 + (p.cond || 0) * 0.08) * cheer;
   const tired = (c.fatigue || 0) > 70;
   const up = grow(L, k, amt);
   addFatigue(c, 14);
   if(rnd(L) < 0.2){ p.cond = Math.max(-2, p.cond - 1); up.push('훈련이 힘들어 몸이 조금 무겁습니다.'); }
+  if(cheer > 1) up.push(`${HEROES.seo.n}의 응원 덕분에 훈련 효과가 ${Math.round((cheer - 1) * 100)}% 커졌습니다.`);
   if(tired) up.push('너무 피곤해서 훈련 효과가 크게 줄었습니다. 푹 쉬세요.');
   else if((c.fatigue || 0) > 70) up.push('피로가 많이 쌓였습니다. 더 하면 부상 위험이 커집니다.');
   return [`${great ? '대성공! ' : ''}${nm} 훈련을 했습니다.${tonic ? ' 보약 덕분에 효과가 두 배!' : ''} 성장 점수 ${Math.round(c.pts[k] || 0)}/10, 피로 ${fatigueWord(c)}.`, ...up, ...tt];

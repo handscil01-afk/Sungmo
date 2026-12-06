@@ -57,7 +57,15 @@ function tinted(name, color){
   const x = c.getContext('2d'); x.drawImage(im, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
   const r = parseInt(color.slice(1, 3), 16), g = parseInt(color.slice(3, 5), 16), b = parseInt(color.slice(5, 7), 16);
-  for(let i = 0; i < p.length; i += 4) if(p[i + 3] > 0 && p[i] > 150 && p[i + 2] > 110 && p[i + 1] < 90 && p[i + 2] > p[i + 1] + 60){ p[i] = r; p[i + 1] = g; p[i + 2] = b; }
+  if((GX.meta[name] || {}).scale > 1){
+    // 고해상도 그림: 자홍색의 밝기와 흰색이 섞인 정도(분홍 가장자리)를 살려 팀 색으로 (명암이 그대로 남음)
+    for(let i = 0; i < p.length; i += 4){
+      const R0 = p[i], G0 = p[i + 1], B0 = p[i + 2], mx = Math.max(R0, B0), mn = Math.min(R0, B0);
+      if(!p[i + 3] || mx < 60 || G0 > mn * 0.85 || mx - mn > mx * 0.35) continue;
+      const v = mx / 255, w = G0 / mx;
+      p[i] = v * (w * 255 + (1 - w) * r); p[i + 1] = v * (w * 255 + (1 - w) * g); p[i + 2] = v * (w * 255 + (1 - w) * b);
+    }
+  } else for(let i = 0; i < p.length; i += 4) if(p[i + 3] > 0 && p[i] > 150 && p[i + 2] > 110 && p[i + 1] < 90 && p[i + 2] > p[i + 1] + 60){ p[i] = r; p[i + 1] = g; p[i + 2] = b; }
   x.putImageData(d, 0, 0);
   return (GX.tinted[k] = c);
 }
@@ -103,16 +111,18 @@ function person(x, y, team, pose, flip){
 }
 // 그림 파일의 동작 칸 (img/index.json의 칸 크기·줄 수). 발끝 가운데를 (x, foot)에 맞춰 그림
 const POSE_FRAME = { set:0, lift:1, throw:2, follow:3, stance:0, swing:1, swfollow:2, bunt:3, u0:0, u1:1, u2:2, u3:3, u4:4, run0:0, run1:1, slideH:2, slideF:3, tag0:4, tag1:5, throw0:6, throw1:7, p0:0, p1:1, p2:2, p3:3 };
+// 고해상도 그림(meta.scale > 1)은 부드럽게 줄여 그림 (도트 그림은 계단 그대로). ctx.save() 안에서 부름
+function smooth(k){ const c = GX.ctx; c.imageSmoothingEnabled = k > 1; if(k > 1) c.imageSmoothingQuality = 'high'; }
 function drawPerson(kind, x, foot, team, pose, flip, row = 0){
   const im = tinted(kind, team), m = GX.meta[kind];
   if(im && m){
     let f0 = POSE_FRAME[pose] || 0, r = row;
     if(f0 >= m.n){ r = Math.floor(f0 / m.n); f0 %= m.n; }
-    const fr = Math.min(m.n - 1, f0), ctx = GX.ctx; r = Math.min(m.rows - 1, r);
+    const fr = Math.min(m.n - 1, f0), ctx = GX.ctx, k = m.scale || 1; r = Math.min(m.rows - 1, r);
     const dx = Math.round(x - m.w / 2), dy = Math.round(foot - m.h);
-    ctx.save();
-    if(flip){ ctx.translate(dx + m.w, dy); ctx.scale(-1, 1); ctx.drawImage(im, fr * m.w, r * m.h, m.w, m.h, 0, 0, m.w, m.h); }
-    else ctx.drawImage(im, fr * m.w, r * m.h, m.w, m.h, dx, dy, m.w, m.h);
+    ctx.save(); smooth(k);
+    if(flip){ ctx.translate(dx + m.w, dy); ctx.scale(-1, 1); ctx.drawImage(im, fr * m.w * k, r * m.h * k, m.w * k, m.h * k, 0, 0, m.w, m.h); }
+    else ctx.drawImage(im, fr * m.w * k, r * m.h * k, m.w * k, m.h * k, dx, dy, m.w, m.h);
     ctx.restore();
     return;
   }
@@ -131,7 +141,7 @@ const lay = () => GX.img['bg-pitch'] && GX.meta.pitcher ? (nightOn() && GX.img['
 /* ---------- 투구 화면 ---------- */
 function bgPitch(){
   const bgp = nightOn() && GX.img['bg-pitch-n'] ? GX.img['bg-pitch-n'] : GX.img['bg-pitch'];
-  if(bgp){ GX.ctx.drawImage(bgp, 0, 0); return; }
+  if(bgp){ GX.ctx.save(); smooth((GX.meta['bg-pitch'] || {}).scale || 1); GX.ctx.drawImage(bgp, 0, 0, 256, 224); GX.ctx.restore(); return; }
   R(0, 0, 256, 34, PAL.sky);
   R(0, 34, 256, 30, PAL.stand);
   const rnd = mulberry(7);   // 관중: 매번 같은 자리에 같은 색
@@ -846,12 +856,12 @@ function situationRow(G){
 function cell(name, i, x, foot, color, flip = false, sc = 1){
   const m = GX.meta[name], im = m && tinted(name, color || '#ff00ff');
   if(!im) return;
-  const fx = (i % m.n) * m.w, fy = Math.floor(i / m.n) * m.h, ctx = GX.ctx;
-  ctx.save(); ctx.translate(Math.round(x), Math.round(foot)); ctx.scale(flip ? -sc : sc, sc);
-  ctx.drawImage(im, fx, fy, m.w, m.h, -m.w / 2, -m.h, m.w, m.h);
+  const k = m.scale || 1, fx = (i % m.n) * m.w * k, fy = Math.floor(i / m.n) * m.h * k, ctx = GX.ctx;
+  ctx.save(); smooth(k); ctx.translate(Math.round(x), Math.round(foot)); ctx.scale(flip ? -sc : sc, sc);
+  ctx.drawImage(im, fx, fy, m.w * k, m.h * k, -m.w / 2, -m.h, m.w, m.h);
   ctx.restore();
 }
-function bgImg(name, color){ const im = color ? tinted(name, color) : GX.img[name]; if(!im) return false; GX.ctx.drawImage(im, 0, 0); return true; }
+function bgImg(name, color){ const im = color ? tinted(name, color) : GX.img[name]; if(!im) return false; GX.ctx.save(); smooth((GX.meta[name] || {}).scale || 1); GX.ctx.drawImage(im, 0, 0, 256, 224); GX.ctx.restore(); return true; }
 // 서 있는 내 선수: 투수 준비 자세 그림
 const standMe = (x, foot, col, sc = 1.6) => big(() => drawPerson('pitcher', 0, 0, col, 'set', false, 0), x, foot, sc);
 function drawSceneImg(sc, t){

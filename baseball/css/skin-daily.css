@@ -48,7 +48,7 @@ html.skin .dl-r.ok .dl-t b{ color:var(--ink3); text-decoration:line-through; }
 html.skin .dl-t .fb{ height:6px; background:#c5ddf7; } html.skin .dl-t .fb i{ background:#2ec463; }
 html.skin .dl-rw{ flex:none; display:inline-flex; align-items:center; gap:3px; font-size:.7rem; font-weight:900; color:#6a4300; background:#fff8d6; border:1.5px solid #ffcf4d; border-radius:999px; padding:1px 8px 1px 3px; white-space:nowrap; }
 html.skin .dl-ri{ display:inline-grid; place-items:center; width:1rem; height:1rem; border-radius:50%; font-style:normal; font-size:.58rem; color:#fff; flex:none; }
-html.skin .dl-ri.m{ background:#2ec463 url(../img/items.png) 100% 100% / 500% 400% no-repeat; image-rendering:pixelated; }
+html.skin .dl-ri.m{ background:#2ec463 url(../img/items.png) 100% 100% / 500% 400% no-repeat; image-rendering:auto; }
 html.skin .dl-ri.f{ background:#ff4d7a; } html.skin .dl-ri.p{ background:#3f63d6; } html.skin .dl-ri.g{ background:#e2501a; }
 html.skin .dl-none{ margin:4px 0; font-size:.8rem; color:var(--ink2); font-weight:800; }
 html.skin .dl-ss{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; }

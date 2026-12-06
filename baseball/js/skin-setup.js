@@ -113,7 +113,7 @@ function teamPickSkin(S){
   const T = teamInfo(sel.key), P = parkInfo(sel.key), St = STYLES[T.style];
   return `<div class="su-tcard big" style="--tc:${T.color}">${emb(T, 'big')}<span><b>${esc(T.name)}</b><em>${esc(St.name)} · ${esc(St.desc)}</em><small>홈구장 ${esc(P.name)}: ${esc(P.desc)}</small></span></div>
     ${suTeams(teams.map(o => o.key), sel.key, 'pick')}
-    ${extra.length ? `<div class="su-ex">${extra.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}"><span>${esc(o.t)}</span></button>`).join('')}</div>` : ''}
+    ${extra.length ? `<div class="su-ex">${extra.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>` : ''}
     <button type="button" class="crplay su-go" data-sk="opt" data-n="${sel.n}"><span class="pp">▶</span><span><b>이 팀으로</b><small>${esc(T.name)}</small></span></button>`;
 }
 

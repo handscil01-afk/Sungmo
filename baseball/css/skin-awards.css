@@ -10,7 +10,7 @@ html.skin .hb.sm.c6{ gap:5px; } html.skin .hb.sm.c6 .hb-b{ grid-auto-flow:row; g
 /* ---------- 시상식 ---------- */
 html.skin .sk-body.k-cr-award{ gap:6px; }
 html.skin .sk-body > .awsw, html.skin .sk-body > .cabw{ flex:1 1 auto; min-height:0; display:flex; justify-content:center; align-items:stretch; }
-html.skin .aws{ position:relative; height:100%; aspect-ratio:2 / 3; max-width:100%; container-type:size; background:#2a1a4a center / 100% 100% no-repeat; image-rendering:pixelated; border-radius:16px; border:3px solid #0c1d42; box-shadow:0 3px 0 #0a1630; overflow:hidden; }
+html.skin .aws{ position:relative; height:100%; aspect-ratio:2 / 3; max-width:100%; container-type:size; background:#2a1a4a center / 100% 100% no-repeat; image-rendering:auto; border-radius:16px; border:3px solid #0c1d42; box-shadow:0 3px 0 #0a1630; overflow:hidden; }
 html.skin .aws > *{ position:absolute; }
 html.skin .aw-ttl{ left:14%; right:14%; top:8.6%; text-align:center; font-size:4.2cqh; font-weight:900; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.55), 0 0 6px rgba(0,0,0,.4); white-space:nowrap; }
 html.skin .aw-scr{ left:15%; right:15%; top:28.5%; height:16%; display:flex; align-items:center; justify-content:center; gap:4%; padding:0 3%; border-radius:6px; background:rgba(10, 16, 48, .62); box-shadow:inset 0 0 0 2px rgba(255,255,255,.25); }
@@ -46,7 +46,7 @@ html.skin .aw-act .hb-b b{ font-size:.92rem; } html.skin .aw-act .gico{ width:1.
 @keyframes awUp{ from{ opacity:0; translate:0 12px; } to{ opacity:1; translate:0 0; } }
 
 /* ---------- 트로피 진열장 ---------- */
-html.skin .cab{ position:relative; height:100%; aspect-ratio:2 / 3; max-width:100%; container-type:size; background:#5a3210 center / 100% 100% no-repeat; image-rendering:pixelated; border-radius:14px; border:3px solid #3a1e05; box-shadow:0 3px 0 #2a1503; overflow:hidden; }
+html.skin .cab{ position:relative; height:100%; aspect-ratio:2 / 3; max-width:100%; container-type:size; background:#5a3210 center / 100% 100% no-repeat; image-rendering:auto; border-radius:14px; border:3px solid #3a1e05; box-shadow:0 3px 0 #2a1503; overflow:hidden; }
 html.skin .cab > *{ position:absolute; }
 html.skin .cab-ttl{ left:14%; right:14%; top:5.2%; text-align:center; font-size:3.8cqh; font-weight:900; color:#fff; text-shadow:0 2px 0 rgba(0,0,0,.55); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.skin .shf{ left:9.5%; right:9.5%; height:11.5%; display:flex; justify-content:space-around; align-items:flex-end; }

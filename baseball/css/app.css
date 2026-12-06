@@ -267,7 +267,7 @@ html.gfxui .top h1{ font-size:1.05rem; color:#ffd23f; text-shadow:0 2px 0 #000; 
 html.gfxui .top .btn{ background:rgba(255,255,255,0.06); border-color:rgba(255,255,255,0.25); border-radius:999px; }
 #hero[hidden]{ display:none; }
 #hero{ position:relative;    overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; 
-  background:url(../img/bg-pitch.png) center 62% / cover no-repeat; image-rendering:pixelated; box-shadow:0 10px 30px rgba(0,0,0,0.45), inset 0 0 0 3px rgba(255,255,255,0.12); }
+  background:url(../img/bg-pitch.png) center 62% / cover no-repeat; image-rendering:auto; box-shadow:0 10px 30px rgba(0,0,0,0.45), inset 0 0 0 3px rgba(255,255,255,0.12); }
 #hero::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(7,11,24,0) 25%, rgba(7,11,24,0.85) 100%); }
 #hero b, #hero span{ position:relative; }
 #hero b{  line-height:1.1; color:#ffd23f; letter-spacing:0.03em; text-shadow:3px 3px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000; }
