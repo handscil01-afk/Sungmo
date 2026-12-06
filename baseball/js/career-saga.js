@@ -269,7 +269,7 @@ function heroScene(L, id, lv){
   const h = HEROES[id], d = HSC[id][lv], s = SG(L);
   if(!d) return null;
   if(lv > 0 && hLevel(s.aff[id] || 0) < lv) return null;
-  return { who:'h', name:h.n, ini:h.ini, col:h.col, title: lv ? `${h.n}: ${HLV[lv][1]}` : `${josa(h.n, '과', '와')}의 첫 만남`,
+  return { who:'h', name:h.n, ini:h.ini, col:h.col, heroine:id, full: lv === 0 || lv === 3, title: lv ? `${h.n}: ${HLV[lv][1]}` : `${josa(h.n, '과', '와')}의 첫 만남`,
     text:d.text, more:[...(lv ? [`(${HLV[lv][1]})`] : [`${h.job}. ${h.about}`]), ...d.more], opts:d.opts };
 }
 
@@ -651,7 +651,7 @@ function sgNext(L){
 function sgScreen(L, it, sc){
   const c = C(L), p = myP(L), s = SG(L);
   const who = sc.name ? `${sc.name}: ` : '';
-  const S0 = { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, heroine: it.t === 'hero' ? it.id : sc.heroine, text: sc.text, more: sc.more,
+  const S0 = { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, heroine: it.t === 'hero' ? it.id : sc.heroine, full: sc.full, text: sc.text, more: sc.more,
     q: `${sc.title ? `${sc.title}. ` : ''}${who}${sc.text} ${(sc.more || []).join(' ')}`.trim(),
     opts: sc.opts.map(([t, fn, sub], i) => ({ n: i + 1, t, s: sub, act: v => {
       if(!sc.keep) s.q.shift();
@@ -817,7 +817,7 @@ function heroAct(id, kind, via){
     say.push(...chalCheck(L, {}));
   }
   const pick = { talk: c.where === 'abroad' ? '영상 통화하기' : '이야기 나누기', date:'데이트하기', love:'마음을 고백하기', wed:'청혼하기' }[kind];
-  saveLeague(); go(() => ({ ...heroMeet(id, kind === 'love' ? 2 : 1, kind === 'date'), pick }), via, say.filter(Boolean));
+  saveLeague(); go(() => ({ ...heroMeet(id, kind === 'love' ? 2 : 1, kind === 'date'), pick, full: kind !== 'talk' }), via, say.filter(Boolean));
 }
 
 /* ---------- 이야기 메뉴 ---------- */

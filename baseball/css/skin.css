@@ -1079,8 +1079,10 @@ html.skin .vn-ch{ display:block; height:min(100%, 26rem); max-width:70%; aspect-
 html.skin .vn-ini{ display:grid; place-items:center; width:min(9rem, 60%); aspect-ratio:1; margin-bottom:1rem; border-radius:50%; background:var(--ic); color:#fff; border:5px solid #fff;
   box-shadow:0 6px 14px rgba(0,0,0,.35); animation:vnIn .35s ease-out both; } html.skin .vn-ini b{ font-size:3.4rem; font-weight:900; }
 html.skin .vn-me{ display:grid; place-items:center; margin-bottom:1rem; animation:vnIn .35s ease-out both; } html.skin .vn-me .crf{ width:8rem; height:8rem; border-radius:50%; border:5px solid #fff; background-color:#fff; box-shadow:0 6px 14px rgba(0,0,0,.35); }
+html.skin .vn-ch.full{ height:min(100%, 34rem); max-width:62%; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation:vnFull .5s ease-out both; }
+@keyframes vnFull{ from{ opacity:0; transform:translateX(-14px) scale(.97); } to{ opacity:1; transform:none; } }
 @keyframes vnIn{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
-@media (prefers-reduced-motion:reduce){ html.skin .vn-ch, html.skin .vn-ini, html.skin .vn-me{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ html.skin .vn-ch.full, html.skin .vn-ch, html.skin .vn-ini, html.skin .vn-me{ animation:none; } }
 /* 주고받는 말: 말하는 사람은 밝게 앞으로, 듣는 사람은 어둡게. 나는 오른쪽 */
 html.skin .vn-stage > span{ display:flex; align-items:flex-end; justify-content:center; height:100%; transition:filter .25s, transform .25s; }
 html.skin .vn-them{ flex:1; min-width:0; } html.skin .vn.duo .vn-stage{ justify-content:space-between; } html.skin .vn.duo .vn-them{ justify-content:flex-start; padding-left:4%; }

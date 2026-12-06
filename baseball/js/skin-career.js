@@ -259,6 +259,8 @@ function talkBg(S, L){
 // 서 있는 사람 그림 (없으면 첫 글자 동그라미, 나는 얼굴)
 function talkChar(S, L, col){
   const h = heroOf(S), w = WHO[S.who];
+  // 중요한 장면(첫 만남·설레는 사이·데이트·고백·결혼)은 전신 일러스트(img/hero-full.png, 4명 한 줄)
+  if(h && HERO_ROW[h] != null && S.full) return `<i class="vn-ch full" style="--ar:296 / 720;background-image:url(img/hero-full.png);background-size:400% 100%;background-position:${HERO_ROW[h] * 100 / 3}% 0" aria-hidden="true"></i>`;
   if(h && HERO_ROW[h] != null) return `<i class="vn-ch" style="--ar:${SHEET_AR['cr-heroes']};background-image:url(img/cr-heroes.png);background-size:400% 400%;background-position:${heroFace(S) * 100 / 3}% ${HERO_ROW[h] * 100 / 3}%" aria-hidden="true"></i>`;
   if(w) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:400% 200%;background-position:${(w[1] % 4) * 100 / 3}% ${Math.floor(w[1] / 4) * 100}%" aria-hidden="true"></i>`;
   if(S.who === 'h' || S.ini) return `<span class="vn-ini" style="--ic:${S.iniCol || col}" aria-hidden="true"><b>${esc(S.ini || '?')}</b></span>`;

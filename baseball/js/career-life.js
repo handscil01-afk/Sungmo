@@ -318,7 +318,7 @@ function rollEvent(L){
 const vnMode = () => typeof document !== 'undefined' && document.documentElement.classList.contains('skin') && !(typeof SET === 'object' && SET.view === 'sr');
 function talkAfter(base, pick, say, next){
   const lines = (say || []).filter(Boolean);
-  return { kind:'cr-talk', saga: base.saga, after:true, title: base.title, who: base.who, whoName: base.whoName, ini: base.ini, iniCol: base.iniCol, heroine: base.heroine, scene: base.scene, bg: base.bg,
+  return { kind:'cr-talk', saga: base.saga, after:true, title: base.title, who: base.who, whoName: base.whoName, ini: base.ini, iniCol: base.iniCol, heroine: base.heroine, full: base.full, scene: base.scene, bg: base.bg,
     pick, text:'', q:`${pick}. ${lines.join(' ')}`.trim(), opts:[{ n:1, t:'계속', act: next }] };
 }
 function afterGo(base, pick, say, v, next){
