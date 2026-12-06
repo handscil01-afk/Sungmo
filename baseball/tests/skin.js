@@ -186,11 +186,15 @@ const PORT = 8767;
     await page.evaluate(() => go(careerInfoScreen, 'click')); await need('.lock.info', '선수 카드'); await fit('선수 카드');
     await page.evaluate(() => go(() => careerFaceScreen(careerInfoScreen), 'click')); await page.click('.facec:nth-child(5)');
     if(await page.evaluate(() => CR().career.face) !== 4) errors.push(`${tag}: 얼굴 바꾸기가 안 됨`);
-    // 이벤트 대화 창 → 고르면 첫 화면으로, 경기 대진 카드, 업적 연표
+    // 이벤트 대화 창 → 고르면 결과 → 첫 화면으로, 경기 대진 카드, 업적 연표
     await page.evaluate(() => { const L = CR(); L.career.event = 'fan'; saveLeague(); go(careerHome, 'click'); });
-    await need('.talk .tk-bub', '이벤트 대화 창'); await fit('이벤트 대화 창');
-    const fame0 = await page.evaluate(() => CR().career.fame); await page.click('.tk-o');
+    await need('.vn .vn-box', '이벤트 대화 창'); await fit('이벤트 대화 창');
+    const fame0 = await page.evaluate(() => CR().career.fame); await page.click('.vn-opts .vn-o');
     if(await page.evaluate(() => CR().career.fame) <= fame0) errors.push(`${tag}: 이벤트 고르기 결과가 반영되지 않음`);
+    // 고른 뒤에는 같은 대화 창에서 결과를 보여 주고, "계속"을 누르면 첫 화면으로
+    await need('.vn .vn-box', '이벤트 결과'); await fit('이벤트 결과');
+    if(!(await page.evaluate(() => UI.S.after))) errors.push(`${tag}: 이벤트 결과 화면이 나오지 않음`);
+    await page.click('.vn-opts .vn-o'); if(!(await page.evaluate(() => UI.S.kind === 'cr-home'))) errors.push(`${tag}: 결과 뒤 첫 화면으로 돌아가지 않음`);
     await page.evaluate(() => go(() => careerGameChoice(true), 'click')); await need('.vs .vs-row', '대진 카드'); await fit('대진 카드');
     await page.evaluate(() => go(careerLogScreen, 'click')); await need('.tl .tl-h', '업적 연표'); await fit('업적 연표');
     // 스프링캠프: 타일을 누르면 하루가 지나고, 사흘 뒤 라커룸으로
