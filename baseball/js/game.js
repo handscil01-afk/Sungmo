@@ -526,7 +526,7 @@ function aimScreen(){
 
 /* ---------- 간단 모드 ---------- */
 const pct = (rows, ks) => rows.filter(r => ks.includes(r.k)).reduce((a, r) => a + r.to - r.from + 1, 0);
-const simpleOdds = (D, O) => { const t = simpleTable(D, O, parkOf(G).hr, G.easy || 0); return `안타 이상 ${pct(t, ['S1', 'S2', 'S3', 'HR'])}%, 홈런 ${pct(t, ['HR'])}%, 삼진 ${pct(t, ['K'])}%`; };
+const simpleOdds = (D, O) => { const t = simpleTable(D, O, parkOf(G).hr, ezOn(G)); return `안타 이상 ${pct(t, ['S1', 'S2', 'S3', 'HR'])}%, 홈런 ${pct(t, ['HR'])}%, 삼진 ${pct(t, ['K'])}%`; };
 // '공 하나씩'일 때 선택지 설명: 공이 존에 들어갈 확률, 휘둘렀을 때 헛스윙·파울·인플레이 확률
 const spZone = D => `스트라이크 존에 들어갈 확률 ${SP_ZONE[D]}%`;
 const spSwing = O => { const a0 = SP_SWING.in[O], a = [Math.round(a0[0] * EZ(G, [1, 0.8, 0.62])), a0[1]]; return `존에 들어온 공을 치면 헛스윙 ${a[0]}%, 파울 ${a[1]}%, 인플레이 ${100 - a[0] - a[1]}%`; };

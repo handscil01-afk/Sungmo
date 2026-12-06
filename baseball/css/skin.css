@@ -1090,6 +1090,7 @@ html.skin .vn-them{ overflow:hidden; -webkit-mask-image:linear-gradient(180deg, 
 html.skin .vn-stage.cg .vn-them{ overflow:visible; -webkit-mask-image:none; mask-image:none; }
 html.skin .vn-ch{ height:min(140%, 30rem); max-width:none; translate:0 30%; }
 html.skin .vn-ch.full{ height:min(190%, 52rem); max-width:none; translate:0 50%; }
+html.skin .vn.still .vn-ch, html.skin .vn.still .vn-cg, html.skin .vn.still .vn-ini, html.skin .vn.still .vn-me{ animation:none; }
 @keyframes vnFull{ from{ opacity:0; transform:translateX(-14px) scale(.97); } to{ opacity:1; transform:none; } }
 /* 장면 일러스트: 사진처럼 흰 테두리 */
 html.skin .vn-stage.cg .vn-them{ justify-content:center; align-items:center; padding:4px 0; }

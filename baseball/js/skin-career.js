@@ -335,7 +335,9 @@ function crTalk(S){
   const meOn = S.who !== 'me' && !S.cg && beats.some(x => x.k === 'me');
   const chipIco = t => /호감도/.test(t) ? LIFE_I.love : /인기/.test(t) ? LIFE_I.fame : /컨디션/.test(t) ? (/나쁨|최악/.test(t) ? LIFE_I.bad : LIFE_I.good) : /능력 포인트/.test(t) ? LIFE_I.sp : /원/.test(t) ? LIFE_I.money : /피로/.test(t) ? LIFE_I.tired : -1;
   const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${chipIco(t) >= 0 ? lifeIco(chipIco(t)) : ''}${esc(t)}</span>`).join('')}</div>` : '';
-  return `<div class="vn spk-${b.k}${meOn ? ' duo' : ''}" style="background-image:url(${talkBg(S, L)})">
+  // 같은 배경·같은 사람이면(대사만 넘김, 결과 화면) 등장 움직임을 다시 하지 않음: 그림이 다시 불러와지는 것처럼 깜빡이지 않게
+  const sig = `${talkBg(S, L)}|${S.cg || talkChar(S, L, col)}|${meOn}`, still = crTalk.sig === sig; crTalk.sig = sig;
+  return `<div class="vn spk-${b.k}${meOn ? ' duo' : ''}${still ? ' still' : ''}" style="background-image:url(${talkBg(S, L)})">
     <div class="vn-top">${crRes(L)}</div>
     <div class="vn-stage${S.cg ? ' cg' : ''}"><span class="vn-them">${S.cg ? `<span class="vn-cg"><img src="${S.cg}" alt=""></span>` : talkChar(S, L, col)}</span>${meOn ? `<span class="vn-mine">${talkMe(L, col)}</span>` : ''}</div>
     <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol}">${esc(name)}</b>` : ''}

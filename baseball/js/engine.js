@@ -1260,7 +1260,15 @@ function applyPlay(G, r, head, info = {}){
    D(수비): 'attack' 정면 승부 · 'nibble' 유인구 승부 · 'ibb' 고의 볼넷
    O(공격): 'power' 강하게 · 'normal' 보통 · 'contact' 맞히기 · 'bunt' 번트 · 'steal' 도루 */
 const SIMPLE_BASE = { K:20, BB:8, S1:15, S2:4.5, S3:0.5, HR:3, GO:25, FO:24 };
-const EZ = (G, a) => a[(G && G.easy) || 0];   // 타격 난이도에 따른 값 [현실, 보통, 쉬움]
+// 쉬운 난이도 보정은 사람이 치는 타석에만 (육성 모드는 내 선수 타석에만). 컴퓨터끼리 치는 타석까지 쉬워지면 두 팀 모두 점수가 10점을 넘김
+function ezOn(G){
+  if(!G || !G.easy) return 0;
+  if(G.ezAll) return G.easy;   // 균형 시험(tests/sim.js 상황별 표)용: 모든 타석에 보정
+  const bi = batIdx(G);
+  if(G.focus) return bi === G.focusTeam && curBatter(G).id === G.focus ? G.easy : 0;
+  return G.ctrl && G.ctrl[bi] === 'human' ? G.easy : 0;
+}
+const EZ = (G, a) => a[ezOn(G)];   // 타격 난이도에 따른 값 [현실, 보통, 쉬움]
 const SIMPLE_NAME = { K:'삼진', BB:'볼넷', S1:'안타', S2:'2루타', S3:'3루타', HR:'홈런', GO:'땅볼', FO:'뜬공' };
 function simpleTable(D, O, hrMul = 1, easy = 0){
   const w = { ...SIMPLE_BASE };
@@ -1290,7 +1298,7 @@ function playSimple(G, D, O, from){
   }
   if(O === 'bunt'){ P.n++; buntResult(G, `${B.name}, 번트!`, true); if(!G.review) endPA(G); return flush(G); }
   P.n += rint(G, 3, 6);
-  const rows = simpleTable(D, O, parkOf(G).hr, G.easy || 0), d = rint(G, 1, 100), row = rows.find(r => d >= r.from && d <= r.to);
+  const rows = simpleTable(D, O, parkOf(G).hr, ezOn(G)), d = rint(G, 1, 100), row = rows.find(r => d >= r.from && d <= r.to);
   emit(G, '주사위 표: ' + rows.map(r => `${SIMPLE_NAME[r.k]} ${r.from}~${r.to}`).join(', ') + '.', 'd');
   // 화면 모드 그림용: 타석 한 번에 방식도 마지막 공 하나를 보여 줌 (경기 결과와는 상관없는 꾸밈이라 Math.random)
   G.anim = { n: ((G.anim && G.anim.n) || 0) + 1, t:'FB', x: row.k === 'BB' ? 1.4 : (Math.random() - 0.5) * 1.4, y: row.k === 'BB' ? -0.6 : (Math.random() - 0.5) * 1.4,
