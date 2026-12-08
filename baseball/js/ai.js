@@ -47,6 +47,7 @@ function aiPitch(G, order){
 
 /* ---------- 정밀 모드: 타격 ---------- */
 // order: 감독 모드의 공격 작전 (aggr 적극적으로 · patient 신중하게 · 그 밖은 맡기기). 작전이 있으면 도루·번트는 감독이 정함
+const isStealer = R => !!(R && R.sk && R.sk.includes('steal'));   // 도루 장인
 function aiBat(G, order){
   const B = curBatter(G), T = batTeam(G), S = STYLES[T.style], b = G.balls, s = G.strikes, bs = G.bases;
   if(order) return aiSwing(G, B, T, b, s, order);
@@ -54,7 +55,8 @@ function aiBat(G, order){
   if(canSteal(G) && b < 3 && s < 2){
     const r = bs[1] != null && bs[2] == null ? bs[1] : bs[0];
     const R = T.bat[r];
-    if(R && R.spd >= 66 && rnd(G) < 0.06 * S.steal * (R.spd - 58) / 20) return { k:'steal', g:null };
+    // 도루 장인(특수 능력)을 가진 주자는 컴퓨터가 대신 할 때도 자주 뜀
+    if(R && (R.spd >= 66 || isStealer(R)) && rnd(G) < (isStealer(R) ? Math.max(0.2, 0.12 * S.steal) : 0.06 * S.steal * (R.spd - 58) / 20)) return { k:'steal', g:null };
   }
   // 희생 번트: 무사, 1·2루 주자, 3루 빔, 힘이 약한 타자, 접전
   if(s < 2 && G.outs === 0 && (bs[0] != null || bs[1] != null) && bs[2] == null && B.pow < 55 && closeGame(G) && rnd(G) < 0.10 * S.bunt) return { k:'bunt', g:null };
@@ -158,7 +160,7 @@ function aiOrderOff(G){
   const B = curBatter(G), T = batTeam(G), S = STYLES[T.style], bs = G.bases;
   if(canSteal(G)){
     const r = bs[1] != null && bs[2] == null ? bs[1] : bs[0], R = T.bat[r];
-    if(R && R.spd >= 68 && rnd(G) < Math.min(0.22, 0.08 * S.steal * (R.spd - 60) / 20)) return { k:'steal' };
+    if(R && (R.spd >= 68 || isStealer(R)) && rnd(G) < (isStealer(R) ? Math.max(0.25, 0.14 * S.steal) : Math.min(0.22, 0.08 * S.steal * (R.spd - 60) / 20))) return { k:'steal' };
     if(bs[0] != null && bs[2] == null && G.outs < 2 && B.con >= 60 && rnd(G) < 0.08 * S.steal) return { k:'hitrun' };
   }
   if(G.outs === 0 && (bs[0] != null || bs[1] != null) && bs[2] == null && B.pow < 55 && closeGame(G) && rnd(G) < 0.3 * S.bunt) return { k:'bunt' };

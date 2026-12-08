@@ -96,7 +96,8 @@ const SHOTS = process.env.SHOTS || '';
     if(!/능력치 올리기/.test(menu) || /능력 포인트로 능력치/.test(menu)) errors.push(`${tag}: 이야기 메뉴 이름이 다름: ${menu}`);
     // 특수 능력: 능력 카드에서 배우기
     await goTo(page, '() => skillScreen(0)'); await check(page, tag, '특수 능력 1쪽', view === '1' ? '.sgk-c' : '', sh('saga-skill'));
-    const t0 = await page.evaluate(() => [UI.S.title, UI.S.kind]); if(!/^특수 능력 배우기 1\/\d쪽$/.test(t0[0])) errors.push(`${tag}: 특수 능력 제목이 다름 ${t0}`);
+    const t0 = await page.evaluate(() => [UI.S.title, UI.S.kind]); if(!(view === '1' ? /^특수 능력 배우기$/ : /^특수 능력 배우기 1\/\d쪽$/).test(t0[0])) errors.push(`${tag}: 특수 능력 제목이 다름 ${t0}`);   // 화면 보며 하기는 쪽 넘김이 하나(.pg)뿐이라 제목에 쪽 수가 없음
+    if(view === '1' && await page.evaluate(() => [...document.querySelectorAll('.minors .mn')].some(b => /다음 쪽/.test(b.innerText)))) errors.push(`${tag}: 특수 능력 쪽 넘김이 두 겹`);
     const sk0 = await page.evaluate(() => (myP(CR()).sk || []).length);
     if(view === '1') await page.click('.sgk-c.can'); else await page.keyboard.press('1');
     if(await page.evaluate(() => (myP(CR()).sk || []).length) !== sk0 + 1) errors.push(`${tag}: 특수 능력을 배우지 못함`);

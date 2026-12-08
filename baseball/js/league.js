@@ -90,11 +90,11 @@ function streakText(T){
 function recentText(T){ const r = T.last.slice(-10); return `최근 ${r.length}경기 ${r.filter(x => x === 'W').length}승 ${r.filter(x => x === 'L').length}패${r.includes('D') ? ` ${r.filter(x => x === 'D').length}무` : ''}`; }
 const gbText = gb => gb === 0 ? '선두' : `${gb}경기 차`;
 
-// 불펜 투수가 던진 뒤 다음 경기를 쉬어야 하는지(1) 아닌지(0). 30구 이상이거나 이틀 연속이면 쉼. 특수 능력 「연투 체질」은 45구, 사흘 연속까지 괜찮음
+// 불펜 투수가 던진 뒤 다음 경기를 쉬어야 하는지(1) 아닌지(0). 30구 이상이거나 이틀 연속이면 쉼. 특수 능력 「연투 체질」은 50구, 나흘 연속까지 괜찮음
 function relieverRest(P, n){
   const rb = (P.sk || []).includes('rubber');
   P.streak = (P.streak || 0) + 1;
-  const rest = n >= (rb ? 45 : 30) || P.streak >= (rb ? 3 : 2) ? 1 : 0;
+  const rest = n >= (rb ? 50 : 30) || P.streak >= (rb ? 4 : 2) ? 1 : 0;
   if(rest) P.streak = 0;
   return rest;
 }

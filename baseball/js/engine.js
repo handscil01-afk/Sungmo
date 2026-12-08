@@ -1611,11 +1611,11 @@ const SKILL_FX = {
   cheer:    { bq: G => skLate(G) ? 4 : 0, pq: G => skLate(G) ? 4 : 0 },                           // 응원의 힘 (연인)
   nation:   { bq: G => G.inning >= G.innings - 1 ? 3 : 0, pq: G => G.inning >= G.innings - 1 ? 3 : 0 },   // 큰 경기 체질 (국가대표)
   abroad:   { bq: (G, s) => PITCH[s.t] && PITCH[s.t].fast ? 3 : 0, pq: () => 2 },                 // 넓은 세계 (해외 경험)
-  steal:    { jump: () => 0.05, lead: () => 0.25 },                                               // 도루 장인: 스타트가 빠르고 리드가 큼 (playsim.js stealSim)
-  lefty:    { bq: G => curPitcher(G).hand === 'L' ? 6 : 0 },                                      // 좌투수 킬러: 왼손 투수를 만나면
-  twoout:   { bq: G => G.outs >= 2 ? 6 : 0 },                                                     // 투아웃 집중
-  comeback: { bq: G => skBehind(G, batIdx(G)) ? 4 : 0, pq: G => skBehind(G, 1 - batIdx(G)) ? 4 : 0 },   // 역전의 명수: 7회 뒤 지고 있을 때 (타자·투수 모두)
-  grounder: { gb: () => 0.07 },                                                                   // 땅볼 유도: 타구 발사각이 낮아짐 (inPlay의 땅볼 비율)
+  steal:    { jump: () => 0.09, lead: () => 0.45 },                                               // 도루 장인: 스타트가 빠르고 리드가 큼 (playsim.js stealSim)
+  lefty:    { bq: G => curPitcher(G).hand === 'L' ? 10 : 0 },                                      // 좌투수 킬러: 왼손 투수를 만나면
+  twoout:   { bq: G => G.outs >= 2 ? 9 : 0 },                                                     // 투아웃 집중
+  comeback: { bq: G => skBehind(G, batIdx(G)) ? 8 : 0, pq: G => skBehind(G, 1 - batIdx(G)) ? 8 : 0 },   // 역전의 명수: 7회 뒤 지고 있을 때 (타자·투수 모두)
+  grounder: { gb: () => 0.12 },                                                                   // 땅볼 유도: 타구 발사각이 낮아짐 (inPlay의 땅볼 비율)
   rubber:   {},                                                                                   // 연투 체질: 불펜 연투 피로가 덜 쌓임 (league.js의 rest 판정)
 };
 // 7회 뒤(마지막 3이닝) ti 쪽이 지고 있는가

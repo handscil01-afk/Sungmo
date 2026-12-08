@@ -393,8 +393,16 @@ Object.assign(EV_WHO, { fanmeet:'fan', charity:'fan', tvnews:'anchor', variety:'
 function rollEvent(L){
   const c = life(L);
   if(c.event || c.retired || rnd(L) > 0.22) return;
-  const list = EVENTS.filter(e => e.ok(L, c));
-  c.event = pickOne(L, list).id;
+  let list = EVENTS.filter(e => e.ok(L, c));
+  // 시즌에 한 번 원칙: 이 시즌에 이미 나온 일은 빼고, 후보가 모두 소진되면 그때만 다시 씀. 바로 전에 나온 일은 연달아 나오지 않게 뺌 (옛 저장에는 evSeen이 없으면 새로 만듦)
+  const seen = c.evSeen && c.evSeen.s === L.season ? c.evSeen : (c.evSeen = { s: L.season, ids: [] });
+  const fresh = list.filter(e => !seen.ids.includes(e.id));
+  if(fresh.length) list = fresh;
+  const nolast = list.filter(e => e.id !== c.evLast);
+  if(nolast.length) list = nolast;
+  const e = pickOne(L, list);
+  c.event = e.id; c.evLast = e.id;
+  if(!seen.ids.includes(e.id)) seen.ids.push(e.id);
 }
 // 화면 보며 하기: 고른 뒤의 결과를 같은 대화 창에서 주고받는 말로 보여 주고 "계속"으로 넘어감 (화면 낭독기 방식은 결과를 바로 읽고 다음 화면)
 const vnMode = () => typeof document !== 'undefined' && document.documentElement.classList.contains('skin') && !(typeof SET === 'object' && SET.view === 'sr');

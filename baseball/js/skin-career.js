@@ -51,9 +51,11 @@ function crStat(p, c, k){
   return `<div class="cs"><span class="cs-n">${esc(ABIL_NAME[k])}</span><span class="cs-b"><i style="width:${pct}%"></i><em style="width:${pts}%"></em></span><b>${v}${k === 'vel' ? '' : ''}</b><span class="g g-${gr}">${gr}</span>${lim ? '<span class="cs-l">MAX</span>' : ''}</div>`;
 }
 // 위쪽 자원 줄: 돈·인기·컨디션·피로
+// 위쪽 상태 줄용 짧은 금액: 1억 미만은 그대로, 1억 이상은 "1.3억 원"
+const crWon = n => n >= 10000 ? `${String(Math.round(n / 1000) / 10).replace(/\.0$/, '')}억 원` : won(n);
 function crRes(L){
   const c = L.career, p = myP(L), f = clamp(c.fatigue || 0, 0, 100);
-  return `<div class="crres"><span class="rs">${lifeIco(LIFE_I.money)}<b>${esc(won(c.money || 0))}</b></span><span class="rs">${lifeIco(LIFE_I.fame)}<b>${c.fame || 0}</b></span>
+  return `<div class="crres"><span class="rs">${lifeIco(LIFE_I.money)}<b>${esc(crWon(c.money || 0))}</b></span><span class="rs">${lifeIco(LIFE_I.fame)}<b>${c.fame || 0}</b></span>
     <span class="rs">${lifeIco((p.cond ?? 0) >= 0 ? LIFE_I.good : LIFE_I.bad)}<b>${esc(COND[p.cond ?? 0])}</b></span>${c.hurt > 0 ? `<span class="rs">${lifeIco(LIFE_I.hurt)}<b>${c.hurt}일</b></span>` : ''}<span class="rs fat">${lifeIco(LIFE_I.tired, 'sm')}<small>피로</small><span class="fb"><i style="width:${f}%;background:${f > 70 ? '#ff4d5e' : f > 40 ? '#ffb800' : '#2ec463'}"></i></span></span></div>`;
 }
 const crOpt = (S, key) => (S.opts || []).find(o => !o.hide && o.key === key);
@@ -259,7 +261,7 @@ const newOk = u => { const m = /(?:^|\/)([\w-]+)\.(?:png|jpg)$/.exec(u || ''); r
 const BG_NEW = { home:'img/sc-home.jpg', studio:'img/sc-studio.jpg', hall:'img/sc-hall.jpg', hometown:'img/sc-hometown.jpg', little:'img/sc-little.jpg', ward:'img/sc-ward.jpg' };
 const BG_FALL = { home:'park', studio:'press', hall:'stage', hometown:'park', little:'park', ward:'locker' };
 const bgUrl = k => BG_NEW[k] ? (NEW_OK['sc-' + k] ? BG_NEW[k] : SC_BG[BG_FALL[k]]) : SC_BG[k];
-const HERO_BG = { sky:'press', chae:'locker', jiyu:'cafe', seo:'nation' };
+const HERO_BG = { sky:'press', chae:'locker', jiyu:'cafe', seo:'nation' }, EV_LOVER = { dinner:1, secret:1, birthday:1 };
 const EV_BG = { press:'press', fan:'nation', sponsor:'office', dinner:'cafe', secret:'cafe', birthday:'cafe', coach:'camp', senior:'locker', rival:'locker', cold:'locker', family:'park',
   fanmeet:'hall', charity:'hall', tvnews:'studio', variety:'studio', mentor:'locker', slumptalk:'locker', jinx:'locker', auction:'hall', hometown:'hometown', rainday:'camp', mateb:'locker', clubday:'hall', uniform:'hall', vol:'little', photo:'hall', letter:'locker', visit:'ward', sunrise:'park' };
 function talkBg(S, L){
@@ -271,6 +273,7 @@ function talkBg(S, L){
   if(h) return SC_BG[HERO_BG[h]];
   if(/국가대표|대표팀|아시안|프리미어|올림픽|클래식/.test(t) || S.who === 'natc') return SC_BG.nation;
   if(c.where === 'abroad' || /해외/.test(t)) return SC_BG.abroad;
+  if(S.scene && S.scene.kind && EV_LOVER[S.scene.kind.replace(/^ev-/, '')]){ const sg = typeof SG === 'function' ? SG(L) : null, id = sg && (sg.married || sg.lover); return bgUrl(id && HERO_BG[id] ? HERO_BG[id] : 'home'); }   // 생일·저녁·비밀 이야기: 연인이 있으면 그 사람 배경, 없으면 집
   if(S.scene && S.scene.kind && EV_BG[S.scene.kind.replace(/^ev-/, '')]) return bgUrl(EV_BG[S.scene.kind.replace(/^ev-/, '')]);
   if(S.who === 'press' || /기자|인터뷰|회견/.test(t)) return SC_BG.press;
   if(['gm', 'agent'].includes(S.who) || /계약|결산|FA/.test(t)) return SC_BG.office;
@@ -313,7 +316,7 @@ function vnBeats(S, L){
   (S.say || []).forEach(add);
   if(!S.after){
     if(!(S.say || []).length) (S.more || []).forEach(l => out.push({ k:'n', t: l }));
-    const mt = S.text || skClean(S.q);
+    const mt = S.noMain ? '' : S.text || skClean(S.q);   // noMain: 고백·청혼 결과 문장이 마지막 줄로 크게 남게 평소 인사말은 빼 둠
     if(mt && /"[^"]+"/.test(mt) && !/^"/.test(mt)) add(mt); else if(mt) out.push({ k: spk === 'them' ? 'them' : 'n', t: mt, main:true });
   }
   if(!out.length) out.push({ k:'n', t:'…' });
@@ -449,7 +452,7 @@ function sgMenu(S){
   const L = crL(); if(!L || !L.career) return null;
   const list = (S.opts || []).filter(o => !o.hide && o.sgi), back = (S.opts || []).find(o => !o.hide && !o.sgi);
   const order = ['skill', 'up', 'goal', 'chal', 'people', 'log', 'world', 'family'], items = order.map(k => list.find(o => o.sgi === k)).filter(Boolean);
-  const st = (S.note || []).slice(0, 3).map(l => `<p>${esc(l)}</p>`).join('');
+  const st = (S.note || []).filter(l => !/^시즌 목표/.test(l)).slice(0, 3).map(l => `<p>${esc(l)}</p>`).join('');   // 시즌 목표 줄은 아래 카드에 이미 있어 빼서 길어도 넘치지 않게
   return `${sgSay(S)}${st ? `<div class="sgm-st panel">${st}</div>` : ''}
     <div class="sgm-g${items.length >= 8 ? ' many' : ''}">${items.map((o, i) => `<button type="button" class="sgm-c${i === items.length - 1 && items.length % 2 ? ' wide' : ''}" data-sk="opt" data-n="${o.n}">${sagaIco(o.sgi)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>
     ${back ? `<button type="button" class="pp-back" data-sk="opt" data-n="${back.n}">${skIco('back')}<b>${esc(back.t)}</b></button>` : ''}`;

@@ -161,7 +161,7 @@ const bad = t => /undefined|NaN|\[object|null/.test(String(t));
   }
   const famSeen = {};
   for(const [pit, id, pick] of [[false, 'sky', 0], [true, 'jiyu', 3]]){
-    const L = toTeam(newCareer(pit, 120 + pick)), c = life(L), s = SG(L); c.money = 20000; meet(L, id); s.aff[id] = 96; s.lover = id; s.loveDays = 0; s.ls = {};
+    const L = toTeam(newCareer(pit, 120 + pick)), c = life(L), s = SG(L); c.money = 20000; meet(L, id); s.aff[id] = 96; s.lover = id; s.loveDays = 30; s.ls = {};
     scenes(L, {}); heroAct(id, 'wed', 'key');
     if(!s.married) fail(`가족 시험: ${id}와 결혼이 안 됨`);
     let seen = [], days = 0, retired = false;
@@ -229,9 +229,9 @@ const bad = t => /undefined|NaN|\[object|null/.test(String(t));
   // 나머지는 skillMod를 직접 확인: 조건이 맞을 때만 값이 있고, 없는 선수는 0
   const G = mk(), T = batTeam(G), F = fieldTeam(G), B = T.bat[0], P = curPitcher(G);
   B.sk = ['lefty', 'twoout', 'comeback']; P.sk = ['grounder', 'comeback'];
-  P.hand = 'L'; G.outs = 0; if(skillMod(G, B, 'bq') !== 0 || skillMod(G, B, 'bq', {}) !== 6) { /* 왼손 투수일 때 lefty 6 */ }
+  P.hand = 'L'; G.outs = 0; if(skillMod(G, B, 'bq') !== 0 || skillMod(G, B, 'bq', {}) !== 10) { /* 왼손 투수일 때 lefty 10 */ }
   const bqAt = (hand, outs) => { P.hand = hand; G.outs = outs; G.inning = 3; return skillMod(G, B, 'bq', {}); };
-  if(bqAt('L', 0) !== 6 || bqAt('R', 0) !== 0 || bqAt('R', 2) !== 6 || bqAt('L', 2) !== 12) fail(`좌투수 킬러·투아웃 집중 값이 이상함 ${bqAt('L', 0)} ${bqAt('R', 0)} ${bqAt('R', 2)} ${bqAt('L', 2)}`);
+  if(bqAt('L', 0) !== 10 || bqAt('R', 0) !== 0 || bqAt('R', 2) !== 9 || bqAt('L', 2) !== 19) fail(`좌투수 킬러·투아웃 집중 값이 이상함 ${bqAt('L', 0)} ${bqAt('R', 0)} ${bqAt('R', 2)} ${bqAt('L', 2)}`);
   B.sk = ['comeback']; G.inning = G.innings; G.outs = 0;
   const bi = batIdx(G);     const setRuns = (a0, h0) => { [a0, h0].forEach((v, i) => { const t = G.teams[i]; t.R = [v]; }); };
   setRuns(0, 0); const eq = skillMod(G, B, 'bq', {});
@@ -239,14 +239,14 @@ const bad = t => /undefined|NaN|\[object|null/.test(String(t));
   if(bi === 0) setRuns(3, 0); else setRuns(0, 3); const ahead = skillMod(G, B, 'bq', {});
   if(!(behind > 0 && eq === 0 && ahead === 0)) fail(`역전의 명수: 지고 있을 때만 효과여야 함 (같음 ${eq}, 짐 ${behind}, 이김 ${ahead})`);
   G.inning = 2; if(skillMod(G, B, 'bq', {}) !== 0) fail('역전의 명수: 초반에는 효과가 없어야 함');
-  if(skillMod(G, P, 'gb') !== 0.07) fail('땅볼 유도 값이 이상함');
+  if(skillMod(G, P, 'gb') !== 0.12) fail('땅볼 유도 값이 이상함');
   P.sk = []; if(skillMod(G, P, 'gb') !== 0) fail('땅볼 유도가 없는 투수에게 효과가 있음');
-  // 연투 체질: 35구를 던져도 쉬지 않고, 이틀 연속도 괜찮음. 없는 투수는 쉼
+  // 연투 체질: 35구를 던져도 쉬지 않고, 사흘 연속도 괜찮음(나흘째 쉼). 없는 투수는 쉼
   const R1 = { sk:['rubber'], streak:0 }, R0 = { streak:0 };
   if(relieverRest(R0, 35) !== 1) fail('연투 체질이 없는 불펜이 35구 뒤 쉬지 않음');
-  const rest = [relieverRest(R1, 35), relieverRest(R1, 20), relieverRest(R1, 20)];
-  if(rest.join() !== '0,0,1') fail(`연투 체질: 35구 후에도 쉬지 않고 사흘째에 쉬어야 함 ${rest}`);
-  if(relieverRest(R1, 46) !== 1) fail('연투 체질: 46구 던지면 쉬어야 함');
+  const rest = [relieverRest(R1, 35), relieverRest(R1, 20), relieverRest(R1, 20), relieverRest(R1, 20)];
+  if(rest.join() !== '0,0,0,1') fail(`연투 체질: 35구 후에도 쉬지 않고 나흘째에 쉬어야 함 ${rest}`);
+  if(relieverRest(R1, 51) !== 1) fail('연투 체질: 51구 던지면 쉬어야 함');
   // 효과가 없는 선수에게는 값이 0 (능력이 없으면 skillMod가 호출되지도 않음)
   const R = { sk:[] }; if(skillMod(G, R, 'bq', {}) !== 0) fail('능력이 없는데 값이 있음');
   // 경기 전체: 새 능력을 모두 준 팀과 안 준 팀이 NaN 없이 끝까지 감
@@ -266,6 +266,42 @@ const bad = t => /undefined|NaN|\[object|null/.test(String(t));
   const out = chalCheck(L, {}); const got = NEWC.filter(id => s.done.includes(id));
   if(got.length < 8) fail(`새 도전 과제 ${got.length}/${NEWC.length}개만 달성됨: ${got.join(',')}`);
   log.push(`  도전 과제 ${CHAL.length}개(새 ${NEWC.length}): 조건을 채우면 ${got.length}개 달성`);
+}
+// 6. 플레이 점검 반영: 그날의 일 시즌 한 번·연달아 금지, 연애 속도(고백 10일·청혼 30일), 가족 장면 하루 하나·신혼 다음 날, 해외 제안 거절 뒤 2시즌 쉼, 시즌 목표 글
+{
+  // 그날의 일: 한 시즌 안에서 중복 없이(후보가 남아 있는 동안), 연달아 같은 일 없음
+  const L = toTeam(newCareer(false, 97)), c = life(L); L.phase = 'season'; L.day = 12; c.fame = 50;
+  const ids = []; let guard = 0;
+  while(ids.length < 14 && guard++ < 4000){ delete c.event; c.retired = false; const r0 = L.rng; L.rng = (L.rng * 31 + guard) >>> 0; c.event = undefined; rollEvent(L); if(c.event) ids.push(c.event); }
+  const nCand = EVENTS.filter(e => e.ok(L, c)).length;
+  if(ids.length < 8) fail(`그날의 일 시험: 나온 일이 너무 적음 ${ids.length}`);
+  const first = ids.slice(0, Math.min(nCand, ids.length)); if(new Set(first).size !== first.length) fail(`그날의 일: 같은 시즌에 같은 일이 되풀이됨 ${first.join(',')}`);
+  ids.forEach((id, i) => { if(i && id === ids[i - 1]) fail(`그날의 일: 같은 일이 연달아 나옴 ${id}`); });
+  // 옛 저장(evSeen·evLast 없음)도 문제없이
+  const L1 = toTeam(newCareer(false, 98)), c1 = life(L1); L1.phase = 'season'; L1.day = 12; delete c1.evSeen; delete c1.evLast; for(let i = 0; i < 300 && !c1.event; i++){ L1.rng = (L1.rng * 17 + i) >>> 0; rollEvent(L1); } if(!c1.event) fail('옛 저장에서 그날의 일이 안 나옴');
+  // 연애 속도
+  const L2 = toTeam(newCareer(false, 99)), s2 = SG(L2), c2 = life(L2); c2.money = 20000; meet(L2, 'jiyu'); s2.q = []; s2.aff.jiyu = 80;
+  if(canConfess(L2, 'jiyu')) fail('첫 만남 직후에 고백할 수 있음');
+  s2.met.jiyu = sgDay(L2) - 10; if(!canConfess(L2, 'jiyu')) fail('첫 만남 10일 뒤에도 고백할 수 없음');
+  heroAct('jiyu', 'love', 'key'); if(s2.lover !== 'jiyu') fail('고백이 안 됨');
+  s2.aff.jiyu = 99; heroAct('jiyu', 'wed', 'key'); if(s2.married) fail('연인이 된 직후에 청혼이 됨');
+  const meetScr = heroMeet('jiyu'); const wedOpt = meetScr.opts.find(o => o.n === 5); if(!wedOpt || !/30일/.test(wedOpt.s)) fail('청혼 단추가 이유를 알려 주지 않음');
+  const kinds = []; for(let i = 0; i < 31; i++){ L2.day++; loveCheck(L2); } if(s2.loveDays !== 31 || (s2.ls.jiyu || 0) !== 3) fail(`연애 장면 4·14·30일: ${s2.loveDays}일 ${s2.ls.jiyu}장면`);
+  heroAct('jiyu', 'wed', 'key'); if(s2.married !== 'jiyu') fail('연인 30일 뒤에 청혼이 안 됨');
+  // 신혼은 결혼 다음 날, 가족 장면은 하루에 하나
+  const f2 = famOf(L2), nq = () => s2.q.length;
+  const q0 = nq(); famCheck(L2); if(nq() !== q0) fail('신혼 장면이 결혼 당일에 나옴');
+  L2.day++; famCheck(L2); if(nq() !== q0 + 1 || !f2.seen.newly) fail('신혼 장면이 결혼 다음 날 안 나옴');
+  f2.kids.push({ name:'다온', born:1 }); L2.season = 6; f2.seen.anniv = 2; f2.seen.baby = 2;
+  L2.day++; famCheck(L2); const q1 = nq(); famCheck(L2); if(nq() !== q1) fail('같은 날 가족 장면이 둘 이상 나옴');
+  // 리틀야구는 4살부터
+  const kl = FAM.find(x => x.id === 'little'); f2.seen.stadium = 5; f2.kids[0].born = L2.season - 3; if(kl.when(L2, c2, myP(L2), s2, f2)) fail('3살 아이가 리틀야구에 들어감'); f2.kids[0].born = L2.season - 4; if(!kl.when(L2, c2, myP(L2), s2, f2)) fail('4살 아이가 리틀야구에 못 들어감');
+  // 해외 제안 거절 뒤 두 시즌은 안 나옴
+  const L3 = toTeam(newCareer(false, 100)), s3 = SG(L3), p3 = myP(L3); p3.seasons = 5; p3.age = 28; C(L3).fame = 99; L3.season = 5; s3.abNo = 5; const ab = []; [5, 6, 7, 8].forEach(se => { L3.season = se; ab.push(abroadEligible(L3) ? 1 : 0); });
+  if(ab.join() !== '0,0,0,1') fail(`해외 제안 거절 뒤 간격이 다름 ${ab}`);
+  // 시즌 목표 글
+  const L4 = toTeam(newCareer(false, 101)); const s4 = SG(L4); s4.goal = { season:L4.season, tier:1, k:'hit', target:9, text:'안타 9개 치기', paid:false }; const gl = goalLine(L4); if(/달성!\.|지금 \d+\/\d+, /.test(gl) || bad(gl)) fail('시즌 목표 글이 어색함: ' + gl);
+  log.push(`  플레이 점검 반영: 그날의 일 ${ids.length}번 중복·연속 없음, 연애 속도·가족 하루 하나·리틀야구 4살·해외 거절 간격 확인, 목표 글 「${gl}」`);
 }
 console.log(`[육성 이야기] ${SEASONS}시즌 자동 진행 (타자·투수)\n` + log.join('\n'));
 if(errs.length){ console.log('이야기 시험 오류:\n  ' + errs.join('\n  ')); process.exit(1); }
