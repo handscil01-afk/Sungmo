@@ -90,6 +90,15 @@ function streakText(T){
 function recentText(T){ const r = T.last.slice(-10); return `최근 ${r.length}경기 ${r.filter(x => x === 'W').length}승 ${r.filter(x => x === 'L').length}패${r.includes('D') ? ` ${r.filter(x => x === 'D').length}무` : ''}`; }
 const gbText = gb => gb === 0 ? '선두' : `${gb}경기 차`;
 
+// 불펜 투수가 던진 뒤 다음 경기를 쉬어야 하는지(1) 아닌지(0). 30구 이상이거나 이틀 연속이면 쉼. 특수 능력 「연투 체질」은 45구, 사흘 연속까지 괜찮음
+function relieverRest(P, n){
+  const rb = (P.sk || []).includes('rubber');
+  P.streak = (P.streak || 0) + 1;
+  const rest = n >= (rb ? 45 : 30) || P.streak >= (rb ? 3 : 2) ? 1 : 0;
+  if(rest) P.streak = 0;
+  return rest;
+}
+
 /* ---------- 경기 만들기 ---------- */
 // 오늘 선발(로테이션)과 쉬지 않아도 되는 불펜으로 경기 명단을 만듦
 function gameRoster(L, key){
@@ -149,7 +158,7 @@ function leagueApply(L, G, post){
       if(dec.l === p.id) addTo(s, 'l', 1);
       if(dec.s === p.id) addTo(s, 'sv', 1);
       if((dec.h || []).includes(p.id)) addTo(s, 'hd', 1);
-      if(P.role !== '선발'){ P.streak = (P.streak || 0) + 1; P.rest = p.n >= 30 || P.streak >= 2 ? 1 : 0; if(P.rest) P.streak = 0; }
+      if(P.role !== '선발') P.rest = relieverRest(P, p.n);
     });
     // 오늘 명단에 없던(쉰) 불펜은 회복
     const inGame = new Set(GT.pit.map(p => p.id));

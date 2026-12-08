@@ -1075,7 +1075,7 @@ function inPlay(G, o){
   if(dir) pull = clamp(pull + (dir === 'pull' ? 0.3 : -0.3), 0.08, 0.62);
   const side = wpick(G, [['pull', pull], ['cen', 0.33], ['oppo', 1 - pull - 0.33]]);
   const fi = side === 'cen' ? 1 : (side === 'pull') === (B.hand === 'R') ? 0 : 2;   // 0 왼쪽 · 1 가운데 · 2 오른쪽
-  const pGB = 0.42 - y * 0.10 + pt.gb - (B.pow - 50) / 500 + SP.gb;
+  const pGB = 0.42 - y * 0.10 + pt.gb - (B.pow - 50) / 500 + SP.gb + (P.sk ? skillMod(G, P, 'gb') : 0);
   const pPU = 0.05 + (q < 0.25 ? 0.10 : 0), pLD = 0.16 + q * 0.12;
   const type = wpick(G, [['gb', pGB], ['pu', pPU], ['ld', pLD], ['fb', 1 - pGB - pPU - pLD]]);
   if(G.anim) G.anim.bb = { type, fi, d: type === 'gb' ? 30 + ev * 30 : type === 'pu' ? 25 : type === 'ld' ? 50 + ev * 40 : 0 };
@@ -1611,7 +1611,15 @@ const SKILL_FX = {
   cheer:    { bq: G => skLate(G) ? 4 : 0, pq: G => skLate(G) ? 4 : 0 },                           // 응원의 힘 (연인)
   nation:   { bq: G => G.inning >= G.innings - 1 ? 3 : 0, pq: G => G.inning >= G.innings - 1 ? 3 : 0 },   // 큰 경기 체질 (국가대표)
   abroad:   { bq: (G, s) => PITCH[s.t] && PITCH[s.t].fast ? 3 : 0, pq: () => 2 },                 // 넓은 세계 (해외 경험)
+  steal:    { jump: () => 0.05, lead: () => 0.25 },                                               // 도루 장인: 스타트가 빠르고 리드가 큼 (playsim.js stealSim)
+  lefty:    { bq: G => curPitcher(G).hand === 'L' ? 6 : 0 },                                      // 좌투수 킬러: 왼손 투수를 만나면
+  twoout:   { bq: G => G.outs >= 2 ? 6 : 0 },                                                     // 투아웃 집중
+  comeback: { bq: G => skBehind(G, batIdx(G)) ? 4 : 0, pq: G => skBehind(G, 1 - batIdx(G)) ? 4 : 0 },   // 역전의 명수: 7회 뒤 지고 있을 때 (타자·투수 모두)
+  grounder: { gb: () => 0.07 },                                                                   // 땅볼 유도: 타구 발사각이 낮아짐 (inPlay의 땅볼 비율)
+  rubber:   {},                                                                                   // 연투 체질: 불펜 연투 피로가 덜 쌓임 (league.js의 rest 판정)
 };
+// 7회 뒤(마지막 3이닝) ti 쪽이 지고 있는가
+function skBehind(G, ti){ return G.inning >= Math.max(1, G.innings - 2) && runsOf(G.teams[ti]) < runsOf(G.teams[1 - ti]); }
 function skLate(G){ const a = runsOf(G.teams[0]), h = runsOf(G.teams[1]); return G.inning >= Math.max(1, G.innings - 2) && Math.abs(a - h) <= 2; }
 function skillMod(G, p, key, sel){
   let n = 0;

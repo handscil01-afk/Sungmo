@@ -225,9 +225,11 @@ function crFacePick(S){
 const WHO = { gm:['cr-people2', 0, '단장'], fan:['cr-people2', 1, '팬'], agent:['cr-people2', 2, '에이전트'], legend:['cr-people2', 3, '레전드 선수'], coach:['cr-people2', 4, '코치'],
   rival:['cr-people2', 5, '라이벌 신인'], mate:['cr-people2', 6, '동료 선수'], press:['cr-people2', 7, '기자'],
   mom:['cr-people3', 0, '어머니'], teacher:['cr-people3', 1, '고교 은사'], interp:['cr-people3', 2, '통역'], natc:['cr-people3', 3, '국가대표 감독'],
-  doyun:['cr-people3', 4, '입단 동기'], senior:['cr-people3', 5, '선배'], junho:['cr-people3', 6, '어린이 팬'], rookie:['cr-people3', 7, '신인 후배'] };
+  doyun:['cr-people3', 4, '입단 동기'], senior:['cr-people3', 5, '선배'], junho:['cr-people3', 6, '어린이 팬'], rookie:['cr-people3', 7, '신인 후배'],
+  dad:['cr-people4', 0, '아버지'], anchor:['cr-people4', 1, '방송 아나운서'], pd:['cr-people4', 2, '예능 PD'], mental:['cr-people4', 3, '심리 상담 코치'],
+  hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-people4', 6, '우리 아이'], kid2:['cr-people4', 7, '우리 아이'] };
 const HERO_ROW = { sky:0, chae:1, jiyu:2, seo:3 };
-const SHEET_AR = { 'cr-people2':'47 / 60', 'cr-people3':'156 / 240', 'cr-heroes':'188 / 240' };
+const SHEET_AR = { 'cr-people2':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-heroes':'188 / 240' };
 // 히로인: 이름으로 찾음 (이야기 장면은 who:'h' + 이름). 표정 0 기본 · 1 웃음 · 2 부끄러움 · 3 걱정
 const heroOf = S => S.heroine || (typeof HEROES === 'object' && S.who === 'h' ? Object.keys(HEROES).find(k => HEROES[k].n === S.whoName) : null);
 function heroFace(S){
@@ -238,18 +240,38 @@ function heroFace(S){
 // 장면 배경: 정해 준 것(S.bg) → 히로인·사람·제목에 맞춰 고름
 const SC_BG = { cafe:'img/sc-cafe.jpg', park:'img/sc-park.jpg', wedding:'img/sc-wedding.jpg', nation:'img/sc-nation.jpg', abroad:'img/sc-abroad.jpg', press:'img/sc-press.jpg',
   locker:'img/cr-locker.png', office:'img/cr-office.png', camp:'img/cr-camp.png', stage:'img/cr-stage.png', beach:'img/cr-beach.png' };
+// 새 그림(사용자가 곧 줌): img/index.json에 이름이 적히고 실제로 불러와질 때만 씀. 없으면 인물은 이름 첫 글자 동그라미, 배경은 비슷한 기존 배경, 가족 일러스트는 없이 대화만
+const NEW_IMG = { 'cr-people4':'png', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg' }, NEW_OK = {};
+function newImgProbe(){
+  if(typeof fetch !== 'function' || typeof Image !== 'function') return;
+  fetch(new URL('img/index.json', document.baseURI).href).then(r => r.ok ? r.json() : []).catch(() => []).then(j => {
+    const names = Array.isArray(j) ? j : Object.keys(j || {});
+    Object.keys(NEW_IMG).filter(n => names.includes(n)).forEach(n => {
+      const im = new Image();
+      im.onload = () => { NEW_OK[n] = true; if(typeof UI !== 'undefined' && UI.S && /^cr-talk$/.test(UI.S.kind || '') && typeof rerender === 'function') try{ rerender(); }catch(e){} };
+      im.onerror = () => {};
+      im.src = new URL(`img/${n}.${NEW_IMG[n]}`, document.baseURI).href;
+    });
+  }).catch(() => {});
+}
+newImgProbe();
+const newOk = u => { const m = /(?:^|\/)([\w-]+)\.(?:png|jpg)$/.exec(u || ''); return !!(m && NEW_OK[m[1]]); };
+const BG_NEW = { home:'img/sc-home.jpg', studio:'img/sc-studio.jpg', hall:'img/sc-hall.jpg', hometown:'img/sc-hometown.jpg', little:'img/sc-little.jpg', ward:'img/sc-ward.jpg' };
+const BG_FALL = { home:'park', studio:'press', hall:'stage', hometown:'park', little:'park', ward:'locker' };
+const bgUrl = k => BG_NEW[k] ? (NEW_OK['sc-' + k] ? BG_NEW[k] : SC_BG[BG_FALL[k]]) : SC_BG[k];
 const HERO_BG = { sky:'press', chae:'locker', jiyu:'cafe', seo:'nation' };
-const EV_BG = { press:'press', fan:'nation', sponsor:'office', dinner:'cafe', secret:'cafe', birthday:'cafe', coach:'camp', senior:'locker', rival:'locker', cold:'locker', family:'park' };
+const EV_BG = { press:'press', fan:'nation', sponsor:'office', dinner:'cafe', secret:'cafe', birthday:'cafe', coach:'camp', senior:'locker', rival:'locker', cold:'locker', family:'park',
+  fanmeet:'hall', charity:'hall', tvnews:'studio', variety:'studio', mentor:'locker', slumptalk:'locker', jinx:'locker', auction:'hall', hometown:'hometown', rainday:'camp', mateb:'locker', clubday:'hall', uniform:'hall', vol:'little', photo:'hall', letter:'locker', visit:'ward', sunrise:'park' };
 function talkBg(S, L){
-  if(S.bg) return SC_BG[S.bg] || S.bg;
+  if(S.bg) return bgUrl(S.bg) || S.bg;
   const t = `${S.title || ''}`, h = heroOf(S), c = L.career;
-  if(/결혼|청혼/.test(t)) return SC_BG.wedding;
+  if(/결혼|청혼/.test(t) && !/기념일/.test(t)) return SC_BG.wedding;
   if(S.date) return SC_BG[S.heroine === 'jiyu' ? 'cafe' : 'park'];
   if(/고백|연인/.test(t) || (S.heroine && S.face === 2)) return SC_BG.park;
   if(h) return SC_BG[HERO_BG[h]];
   if(/국가대표|대표팀|아시안|프리미어|올림픽|클래식/.test(t) || S.who === 'natc') return SC_BG.nation;
   if(c.where === 'abroad' || /해외/.test(t)) return SC_BG.abroad;
-  if(S.scene && S.scene.kind && EV_BG[S.scene.kind.replace(/^ev-/, '')]) return SC_BG[EV_BG[S.scene.kind.replace(/^ev-/, '')]];
+  if(S.scene && S.scene.kind && EV_BG[S.scene.kind.replace(/^ev-/, '')]) return bgUrl(EV_BG[S.scene.kind.replace(/^ev-/, '')]);
   if(S.who === 'press' || /기자|인터뷰|회견/.test(t)) return SC_BG.press;
   if(['gm', 'agent'].includes(S.who) || /계약|결산|FA/.test(t)) return SC_BG.office;
   if(S.who === 'mom' || S.who === 'teacher') return SC_BG.park;
@@ -261,7 +283,7 @@ function talkChar(S, L, col){
   // 중요한 장면(첫 만남·설레는 사이·데이트·고백·결혼)은 전신 일러스트(img/hero-full.png, 4명 한 줄)
   if(h && HERO_ROW[h] != null && S.full) return `<i class="vn-ch full" style="--ar:296 / 720;background-image:url(img/hero-full.png);background-size:400% 100%;background-position:${HERO_ROW[h] * 100 / 3}% 0" aria-hidden="true"></i>`;
   if(h && HERO_ROW[h] != null) return `<i class="vn-ch" style="--ar:${SHEET_AR['cr-heroes']};background-image:url(img/cr-heroes.png);background-size:400% 400%;background-position:${heroFace(S) * 100 / 3}% ${HERO_ROW[h] * 100 / 3}%" aria-hidden="true"></i>`;
-  if(w) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:400% 200%;background-position:${(w[1] % 4) * 100 / 3}% ${Math.floor(w[1] / 4) * 100}%" aria-hidden="true"></i>`;
+  if(w && (w[0] !== 'cr-people4' || NEW_OK['cr-people4'])) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:400% 200%;background-position:${(w[1] % 4) * 100 / 3}% ${Math.floor(w[1] / 4) * 100}%" aria-hidden="true"></i>`;
   if(S.who === 'h' || S.ini) return `<span class="vn-ini" style="--ic:${S.iniCol || col}" aria-hidden="true"><b>${esc(S.ini || '?')}</b></span>`;
   const c = L.career, p = myP(L);
   return `<span class="vn-me" aria-hidden="true">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}</span>`;
@@ -318,6 +340,7 @@ function crPeople(S){
 function crTalk(S){
   const L = crL(); if(!L || !L.career) return null;
   const c = L.career, p = myP(L), col = crColor(L), w = WHO[S.who], h = heroOf(S);
+  const cg = S.cg && (!S.cgSoft || newOk(S.cg)) ? S.cg : null;   // 가족 일러스트는 파일이 있을 때만(없으면 대화만)
   const them = S.whoName || (h ? HEROES[h].n : w ? w[2] : S.who === 'h' ? '' : '');
   const themCol = h ? HEROES[h].col : S.iniCol || col;
   const { beats, chips } = vnBeats(S, L), last = beats.length - 1;
@@ -326,20 +349,20 @@ function crTalk(S){
   const meName = p.name;
   const name = b.k === 'me' ? meName : b.k === 'them' ? them : '';
   const nameCol = b.k === 'me' ? col : themCol;
-  const notes = end && !S.cg ? [...(S.after ? [] : S.more && (S.say || []).length ? S.more : []), ...(S.note || [])].filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('') : '';
+  const notes = end && !cg ? [...(S.after ? [] : S.more && (S.say || []).length ? S.more : []), ...(S.note || [])].filter(Boolean).map(l => `<p>${esc(l)}</p>`).join('') : '';
   const list = (S.opts || []).filter(o => !o.hide), teams = list.some(o => o.team);
   const opts = list.map(o => o.team
     ? `<button type="button" class="vn-o team" data-sk="opt" data-n="${o.n}">${emb(teamInfo(o.team), 'big')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`
     : `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}" data-sk="opt" data-n="${o.n}">${vnOptIco(o.t)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');
   const cols = teams ? ' teams' : list.length >= 5 && list.every(o => !o.s && o.t.length <= 14) ? ' two' : '';
-  const meOn = S.who !== 'me' && !S.cg && beats.some(x => x.k === 'me');
+  const meOn = S.who !== 'me' && !cg && beats.some(x => x.k === 'me');
   const chipIco = t => /호감도/.test(t) ? LIFE_I.love : /인기/.test(t) ? LIFE_I.fame : /컨디션/.test(t) ? (/나쁨|최악/.test(t) ? LIFE_I.bad : LIFE_I.good) : /능력 포인트/.test(t) ? LIFE_I.sp : /원/.test(t) ? LIFE_I.money : /피로/.test(t) ? LIFE_I.tired : -1;
   const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${chipIco(t) >= 0 ? lifeIco(chipIco(t)) : ''}${esc(t)}</span>`).join('')}</div>` : '';
   // 같은 배경·같은 사람이면(대사만 넘김, 결과 화면) 등장 움직임을 다시 하지 않음: 그림이 다시 불러와지는 것처럼 깜빡이지 않게
-  const sig = `${talkBg(S, L)}|${S.cg || talkChar(S, L, col)}|${meOn}`, still = crTalk.sig === sig; crTalk.sig = sig;
+  const sig = `${talkBg(S, L)}|${cg || talkChar(S, L, col)}|${meOn}`, still = crTalk.sig === sig; crTalk.sig = sig;
   return `<div class="vn spk-${b.k}${meOn ? ' duo' : ''}${still ? ' still' : ''}" style="background-image:url(${talkBg(S, L)})">
     <div class="vn-top">${crRes(L)}</div>
-    <div class="vn-stage${S.cg ? ' cg' : ''}"><span class="vn-them">${S.cg ? `<span class="vn-cg"><img src="${S.cg}" alt=""></span>` : talkChar(S, L, col)}</span>${meOn ? `<span class="vn-mine">${talkMe(L, col)}</span>` : ''}</div>
+    <div class="vn-stage${cg ? ' cg' : ''}"><span class="vn-them">${cg ? `<span class="vn-cg"><img src="${cg}" alt=""></span>` : talkChar(S, L, col)}</span>${meOn ? `<span class="vn-mine">${talkMe(L, col)}</span>` : ''}</div>
     <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol}">${esc(name)}</b>` : ''}
       <span class="vn-txt">${esc(b.t)}</span>${chipHTML}${notes ? `<span class="vn-note">${notes}</span>` : ''}
       ${end ? '' : `<span class="vn-more" aria-hidden="true">▼</span>`}</button>
@@ -425,10 +448,10 @@ const sgBar = (v, max, col) => `<span class="fb big"><i style="width:${clamp(max
 function sgMenu(S){
   const L = crL(); if(!L || !L.career) return null;
   const list = (S.opts || []).filter(o => !o.hide && o.sgi), back = (S.opts || []).find(o => !o.hide && !o.sgi);
-  const order = ['skill', 'up', 'goal', 'chal', 'people', 'log', 'world'], items = order.map(k => list.find(o => o.sgi === k)).filter(Boolean);
+  const order = ['skill', 'up', 'goal', 'chal', 'people', 'log', 'world', 'family'], items = order.map(k => list.find(o => o.sgi === k)).filter(Boolean);
   const st = (S.note || []).slice(0, 3).map(l => `<p>${esc(l)}</p>`).join('');
   return `${sgSay(S)}${st ? `<div class="sgm-st panel">${st}</div>` : ''}
-    <div class="sgm-g">${items.map((o, i) => `<button type="button" class="sgm-c${i === items.length - 1 && items.length % 2 ? ' wide' : ''}" data-sk="opt" data-n="${o.n}">${sagaIco(o.sgi)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>
+    <div class="sgm-g${items.length >= 8 ? ' many' : ''}">${items.map((o, i) => `<button type="button" class="sgm-c${i === items.length - 1 && items.length % 2 ? ' wide' : ''}" data-sk="opt" data-n="${o.n}">${sagaIco(o.sgi)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>
     ${back ? `<button type="button" class="pp-back" data-sk="opt" data-n="${back.n}">${skIco('back')}<b>${esc(back.t)}</b></button>` : ''}`;
 }
 function sgSkill(S){
@@ -464,6 +487,18 @@ function sgLogView(S){
   });
   if(!rows.length) rows.push('<div class="pg-r tl-i"><span class="tl-dot"></span><span>아직 지난 이야기가 없습니다.</span></div>');
   return `<div class="pg panel tl">${rows.join('')}${pgNav()}</div>${sgBtns(S)}`;
+}
+// 가족: 아내 카드 · 아이 · 앞으로의 소식 · 지난 가족 이야기
+function sgFam(S){
+  const L = crL(); if(!L || !L.career || !S.sg) return null;
+  const g = S.sg, sp = g.spouse, h = HEROES[sp.id];
+  const face = `<i class="pp-face" style="background-position:${HERO_ROW[sp.id] * 100 / 3}% 0" aria-hidden="true"></i>`;
+  const kids = g.kids.length ? g.kids.map(k => `<span class="sgk-h">${lifeIco(LIFE_I.love, 'sm')}${esc(k.name)} ${k.age}살</span>`).join('') : '<small>아직 아이는 없습니다.</small>';
+  const items = (g.items || []).slice(0, 6);
+  const rows = items.length ? items.map(x => `<div class="pg-r tl-i"><span class="tl-dot"></span><span><small>${x.season}시즌</small>${esc(x.t)}</span></div>`).join('') : '<div class="pg-r tl-i"><span class="tl-dot"></span><span>아직 가족 이야기가 없습니다.</span></div>';
+  return `${sgSay(S)}<div class="sgf"><div class="sgf-l"><div class="pp-card sgf-card" style="--hc:${h.col}">${face}<span class="pp-tx"><span class="pp-rel">결혼 ${sp.years}년째</span><b>${esc(h.n)}</b><small>${esc(h.job)}</small></span></div>
+    <div class="sgk-have">${kids}</div><div class="panel sgk-none"><p>${esc(g.next)}</p></div></div>
+    <div class="sgf-r"><div class="panel tl sgf-list"><div class="pg-r tl-h"><b>지난 가족 이야기</b></div>${rows}</div></div></div>${sgBtns(S)}`;
 }
 const SG_MEDAL = { gold:['금', '금메달'], silver:['은', '은메달'], semi:['4', '4강'], group:['조', '조별 리그'] };
 function sgWorld(S){
@@ -577,7 +612,7 @@ function setupSet(key, v){
   rerender();
 }
 
-const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick };
+const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'sg-fam':sgFam, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick };
 function careerSkin(S){
   const f = S && S.kind && CAREER_SK[S.kind];
   if(!f) return null;

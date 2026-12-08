@@ -148,12 +148,49 @@ const SHOTS = process.env.SHOTS || '';
     if(await page.evaluate(() => SG(CR()).aff.sky) <= a1) errors.push(`${tag}: 데이트로 호감도가 오르지 않음`);
     // 호감도 단계별 인사말이 달라지는지
     const tiers = await page.evaluate(() => { const L = CR(), s = SG(L), out = []; [0, 20, 40, 60].forEach(a => { s.aff.sky = a; out.push(hTier(s, 'sky') + ':' + hMsgs(s, 'sky').length); }); s.lover = 'sky'; out.push(hTier(s, 'sky')); s.married = 'sky'; out.push(hTier(s, 'sky')); delete s.married; delete s.lover; return out.join(); });
-    if(tiers !== '0:1,1:1,2:1,3:3,4,5') errors.push(`${tag}: 인사말 단계가 이상함 ${tiers}`);
+    if(tiers !== '0:2,1:2,2:3,3:3,4,5') errors.push(`${tag}: 인사말 단계가 이상함 ${tiers}`);
     // 추억 앨범
     await page.evaluate(() => { const s = SG(CR()); s.aff.sky = 60; s.cg = { sky:['meet', 'love'] }; s.date = null; go(() => heroMeet('sky'), 'click'); });
     view === '1' ? await page.click(optSel(6)) : await page.keyboard.press('6'); await check(page, tag, '추억 앨범', view === '1' ? '.vn' : '', sh('hero-album'));
     if(view === '1' && !(await page.evaluate(() => UI.S.album))) errors.push(`${tag}: 추억 앨범이 열리지 않음`);
     await page.evaluate(() => go(() => heroAlbum('sky', 1), 'click')); await check(page, tag, '추억 앨범 2번째', view === '1' ? '.vn' : '');
+
+    // 4. 새 이야기: 새 인물(그림이 없으면 이름 첫 글자 동그라미) · 그날의 일(방송 출연) · 새 사람 이야기 · 결혼 뒤 가족(메뉴·가족 화면·아이 탄생 장면)
+    for(const who of ['dad', 'anchor', 'pd', 'mental', 'hurtmate', 'rivalp', 'kid1', 'kid2']){
+      await page.evaluate(w => go(() => { const P = PEOPLE[w]; return { kind:'cr-talk', saga:true, who:w, whoName:P.n, ini:P.ini, iniCol:P.col, bg: w === 'kid2' ? 'little' : w === 'dad' ? 'hometown' : w === 'hurtmate' ? 'ward' : w === 'anchor' || w === 'pd' ? 'studio' : null, title:'새 인물 시험', text:`${P.n}가 말을 겁니다.`, more:['시험 장면입니다.'], q:`${P.n}가 말을 겁니다. 시험 장면입니다.`, opts:[{ n:1, t:'확인', act: v => go(careerHome, v) }] }; }, 'click'), who);
+      await check(page, tag, `새 인물 ${who}`, view === '1' ? '.vn .vn-ini' : '', who === 'dad' || who === 'kid1' ? sh('newppl-' + who) : '');
+    }
+    await page.evaluate(() => { const L = CR(), c = life(L); c.fame = 60; c.event = 'tvnews'; saveLeague(); go(eventScreen, 'click'); });
+    await check(page, tag, '방송 출연 이벤트', view === '1' ? '.vn .vn-box' : '', sh('event-tvnews'));
+    if(view === '1'){ const bgs = await page.evaluate(() => getComputedStyle(document.querySelector('.vn')).backgroundImage); if(!/sc-(press|studio)\.jpg/.test(bgs)) errors.push(`${tag}: 방송 이벤트 배경이 없음 ${bgs}`); }
+    view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    await page.evaluate(() => { const L = CR(); const s = SG(L); s.ch = {}; s.ch.dad = { step:0, at:0, f:{}, wait:1 }; sgQ(L, { t:'chain', id:'dad' }); saveLeague(); go(careerHome, 'click'); });
+    await check(page, tag, '새 사람 이야기(아버지)', view === '1' ? '.vn .vn-box' : '', sh('chain-dad'));
+    await passScenes(page, tag, view, '');
+    await page.evaluate(() => { const L = CR(), s = SG(L); s.ch = {}; s.q = []; saveLeague(); });
+    // 결혼 전에는 가족 단추가 없고, 결혼하면 생김
+    await goTo(page, 'sagaMenu'); if(await page.evaluate(() => UI.S.opts.some(o => o.sgi === 'family' && !o.hide))) errors.push(`${tag}: 결혼 전인데 가족 단추가 있음`);
+    await page.evaluate(() => { const L = CR(), s = SG(L); meet(L, 'jiyu'); s.q = []; s.aff.jiyu = 100; s.lover = s.married = 'jiyu'; s.fam = { at:L.season, kids:[{ name:'다온', born:L.season }], seen:{ newly:L.season, anniv:L.season } }; L.season += 2; saveLeague(); go(sagaMenu, 'click'); });
+    await check(page, tag, '이야기 메뉴(가족 단추)', view === '1' ? '.sgm-c' : '', sh('saga-family-menu'));
+    if(!(await page.evaluate(() => UI.S.opts.some(o => o.sgi === 'family' && !o.hide)))) errors.push(`${tag}: 결혼했는데 가족 단추가 없음`);
+    const nMenu = await page.evaluate(() => UI.S.opts.filter(o => !o.hide && o.sgi).length); if(nMenu !== 8) errors.push(`${tag}: 이야기 메뉴 단추가 ${nMenu}개`);
+    await goTo(page, 'familyScreen'); await check(page, tag, '가족 화면', view === '1' ? '.sgf-card' : '', sh('saga-family'));
+    const ftxt = await page.evaluate(() => UI.S.q); if(!/다온/.test(ftxt) || !/한지유/.test(ftxt)) errors.push(`${tag}: 가족 소식 글이 이상함: ${ftxt}`);
+    // 아이 탄생 장면: 이름 고르기
+    await page.evaluate(() => { const L = CR(), s = SG(L), f = s.fam; f.kids = []; f.seen = { newly:1, anniv:1 }; s.q = []; sgQ(L, { t:'fam', id:'baby' }); f.seen.baby = L.season; saveLeague(); go(careerHome, 'click'); });
+    await check(page, tag, '아이 탄생 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-baby'));
+    const nb = await page.evaluate(() => UI.S.opts.length); if(nb < 4) errors.push(`${tag}: 아이 이름 고르기 선택지가 ${nb}개`);
+    view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    if(await page.evaluate(() => SG(CR()).fam.kids.length) !== 1) errors.push(`${tag}: 아이가 태어나지 않음`);
+    // 경기장 장면(가족 일러스트가 없어도 대화만으로 나옴)
+    await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.stadium = L.season; sgQ(L, { t:'fam', id:'stadium' }); saveLeague(); go(careerHome, 'click'); });
+    await check(page, tag, '가족 경기장 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-stadium'));
+    if(view === '1' && await page.evaluate(() => !!document.querySelector('.vn-cg'))) errors.push(`${tag}: 가족 일러스트 파일이 없는데 그림 칸이 있음`);
+    await passScenes(page, tag, view, '');
+    if(!(await page.evaluate(() => (SG(CR()).cg.jiyu || []).includes('family')))) errors.push(`${tag}: 가족 일러스트 기록이 앨범에 없음`);
+    await page.evaluate(() => { const s = SG(CR()); s.date = null; go(() => heroMeet('jiyu'), 'click'); }); await check(page, tag, '아내 만나기(추억 앨범 단추)', view === '1' ? '.vn .vn-box' : '');
     await goTo(page, 'careerHome'); await check(page, tag, '다시 라커룸', '');
   };
 
@@ -167,6 +204,22 @@ const SHOTS = process.env.SHOTS || '';
     await startCareer(page, '1', false); await passScenes(page, tag, '1', '');
     await page.evaluate(() => { SG(CR()).sp = 30; go(sagaMenu, 'click'); }); await page.waitForSelector('.sgm-c .sico');
     await goTo(page, '() => skillScreen(0)'); await page.waitForSelector('.sgk-c .sico'); await check(page, tag, '특수 능력(그림 아이콘)', '.sgk-c .sico');
+  });
+
+  // 새 그림(인물 시트 cr-people4, 배경 sc-home, 가족 일러스트)이 img/index.json에 적히고 불러와지면 그림으로 바뀌는지 (가짜 그림)
+  await run('새 그림 연결', 390, 844, '1', async (page, tag) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+    await page.route('**/img/index.json', async r => { const j = await (await r.fetch()).json(); Object.assign(j, { 'cr-people4':{ w:39, h:60, n:4, rows:2, scale:4 }, 'sc-home':{ w:506, h:1024, n:1, rows:1 }, 'sc-hometown':{ w:506, h:1024, n:1, rows:1 }, 'cg-jiyu-family':{ w:512, h:768, n:1, rows:1 } }); r.fulfill({ json: j }); });
+    await page.route(/(cr-people4\.png|sc-home\.jpg|sc-hometown\.jpg|cg-jiyu-family\.jpg)/, r => r.fulfill({ body: png, contentType: /jpg/.test(r.request().url()) ? 'image/jpeg' : 'image/png' }));
+    await startCareer(page, '1', false); await passScenes(page, tag, '1', ''); await sleep(500);
+    await page.evaluate(() => go(() => ({ kind:'cr-talk', saga:true, who:'dad', whoName:'아버지', ini:'아', iniCol:'#8a6d3b', bg:'hometown', title:'시험', text:'왔구나.', more:[], q:'왔구나.', opts:[{ n:1, t:'확인', act: v => go(careerHome, v) }] }), 'click'));
+    await sleep(400);
+    const o = await page.evaluate(() => ({ ch: !!document.querySelector('.vn-ch'), ini: !!document.querySelector('.vn-ini'), bg: getComputedStyle(document.querySelector('.vn')).backgroundImage }));
+    if(!o.ch || o.ini) errors.push(`${tag}: 인물 그림이 연결되지 않음 ${JSON.stringify(o)}`);
+    if(!/sc-hometown\.jpg/.test(o.bg)) errors.push(`${tag}: 고향 배경이 연결되지 않음 ${o.bg}`);
+    await page.evaluate(() => { const L = CR(), s = SG(L); meet(L, 'jiyu'); s.q = []; s.lover = s.married = 'jiyu'; s.fam = { at:1, kids:[{ name:'다온', born:1 }], seen:{} }; L.season = 4; sgQ(L, { t:'fam', id:'stadium' }); go(careerHome, 'click'); });
+    await sleep(400);
+    if(!(await page.evaluate(() => !!document.querySelector('.vn-cg img')))) errors.push(`${tag}: 가족 일러스트가 연결되지 않음`);
   });
   await run('소리와 글', 390, 844, '2', async (page, tag) => { await startCareer(page, '2', false); await flow(page, tag, '2', false); console.log(`${tag}: 이야기 화면 확인 끝`); });
 

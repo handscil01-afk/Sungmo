@@ -308,6 +308,88 @@ const EVENTS = [
 ];
 // 이벤트마다 말을 거는 사람 (화면 보며 하기의 대화 창 그림: cr-people2)
 const EV_WHO = { dinner:'mate', secret:'mate', senior:'mate', fan:'fan', sponsor:'agent', press:'press', cold:'me', rival:'rival', coach:'legend', birthday:'mate', family:'mom' };
+/* ---------- 그날의 일 (새로 추가) ----------
+   조건(ok)으로 시기와 상황에 맞게: 시즌 중 · 인기 · 돈 · 컨디션 · 2군 여부. 결과 글은 "인기 N." "컨디션 …" 형식을 지킴(대화 창 배지로 보임) */
+const evC = (p, n) => { p.cond = clamp((p.cond || 0) + n, -2, 2); return `컨디션 ${COND[p.cond]}.`; };
+const evMt = (L, n) => { if(typeof matesAdd !== 'function') return ''; matesAdd(L, n); return `(동료 관계 ${n > 0 ? '+' : ''}${n})`; };
+const evTr = (L, n) => { if(typeof trustAdd !== 'function') return ''; trustAdd(L, n); return `(감독 신뢰도 ${n > 0 ? '+' : ''}${n})`; };
+const evSeason = L => L.phase === 'season';
+const evTeam = (L, c) => c.where === 'team';
+EVENTS.push(
+  { id:'fanmeet', ok: (L, c) => (c.fame || 0) >= 15 && evSeason(L), q: () => '구단이 팬 미팅을 열자고 합니다. 경기장 앞 광장에 팬들이 줄을 서 있습니다.', opts:[
+    ['끝까지 한 명씩 사인과 악수 해 주기', (L, c, p) => { c.fame += 3; addFatigue(c, 12); return ['손이 얼얼하지만 팬들의 얼굴이 환합니다. 인기 3.', evMt(L, 1)]; }],
+    ['모두 함께 단체 사진을 찍고 마치기', (L, c, p) => { c.fame += 1; return ['깔끔하게 끝냈습니다. 인기 1.', evC(p, 1)]; }],
+    ['팬 한 명과 짧은 캐치볼 이벤트 하기', (L, c, p) => { c.fame += 2; return rnd(L) < 0.6 ? ['팬의 공을 멋지게 받아 환호성이 터졌습니다. 인기 2.', evC(p, 1)] : ['공을 놓쳐 웃음바다가 되었습니다. 인기 2.']; }]] },
+  { id:'charity', ok: (L, c) => (c.fame || 0) >= 10 && evSeason(L) && evTeam(L, c), q: () => '시즌 중 자선 야구 경기에 초청받았습니다. 수익금은 어린이 병원에 전달됩니다.', opts:[
+    ['경기에 직접 참가하기', (L, c, p) => { c.fame += 2; addFatigue(c, 8); return ['동료들과 웃으며 뛰었습니다. 인기 2.', evMt(L, 2)]; }],
+    ['기부금만 보내기 (100만 원)', (L, c) => { if((c.money || 0) < 100) return ['돈이 모자라 마음만 전했습니다.']; c.money -= 100; c.fame += 3; return ['"따뜻한 선수"라는 기사가 났습니다. 인기 3.']; }],
+    ['정중히 사양하기', (L, c, p) => [evC(p, 1), '몸을 아끼며 쉬었습니다.']]] },
+  { id:'tvnews', ok: (L, c) => (c.fame || 0) >= 20 && evTeam(L, c), q: () => '스포츠 뉴스에서 인터뷰를 요청했습니다. 스튜디오에서 아나운서가 기다립니다.', opts:[
+    ['경기 이야기를 진지하게 하기', (L, c, p) => { c.fame += 3; return ['차분한 답변이 호평을 받았습니다. 인기 3.', evTr(L, 1)]; }],
+    ['팀 동료들을 칭찬하는 데 시간을 쓰기', (L, c) => { c.fame += 1; return ['"동료 사랑이 넘치는 선수"라고 소개되었습니다. 인기 1.', evMt(L, 3)]; }],
+    ['긴장해서 짧게 대답하고 끝내기', (L, c, p) => rnd(L) < 0.5 ? (c.fame += 2, ['"쑥스러워하는 모습이 매력"이라며 화제가 되었습니다. 인기 2.']) : ['말이 꼬여서 조금 아쉬운 방송이었습니다.', evC(p, -1)]]] },
+  { id:'variety', ok: (L, c) => (c.fame || 0) >= 25 && evTeam(L, c), q: () => '예능 PD가 출연을 제안했습니다. "야구 선수 특집 코너에 한 번만 나와 주세요!"', opts:[
+    ['게임 코너에 도전하기', (L, c, p) => { addFatigue(c, 10); if(rnd(L) < 0.55){ c.fame += 4; return ['큰 웃음을 터뜨려 화제가 되었습니다. 인기 4.']; } c.fame += 1; return ['큰 활약은 없었지만 즐거웠습니다. 인기 1.', evC(p, 1)]; }],
+    ['토크 코너에서 야구 이야기만 하기', (L, c) => { c.fame += 2; return ['야구 팬들의 호응이 좋았습니다. 인기 2.']; }],
+    ['컨디션 관리를 이유로 정중히 거절하기', (L, c, p) => [evC(p, 1)]]] },
+  { id:'mentor', ok: (L, c) => evTeam(L, c) && (myP(L).seasons || 0) >= 2, q: (L, p) => `후배가 "선배님, ${isPit(p) ? '투구 폼' : '타격 자세'}을 좀 봐 주세요" 하고 찾아왔습니다.`, opts:[
+    ['자세히 하나하나 가르쳐 주기', (L, c, p) => { addFatigue(c, 8); const k = pickOne(L, statKeys(p)); return ['후배가 눈을 반짝이며 메모합니다. 가르치다 보니 나도 배웁니다.', evMt(L, 3), ...grow(L, k, 4)]; }],
+    ['경기 영상을 같이 보며 이야기하기', (L, c, p) => [evMt(L, 2), ...grow(L, isPit(p) ? 'ctl' : 'eye', 4)]],
+    ['"스스로 부딪혀 봐야 알아." 조언만 하기', (L, c) => [evMt(L, -1), '후배가 시무룩하게 돌아갔습니다.']]] },
+  { id:'slumptalk', ok: (L, c) => evTeam(L, c) && ((myP(L).cond || 0) <= 0 || (typeof slumping === 'function' && slumping(L))), q: () => '요즘 마음이 무겁습니다. 구단 심리 상담 코치가 "커피 한잔 할까요?" 하고 말을 걸어 옵니다.', opts:[
+    ['속마음을 털어놓고 상담받기', (L, c, p) => [evC(p, 2), '"생각을 말로 꺼내는 것만으로도 가벼워져요." 코치의 말이 위로가 됩니다.']],
+    ['"괜찮아요." 하고 훈련하러 가기', (L, c, p) => { const k = pickOne(L, statKeys(p)); addFatigue(c, 8); return ['마음은 그대로지만 몸은 움직였습니다.', ...grow(L, k, 4)]; }],
+    ['호흡법과 이미지 훈련을 배우기 (30만 원)', (L, c, p) => { if((c.money || 0) < 30) return ['돈이 모자라 호흡법만 배웠습니다.', evC(p, 1)]; c.money -= 30; return ['시합 전에 쓸 수 있는 호흡법을 익혔습니다.', evC(p, 2)]; }]] },
+  { id:'jinx', ok: (L, c) => evSeason(L), q: () => '오늘 아침 양말 한 짝이 구멍 났습니다. "이 양말로 안타를 쳤는데… 징크스 아닐까?" 하고 마음이 쓰입니다.', opts:[
+    ['같은 양말을 꿰매 신기', (L, c, p) => rnd(L) < 0.6 ? ['마음이 편해졌습니다.', evC(p, 1)] : ['신경 쓰다 보니 오히려 집중이 흐트러졌습니다.', evC(p, -1)]],
+    ['새 양말로 갈아 신고 징크스를 깨기', (L, c, p) => rnd(L) < 0.6 ? ['"그깟 징크스!" 기분이 후련합니다.', evC(p, 2)] : ['새 양말이 어색해 발이 불편합니다.', evC(p, -1)]],
+    ['신경 끄고 평소처럼 지내기', (L, c, p) => [evC(p, 1)]]] },
+  { id:'auction', ok: (L, c) => (c.fame || 0) >= 12, q: () => '구단이 선수 사인볼 경매를 엽니다. 내 사인볼도 내놓겠냐고 묻습니다.', opts:[
+    ['사인볼을 내놓고 수익금 받기', (L, c) => { const m = 150 + Math.floor(rnd(L) * 250); c.money += m; return [`사인볼이 예상보다 높게 낙찰되었습니다. 수익금 ${won(m)}을 받았습니다.`]; }],
+    ['수익금 전액을 기부하기', (L, c) => { c.fame += 3; return ['팬들이 박수를 보냅니다. 인기 3.', evTr(L, 1)]; }],
+    ['아직은 아껴 두기', (L, c, p) => [evC(p, 1)]]] },
+  { id:'hometown', ok: (L, c) => !evSeason(L) && evTeam(L, c), q: () => '시즌이 끝나고 오랜만에 고향 마을에 내려왔습니다. 아버지가 마당에서 손을 흔듭니다.', opts:[
+    ['아버지와 마당에서 캐치볼 하기', (L, c, p) => { const k = pickOne(L, statKeys(p)); return ['아버지의 미트에 공이 박히는 소리가 정겹습니다.', evC(p, 1), ...grow(L, k, 4)]; }],
+    ['온 가족이 둘러앉아 밥 먹기', (L, c, p) => { addFatigue(c, -25); return ['어머니의 집밥을 먹고 푹 잤습니다. 피로가 많이 풀렸습니다.', evC(p, 2)]; }],
+    ['동네 어르신들께 인사하고 돌아오기', (L, c) => { c.fame += 2; return ['"우리 동네 자랑"이라며 모두 반겨 주었습니다. 인기 2.']; }]] },
+  { id:'rainday', ok: (L, c) => evSeason(L), q: () => '아침부터 비가 쏟아집니다. 오늘은 야외 훈련이 어렵습니다. 실내 훈련장에서 무엇을 할까요?', opts:[
+    ['웨이트 트레이닝 집중하기', (L, c, p) => { addFatigue(c, 10); const k = pickOne(L, isPit(p) ? ['vel', 'sta'] : ['pow', 'spd']); return [`묵직한 쇠 소리가 훈련장에 울립니다.`, ...grow(L, k, 6)]; }],
+    ['영상 분석과 이미지 트레이닝 하기', (L, c, p) => [`상대 투수·타자의 영상을 반복해서 봤습니다.`, ...grow(L, isPit(p) ? 'stf' : 'eye', 5)]],
+    ['따뜻하게 쉬면서 몸 회복하기', (L, c, p) => { addFatigue(c, -20); return ['빗소리를 들으며 낮잠을 잤습니다.', evC(p, 1)]; }]] },
+  { id:'mateb', ok: (L, c) => evTeam(L, c), q: () => '오늘은 동료의 생일입니다. 라커룸에서 모두 몰래 케이크를 숨기고 있습니다.', opts:[
+    ['선물을 사서 건네기 (30만 원)', (L, c) => { if((c.money || 0) < 30) return ['돈이 모자라 축하 카드만 썼습니다.', evMt(L, 1)]; c.money -= 30; return ['동료가 선물을 열어 보고 크게 웃습니다.', evMt(L, 4)]; }],
+    ['함께 케이크 촛불을 불며 노래하기', (L, c, p) => [evMt(L, 3), evC(p, 1)]],
+    ['"생일 축하해!" 한마디만 하고 훈련하기', L => [evMt(L, 1)]]] },
+  { id:'clubday', ok: (L, c) => evTeam(L, c) && evSeason(L) && L.day < 30, q: () => '구단 창단 기념 행사가 열렸습니다. 단장이 선수 대표로 인사말을 부탁합니다.', opts:[
+    ['앞에 나서서 인사말을 하기', (L, c) => { c.fame += 2; return ['떨렸지만 차분히 해냈습니다. 인기 2.', evTr(L, 2)]; }],
+    ['선배에게 양보하기', L => [evMt(L, 2), '선배가 고마워하며 어깨를 두드립니다.']],
+    ['행사장 뒤쪽에서 팬들과 사진만 찍기', (L, c, p) => { c.fame += 1; return ['팬들이 환하게 웃습니다. 인기 1.', evC(p, 1)]; }]] },
+  { id:'uniform', ok: (L, c) => (c.fame || 0) >= 8 && !evSeason(L) || (c.fame || 0) >= 18, q: () => '지난 시즌 입던 유니폼이 사물함에 남아 있습니다. 유소년 야구단에서 유니폼 기부를 받는다고 합니다.', opts:[
+    ['유니폼에 사인해서 기부하기', (L, c, p) => { c.fame += 2; return ['아이들이 유니폼을 안고 환호합니다. 인기 2.', evC(p, 1)]; }],
+    ['경매에 내놓고 수익금 기부하기', (L, c) => { const m = 100 + Math.floor(rnd(L) * 150); c.fame += 1; return [`유니폼이 ${won(m)}에 낙찰되어 전액 기부했습니다. 인기 1.`]; }],
+    ['소중한 기념으로 간직하기', (L, c, p) => [evC(p, 1)]]] },
+  { id:'vol', ok: (L, c) => (c.fame || 0) >= 6 && evTeam(L, c), q: () => '지역 어린이 야구 교실에서 하루 봉사 지도를 부탁합니다. 아이들이 글러브를 들고 모여 있습니다.', opts:[
+    ['직접 시범을 보이며 가르치기', (L, c, p) => { addFatigue(c, 10); c.fame += 2; return ['아이들이 손뼉을 치며 따라 합니다. 인기 2.', ...grow(L, pickOne(L, statKeys(p)), 3)]; }],
+    ['간식을 사 주며 같이 놀기 (30만 원)', (L, c, p) => { if((c.money || 0) < 30) return ['간식이 모자라 사인만 해 주었습니다.']; c.money -= 30; c.fame += 1; return ['아이들의 웃음소리가 가득합니다. 인기 1.', evC(p, 1)]; }],
+    ['인사만 하고 사인을 해 주기', (L, c) => { c.fame += 1; return ['아이들이 사인을 받고 좋아합니다. 인기 1.']; }]] },
+  { id:'photo', ok: (L, c) => (c.fame || 0) >= 15, q: () => '잡지사에서 사진 촬영을 요청했습니다. 포스터와 달력에 실린다고 합니다.', opts:[
+    ['촬영에 응하기', (L, c) => { c.fame += 2; c.money += 150; addFatigue(c, 8); return [`촬영료 ${won(150)}을 받았습니다. 인기 2.`]; }],
+    ['팀 단체 촬영으로 바꾸자고 제안하기', (L, c) => { c.fame += 1; return ['동료들과 함께 찍은 사진이 인기를 얻었습니다. 인기 1.', evMt(L, 3)]; }],
+    ['쑥스럽다며 사양하기', (L, c, p) => [evC(p, 1)]]] },
+  { id:'letter', ok: () => true, q: () => '구단 사무실에 팬레터가 한 상자 가득 도착했습니다. 삐뚤빼뚤 쓴 어린이의 편지도 보입니다.', opts:[
+    ['한 통씩 읽고 답장 쓰기', (L, c, p) => { addFatigue(c, 8); c.fame += 2; return ['밤늦게까지 답장을 썼습니다. 인기 2.', evC(p, 1)]; }],
+    ['마음에 드는 편지 한 통을 낭독하며 읽기', (L, c, p) => [evC(p, 2), '편지 속 한마디가 마음에 오래 남습니다.']],
+    ['사물함 안쪽에 편지를 붙여 두기', (L, c, p) => [evC(p, 1), '지칠 때마다 쳐다볼 힘이 생겼습니다.']]] },
+  { id:'visit', ok: (L, c) => evTeam(L, c) && L.day >= 8, q: () => '함께 뛰던 동료가 부상으로 입원했습니다. 병실에 한번 들러 볼까요?', opts:[
+    ['쉬는 시간에 병문안 가기', (L, c, p) => { addFatigue(c, 6); return ['동료가 반가워하며 농담을 건넵니다.', evMt(L, 3)]; }],
+    ['팀 이름으로 꽃과 간식 보내기 (20만 원)', (L, c) => { c.money = Math.max(0, (c.money || 0) - 20); return ['동료가 고맙다는 문자를 보내왔습니다.', evMt(L, 1)]; }],
+    ['경기에 집중하며 마음속으로 응원하기', (L, c, p) => [evMt(L, -1), '마음속으로만 응원했습니다.']]] },
+  { id:'sunrise', ok: (L, c) => evSeason(L), q: () => '새벽에 눈이 일찍 떠졌습니다. 선선한 아침 공기가 창문 틈으로 들어옵니다.', opts:[
+    ['운동장에서 가볍게 달리기', (L, c, p) => { addFatigue(c, 5); return ['아무도 없는 운동장을 달리니 마음이 맑아집니다.', evC(p, 1), ...grow(L, isPit(p) ? 'sta' : 'spd', 3)]; }],
+    ['따뜻한 차를 마시며 일기 쓰기', (L, c, p) => ['오늘의 목표를 한 줄로 적었습니다.', evC(p, 1)]],
+    ['더 자고 푹 쉬기', (L, c, p) => { addFatigue(c, -15); return ['낮은 알람 소리 없이 푹 잤습니다.', evC(p, 1)]; }]] },
+);
+Object.assign(EV_WHO, { fanmeet:'fan', charity:'fan', tvnews:'anchor', variety:'pd', mentor:'rookie', slumptalk:'mental', jinx:'me', auction:'agent', hometown:'dad', rainday:'coach', mateb:'mate', clubday:'gm', uniform:'fan', vol:'fan', photo:'press', letter:'fan', visit:'hurtmate', sunrise:'me' });
 function rollEvent(L){
   const c = life(L);
   if(c.event || c.retired || rnd(L) > 0.22) return;
@@ -318,7 +400,7 @@ function rollEvent(L){
 const vnMode = () => typeof document !== 'undefined' && document.documentElement.classList.contains('skin') && !(typeof SET === 'object' && SET.view === 'sr');
 function talkAfter(base, pick, say, next){
   const lines = (say || []).filter(Boolean);
-  return { kind:'cr-talk', saga: base.saga, after:true, title: base.title, who: base.who, whoName: base.whoName, ini: base.ini, iniCol: base.iniCol, heroine: base.heroine, full: base.full, cg: base.cg, scene: base.scene, bg: base.bg,
+  return { kind:'cr-talk', saga: base.saga, after:true, title: base.title, who: base.who, whoName: base.whoName, ini: base.ini, iniCol: base.iniCol, heroine: base.heroine, full: base.full, cg: base.cg, cgSoft: base.cgSoft, scene: base.scene, bg: base.bg,
     pick, text:'', q:`${pick}. ${lines.join(' ')}`.trim(), opts:[{ n:1, t:'계속', act: next }] };
 }
 function afterGo(base, pick, say, v, next){
@@ -329,7 +411,7 @@ function eventScreen(){
   if(typeof castStop === 'function') castStop();   // 경기 화면을 떠나면 남은 중계·해설을 끊음
   const L = CR(), c = life(L), p = myP(L), e = EVENTS.find(x => x.id === c.event);
   if(!e){ delete c.event; return careerHome(); }
-  const S0 = { kind:'cr-talk', who: EV_WHO[e.id] || 'me', text: e.q(L, p), q:`이벤트! ${e.q(L, p)} 어떻게 할까요?`, scene:{ kind:'ev-' + e.id, title:'이벤트!', color: teamInfo(L.my).color }, opts: e.opts.map(([t, fn], i) => ({ n: i + 1, t, act: v => { delete c.event; const say = fn(L, c, p); saveLeague(); afterGo(S0, t, say, v, (v2, l) => go(careerHome, v2, l)); } })) };
+  const S0 = { kind:'cr-talk', who: EV_WHO[e.id] || 'me', text: e.q(L, p), q:`이벤트! ${e.q(L, p)} 어떻게 할까요?`, scene:{ kind:'ev-' + e.id, title:'이벤트!', color: teamInfo(L.my).color }, opts: e.opts.map(([t, fn], i) => ({ n: i + 1, t, act: v => { delete c.event; c.evN = (c.evN || 0) + 1; const say = (fn(L, c, p) || []).filter(Boolean); saveLeague(); afterGo(S0, t, say, v, (v2, l) => go(careerHome, v2, l)); } })) };
   return S0;
 }
 

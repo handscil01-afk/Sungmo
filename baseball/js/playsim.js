@@ -452,9 +452,9 @@ function runnerLead(G, i, spd){
 function stealSim(G, from, o = {}){
   const T = batTeam(G), F = fieldTeam(G), P = curPitcher(G), R = T.bat[G.bases[from]];
   const spd = o.simple ? 55 : R.spd, C = F.bat.find(x => x.pos === 'C') || { def:50 }, cdef = o.simple ? 50 : C.def;
-  const lead = runnerLead(G, from, spd) - (o.dbl ? 0.3 : 0);
+  const lead = runnerLead(G, from, spd) - (o.dbl ? 0.3 : 0) + (R.sk ? skillMod(G, R, 'lead') : 0);   // 도루 장인(스킬)은 리드가 큼
   const v = runV2(spd) - 0.5 + (o.simple ? 0 : runQ(R)) + [0, 0.02, 0.25][ezOn(G)];
-  const jump = 0.26 + gauss(G) * 0.1 - (o.breaking ? 0.04 : 0);
+  const jump = 0.26 + gauss(G) * 0.1 - (o.breaking ? 0.04 : 0) - (R.sk ? skillMod(G, R, 'jump') : 0);
   const tR = jump + (27.4 - lead) / v;
   const vel = o.vel || 145, loc = o.loc || { x:0, y:0 };
   const toPlate = (from === 2 ? 1.0 : 0.88) + (P.hand === 'L' && from === 0 ? -0.05 : 0) + 18.4 * 0.93 / (vel / 3.6);   // 투수 동작 + 공이 날아가는 시간

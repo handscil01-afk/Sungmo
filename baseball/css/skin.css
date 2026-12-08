@@ -1247,3 +1247,16 @@ html.skin .sgw-e{ font-size:.78rem; color:var(--ink2); padding:4px 8px; line-hei
 @media (orientation:landscape) and (max-height:520px){
   html.skin .sgk-c small, html.skin .sgm-c small{ display:none; } html.skin .sgm-st{ display:none; }
 }
+
+/* ---------- 이야기 메뉴 단추 8개(가족 포함)와 가족 화면 ---------- */
+@media (orientation:portrait) and (min-height:760px){
+  html.skin .sgm-g.many{ grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+  html.skin .sgm-g.many .sgm-c{ min-height:4.2rem; padding:.4rem .5rem; gap:8px; } html.skin .sgm-g.many .sgm-c > .sico, html.skin .sgm-g.many .sgm-c > .sgi{ width:2.4rem; height:2.4rem; }
+  html.skin .sgm-g.many .sgm-c b{ font-size:.95rem; word-break:keep-all; } html.skin .sgm-g.many .sgm-c small{ font-size:.7rem; -webkit-line-clamp:2; }
+}
+html.skin .sgf{ display:flex; flex-direction:column; gap:8px; } html.skin .sgf-l, html.skin .sgf-r{ display:flex; flex-direction:column; gap:8px; min-width:0; }
+html.skin .sgf-card{ flex-direction:row; align-items:stretch; cursor:default; min-height:5.4rem; }
+html.skin .sgf-card .pp-face{ flex:0 0 5.4rem; min-height:5.4rem; border-bottom:0; border-right:3px solid var(--hc); }
+html.skin .sgf-card .pp-tx{ justify-content:center; padding-top:22px; } html.skin .sgf-card .pp-rel{ left:calc(5.4rem + 8px); }
+html.skin .sgf-list{ padding:4px 8px; } html.skin .sgf-list .pg-r{ padding:3px 0; }
+@media (orientation:landscape){ html.skin .sgf{ flex-direction:row; align-items:flex-start; } html.skin .sgf-l, html.skin .sgf-r{ flex:1 1 0; } }
