@@ -389,6 +389,101 @@ function crLogSkin(S){
     <div class="minors">${(S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>`;
 }
 
+/* ---------- 이야기 메뉴·특수 능력·도전 과제·지난 이야기·국가대표와 해외 (career-saga.js) ----------
+   화면 정의는 소리와 글로 하기와 같이 쓰고(q·note·opts), 여기서는 정의에 붙은 sg·sk·cost·sgi 값으로 카드·표시 칸·연표·메달 카드를 그림 */
+// 새 아이콘 묶음(img/index.json에 적혀 있고 실제로 불러와질 때만 씀. 없으면 선 아이콘으로 대신)
+const SG_SHEETS = { 'icons-skill1':4, 'icons-skill2':4, 'icons-saga':3 }, SG_OK = {};
+function sgSheetProbe(){
+  if(typeof fetch !== 'function' || typeof Image !== 'function') return;
+  fetch(new URL('img/index.json', document.baseURI).href).then(r => r.ok ? r.json() : []).catch(() => []).then(j => {
+    const names = Array.isArray(j) ? j : Object.keys(j || {});
+    Object.keys(SG_SHEETS).filter(n => names.includes(n)).forEach(n => {
+      const im = new Image();
+      im.onload = () => { SG_OK[n] = true; if(typeof UI !== 'undefined' && UI.S && /^sg-/.test(UI.S.kind || '') && typeof rerender === 'function') try{ rerender(); }catch(e){} };
+      im.onerror = () => {};
+      im.src = new URL(`img/${n}.png`, document.baseURI).href;
+    });
+  }).catch(() => {});
+}
+sgSheetProbe();
+const sgSheetIco = (sheet, i, cls = '') => { if(!SG_OK[sheet] || i < 0) return ''; const n = SG_SHEETS[sheet], f = i % (n * n), d = (n - 1) || 1;
+  return `<span class="sico ${cls}" style="background-image:url(img/${sheet}.png);background-size:${n * 100}% ${n * 100}%;background-position:${(f % n) * 100 / d}% ${Math.floor(f / n) * 100 / d}%" aria-hidden="true"></span>`; };
+// 특수 능력 아이콘 순서(icons-skill1 16칸 → icons-skill2 16칸)
+const SKILL_ICO = ['clutch', 'late', 'first', 'cut', 'power', 'eagle', 'lead', 'fastk', 'breakk', 't_quick', 't_arm', 't_range', 'steal', 'lefty', 'twoout', 'comeback',
+  'ace', 'doctork', 'iron', 'pinpoint', 'strike1', 'closer', 'heavy', 'grounder', 'rubber', 'heart', 'cheer', 'nation', 'abroad', 'lock', 'sp', 'skill'];
+const skillIco = (id, cls = '') => {
+  const k = SKILL_ICO.indexOf(id), i = k < 0 ? 31 : k, sk = typeof skillOf === 'function' ? skillOf(id) : null;
+  return sgSheetIco(i < 16 ? 'icons-skill1' : 'icons-skill2', i % 16, cls) || `<span class="sgi ${cls}">${skIco(id === 'lock' ? 'x' : sk && sk.for === 'pit' ? 'ball' : sk && sk.for === 'bat' ? 'swing' : 'star')}</span>`;
+};
+const SAGA_ICO = { skill:0, up:1, goal:2, chal:3, people:4, log:5, world:6, album:7, family:8 }, SAGA_FALL = { skill:'star', up:'plus', goal:'flag', chal:'check', people:'team', log:'list', world:'ball', album:'info', family:'home' };
+const sagaIco = (k, cls = '') => sgSheetIco('icons-saga', SAGA_ICO[k], cls) || `<span class="sgi ${cls}">${skIco(SAGA_FALL[k] || 'star')}</span>`;
+// 아래쪽 단추 줄 (다음 쪽·돌아가기)
+const sgBtns = S => `<div class="minors">${(S.opts || []).filter(o => !o.hide && !o.sk).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>`;
+const sgSay = S => (S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : '';
+const sgBar = (v, max, col) => `<span class="fb big"><i style="width:${clamp(max ? v * 100 / max : 0, 0, 100)}%;background:${col || '#2ec463'}"></i></span>`;
+
+function sgMenu(S){
+  const L = crL(); if(!L || !L.career) return null;
+  const list = (S.opts || []).filter(o => !o.hide && o.sgi), back = (S.opts || []).find(o => !o.hide && !o.sgi);
+  const order = ['skill', 'up', 'goal', 'chal', 'people', 'log', 'world'], items = order.map(k => list.find(o => o.sgi === k)).filter(Boolean);
+  const st = (S.note || []).slice(0, 3).map(l => `<p>${esc(l)}</p>`).join('');
+  return `${sgSay(S)}${st ? `<div class="sgm-st panel">${st}</div>` : ''}
+    <div class="sgm-g">${items.map((o, i) => `<button type="button" class="sgm-c${i === items.length - 1 && items.length % 2 ? ' wide' : ''}" data-sk="opt" data-n="${o.n}">${sagaIco(o.sgi)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>
+    ${back ? `<button type="button" class="pp-back" data-sk="opt" data-n="${back.n}">${skIco('back')}<b>${esc(back.t)}</b></button>` : ''}`;
+}
+function sgSkill(S){
+  const L = crL(); if(!L || !L.career || !S.sg) return null;
+  const g = S.sg, full = g.learned >= g.max;
+  const have = (g.have || []).map(id => { const k = skillOf(id); return k ? `<span class="sgk-h">${skillIco(id, 'sm')}${esc(k.n)}</span>` : ''; }).join('');
+  const cards = (S.opts || []).filter(o => !o.hide && o.sk).map(o => {
+    const k = skillOf(o.sk), lack = g.sp < o.cost, st = full ? 'full' : lack ? 'lack' : 'can';
+    return `<button type="button" class="pg-r sgk-c ${st}" data-sk="opt" data-n="${o.n}">${skillIco(full ? 'lock' : o.sk)}<span class="tx"><b>${esc(k ? k.n : o.t)}</b><small>${esc(k ? k.d : o.s || '')}</small>
+      <em>${st === 'full' ? '여섯 개를 다 배움' : st === 'lack' ? `포인트 부족 (${g.sp}/${o.cost})` : '배우기'}</em></span><i class="cost">${o.cost}<small>점</small></i></button>`;
+  }).join('');
+  const nav = (S.opts || []).find(o => !o.hide && o.n === 8), back = (S.opts || []).find(o => !o.hide && o.n === 9);
+  return `<div class="sgk-top"><span class="sgk-sp">${sgSheetIco('icons-skill2', 14, 'sm') || lifeIco(LIFE_I.sp)}<small>능력 포인트</small><b>${g.sp}</b></span><span class="sgk-ct"><small>배운 능력</small><b>${g.learned}/${g.max}</b></span></div>
+    <div class="sgk-have">${have || '<small>아직 배운 능력이 없습니다.</small>'}</div>${sgSay(S)}
+    ${cards ? `<div class="pg sgk-pg"><div class="sgk-grid">${cards}</div>${pgNav()}</div>` : `<div class="panel sgk-none"><p>배울 수 있는 특수 능력을 모두 배웠습니다.</p></div>`}
+    <div class="minors">${nav ? `<button type="button" class="mn" data-sk="opt" data-n="${nav.n}">${optIcon(nav)}<span>${esc(nav.t)} ${g.page}/${g.pages}</span></button>` : ''}${back ? `<button type="button" class="mn" data-sk="opt" data-n="${back.n}">${optIcon(back)}<span>${esc(back.t)}</span></button>` : ''}</div>`;
+}
+function sgChal(S){
+  const L = crL(); if(!L || !L.career || !S.sg) return null;
+  const g = S.sg;
+  const rows = g.items.map(x => `<div class="pg-r sgc-r ${x.ok ? 'ok' : 'no'}"><span class="sgc-m" aria-hidden="true">${x.ok ? skIco('check') : ''}</span><b>${esc(x.n)}</b><em>${x.ok ? '달성' : `아직 · 포인트 ${x.sp}`}</em></div>`).join('');
+  return `<div class="sgc-top"><b>${g.done}<small> / ${g.total} 달성</small></b>${sgBar(g.done, g.total)}</div>
+    <div class="pg sgc-pg"><div class="sgc-list">${rows}</div>${pgNav()}</div>${sgBtns(S)}`;
+}
+const sgLogIco = t => /우승|금메달/.test(t) ? awardIco(0) : /연인|결혼|만났|청혼/.test(t) ? lifeIco(LIFE_I.love, 'sm') : '';
+function sgLogView(S){
+  const L = crL(); if(!L || !L.career || !S.sg) return null;
+  const rows = []; let last = null;
+  (S.sg.items || []).forEach(x => {
+    if(x.season !== last){ last = x.season; rows.push(`<div class="pg-r tl-h"><b>${x.season}시즌</b></div>`); }
+    const ic = sgLogIco(x.t);
+    rows.push(`<div class="pg-r tl-i">${ic || '<span class="tl-dot"></span>'}<span><small>${x.day}일째</small>${esc(x.t)}</span></div>`);
+  });
+  if(!rows.length) rows.push('<div class="pg-r tl-i"><span class="tl-dot"></span><span>아직 지난 이야기가 없습니다.</span></div>');
+  return `<div class="pg panel tl">${rows.join('')}${pgNav()}</div>${sgBtns(S)}`;
+}
+const SG_MEDAL = { gold:['금', '금메달'], silver:['은', '은메달'], semi:['4', '4강'], group:['조', '조별 리그'] };
+function sgWorld(S){
+  const L = crL(); if(!L || !L.career || !S.sg) return null;
+  const g = S.sg, gold = g.medals.filter(m => m.m === 'gold').length, silver = g.medals.filter(m => m.m === 'silver').length;
+  const sum = `<div class="sgw-sum"><span><small>국가대표</small><b>${g.medals.length}회</b></span><span class="gold"><small>금메달</small><b>${gold}</b></span><span class="silver"><small>은메달</small><b>${silver}</b></span><span><small>해외 시즌</small><b>${g.ab ? g.ab.seasons.length : 0}</b></span></div>`;
+  const rows = [];
+  rows.push('<div class="pg-r sgw-h">국가대표</div>');
+  if(g.medals.length) g.medals.slice().reverse().forEach(m => { const t = SG_MEDAL[m.m] || ['?', '']; rows.push(`<div class="pg-r sgw-m ${m.m}"><i aria-hidden="true">${t[0]}</i><span><b>${esc(m.name)}</b><small>${m.season}시즌 · ${t[1]}</small></span></div>`); });
+  else rows.push('<div class="pg-r sgw-e">아직 국가대표에 뽑힌 적이 없습니다. 리그에서 손꼽히는 선수가 되거나 인기 40을 넘으면 뽑힙니다.</div>');
+  if(g.mil) rows.push('<div class="pg-r sgw-e ok">아시안게임 금메달로 병역 특례 혜택을 받았습니다.</div>');
+  rows.push('<div class="pg-r sgw-h">해외 기록</div>');
+  if(g.ab){
+    g.ab.seasons.slice().reverse().forEach(h => rows.push(`<div class="pg-r sgw-o"><i aria-hidden="true">${h.n}년</i><span><b>${esc(h.lg)} ${esc(h.team)}</b><small>${esc(h.line)}</small></span></div>`));
+    if(g.ab.tot) rows.push(`<div class="pg-r sgw-o tot"><i aria-hidden="true">통산</i><span><b>${esc(g.ab.lg)}</b><small>${esc(g.ab.tot)}</small></span></div>`);
+    if(!g.ab.seasons.length && !g.ab.tot) rows.push('<div class="pg-r sgw-e">해외에 진출했습니다. 첫 시즌 기록이 쌓이면 여기에 나옵니다.</div>');
+  } else rows.push('<div class="pg-r sgw-e">1군에서 세 시즌을 넘게 뛰고 리그 손꼽히는 선수가 되면 시즌 끝에 해외 진출 제안이 옵니다.</div>');
+  return `${sum}<div class="pg panel sgw-pg">${rows.join('')}${pgNav()}</div>${sgBtns(S)}`;
+}
+
 /* ---------- 우리 센터 팀 만들기 (center.js) ---------- */
 function ctHome(S){
   const c = CE.c; if(!c) return null;
@@ -482,7 +577,7 @@ function setupSet(key, v){
   rerender();
 }
 
-const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick };
+const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick };
 function careerSkin(S){
   const f = S && S.kind && CAREER_SK[S.kind];
   if(!f) return null;

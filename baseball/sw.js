@@ -1,11 +1,14 @@
 const CACHE = 'baseball-v119';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './css/app.css', './css/skin.css', './css/skin-rank.css', './css/skin-mini.css', './css/skin-show.css', './css/skin-awards.css', './css/skin-daily.css', './img/index.json', ...['bg-pitch', 'bg-field', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-props', 'icons', 'icons2', 'bg-pitch-n', 'bg-field-n', 'emblems', 'faces', 'cr-people2', 'cr-office', 'cr-camp', 'cr-stage', 'icons-menu', 'icons-play', 'awards', 'items', 'banners3', 'logo', 'hero', 'cr-town', 'cr-locker', 'cr-beach', 'icons-train', 'cr-parts', 'trophies', 'badges', 'cr-cabinet', 'cr-award', 'weather', 'wbands', 'cutin', 'mg-cards', 'mg-machine', 'pitcher-pick', 'cr-academy', 'cr-hospital', 'cr-house', 'cr-airport', 'cr-plaza', 'steal-cut', 'cr-heroes', 'cr-people3', 'hero-full', 'icons-op', 'icons-life'].map(n => './img/' + n + '.png'),
-  ...['sc-cafe', 'sc-park', 'sc-wedding', 'sc-nation', 'sc-abroad', 'sc-press'].map(n => './img/' + n + '.jpg'),
-  ...['sky', 'chae', 'jiyu', 'seo'].flatMap(h => ['meet', 'love', 'all'].map(k => `./img/cg-${h}-${k}.jpg`)),
   './js/util.js', './js/data.js', './js/engine.js', './js/playsim.js', './js/timeline.js', './js/ai.js', './js/league.js', './js/speech.js', './js/caster.js', './js/guide.js', './js/shell.js', './js/ui.js', './js/gfx.js', './js/net.js', './js/voice.js', './js/game.js', './js/manager.js', './js/league-ui.js', './js/office.js', './js/office-ui.js', './js/allstar.js', './js/career-grow.js', './js/career.js', './js/career-life.js', './js/career-story.js', './js/career-trust.js', './js/career-saga.js', './js/online.js', './js/net-rank.js', './js/rank.js', './js/center.js', './js/setup.js', './js/skin.js', './js/skin-career.js', './js/look.js', './js/skin-setup.js', './js/skin-hub.js', './js/skin-rank.js', './js/mini.js', './js/skin-mini.js', './js/cutin.js', './js/weather.js', './js/highlights.js', './js/badges.js', './js/awards-show.js', './js/skin-awards.js', './js/daily.js', './js/paper.js', './js/h2h.js', './js/skin-daily.js', './js/app.js',
   './vendor/firebase-app.js', './vendor/firebase-auth.js', './vendor/firebase-database.js',
   ...['pitch', 'ball', 'strike', 'whiff-p', 'whiff-p2', 'whiff-n', 'whiff-n2', 'whiff-c', 'whiff-c2', 'bat1', 'bat2', 'bat3', 'bat-big', 'foul', 'hit', 'double', 'triple', 'homer', 'out', 'strikeout', 'change', 'batter', 'atbat', 'pitcher', 'mound', 'organ', 'crowd', 'cheer1', 'cheer2', 'hit-nb', 'double-nb', 'triple-nb', 'foul-nb', 'out-nb'].map(n => './sfx/' + n + '.mp3')];
+// 육성 이야기 장면 배경(sc-*.jpg)과 히로인 일러스트(cg-*.jpg, 약 1.5MB)는 핵심 목록에서 빼고 따로 저장: 한 장이 없거나 실패해도 설치는 계속
+// (새 그림이 생기면 이 목록에 이름을 더함. 처음 볼 때 인터넷이 없으면 그림만 빠지고 글·대화는 그대로 나옴)
+const IMG = c => Promise.all([
+  ...['sc-cafe', 'sc-park', 'sc-wedding', 'sc-nation', 'sc-abroad', 'sc-press'].map(n => './img/' + n + '.jpg'),
+  ...['sky', 'chae', 'jiyu', 'seo'].flatMap(h => ['meet', 'love', 'all'].map(k => `./img/cg-${h}-${k}.jpg`))].map(u => c.add(u).catch(() => {})));
 // 중계 음성 조각은 voice/index.json에 적힌 것을 함께 저장 (없거나 실패해도 설치는 계속)
 const VOICE = c => fetch('./voice/index.json').then(r => r.json()).then(j => {
   const names = (j.made || []).map(n => './voice/' + n + '.mp3');
@@ -14,7 +17,7 @@ const VOICE = c => fetch('./voice/index.json').then(r => r.json()).then(j => {
   // 녹음한 안내 목소리(voice/guide/아이디.mp3, 약 13MB)는 미리 받지 않음: 읽어 주기를 '녹음한 안내 목소리'로 쓰는 기기만 처음 누를 때 받고(guide.js guidePreload), 아래 fetch에서 저장됨
   return c.addAll(names.concat('./voice/index.json', './voice/guide-lines.json'));
 }).catch(() => {});
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).then(() => VOICE(c))).then(() => self.skipWaiting())); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE).then(() => IMG(c)).then(() => VOICE(c))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const req = e.request; if(req.method !== 'GET') return;

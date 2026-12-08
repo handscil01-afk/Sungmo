@@ -1175,3 +1175,75 @@ html.skin .pp-back{ display:flex; align-items:center; gap:8px; padding:10px 14px
 html.skin .pp-back svg{ width:1.2rem; height:1.2rem; }
 @media (orientation:landscape){ html.skin .pp-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
 @media (orientation:landscape) and (max-height:520px){ html.skin .pp-tx small, html.skin .pp-perk{ display:none; } }
+
+/* ===== 이야기 메뉴·특수 능력·도전 과제·지난 이야기·국가대표와 해외 (skin-career.js sgMenu 등) ===== */
+html.skin .sico{ display:inline-block; flex:none; width:2.4rem; height:2.4rem; background-repeat:no-repeat; image-rendering:auto; }
+html.skin .sico.sm{ width:1.5rem; height:1.5rem; }
+html.skin .sgi{ display:grid; place-items:center; flex:none; width:2.4rem; height:2.4rem; border-radius:50%; background:#d6eaff; color:var(--line); } html.skin .sgi.sm{ width:1.5rem; height:1.5rem; }
+html.skin .sgi svg.ico{ width:58%; height:58%; }
+html.skin .sgm-st{ padding:6px 10px; font-size:.78rem; color:var(--ink2); } html.skin .sgm-st p{ margin:1px 0; }
+html.skin .sgm-g{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+html.skin .sgm-c{ display:flex; align-items:center; gap:8px; min-height:3.9rem; padding:.45rem .6rem; border-radius:14px; text-align:left; border:3px solid var(--line); background:var(--pan); color:var(--ink); box-shadow:inset 0 0 0 2px #fff, 0 3px 0 var(--line2); font:inherit; cursor:pointer; min-width:0; }
+html.skin .sgm-c.wide{ grid-column:1 / -1; }
+html.skin .sgm-c .tx{ display:grid; min-width:0; gap:1px; }
+html.skin .sgm-c b{ font-size:.98rem; font-weight:900; }
+html.skin .sgm-c small{ font-size:.7rem; color:var(--ink2); line-height:1.25; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; word-break:keep-all; }
+html.skin .sgm-c:active{ transform:translateY(2px); }
+/* 특수 능력 카드 */
+html.skin .sgk-top{ display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:12px; background:var(--pan); border:2px solid var(--line); color:var(--ink); }
+html.skin .sgk-top > span{ display:inline-flex; align-items:center; gap:6px; } html.skin .sgk-top small{ font-size:.72rem; color:var(--ink2); font-weight:800; } html.skin .sgk-top b{ font-size:1.15rem; font-weight:900; }
+html.skin .sgk-have{ display:flex; flex-wrap:wrap; gap:4px; } html.skin .sgk-have > small{ color:#fff; font-weight:800; text-shadow:0 1px 0 #0b3a8c; }
+html.skin .sgk-h{ display:inline-flex; align-items:center; gap:3px; padding:1px 8px 1px 3px; border-radius:999px; background:#e3ffe9; border:2px solid #2ec463; color:#0d6b3a; font-size:.7rem; font-weight:900; }
+html.skin .sgk-pg{ background:none !important; border:0 !important; box-shadow:none !important; padding:0 !important; min-height:6rem; }
+html.skin .sgk-grid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; align-content:start; }
+html.skin .sgk-c{ position:relative; display:flex; align-items:flex-start; gap:6px; min-width:0; padding:.4rem .5rem; border-radius:12px; text-align:left; font:inherit; cursor:pointer; border:3px solid var(--line); background:var(--pan); color:var(--ink); box-shadow:inset 0 0 0 2px #fff, 0 3px 0 var(--line2); }
+html.skin .sgk-c > .sico, html.skin .sgk-c > .sgi{ width:2.2rem; height:2.2rem; }
+html.skin .sgk-c .tx{ display:grid; gap:1px; min-width:0; flex:1; padding-right:1.5rem; }
+html.skin .sgk-c b{ font-size:.86rem; font-weight:900; line-height:1.2; }
+html.skin .sgk-c small{ font-size:.66rem; color:var(--ink2); line-height:1.25; word-break:keep-all; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+html.skin .sgk-c em{ font-style:normal; font-size:.66rem; font-weight:900; color:#0d6b3a; }
+html.skin .sgk-c .cost{ position:absolute; top:3px; right:4px; font-style:normal; font-weight:900; font-size:.95rem; color:#fff; background:var(--line); border-radius:999px; min-width:1.7rem; padding:0 5px; text-align:center; line-height:1.4; }
+html.skin .sgk-c .cost small{ color:#fff; font-size:.55rem; display:inline; }
+html.skin .sgk-c.can{ border-color:#d99a00; background:#fffbe8; }
+html.skin .sgk-c.can .cost{ background:#d99a00; }
+html.skin .sgk-c.lack, html.skin .sgk-c.full{ filter:grayscale(.55); opacity:.8; } html.skin .sgk-c.lack em, html.skin .sgk-c.full em{ color:#8a3b00; }
+html.skin .sgk-none{ padding:10px; color:var(--ink); font-weight:800; }
+/* 도전 과제 */
+html.skin .sgc-top{ display:flex; align-items:center; gap:10px; padding:6px 10px; border-radius:12px; background:var(--pan); border:2px solid var(--line); color:var(--ink); }
+html.skin .sgc-top b{ font-size:1.2rem; font-weight:900; white-space:nowrap; } html.skin .sgc-top small{ font-size:.74rem; color:var(--ink2); font-weight:800; } html.skin .sgc-top .fb{ flex:1; }
+html.skin .sgc-pg{ min-height:6rem; }
+html.skin .sgc-list{ display:grid; grid-template-columns:minmax(0, 1fr); gap:4px; align-content:start; }
+html.skin .sgc-r{ display:grid; grid-template-columns:1.6rem minmax(0, 1fr) auto; align-items:center; gap:8px; padding:4px 8px; border-radius:10px; background:#fff; border:2px solid #c5ddf7; color:var(--ink); min-height:2.3rem; }
+html.skin .sgc-r b{ font-size:.86rem; font-weight:900; } html.skin .sgc-r em{ font-style:normal; font-size:.68rem; font-weight:900; color:var(--ink3); white-space:nowrap; }
+html.skin .sgc-m{ display:grid; place-items:center; width:1.5rem; height:1.5rem; border-radius:50%; border:2px solid #9cb4d8; background:#eef3ff; }
+html.skin .sgc-m svg{ width:.95rem; height:.95rem; color:#fff; }
+html.skin .sgc-r.ok{ border-color:#2ec463; background:#effff3; } html.skin .sgc-r.ok .sgc-m{ background:#2ec463; border-color:#1d9a49; } html.skin .sgc-r.ok em{ color:#0d6b3a; }
+html.skin .sgc-r.no b{ color:var(--ink2); }
+/* 국가대표와 해외 */
+html.skin .sgw-sum{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
+html.skin .sgw-sum > span{ display:grid; justify-items:center; padding:4px 2px; border-radius:12px; background:var(--pan); border:2px solid var(--line); color:var(--ink); } html.skin .sgw-sum small{ font-size:.66rem; color:var(--ink2); font-weight:800; } html.skin .sgw-sum b{ font-size:1.05rem; font-weight:900; }
+html.skin .sgw-sum .gold{ background:#fff3b8; border-color:#d99a00; } html.skin .sgw-sum .silver{ background:#eef1f6; border-color:#9aa6b8; }
+html.skin .sgw-pg{ display:flex; flex-direction:column; gap:5px; min-height:6rem; }
+html.skin .sgw-h{ font-size:.8rem; font-weight:900; color:#fff; background:var(--line); border-radius:8px; padding:2px 10px; }
+html.skin .sgw-m, html.skin .sgw-o{ display:grid; grid-template-columns:2.4rem minmax(0, 1fr); align-items:center; gap:8px; padding:4px 8px; border-radius:12px; background:#fff; border:2px solid #c5ddf7; color:var(--ink); }
+html.skin .sgw-m i, html.skin .sgw-o i{ display:grid; place-items:center; width:2.2rem; height:2.2rem; border-radius:50%; font-style:normal; font-weight:900; font-size:.82rem; color:#4a2a00; background:#cfd8e6; border:2px solid #9aa6b8; }
+html.skin .sgw-m.gold i{ background:linear-gradient(180deg, #fff27e, #ffc21a); border-color:#a86c00; } html.skin .sgw-m.silver i{ background:linear-gradient(180deg, #fff, #c9d2e0); border-color:#8794aa; }
+html.skin .sgw-m.semi i{ background:linear-gradient(180deg, #ffd9b0, #d9874a); border-color:#8a4a1c; }
+html.skin .sgw-o i{ background:#d6eaff; border-color:var(--line); color:var(--line); font-size:.74rem; } html.skin .sgw-o.tot{ background:#fffbe8; border-color:#d99a00; }
+html.skin .sgw-m b, html.skin .sgw-o b{ display:block; font-size:.86rem; font-weight:900; } html.skin .sgw-m small, html.skin .sgw-o small{ display:block; font-size:.72rem; color:var(--ink2); line-height:1.25; }
+html.skin .sgw-e{ font-size:.78rem; color:var(--ink2); padding:4px 8px; line-height:1.35; } html.skin .sgw-e.ok{ color:#0d6b3a; font-weight:800; }
+@media (orientation:portrait) and (min-height:760px){
+  html.skin .sgk-grid{ grid-template-columns:minmax(0, 1fr); gap:7px; }
+  html.skin .sgk-c{ align-items:center; padding:.5rem .6rem; gap:10px; } html.skin .sgk-c > .sico, html.skin .sgk-c > .sgi{ width:2.7rem; height:2.7rem; }
+  html.skin .sgk-c b{ font-size:1rem; } html.skin .sgk-c small{ font-size:.76rem; -webkit-line-clamp:2; } html.skin .sgk-c em{ font-size:.74rem; } html.skin .sgk-c .cost{ font-size:1.05rem; top:5px; right:7px; }
+  html.skin .sgm-g{ grid-template-columns:minmax(0, 1fr); gap:8px; } html.skin .sgm-c{ min-height:4.6rem; padding:.5rem .75rem; gap:12px; } html.skin .sgm-c > .sico, html.skin .sgm-c > .sgi{ width:2.9rem; height:2.9rem; }
+  html.skin .sgm-c b{ font-size:1.05rem; } html.skin .sgm-c small{ font-size:.78rem; } html.skin .sgm-st{ font-size:.86rem; }
+}
+@media (orientation:landscape){
+  html.skin .sgk-grid{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  html.skin .sgm-g{ grid-template-columns:repeat(4, minmax(0, 1fr)); } html.skin .sgm-c.wide{ grid-column:auto; }
+  html.skin .sgc-list{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+}
+@media (orientation:landscape) and (max-height:520px){
+  html.skin .sgk-c small, html.skin .sgm-c small{ display:none; } html.skin .sgm-st{ display:none; }
+}
