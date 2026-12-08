@@ -34,3 +34,9 @@ GPT가 만든 원본은 `python3 -I baseball/tools/sprites.py <원본 폴더>`�
 | mg-machine.png | 384×96 | 피칭 머신 정면(96×96 칸, 같은 배율): 멈춤 · 바퀴 돌기 · 발사 · 반동 |
 | pitcher-pick.png | 384×96 | 1루 견제 투수(96×96 칸, 같은 배율): 1루 보기 · 발 빼기 · 견제 · 다시 자세 |
 | cr-academy · cr-hospital · cr-house · cr-airport · cr-plaza .png | 512×약 250 | 마을 건물 창 그림(코치 아카데미·병원·내 집·공항·광장). 자홍색은 팀 색. `tools/bld_bg.py`로 초록 배경을 지우고 자름 |
+| cr-people4.png | 624×480 | 이야기 모드 인물 8명(39×60 칸 4배 크기 156×240, 4칸 × 2줄, 발끝 아래 맞춤): 아버지 · 방송 아나운서 · 예능 PD · 심리 상담 코치 / 부상 동료(팔 깁스) · 라이벌 선수(남색 유니폼, 자홍색 없음) · 우리 아이(어린 시절) · 우리 아이(리틀야구). 자홍색은 팀 색. 원본 그림이 이웃 칸에 걸쳐 있어 그림 조각을 하나씩 따낸 뒤 `tools/art_sheets.py`(grid, scale 4)로 넣음 |
+| sc-home · sc-studio · sc-hall · sc-hometown · sc-little · sc-ward .jpg | 506×1024 | 이야기 장면 배경(JPEG 품질 86, 각 약 90~140KB): 신혼집 거실 · 방송국 스튜디오 · 행사장 · 고향 마을 · 리틀야구장 · 병실. 위쪽 절반에 장면, 아래는 바닥이라 대화 창이 덮음 |
+| cg-sky-family · cg-chae-family · cg-jiyu-family · cg-seo-family .jpg | 504×756 | 히로인과 아이 가족 일러스트(추억 앨범 'family', JPEG 품질 86, 각 약 105~120KB) |
+| icons-skill1.png | 512×512 | 특수 능력 아이콘 16개(128×128 칸, 4×4, 칸 가운데): clutch · late · first · cut / power · eagle · lead · fastk / breakk · t_quick · t_arm · t_range / steal · lefty · twoout · comeback. 원본 칸 경계가 고르지 않아 그림 조각을 하나씩 따내 같은 배율로 넣음 |
+| icons-skill2.png | 512×512 | 특수 능력 아이콘 16개(128×128 칸, 4×4): ace · doctork · iron · pinpoint / strike1 · closer · heavy · grounder / rubber · heart · cheer · nation / abroad · 잠김 · 능력 포인트 · 특수 능력(일반) |
+| icons-saga.png | 384×384 | 이야기 메뉴 아이콘 9개(128×128 칸, 3×3): 특수 능력 · 능력치 올리기 · 시즌 목표 · 도전 과제 · 사람 만나기 · 지난 이야기 · 국가대표·해외 · 추억 앨범 · 가족 |

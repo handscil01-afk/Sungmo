@@ -101,6 +101,7 @@
 - 9-10 (완료) 시즌 끝 시상식(awards-show.js, 한 번만: L.awShow), 업적 배지 24개(badges.js: L.career.badges·L.badges, badgeGive·badgeCheck, 새 배지는 ui.js go·rerender의 badgeFlush로 알림), 골든글러브(league.js endSeason → awardsGG), 트로피 진열장(육성 첫 화면 10번·기록실 8번, 그림 skin-awards.js). 시험 tests/awards.js.
 
 - 9-12 (완료, 2026-12) 다시 훑기: 안내 음성이 나오는 동안 중계 소리 줄이기(덕킹, `SET.duck` 기본 켬, 설정 소리 탭), 온라인 대신 고르기(2단계 참고), 도루·견제·판독·타석 한 줄·이닝 흐름 글 약 57곳을 engine.js의 describeSteal·describePick·describeReviewOpen·describeReviewEnd·describeLine·describeFlow로 옮김(글은 그대로, `node baseball/tests/sim.js 200` 글 해시로 확인), 확인용 화면 사진 정리. 숫자 야구 규칙(옛 7.7단계)은 하지 않기로 함.
+- 9-13 (완료, 2026-12) 육성 이야기 점검·내용 추가: 화면 보며 하기 화면 sg-menu·sg-skill·sg-chal·sg-log·sg-world·sg-up·sg-goal·가족, 히로인 인사말 호감도 단계별(HMSG 0~5), 그날의 일 11→29, HTALK·HDATE 3→8, HLOVE 2→5, 가족 이야기 7장면, CHAINS 7→12, AB_EV 6→16, 국가대표 상황 4→12, 새 특수 능력 6개(steal·lefty·twoout·comeback·grounder·rubber: engine.js SKILL_FX, playsim.js, league.js relieverRest), 도전 과제 29→39, 새 인물 8명, 새 그림 14장(index.json에 있을 때만 사용, 없으면 대체 표시), sw.js IMG 목록, 시험 tests/saga-ui.js.
 - 9-11 (완료) 사용자 점검 반영: 육성 불펜 투수 등판(ai.js focusRelief: 2군은 늘, 1군은 접전 7회부터), 간단 모드 3루타 타구 찾기 240번·꾸민 그림 고침, 경기 끝 화면은 결과 연출 뒤에, 화면 보며 하기 경기 화면의 글 중계 기록 뺌, 미니게임(코스 무작위·커브, 번트 판정 폭, 도루 귀루 단추, 그림 미리 칠하기, 위로 붙인 배치), 가방(장비·소모품 나눔, 아이콘 잘림·강화 표시), 모자 양옆 머리카락, 얼굴 부위 다시 자르기(덩어리 기준), 동작 그림 같은 배율(tools/frames.py), 마을 건물 창 그림(BLD_IMG), 구속 훈련 공 방향.
 
 

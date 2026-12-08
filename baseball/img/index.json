@@ -432,5 +432,90 @@
   "n": 4,
   "rows": 2,
   "scale": 4
+ },
+ "cr-people4": {
+  "w": 39,
+  "h": 60,
+  "n": 4,
+  "rows": 2,
+  "scale": 4
+ },
+ "sc-home": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-studio": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-hall": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-hometown": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-little": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-ward": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-sky-family": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-chae-family": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-jiyu-family": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-seo-family": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "icons-skill1": {
+  "w": 128,
+  "h": 128,
+  "n": 4,
+  "rows": 4
+ },
+ "icons-skill2": {
+  "w": 128,
+  "h": 128,
+  "n": 4,
+  "rows": 4
+ },
+ "icons-saga": {
+  "w": 128,
+  "h": 128,
+  "n": 3,
+  "rows": 3
  }
 }

@@ -158,7 +158,7 @@ const SHOTS = process.env.SHOTS || '';
     // 4. 새 이야기: 새 인물(그림이 없으면 이름 첫 글자 동그라미) · 그날의 일(방송 출연) · 새 사람 이야기 · 결혼 뒤 가족(메뉴·가족 화면·아이 탄생 장면)
     for(const who of ['dad', 'anchor', 'pd', 'mental', 'hurtmate', 'rivalp', 'kid1', 'kid2']){
       await page.evaluate(w => go(() => { const P = PEOPLE[w]; return { kind:'cr-talk', saga:true, who:w, whoName:P.n, ini:P.ini, iniCol:P.col, bg: w === 'kid2' ? 'little' : w === 'dad' ? 'hometown' : w === 'hurtmate' ? 'ward' : w === 'anchor' || w === 'pd' ? 'studio' : null, title:'새 인물 시험', text:`${P.n}가 말을 겁니다.`, more:['시험 장면입니다.'], q:`${P.n}가 말을 겁니다. 시험 장면입니다.`, opts:[{ n:1, t:'확인', act: v => go(careerHome, v) }] }; }, 'click'), who);
-      await check(page, tag, `새 인물 ${who}`, view === '1' ? '.vn .vn-ini' : '', who === 'dad' || who === 'kid1' ? sh('newppl-' + who) : '');
+      await check(page, tag, `새 인물 ${who}`, view === '1' ? '.vn .vn-ch' : '', who === 'dad' || who === 'kid1' ? sh('newppl-' + who) : '');
     }
     await page.evaluate(() => { const L = CR(), c = life(L); c.fame = 60; c.event = 'tvnews'; saveLeague(); go(eventScreen, 'click'); });
     await check(page, tag, '방송 출연 이벤트', view === '1' ? '.vn .vn-box' : '', sh('event-tvnews'));
@@ -184,10 +184,10 @@ const SHOTS = process.env.SHOTS || '';
     view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
     for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
     if(await page.evaluate(() => SG(CR()).fam.kids.length) !== 1) errors.push(`${tag}: 아이가 태어나지 않음`);
-    // 경기장 장면(가족 일러스트가 없어도 대화만으로 나옴)
+    // 경기장 장면(가족 일러스트 cg-*-family)
     await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.stadium = L.season; sgQ(L, { t:'fam', id:'stadium' }); saveLeague(); go(careerHome, 'click'); });
     await check(page, tag, '가족 경기장 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-stadium'));
-    if(view === '1' && await page.evaluate(() => !!document.querySelector('.vn-cg'))) errors.push(`${tag}: 가족 일러스트 파일이 없는데 그림 칸이 있음`);
+    if(view === '1' && !(await page.evaluate(() => !!document.querySelector('.vn-cg img')))) errors.push(`${tag}: 가족 일러스트가 나오지 않음`);
     await passScenes(page, tag, view, '');
     if(!(await page.evaluate(() => (SG(CR()).cg.jiyu || []).includes('family')))) errors.push(`${tag}: 가족 일러스트 기록이 앨범에 없음`);
     await page.evaluate(() => { const s = SG(CR()); s.date = null; go(() => heroMeet('jiyu'), 'click'); }); await check(page, tag, '아내 만나기(추억 앨범 단추)', view === '1' ? '.vn .vn-box' : '');
