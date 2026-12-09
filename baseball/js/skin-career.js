@@ -231,9 +231,10 @@ const WHO = { gm:['cr-people5', 0, '단장'], fan:['cr-people5', 1, '팬'], agen
   mom:['cr-people3', 0, '어머니'], teacher:['cr-people3', 1, '고교 은사'], interp:['cr-people3', 2, '통역'], natc:['cr-people3', 3, '국가대표 감독'],
   doyun:['cr-people3', 4, '입단 동기'], senior:['cr-people3', 5, '선배'], junho:['cr-people3', 6, '어린이 팬'], rookie:['cr-people3', 7, '신인 후배'],
   dad:['cr-people4', 0, '아버지'], anchor:['cr-people4', 1, '방송 아나운서'], pd:['cr-people4', 2, '예능 PD'], mental:['cr-people4', 3, '심리 상담 코치'],
-  hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-kids', 0, '우리 아이'], kid2:['cr-kids', 1, '우리 아이'] };
+  hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-kids', 0, '우리 아이'], kid2:['cr-kids', 1, '우리 아이'],
+  kidfan:['cr-people6', 0, '어린이 팬'] };
 const HERO_ROW = { sky:0, chae:1, jiyu:2, seo:3 };
-const SHEET_AR = { 'cr-people5':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-kids':'60 / 76', 'cr-heroes2':'188 / 240' };
+const SHEET_AR = { 'cr-people5':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-kids':'60 / 76', 'cr-people6':'47 / 60', 'cr-heroes2':'188 / 240' };
 /* ---------- 은퇴: 선수 생활 카드 (career-end.js retireCard) ---------- */
 function crEnd(S){
   const L = crL(); if(!L || !L.career || !S.end) return null;
