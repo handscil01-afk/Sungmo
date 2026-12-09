@@ -190,200 +190,192 @@
  {
   "label": "땅볼 아웃",
   "game": 1,
-  "step": 29,
+  "step": 28,
   "ret": {
-   "at": 0,
-   "end": 2.16
+   "at": 5.13,
+   "end": 8.77
   },
   "clips": [
-   "0 bat_4",
-   "0.78 out_1"
+   "0 p_throw6",
+   "1.48 c_hit3",
+   "2.66 c_ground1",
+   "5.13 r_groundout1",
+   "6.61 bat_4",
+   "7.39 out_1"
   ]
  },
  {
-  "label": "헛스윙 삼진",
+  "label": "병살",
   "game": 1,
-  "step": 32,
+  "step": 41,
   "ret": {
-   "at": 1.22,
-   "end": 5.24
+   "at": 5.23,
+   "end": 10.25
   },
   "clips": [
-   "0.19 p_throw1",
-   "1.22 r_k_swing2",
-   "2.3 a_k1",
-   "2.88 bat_5",
-   "3.76 out_2"
+   "0.26 p_throw1",
+   "1.29 c_soft2",
+   "2.27 c_ground1",
+   "5.23 r_dp2",
+   "6.11 a_dp2",
+   "7.69 bat_7",
+   "8.77 out_2"
+  ]
+ },
+ {
+  "label": "실책",
+  "game": 1,
+  "step": 44,
+  "ret": {
+   "at": 5.36,
+   "end": 11.36
+  },
+  "clips": [
+   "0.2 p_throw1",
+   "1.23 c_hit2",
+   "2.31 c_ground1",
+   "5.36 r_error1",
+   "6.74 a_error1",
+   "7.62 bat_8",
+   "8.8 run_1",
+   "9.88 out_2"
   ]
  },
  {
   "label": "2루타",
   "game": 1,
-  "step": 51,
+  "step": 65,
   "ret": {
-   "at": 3.27,
-   "end": 13.38
+   "at": 5.09,
+   "end": 14.48
   },
   "clips": [
-   "0.21 p_throw1",
-   "1.24 c_soft1",
-   "2.12 c_liner",
-   "3.27 r_sigh2",
-   "4.05 r_hit1",
-   "5.33 a_run1",
-   "8.66 r_double2",
-   "9.84 r_safe3",
-   "10.72 bat_8",
-   "11.9 run_23"
+   "0.14 p_throw2",
+   "1.27 c_hit1",
+   "2.25 c_high1",
+   "3.93 c_chase",
+   "5.09 r_sigh2",
+   "5.87 r_hit1",
+   "7.15 a_hit3",
+   "8.48 r_double2",
+   "9.66 r_safe3",
+   "10.54 bat_9",
+   "11.82 run_2",
+   "13 out_2"
   ]
  },
  {
-  "label": "득점",
+  "label": "투수 교체",
   "game": 1,
-  "step": 60,
-  "ret": {
-   "at": 4.42,
-   "end": 11.62
-  },
-  "clips": [
-   "0.16 p_throw2",
-   "1.29 c_hit3",
-   "2.47 c_ground1",
-   "4.42 r_groundout1",
-   "5.9 r_score2",
-   "7.18 bat_1",
-   "8.86 run_3",
-   "10.14 out_2"
-  ]
- },
- {
-  "label": "도루",
-  "game": 1,
-  "step": 66,
+  "step": 70,
   "ret": {
    "at": 1.26,
-   "end": 21.04
+   "end": 18.76
   },
   "clips": [
    "0.03 p_throw3",
-   "1.26 r_strike4",
-   "2.54 r_steal_go",
-   "4.22 r_steal_out",
-   "5.7 change",
-   "6.48 inn_3t",
-   "8.16 team_whale_s",
-   "9.64 j_attack",
-   "10.72 j_score",
-   "12.2 team_whale_s",
-   "13.68 num_0",
-   "15.36 j_vs",
-   "16.14 num_3",
-   "16.92 team_swallow_s",
-   "18 c_last",
-   "19.18 r_pitcher_change",
-   "19.86 bat_8"
+   "1.26 r_k_look",
+   "2.64 a_inning2",
+   "4.12 change",
+   "4.9 inn_3t",
+   "6.58 team_whale_s",
+   "8.06 j_attack",
+   "9.14 j_score",
+   "10.62 team_whale_s",
+   "12.1 num_0",
+   "13.78 j_vs",
+   "14.56 num_2",
+   "15.24 team_swallow_s",
+   "16.32 c_last",
+   "17.5 r_pitcher_change",
+   "18.18 bat_2"
   ]
  },
  {
   "label": "경기 끝",
   "game": 1,
-  "step": 78,
+  "step": 86,
   "ret": {
-   "at": 5.52,
-   "end": 20.06
+   "at": 4.84,
+   "end": 19.4
   },
   "clips": [
    "0 p_throw3",
    "1.22 c_soft1",
    "2.1 c_high1",
-   "3.78 c_far2",
-   "5.52 r_supercatch1",
-   "6.1 a_def3",
-   "7.28 end",
-   "8.96 j_score",
-   "10.44 team_whale_s",
-   "11.92 num_0",
-   "13.6 j_vs",
-   "14.38 num_3",
-   "15.16 team_swallow_s",
-   "16.24 c_winner",
-   "16.92 team_swallow",
-   "18.6 a_end1",
-   "19.18 c_thanks"
+   "3.78 c_chase",
+   "4.84 pos_LF_c",
+   "5.92 end",
+   "7.6 j_score",
+   "9.08 team_whale_s",
+   "10.56 num_0",
+   "12.24 j_vs",
+   "13.02 num_2",
+   "13.7 team_swallow_s",
+   "14.78 c_winner",
+   "15.46 team_swallow",
+   "17.14 a_bye",
+   "18.52 c_thanks"
   ]
  },
  {
-  "label": "서서 삼진",
+  "label": "헛스윙 삼진",
   "game": 2,
-  "step": 70,
+  "step": 16,
   "ret": {
-   "at": 1.21,
-   "end": 16.3
+   "at": 1.28,
+   "end": 6.28
   },
   "clips": [
    "0 p_throw4",
-   "1.28 r_k_look",
-   "2.66 a_inn_run1",
-   "3.84 change",
-   "4.62 inn_3t",
-   "6.3 team_thunder_s",
-   "7.08 j_attack",
-   "8.16 j_score",
-   "9.64 team_thunder_s",
-   "10.42 num_2",
-   "11.1 j_vs",
-   "11.88 num_1",
-   "12.46 team_turtle_s",
-   "13.84 c_last",
-   "15.02 bat_9"
+   "1.28 r_k_swing",
+   "2.16 a_k1",
+   "2.74 bat_5",
+   "3.62 out_2",
+   "5.1 a_careful"
   ]
  },
  {
-  "label": "투수 교체",
-  "game": 2,
-  "step": 89,
-  "ret": {
-   "at": 1.62,
-   "end": 18.6
-  },
-  "clips": [
-   "0 p_throw4",
-   "1.62 r_catch1",
-   "2.7 a_inning1",
-   "4.08 change",
-   "4.86 inn_3b",
-   "5.94 team_turtle_s",
-   "7.32 j_attack",
-   "8.4 j_score",
-   "9.88 team_thunder_s",
-   "10.66 num_2",
-   "11.34 j_vs",
-   "12.12 num_1",
-   "12.7 team_turtle_s",
-   "14.08 a_behind1",
-   "15.36 r_pitcher_change",
-   "16.04 a_change1",
-   "16.92 bat_1"
-  ]
- },
- {
-  "label": "실책",
+  "label": "도루",
   "game": 4,
-  "step": 62,
+  "step": 13,
   "ret": {
-   "at": 5.78,
-   "end": 11.98
+   "at": 1.23,
+   "end": 18.4
+  },
+  "clips": [
+   "0 p_throw4",
+   "1.28 r_ball5",
+   "1.96 r_steal_go",
+   "3.64 r_steal_out",
+   "5.12 change",
+   "5.9 inn_1b",
+   "6.78 team_knight_s",
+   "7.86 j_attack",
+   "8.94 j_score",
+   "10.42 team_swallow_s",
+   "11.5 num_0",
+   "13.18 j_vs",
+   "13.96 num_0",
+   "15.64 team_knight_s",
+   "16.72 bat_1"
+  ]
+ },
+ {
+  "label": "볼넷·사구",
+  "game": 4,
+  "step": 41,
+  "ret": {
+   "at": 1.31,
+   "end": 6.78
   },
   "clips": [
    "0 p_throw5",
-   "1.38 c_hit4",
-   "2.66 c_ground1",
-   "4.24 pos_3B_to",
-   "5.78 r_error2",
-   "7.26 a_error2",
-   "8.24 bat_7",
-   "9.32 run_2",
-   "10.5 out_2"
+   "1.38 r_hbp",
+   "2.66 a_walk2",
+   "3.34 bat_6",
+   "4.32 run_1",
+   "5.4 out_1"
   ]
  }
 ]
