@@ -1,0 +1,107 @@
+/* 화면 보며 하기 다듬기: 제목 글꼴(주아체, SIL OFL), 단추 눌림, 화면 전환, 알림·획득 창, 빨간 점, 처음 화면·라커룸·재단 꾸밈.
+   움직임은 모두 prefers-reduced-motion이면 끔. 화면낭독기로 쓰기 화면에는 영향 없음(html.skin일 때만) */
+@font-face{ font-family:'Jua'; src:url(../vendor/jua-subset.woff2) format('woff2'); font-weight:400; font-style:normal; font-display:swap; }
+html.skin{ --ttl:'Jua', 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif; }
+html.skin .bar .ttl, html.skin .hero h1, html.skin .logo span, html.skin .crplay b, html.skin .card.pri b, html.skin .cards.home .card b, html.skin .crnav b,
+html.skin .fx-card .fc-t, html.skin .fx-ban b, html.skin .crmore b, html.skin .hb.act .hb-b b{ font-family:var(--ttl); font-weight:400; letter-spacing:0; }
+
+/* ---- 단추 눌림 + 전환 ---- */
+html.skin .gb, html.skin .rb, html.skin .card, html.skin .bt, html.skin .tile, html.skin .hb-b, html.skin .crplay, html.skin .nv, html.skin .crmore, html.skin .mtop .btn{ transition:transform .12s ease, box-shadow .12s ease, filter .12s ease; will-change:transform; }
+html.skin .gb:active, html.skin .rb:active, html.skin .card:active, html.skin .bt:active, html.skin .tile:active, html.skin .hb-b:active, html.skin .crplay:active, html.skin .nv:active, html.skin .crmore:active, html.skin .mtop .btn:active{ transform:translateY(2px) scale(.965); filter:brightness(.95); }
+@keyframes fxIn{ from{ opacity:0; transform:translateX(18px); } to{ opacity:1; transform:none; } }
+html.skin .fx-in{ animation:fxIn .22s ease-out; }
+
+/* ---- 알림·획득·색종이 (맨 위 층, 눌러도 아래 화면이 눌리게 pointer-events 끔) ---- */
+.fx-layer{ position:fixed; inset:0; z-index:90; pointer-events:none; overflow:hidden; font-family:system-ui, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+.fx-toast{ position:absolute; left:50%; top:calc(env(safe-area-inset-top) + 10px); translate:-50% 0; max-width:min(22rem, calc(100vw - 24px)); padding:.5rem 1rem; border-radius:999px; background:#10264f; color:#fff; font-weight:800; font-size:.9rem; border:2px solid #fff; box-shadow:0 4px 0 rgba(0,0,0,.3); animation:fxToast .26s cubic-bezier(.2,1.4,.4,1); text-align:center; }
+.fx-toast.good{ background:#168a47; } .fx-toast.warn{ background:#c2410c; } .fx-toast.out{ opacity:0; transform:translateY(-10px); transition:.26s; }
+@keyframes fxToast{ from{ opacity:0; transform:translateY(-24px) scale(.9); } to{ opacity:1; transform:none; } }
+.fx-gain{ position:absolute; display:inline-flex; align-items:center; gap:5px; padding:.25rem .7rem .25rem .4rem; border-radius:999px; background:#fff; color:#10264f; font-weight:900; font-size:.95rem; border:2px solid #ffc21a; box-shadow:0 3px 0 rgba(0,0,0,.25); animation:fxGain 1.9s ease-out forwards; }
+.fx-gain .lico{ width:1.5rem; height:1.5rem; animation:fxBounce .6s cubic-bezier(.2,1.6,.4,1); }
+.fx-gain .fx-star{ width:1.2rem; height:1.2rem; background:#ffc21a; clip-path:polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 36%); animation:fxBounce .6s cubic-bezier(.2,1.6,.4,1); }
+@keyframes fxGain{ 0%{ opacity:0; transform:translateY(14px) scale(.7); } 12%{ opacity:1; transform:none; } 80%{ opacity:1; } 100%{ opacity:0; transform:translateY(-22px); } }
+@keyframes fxBounce{ 0%{ transform:translateY(0) scale(.6); } 50%{ transform:translateY(-12px) scale(1.25); } 100%{ transform:none; } }
+.fx-conf{ position:absolute; inset:0; }
+.fx-conf i{ position:absolute; top:-16px; left:var(--l); border-radius:2px; animation:fxConf var(--d) ease-in forwards; }
+@keyframes fxConf{ to{ transform:translate(var(--x), var(--y)) rotate(var(--r)); opacity:0; } }
+.fx-card{ position:absolute; inset:0; display:grid; place-items:center; background:rgba(8,20,50,.55); pointer-events:auto; animation:fxFade .2s; padding:16px; }
+.fx-card.out{ opacity:0; transition:opacity .2s; }
+@keyframes fxFade{ from{ opacity:0; } }
+.fc-in{ position:relative; display:grid; gap:6px; justify-items:center; width:min(20rem, 100%); padding:1.1rem 1rem .8rem; border-radius:22px; text-align:center; color:#4a2a00; border:4px solid #a86c00; background:linear-gradient(180deg, #fffbe0, #ffe27a); box-shadow:0 6px 0 #7a4c00, 0 14px 30px rgba(0,0,0,.4); animation:fxPop .45s cubic-bezier(.2,1.5,.4,1); overflow:hidden; }
+.fx-card.blue .fc-in{ color:#fff; border-color:#0c3f99; background:linear-gradient(180deg, #4aa9ff, #1a62c9); box-shadow:0 6px 0 #0b3480, 0 14px 30px rgba(0,0,0,.4); }
+@keyframes fxPop{ from{ opacity:0; transform:scale(.6) rotate(-3deg); } to{ opacity:1; transform:none; } }
+.fc-t{ font-size:1.6rem; line-height:1.1; position:relative; } .fc-in small{ font-size:.85rem; font-weight:800; opacity:.85; position:relative; }
+.fc-ray{ position:absolute; inset:-60%; background:repeating-conic-gradient(rgba(255,255,255,.35) 0 10deg, transparent 10deg 20deg); animation:fxSpin 9s linear infinite; }
+@keyframes fxSpin{ to{ transform:rotate(360deg); } }
+.fc-r{ position:relative; display:grid; gap:4px; width:100%; margin-top:4px; }
+.fc-r span{ display:flex; justify-content:space-between; gap:10px; padding:.35rem .7rem; border-radius:12px; background:rgba(255,255,255,.75); color:#10264f; font-weight:900; font-size:.9rem; } .fc-r em{ font-style:normal; font-weight:800; opacity:.8; }
+.fc-x{ position:relative; font-style:normal; font-size:.66rem; font-weight:800; opacity:.7; margin-top:2px; }
+@media (prefers-reduced-motion:reduce){
+  html.skin .fx-in, .fx-toast, .fx-gain, .fx-gain .lico, .fx-gain .fx-star, .fx-card, .fc-in, .fc-ray, html.skin .cont, html.skin .crplay, .rdot{ animation:none !important; }
+  html.skin .gb, html.skin .rb, html.skin .card, html.skin .bt, html.skin .tile, html.skin .hb-b, html.skin .crplay, html.skin .nv, html.skin .crmore, html.skin .mtop .btn{ transition:none; }
+  html.skin .gb:active, html.skin .rb:active, html.skin .card:active, html.skin .bt:active, html.skin .tile:active, html.skin .hb-b:active, html.skin .crplay:active, html.skin .nv:active, html.skin .crmore:active, html.skin .mtop .btn:active{ transform:none; }
+}
+
+/* ---- 빨간 점 ---- */
+html.skin .rdot{ position:absolute; top:5px; right:7px; width:.8rem; height:.8rem; border-radius:50%; background:#ff2d4d; border:2px solid #fff; box-shadow:0 1px 3px rgba(0,0,0,.4); animation:fxPulse 1.6s ease-in-out infinite; }
+@keyframes fxPulse{ 50%{ transform:scale(1.25); } }
+
+/* ---- 처음 화면 ---- */
+html.skin .hero{ height:clamp(11.5rem, 27svh, 17rem); border-bottom-width:5px; box-shadow:0 6px 14px rgba(8,30,80,.35); }
+html.skin .hero::after{ background:linear-gradient(180deg, rgba(8,20,50,.0) 45%, rgba(8,30,80,.6)) !important; }
+html.skin .hero .logo{ width:min(18rem, 72%); }
+html.skin .mtop .banner{ padding:4px 8px; gap:4px 8px; border-width:2px; border-radius:12px; box-shadow:none; }
+html.skin .mtop .banner b{ font-size:.82rem; } html.skin .mtop .btn{ min-height:1.9rem; padding:.2rem .65rem; font-size:.74rem; }
+html.skin .cards.home .card.cont{ min-height:4.4rem; padding:.7rem 1rem; border-radius:20px; animation:fxCont 2.4s ease-in-out infinite; }
+html.skin .cards.home .card.cont b{ font-size:1.35rem; } html.skin .cards.home .card.cont small{ font-size:.8rem; color:#6b4700; font-weight:800; }
+html.skin .cards.home .card.cont::after{ content:'▶'; margin-left:auto; display:grid; place-items:center; width:2.2rem; height:2.2rem; border-radius:50%; background:#e2501a; color:#fff; border:2px solid #fff; font-size:.9rem; }
+@keyframes fxCont{ 50%{ transform:translateY(-2px); box-shadow:inset 0 2px 0 rgba(255,255,255,.6), 0 6px 0 #a86c00, 0 0 18px rgba(255,194,26,.7); } }
+html.skin .cards.home .card.hero-c{ border-radius:18px; }
+html.skin .cards.home .card.m1{ background:linear-gradient(180deg, #5bbaff, #1f6fe0 60%); }
+html.skin .cards.home .card.m2{ background:linear-gradient(180deg, #62d6c4, #14a08a 60%); border-color:#0b6a5c; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #0b6a5c; }
+html.skin .cards.home .card.m3{ background:linear-gradient(180deg, #b08cff, #6a3fe0 60%); border-color:#3d1f94; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #3d1f94; }
+html.skin .cards.home .card.m4{ background:linear-gradient(180deg, #ffb04d, #e2701a 60%); border-color:#8a3f00; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #8a3f00; }
+html.skin .cards.home .card.m5{ background:linear-gradient(180deg, #ff8aa8, #e0356a 60%); border-color:#8c1d45; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #8c1d45; }
+html.skin .cards.home .card.m6{ background:linear-gradient(180deg, #8fb0d6, #4a6c99 60%); border-color:#2c4468; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #2c4468; }
+html.skin .cards.home .card.m10{ background:linear-gradient(180deg, #8ee26a, #3ea82a 60%); border-color:#216612; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #216612; }
+html.skin .cards.home .card.m8, html.skin .cards.home .card.m9{ background:linear-gradient(180deg, #8aa4cf, #4f6a9e 60%); border-color:#2c4468; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #2c4468; }
+html.skin .cards.home .card.m1 b, html.skin .cards.home .card.m2 b, html.skin .cards.home .card.m3 b, html.skin .cards.home .card.m4 b, html.skin .cards.home .card.m5 b, html.skin .cards.home .card.m6 b, html.skin .cards.home .card.m10 b, html.skin .cards.home .card.m8 b, html.skin .cards.home .card.m9 b{ font-size:1.08rem; text-shadow:0 2px 0 rgba(0,0,0,.35); }
+
+/* ---- 육성 라커룸: 재화 줄·오늘 할 일·아래 메뉴 ---- */
+html.skin .crres{ gap:8px; padding:6px 10px; border-radius:999px; border-width:2px; background:linear-gradient(180deg, #1d4f9e, #0f3372); box-shadow:0 3px 0 var(--line2), inset 0 1px 0 rgba(255,255,255,.3); }
+html.skin .crres .rs{ padding:2px 10px 2px 4px; border-radius:999px; background:rgba(255,255,255,.14); }
+html.skin .crplay{ min-height:4.2rem; border-radius:20px; animation:fxCont 2.6s ease-in-out infinite; }
+html.skin .crplay .pp{ width:2.8rem; height:2.8rem; font-size:1.15rem; box-shadow:0 2px 0 rgba(0,0,0,.3); } html.skin .crplay b{ font-size:1.3rem; }
+html.skin .crday{ font-size:.72rem; opacity:.95; }
+html.skin .crnav{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; margin-top:auto; padding:5px; border-radius:20px; border:3px solid var(--line); background:linear-gradient(180deg, #1d4f9e, #0f3372); box-shadow:0 4px 0 var(--line2); flex:none; }
+html.skin .nv{ position:relative; display:grid; justify-items:center; align-content:center; gap:2px; min-height:3.9rem; padding:.25rem .1rem; border-radius:14px; border:2px solid transparent; background:transparent; color:#cfe0ff; text-shadow:0 1px 0 #0b3a8c; }
+html.skin .nv b{ font-size:.8rem; line-height:1.1; } html.skin .nv.on{ background:linear-gradient(180deg, #fff27e, #ffc21a); color:#4a2a00; text-shadow:none; border-color:#a86c00; box-shadow:inset 0 2px 0 rgba(255,255,255,.6); }
+html.skin .nv .tico, html.skin .nv .mapico{ width:2rem; height:2rem; } html.skin .nv .gico{ width:2rem; height:2rem; border-radius:10px; } html.skin .nv .gico svg{ width:1.15rem; height:1.15rem; } html.skin .nv .crf.sm{ width:2rem; height:2rem; }
+html.skin .nv .rdot{ top:2px; right:calc(50% - 1.6rem); }
+html.skin .hb.sm .hb-b{ min-height:2.6rem; }
+@media (orientation:landscape) and (max-height:520px){
+  html.skin .crnav{ grid-template-columns:repeat(5, minmax(0, 1fr)); } html.skin .nv{ min-height:3rem; grid-auto-flow:column; gap:4px; } html.skin .nv .tico, html.skin .nv .mapico, html.skin .nv .gico, html.skin .nv .crf.sm{ width:1.5rem; height:1.5rem; } html.skin .nv b{ font-size:.7rem; }
+  html.skin .nv .rdot{ top:3px; right:3px; } html.skin .nv{ justify-content:center; }
+  html.skin .crplay{ min-height:3rem; } html.skin .crplay b{ font-size:1.05rem; }
+  html.skin .hero{ height:6.5rem; }
+}
+html.skin .sk-body.f2 .nv{ min-height:3.2rem; } html.skin .sk-body.f2 .nv .tico, html.skin .sk-body.f2 .nv .mapico, html.skin .sk-body.f2 .nv .gico{ width:1.6rem; height:1.6rem; } html.skin .sk-body.f3 .nv .tico, html.skin .sk-body.f3 .nv .mapico, html.skin .sk-body.f3 .nv .gico, html.skin .sk-body.f3 .nv .crf{ display:none; } html.skin .sk-body.f3 .nv{ min-height:2.4rem; }
+
+/* ---- 재단 · 아이와 보내기: 다른 육성 화면과 같은 카드 꾸밈 ---- */
+html.skin .fx-ban{ position:relative; display:flex; align-items:flex-end; gap:8px; height:5.2rem; flex:none !important; padding:8px 10px; border-radius:18px; border:3px solid var(--line); background:#1d4f9e center 40% / cover no-repeat; overflow:hidden; box-shadow:0 3px 0 var(--line2); color:#fff; }
+html.skin .fx-ban::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(8,20,50,0), rgba(8,20,50,.7)); }
+html.skin .fx-ban > *{ position:relative; } html.skin .fx-ban b{ font-size:1.3rem; text-shadow:0 2px 0 rgba(0,0,0,.5); }
+html.skin .fb-s{ font-size:.72rem; font-weight:900; padding:2px 9px; border-radius:999px; background:#ff3d7f; border:2px solid #fff; }
+html.skin .fb-m{ margin-left:auto; display:inline-flex; align-items:center; gap:4px; padding:2px 9px 2px 4px; border-radius:999px; background:rgba(8,20,50,.7); font-weight:900; font-size:.85rem; } html.skin .fb-m em{ font-style:normal; } html.skin .fb-m .lico{ width:1.3rem; height:1.3rem; }
+html.skin .k-sg-found .card, html.skin .k-sg-kid .card{ border-radius:18px; padding:.65rem .8rem; background:linear-gradient(180deg, #fffbe6, #ffe9a0); border:3px solid #c89100; color:#3a2a00; text-shadow:none; box-shadow:inset 0 2px 0 #fff, 0 3px 0 #a07400; }
+html.skin .k-sg-found .card b, html.skin .k-sg-kid .card b{ font-size:1.02rem; } html.skin .k-sg-found .card small, html.skin .k-sg-kid .card small{ color:#6b4f00; font-weight:700; }
+html.skin .k-sg-found .card:has(.mico, .gico) .gico{ color:#fff; }
+html.skin .k-sg-found .say, html.skin .k-sg-kid .say, html.skin .k-sg-found .mnote, html.skin .k-sg-kid .mnote{ border-radius:16px; }
+
+/* ---- 경기 화면 선택 카드·점수판 다듬기 (그림판은 건드리지 않음) ---- */
+html.skin .bt-grid{ gap:9px; }
+html.skin .bt{ border-radius:20px; box-shadow:inset 0 2px 0 rgba(255,255,255,.5), inset 0 -10px 14px rgba(0,0,0,.12), 0 5px 0 rgba(0,0,0,.28); }
+html.skin .bt b{ font-family:var(--ttl); font-weight:400; font-size:1.2rem; text-shadow:0 2px 0 rgba(0,0,0,.3); }
+html.skin .bt::before{ content:''; position:absolute; left:8%; right:8%; top:3px; height:34%; border-radius:999px; background:linear-gradient(180deg, rgba(255,255,255,.4), rgba(255,255,255,0)); pointer-events:none; }
+html.skin .bt:focus-visible{ outline-offset:3px; }
+html[data-still] .fx-layer *, html[data-still].skin #sk *{ animation:none !important; }

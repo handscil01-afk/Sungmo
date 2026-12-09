@@ -82,13 +82,14 @@ function crHome(S){
   <p class="crday">${esc(day)}</p>${crStory(L)}${typeof dailyStrip === 'function' ? dailyStrip(L, S) : ''}
   ${(() => { const mo = crOpt(S, 'more'); return mo ? `<button type="button" class="crmore" data-sk="opt" data-n="${mo.n}"><b>${esc(mo.t)}</b><small>${esc(mo.s || '')}</small></button>` : ''; })()}
   ${play ? `<button type="button" class="crplay" data-sk="opt" data-n="${play.n}"><span class="pp">▶</span><span><b>${esc(play.t)}</b>${play.s ? `<small>${esc(play.s)}</small>` : ''}</span></button>` : ''}
-  <div class="crtiles">
-    ${train ? `<button type="button" class="ct${S.trained ? ' done' : ''}" data-sk="opt" data-n="${train.n}">${trainIco(isPit(p) ? 5 : 0)}<b>훈련</b>${S.trained ? '<em class="stamp">완료</em>' : ''}</button>` : ''}
-    ${crBtn(visit, 'ct' + (L2 ? ' done' : ''), `<span class="mapico" aria-hidden="true"></span><b>마을</b>${L2 ? '<em class="stamp">다녀옴</em>' : ''}`)}
-    ${crBtn(bag, 'ct', `${itemIco(c.equip && c.equip.bat ? ITEMS.indexOf(itemOf(c.equip.bat)) : 19)}<b>가방</b>`)}
-    ${crBtn(info, 'ct', `${crFace(crFaceOf(L, c, p), col, 'sm', L.my)}<b>내 선수</b>`)}
-  </div>
-  ${(() => { const sm = [[crOpt(S, 'stand'), 'stand', '팀 순위'], [crOpt(S, 'lead'), 'lead', '기록 순위'], [crOpt(S, 'arch'), 'arch', crOpt(S, 'saga') ? '명예전당' : '명예의 전당'], [crOpt(S, 'cab'), 'cab', '진열장'], [crOpt(S, 'saga'), 'saga', '이야기'], [crOpt(S, 'set'), 'set', '설정']].filter(x => x[0]); return hubBtns(sm, sm.length > 5 ? 6 : sm.length > 4 ? 5 : 4).replace('class="hb ', 'class="hb sm '); })()}`;
+  ${(() => { const sm = [[crOpt(S, 'bag'), 'bag', '가방'], [crOpt(S, 'stand'), 'stand', '팀 순위'], [crOpt(S, 'lead'), 'lead', '기록 순위'], [crOpt(S, 'arch'), 'arch', crOpt(S, 'saga') ? '명예전당' : '명예의 전당'], [crOpt(S, 'cab'), 'cab', '진열장'], [crOpt(S, 'set'), 'set', '설정']].filter(x => x[0]); return hubBtns(sm, sm.length > 5 ? 6 : sm.length > 4 ? 5 : 4).replace('class="hb ', 'class="hb sm '); })()}
+  ${(() => {
+    const saga = crOpt(S, 'saga'), sgs = saga && typeof SG === 'function' ? SG(L) : null, nv = (o, cls, ico, label, dot) => o ? `<button type="button" class="${cls}" data-sk="opt" data-n="${o.n}">${ico}<b>${label}</b>${fxDot(dot)}</button>` : '';
+    return `<nav class="crnav" aria-label="육성 메뉴"><span class="nv on" aria-hidden="true">${hubIco('home')}<b>라커룸</b></span>
+    ${nv(train, 'nv', trainIco(isPit(p) ? 5 : 0), '훈련', !S.trained && c.hurt <= 0)}
+    ${nv(visit, 'nv', '<span class="mapico" aria-hidden="true"></span>', '마을', !L2)}
+    ${nv(saga, 'nv', hubIco('saga'), '이야기', !!(sgs && sgs.sp > 0))}
+    ${nv(info, 'nv', crFace(crFaceOf(L, c, p), col, 'sm', L.my), '내 선수', false)}</nav>`; })()}`;
 }
 
 // 승격 경쟁 막대(2군일 때)와 라이벌 카드

@@ -5,6 +5,10 @@
 function homeScreen(){
   NEW.quick = false;
   const sv = loadSaved();
+  // 화면 보며 하기: 저장된 경기가 없어도 하던 육성·리그가 있으면 바로 이어 하기 (화면낭독기 방식은 그대로)
+  const cont = (() => { if(sv || !VIEW.gfx) return null; const c = peekL('career'), l = peekL('league');
+    if(c && c.career && !c.career.retired) return { fn:() => { LSRC = 'career'; return careerHome(); }, s:`선수 육성, ${(c.career.p || findPlayer(c, c.career.id)?.p || {}).name || ''} ${c.season}시즌` };
+    if(l) return { fn:() => { LSRC = 'league'; return leagueHome(); }, s:`리그, ${teamInfo(l.my).name} ${l.season}시즌` }; return null; })();
   return { top: installBanner(), hero:true, q:'무엇을 할까요?',
     note:['공 하나하나를 고르며 진행하는 확률 야구입니다.', '번호 키, 화면 단추, 명령 칸 가운데 편한 방법으로 고릅니다.', '0은 지금 상황, 점(.)은 뒤로, 곱하기(*)는 키 안내입니다. 게임 방법은 8번 설정에 있습니다.'],
     opts:[
@@ -14,7 +18,7 @@ function homeScreen(){
       { n:4, t:'리그', s: peekL('league') ? `${teamInfo(peekL('league').my).name}, ${peekL('league').season}시즌` : '10개 팀 정규 시즌과 포스트시즌, 기록과 시상식', act: v => go(leagueHome, v) },
       { n:5, t:'선수 육성', s: (() => { const L = peekL('career'); return L && L.career && !L.career.retired ? `${(L.career.p || findPlayer(L, L.career.id)?.p || {}).name}, ${L.season}시즌` : '내 선수 한 명을 키워 명예의 전당까지'; })(), act: v => go(careerHome, v) },
       { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
-      { n:7, t:'이어하기', hide: !sv, s: sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : '', act: v => resumeGame(v) },
+      { n:7, t:'이어하기', hide: !sv && !cont, s: sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : cont ? cont.s : '', act: v => sv ? resumeGame(v) : go(cont.fn, v) },
       { n:8, t:'설정과 게임 방법', s:'화면 방식, 글자 크기, 화면 색, 읽어 주기, 효과음, 관중 소리, 게임 방법과 키 안내', act: v => go(() => settingsScreen(() => go(homeScreen, 'click')), v) },
       { n:9, t:'홈 화면에 설치하기', hide: !canInstall(), s:'아이콘으로 바로 열고 화면을 넓게 씁니다.', act: () => doInstall() },
       { n:10, t:'미니게임', s:'타격 연습장, 번트 챌린지, 도루 챌린지', act: v => mgOpen('home', v) },

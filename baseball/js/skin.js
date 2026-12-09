@@ -133,6 +133,8 @@ function skinRender(S){
   skinBody();
   // 다른 화면으로 가면 열어 둔 창(메모·점수표)은 닫음
   if(SK.sheet && (SK.sheetMake !== UI.make || (SK.sheet === 'note' && !UI.note))) skinSheetClose(true);
+  if(typeof skSlide === 'function') skSlide(String(UI.make && UI.make.name) + '|' + (S.kind || '') + '|' + (S.title || ''));
+  if(typeof skFxWatch === 'function') skFxWatch();
 }
 function skinBody(){
   const S = UI.S; if(!S || !SK.el) return;
@@ -522,6 +524,7 @@ function menuHTML(S){
     out.push(S.table && S.table.length && S.table.some(t => t.rows.length) ? tableHTML(S.table) : `<div class="ar-empty panel">${typeof awardIco === 'function' ? awardIco(1) : ''}<p>${esc((S.say || [])[0] || '아직 기록이 없습니다.')}</p></div>`);
     return out.join('');
   }
+  if(/^sg-(found|kid)$/.test(S.kind || '') && typeof fxBanner === 'function') out.push(fxBanner(S));
   if(S.table && S.table.length) out.push(tableHTML(S.table));
   else if(S.say && S.say.length) out.push(S.say.length > 3 || S.say.join('').length > 160 ? listHTML(S.say) : `<div class="say panel">${S.say.map(l => `<p class="${l.k ? 'k-' + l.k : ''}">${esc(l.s || l)}</p>`).join('')}</div>`);
   if(S.note && !S.hero) out.push(`<div class="mnote">${S.note.map(l => `<p>${esc(l)}</p>`).join('')}</div>`);
@@ -546,7 +549,7 @@ function menuOpts(S){
   const teams = want.filter(team).length >= 4;
   // 돌아가기만 있는 화면(기록 보기 등)은 작은 단추로
   if(want.length === 1 && /돌아가기/.test(want[0].t)) return `<div class="mback"><button type="button" class="gb b" data-sk="opt" data-n="${want[0].n}">${skIco('back')}${esc(want[0].t)}</button></div>`;
-  const cards = want.map(o => {
+  let cards = want.map(o => {
     const T = team(o);
     if(teams && T) return `<button type="button" class="card team" style="--tc:${T.color}" data-sk="opt" data-n="${o.n}">${emb(T, 'big')}<span class="tx"><b>${esc(T.name)}</b><small>${esc(o.s || '')}</small></span></button>`;
     const m = /^([^:]{2,24}):\s*(.+)$/.exec(o.t);
@@ -560,8 +563,10 @@ function menuOpts(S){
     const ico = mi >= 0 ? `<span class="mico" style="background-position:${(mi % 3) * 50}% ${Math.floor(mi / 3) * 50}%" aria-hidden="true"></span>`
       : it >= 0 ? `<span class="iico" style="background-position:${(it % 5) * 25}% ${Math.floor(it / 5) * 100 / 3}%" aria-hidden="true"></span>`
       : g ? `<span class="gico g-${g[0]}" aria-hidden="true">${g[1]}</span>` : typeof hubIco === 'function' ? hubIco(menuKey(o.t)) : '';   // 맞는 그림이 없어도 모든 단추에 아이콘
-    return `<button type="button" class="card${S.hero ? ' hero-c' : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
-  }).join('');
+    return `<button type="button" class="card${S.hero ? ' hero-c m' + o.n : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri cont' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
+  });
+  if(S.hero){ const i = want.findIndex(o => /이어하기/.test(o.t)); if(i > 0) cards.unshift(cards.splice(i, 1)[0]); }   // 이어 하기는 맨 앞 큰 단추
+  cards = cards.join('');
   const many = want.length > 6 ? ' many' : '';
   const c1 = !S.hero && !teams && !setList && want.length <= 4 && want.some(o => (o.s || '').length > 14) ? ' c1' : '';   // 설명이 있는 짧은 메뉴는 한 줄에 하나씩 넓게
   return `<div class="cards${S.hero ? ' home' : ''}${teams ? ' teams' : ''}${setList ? ' sets' : ''}${many}${c1}">${cards}</div>`;
