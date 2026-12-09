@@ -1162,7 +1162,7 @@ function flipPlay(r0, c){
 function setAnimPlay(G, bb, r, fi){
   if(!G.anim) return;
   const T = batTeam(G);
-  const rm = r.runners.map(x => ({ from: x.from, to: x.to, t0: x.t0 || 0, t: x.t || 0, at: x.at, back: !!x.back }));
+  const rm = r.runners.map(x => ({ from: x.from, to: x.to, t0: x.t0 || 0, t: x.t || 0, tn: x.tn || 0, at: x.at, back: !!x.back }));
   const ps = { ev: r.ev, fm: r.fmove, call: r.call, result: r.result, runT: r.runT || 0, kind: r.kind, bat: r.bat, batTried: r.batTried || r.bat, batOut: r.batOut || null, rm, cover: r.cover || null, bunt: !!bb.bunt };
   G.anim.bb = { type: bb.type, fi, d: bb.d || Math.round((bb.v || 20) * (bb.v || 20) / (2 * (bb.dec || 7))), hit: r.kind === 'hr' ? 4 : r.kind === 'hit' ? (r.hitBases || r.batTried || r.bat) : 0,
     ps: JSON.parse(JSON.stringify(ps, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)) };

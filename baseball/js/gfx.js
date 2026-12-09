@@ -8,7 +8,7 @@
 const GX = { W:256, H:224, cv:null, ctx:null, key:'', anim:null, queue:[], raf:0, img:{}, tinted:{}, meta:{}, cam:{ x:0, y:0 }, lastAnimN:null, lastPlayN:null };
 const PAL = { sky:'#5c94fc', stand:'#3c3c64', fence:'#00682c', grass:'#38a838', grass2:'#4cbc4c', dirt:'#c88850', dirt2:'#b87840', line:'#fcfcfc',
   skin:'#f8b878', white:'#fcfcfc', black:'#000000', glove:'#a85010', bat:'#e4a050', ball:'#fcfcfc', ink:'#fcfc54', red:'#f83800' };
-const GX_FILES = ['steal-cut', 'bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cs-cage', 'cs-gym', 'cs-bullpen', 'cs-track', 'cs-room', 'cs-shop', 'cs-fansign', 'cs-rehab', 'cr-train2', 'cr-me2', 'cr-life2', 'cr-people5', 'cr-people6', 'cr-props2'];
+const GX_FILES = ['steal-cut', 'bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'fld-def', 'run-s', 'run-fb', 'cs-cage', 'cs-gym', 'cs-bullpen', 'cs-track', 'cs-room', 'cs-shop', 'cs-fansign', 'cs-rehab', 'cr-train2', 'cr-me2', 'cr-life2', 'cr-people5', 'cr-people6', 'cr-props2'];
 // 결과 글씨 (banners.png를 쓸 때는 이 순서로 한 줄에 하나씩, 128×32)
 const BANNERS = ['스트라이크!', '볼', '헛스윙!', '파울', '안타!', '2루타!', '3루타!', '홈런!', '아웃!', '삼진!', '볼넷', '세이프!', '몸에 맞는 공'];
 const BANNERS2 = ['비디오 판독', '판정 번복!', '원심 유지', '견제!', '도루!', '병살!', '끝내기!', '게임 셋!'];
@@ -110,7 +110,7 @@ function person(x, y, team, pose, flip){
   else if(pose === 'bunt'){ P(-2, 7, 2, 2, PAL.skin); P(-6, 6, 12, 2, PAL.bat); }
 }
 // 그림 파일의 동작 칸 (img/index.json의 칸 크기·줄 수). 발끝 가운데를 (x, foot)에 맞춰 그림
-const POSE_FRAME = { set:0, lift:1, throw:2, follow:3, stance:0, swing:1, swfollow:2, bunt:3, u0:0, u1:1, u2:2, u3:3, u4:4, run0:0, run1:1, slideH:2, slideF:3, tag0:4, tag1:5, throw0:6, throw1:7, p0:0, p1:1, p2:2, p3:3 };
+const POSE_FRAME = { set:0, lift:1, throw:2, follow:3, stance:0, swing:1, swfollow:2, bunt:3, u0:0, u1:1, u2:2, u3:3, u4:4, run0:0, run1:1, slideH:2, slideF:3, tag0:4, tag1:5, throw0:6, throw1:7, p0:0, p1:1, p2:2, p3:3, p4:4, p5:5, p6:6, p7:7 };
 // 고해상도 그림(meta.scale > 1)은 부드럽게 줄여 그림 (도트 그림은 계단 그대로). ctx.save() 안에서 부름
 function smooth(k){ const c = GX.ctx; c.imageSmoothingEnabled = k > 1; if(k > 1) c.imageSmoothingQuality = 'high'; }
 function drawPerson(kind, x, foot, team, pose, flip, row = 0){
@@ -294,6 +294,17 @@ const FPOS = { P:[0, 18.4], '1B':[0.6, 30], '2B':[0.2, 39], SS:[-0.2, 39], '3B':
 // 수비 화면의 작은 사람. mode: ready 서 있음 · run 달림 · catch 공 잡음 · throw 던짐 · runner 주자 달림 · base 베이스 위 주자
 function tinyPlayer(x, y, team, mode, frame = 0, flip = false, dir = null){
   const has = n => GX.meta[n] && tinted(n, team);
+  // 새 그림(옆모습은 오른쪽을 봄, flip이면 왼쪽): fld-def 0 잡기 1 준비 2 던짐 3 마무리 4~7 글러브 낀 달리기 / run-s 0~3 달리기(1번 칸은 글러브가 그려져 건너뜀) 4~7 슬라이딩 / run-fb 0~3 정면 4~7 뒷모습
+  if(has('fld-def') && has('run-s') && has('run-fb')){
+    const dx = dir ? dir[0] : (flip ? -1 : 1), dy = dir ? dir[1] : 0;
+    if(mode === 'run' || mode === 'runner'){
+      if(Math.abs(dy) > Math.abs(dx) * 1.3) return drawPerson('run-fb', x, y, team, 'p' + ((dy > 0 ? 0 : 4) + frame % 4), false);
+      return mode === 'run' ? drawPerson('fld-def', x, y, team, 'p' + (4 + frame % 4), dx < 0) : drawPerson('run-s', x, y, team, 'p' + [0, 2, 3, 2][frame % 4], dx < 0);
+    }
+    if(mode === 'slide') return drawPerson('run-s', x, y, team, 'p' + (4 + Math.min(3, frame)), flip);
+    if(mode === 'base') return drawPerson('run-s', x, y, team, 'p0', flip);
+    return drawPerson('fld-def', x, y, team, { ready:'p1', catch:'p0', throw: frame % 2 ? 'p3' : 'p2' }[mode] || 'p1', flip);
+  }
   // 달리기: 움직이는 방향에 맞는 그림 (옆 · 정면(화면 아래로) · 뒷모습(화면 위로)). 수비는 글러브 낀 그림, 주자는 맨손. 옆 그림은 오른쪽을 보므로 왼쪽으로 갈 때 뒤집음
   if((mode === 'run' || mode === 'runner') && has('run-f')){
     const dx = dir ? dir[0] : (flip ? -1 : 1), dy = dir ? dir[1] : 0, f = 'p' + (frame % 4);
@@ -426,10 +437,17 @@ function drawPlayReplay(G, A){
   const people = [];
   // 수비수: 기록된 길(반응 → 전력 질주 → 기다림). 움직이는 쪽을 바라봄
   const Fs = fieldersOf(G), holds = (ps.ev || []).filter(e => e.k === 'catch' || e.k === 'field' || e.k === 'pickup');
+  // 던지는 순간·받는 순간: 던진 공 구간(타구 다음 구간들)마다 출발·도착 지점에 가장 가까운 야수를 찾아 그 시각에 던지는·받는 자세로
+  const nearPos = (pt, t) => { let best = null, bd = 3; Object.keys(Fs).forEach(q => { const pp = ps.fm && ps.fm[q] ? pathAt(ps.fm[q], t) : Fs[q].at, dd = Math.hypot(pp[0] - pt[0], pp[1] - pt[1]); if(dd < bd){ bd = dd; best = q; } }); return best; };
+  const acts = balls.filter(b => b.k === 'ball' && b.t0 > 0.05 && ps.ev.some(e => (e.k === 'field' || e.k === 'pickup' || e.k === 'catch') && b.t0 >= e.t - 0.01))
+    .map(b => ({ b, from: nearPos(b.from, b.t0), to: nearPos(b.to, b.t1) }));
   Object.keys(Fs).forEach(pos => {
     const path = ps.fm && ps.fm[pos], p = path ? pathAt(path, ts) : Fs[pos].at, p0 = path ? pathAt(path, ts - 0.06) : p, w = mw(p), w0 = mw(p0);
     const moving = Math.hypot(w.x - w0.x, w.y - w0.y) > 0.15;
-    const got = holds.some(e => e.pos === pos && ts >= e.t && ts < e.t + 0.7);
+    const got = holds.some(e => { if(e.pos !== pos || ts < e.t) return false; const th = balls.find(b => b.t0 > 0.05 && b.t0 >= e.t - 0.01); return ts < (th ? th.t0 + 0.12 : e.t + 0.7); });   // 공을 쥔 자세는 던지기 시작할 때까지
+    const th = acts.find(a => a.from === pos && ts >= a.b.t0 - 0.1 && ts < a.b.t0 + 0.3), rc = acts.find(a => a.to === pos && a.from !== pos && ts >= a.b.t1 - 0.05 && ts < a.b.t1 + 0.35);
+    if(th && !moving){ const tw = mw(th.b.to); people.push([w.x, w.y + (pos === 'C' ? 10 : 0), F.color, 'throw', ts < th.b.t0 + 0.08 ? 0 : 1, tw.x < w.x, null]); return; }   // 던지는 쪽을 바라봄
+    if(rc && !moving){ const fw = mw(rc.b.from); people.push([w.x, w.y + (pos === 'C' ? 10 : 0), F.color, 'catch', 0, fw.x < w.x, null]); return; }
     people.push([w.x, w.y + (pos === 'C' ? 10 : 0), F.color, moving ? 'run' : got ? 'catch' : 'ready', Math.floor(ts * 10), moving ? w.x < w0.x : w.x > bw.x, [w.x - w0.x, w.y - w0.y]]);
   });
   // 주자: 저마다 출발(t0)·도착(t) 시각대로 베이스 길을 따라 달림. 아웃된 주자는 잠시 뒤 사라짐. 달리는 쪽을 바라봄(1→2루, 2→3루는 왼쪽)
@@ -443,11 +461,12 @@ function drawPlayReplay(G, A){
     people.push([w.x, w.y, T.color, run ? 'runner' : 'base', Math.floor(ts * 12), run ? w.x < wq.x : false, [w.x - wq.x, w.y - wq.y]]);
   };
   const batTo = ps.kind === 'hr' ? 3 : Math.max(1, ps.batTried || ps.bat || 1) - 1;
-  if(ps.batOut) runner(-1, ps.batOut.base, 0.6, ps.batOut.t, ps.batOut.t);
-  else if(ps.bat === 0){ const c = (ps.call || []).find(x => x.base === 0 && x.out); if(!(ps.ev || []).some(e => e.k === 'catch')) runner(-1, 0, 0.6, ps.runT || 4.3, c ? c.t : 4.3); }
-  else runner(-1, batTo, 0.6, ps.kind === 'hr' ? 0.6 + 4 * 27.4 / 6.5 : ps.runT || 4.3, null);
+  const bt0 = ps.bunt ? BAT_T0 - 0.25 : BAT_T0;   // 타자가 달려 나가기 시작하는 시각 (playsim.js의 tB1과 같은 값)
+  if(ps.batOut) runner(-1, ps.batOut.base, bt0, ps.batOut.t, ps.batOut.t);
+  else if(ps.bat === 0){ const c = (ps.call || []).find(x => x.base === 0 && x.out); if(!(ps.ev || []).some(e => e.k === 'catch')) runner(-1, 0, bt0, ps.runT || 4.3, c ? Math.max(c.t, ps.runT || 0) : 4.3); }   // 아웃이어도 1루까지 끝까지 달림(공이 먼저 도착해도 베이스 앞에서 사라지지 않음)
+  else runner(-1, batTo, bt0, ps.kind === 'hr' ? bt0 + 4 * 27.4 / 6.5 : ps.runT || 4.3, null);
   (ps.rm || []).forEach(m => {
-    if(m.to == null) runner(m.from, m.back ? m.from : (m.at ?? m.from + 1), m.t0, m.t, m.t);
+    if(m.to == null) runner(m.from, m.back ? m.from : (m.at ?? m.from + 1), m.t0, Math.max(m.t, m.tn || 0), m.t);   // 아웃 주자: 제 속도로 달리다 공이 먼저 닿은 뒤 0.5초 뒤 사라짐
     else runner(m.from, m.to, m.t0, m.t, null);
   });
   people.sort((p, q) => p[1] - q[1]).forEach(p => tinyPlayer(...p));

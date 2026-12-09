@@ -30,7 +30,10 @@ function fieldersOf(G){
   return out;
 }
 // 공까지 가는 시간: 땅볼은 옆으로 몸을 날리는 범위라 느리게, 뜬공은 외야수가 전력으로 달림
-const reachT = (f, p, mode) => f.react + dist2(f.at, p) / (mode === 'gb' ? f.v * 0.83 : mode === 'air' && POS_OF.includes(f.pos) ? f.v + 1.7 : f.v);
+const reachT = (f, p, mode) => f.react + dist2(f.at, p) / (mode === 'gb' ? f.v * GB_K : mode === 'air' && POS_OF.includes(f.pos) ? f.v + 1.7 : f.v);
+const BAT_T0 = 0.28;   // 친 뒤 타자가 1루로 달려 나가기 시작하는 시각(초). 그림의 타자 주자도 같은 값
+const GO_MARGIN = -0.15;   // 땅볼에서 앞 베이스로 갈지: 송구가 주자보다 이만큼(초) 덜 늦어도 감(던지는 쪽이 1루를 먼저 보므로 주자는 조금 대담하게. 예전엔 잡고 던지기가 0.45초 길어 0.15였음)
+const GB_K = 0.82;   // 땅볼을 쫓는 야수의 속도 비율(옆으로 몸을 날리는 범위라 전력 질주보다 느림). 그림의 달리기도 같은 값
 const runQ = p => traitsOf(p).includes('quick') ? 0.3 : 0;   // 빠른 발: 주루 +0.3m/s
 const runV = spd => 7.2 + ((spd ?? 50) - 50) / 50 * 1.0;          // 타석에서 1루까지
 const runV2 = spd => 7.7 + ((spd ?? 50) - 50) / 50 * 1.0;         // 가속이 붙은 베이스 사이 (리드·2차 리드 포함)
@@ -58,7 +61,7 @@ function simPlay0(G, bb, opt = {}){
   const ev = [], fmove = {}, call = [];
   const mv = (pos, path) => { fmove[pos] = path; };
   const res = { bb, ev, fmove, call, outs:0, bat:0, runners:[], err:null, pos:null };
-  const vB = runV(Bt.spd) + runQ(Bt) + [0, 0.05, 0.35][ezOn(G)], tB1 = 0.62 + 27.4 / vB - (Bt.hand === 'L' ? 0.08 : 0) - (bb.bunt ? 0.25 : 0);   // 번트는 대면서 바로 뛰어 나감
+  const vB = runV(Bt.spd) + runQ(Bt) + [0, 0.05, 0.35][ezOn(G)], tB1 = BAT_T0 + 27.4 / vB - (Bt.hand === 'L' ? 0.08 : 0) - (bb.bunt ? 0.25 : 0);   // 번트는 대면서 바로 뛰어 나감
   const hr = G.hrun ? 1.0 : 0;
   // 주자들: 베이스별 출발 (리드 3미터, 히트 앤드 런이면 먼저 뜀)
   const runners = [0, 1, 2].filter(i => bases[i] != null).map(i => ({ i, id: bases[i], v: runV2(T.bat[bases[i]].spd) + runQ(T.bat[bases[i]]) + [0, 0.05, 0.35][ezOn(G)], lead: 0.1 - (i === 0 ? hr : 0) }));
@@ -87,8 +90,8 @@ function simPlay0(G, bb, opt = {}){
       // 내야를 빠져나감: 외야수가 길목에서 주움 → 안타 처리
       // 공은 외야수가 줍는 자리까지만 굴러감 (그 전에 멈추면 멈춘 자리에서 기다림)
       const pick = retrieve(G, F, ballAt, tStop, bb);
-      ev.pop(); ev.push({ k:'ball', t0:0, t1: Math.max(0.3, Math.min(pick.t - 0.35, tStop)), from:[0, 0], to: pick.p, h:0 });
-      mv(pick.pos, [[0, F[pick.pos].at], [pick.t - 0.35, pick.p]]);
+      ev.pop(); ev.push({ k:'ball', t0:0, t1: Math.max(0.3, Math.min(pick.t - 0.2, tStop)), from:[0, 0], to: pick.p, h:0 });
+      mv(pick.pos, [[0, F[pick.pos].at], [pick.t - 0.2, pick.p]]);
       return hitPlay(G, F, res, pick, 1, runners, vB, tB1, opt);
     }
     const f = F[best.pos]; res.pos = best.pos;
@@ -103,7 +106,7 @@ function simPlay0(G, bb, opt = {}){
 
   // ---------- 뜬공·직선타·내야 뜬공 ----------
   const fence = fenceAng(G, bb.ang);   // 이 타구 방향의 담장
-  if(!opt.hr && bb.d > fence - 1){ bb.d = fence - 1; opt = { ...opt, wall:true }; }   // 홈런이 아니면 담장 앞(담장을 맞고 떨어짐)
+  if(!opt.hr && (bb.d > fence - 1 || bb.wall)){ bb.d = Math.min(bb.d, fence - 1); bb.wall = true; opt = { ...opt, wall:true }; }   // 홈런이 아니면 담장 앞(담장을 맞고 떨어짐). 같은 타구를 다시 계산해도(송구 선택) 담장 맞은 공으로 남게 bb.wall 표시
   const L = polar(bb.ang, bb.d), hang = bb.hang;
   // 직선타는 내야수 앞을 지나갈 때 잡을 수도 있음
   let catcher = null;
@@ -159,7 +162,7 @@ function simPlay0(G, bb, opt = {}){
   const P1 = polar(bb.ang, end), tRoll = hang + (end - bb.d) / 7, wall = end >= fence - 2;
   const tPick = Math.max(reachT(f, P1, 'air'), tRoll) + 0.45 + (wall ? 0.7 : 0);
   ev.push({ k:'ball', t0: hang, t1: tRoll, from: L, to: P1, h: 0 });
-  mv(catcher.pos, [[0, f.at], [tPick - 0.35, P1]]);
+  mv(catcher.pos, [[0, f.at], [tPick - 0.2, P1]]);
   const out = hitPlay(G, F, res, { pos: catcher.pos, t: tPick, p: P1, wall, air: hang }, 1, runners, vB, tB1, opt);
   // 넉넉히 잡을 수 있던 공을 놓치면 실책 (안타가 아님)
   if(!opt.wall && catcher.margin >= 0.25 && !out.err){ out.err = { pos: catcher.pos, kind:'drop' }; out.kind = 'err'; }
@@ -186,7 +189,7 @@ function foulFly(G){
    주자마다 출발·도착 시각을 채움 (그림이 이 시각대로 그림) */
 function simPlay(G, bb, opt = {}){
   const res = simPlay0(G, bb, opt), F = fieldersOf(G);
-  const sprint = (f, mode) => mode === 'gb' ? f.v * 0.83 : POS_OF.includes(f.pos) ? f.v + 1.7 : f.v;
+  const sprint = (f, mode) => mode === 'gb' ? f.v * GB_K : POS_OF.includes(f.pos) ? f.v + 1.7 : f.v;
   const mode = bb.type === 'gb' ? 'gb' : 'air';
   const fm = res.fmove;
   // 1) 공을 쫓는 수비수: 반응 시간 뒤 바로 전력으로, 일찍 닿으면 그 자리에서 기다림
@@ -235,8 +238,12 @@ function simPlay(G, bb, opt = {}){
   res.runners.forEach(x => {
     const id = G.bases[x.from]; if(id == null) return;
     const v = runV2(T.bat[id].spd) + runQ(T.bat[id]) + [0, 0.05, 0.35][ezOn(G)];
-    if(x.to == null){ x.t = x.tOut; if(x.t0 == null) x.t0 = Math.max(0, x.tOut - (x.back ? 0.6 : (x.at - x.from) * 27.4 / v)); }
-    else if(x.to > x.from){ if(!x.t) x.t = (x.to - x.from) * 27.4 / v; if(x.t0 == null) x.t0 = Math.max(0, x.t - (x.to - x.from) * 27.4 / v); }
+    if(x.to == null){   // 아웃: 공이 먼저 베이스에 닿은 시각이 tOut. 주자는 제 속도로 계속 달림(tn = 원래 닿을 시각, 그림은 아웃 뒤에도 베이스까지 뛰다가 사라짐)
+      const nat = x.back ? 0.6 : (x.at - x.from) * 27.4 / v;
+      x.t = x.tOut; if(x.t0 == null) x.t0 = Math.max(-0.8, x.tOut - nat);   // 음수: 친 순간 이미 리드한 자리에서 출발
+      x.tn = Math.max(x.tOut, x.t0 + nat);
+    }
+    else if(x.to > x.from){ if(!x.t) x.t = (x.to - x.from) * 27.4 / v; if(x.t0 == null) x.t0 = Math.max(-0.8, x.t - (x.to - x.from) * 27.4 / v); }
     else { x.t0 = 0; x.t = 0; }
     x.v = v;
   });
@@ -250,8 +257,9 @@ function gbThrows(G, F, res, best, runners, tB1, opt = {}){
   const occ = new Set(runners.map(r => r.i));
   const forced = r => r.i === 0 || (r.i === 1 && occ.has(0)) || (r.i === 2 && occ.has(0) && occ.has(1));
   const arr = (r, b) => r.lead + (b - r.i) * 27.4 / r.v - 4 / r.v;
-  // 잡고 던지기까지(깊은 타구일수록 김). 포스 아웃은 조금 서두름
-  const tr = 0.62 + Math.min(0.5, Math.hypot(...P0) / 90) + (60 - f.def) / 500 + rnd(G) * 0.35;
+  // 잡고 던지기까지(글러브에서 손으로 옮겨 쥐고 발을 디딤. 깊은 타구일수록 조금 김): 보통 0.6~0.9초. 포스 아웃은 조금 서두름
+  // (예전엔 1.0~1.5초로 길어 그림에서 공을 잡고 한참 서 있었음. 그 대신 타자 출발 0.62→0.28초로 맞춰 안타·병살 비율은 비슷하게 유지)
+  const tr = 0.42 + Math.min(0.25, Math.hypot(...P0) / 110) + (60 - f.def) / 500 + rnd(G) * 0.22;
   const coverOf = b => b === 0 ? (best.pos === '1B' ? 'P' : '1B') : b === 1 ? (['SS', '3B', 'P'].includes(best.pos) ? '2B' : 'SS') : b === 2 ? (best.pos === '3B' ? 'SS' : '3B') : 'C';
   // 베이스 b에 공이 닿는 시각 (가까우면 직접 들고 감)
   const ballTo = b => {
@@ -271,7 +279,7 @@ function gbThrows(G, F, res, best, runners, tB1, opt = {}){
     const r = x.r, nb = r.i + 1;
     if(x.force) x.goal = nb;
     else if(nb < blocked){
-      const go = outs0 === 2 || (ballTo(nb).t - arr(r, nb) + gauss(G) * 0.25 > 0.15) || (nb === 2 && P0[0] > 4);
+      const go = outs0 === 2 || (ballTo(nb).t - arr(r, nb) + gauss(G) * 0.25 > GO_MARGIN) || (nb === 2 && P0[0] > 4);
       if(go) x.goal = nb;
     }
     if(x.goal === r.i) blocked = r.i;
@@ -377,15 +385,15 @@ function hitPlay(G, F, res, pick, minBase, runners, vB, tB1, opt = {}){
       if(guess > 0) to = nb; else break;
     }
     if(to >= ahead && to < 3) to = ahead - 1;
-    const t = arr(r, to);
+    let t = arr(r, to);
     // 송구는 앞 주자가 노리는 베이스로 (첫 번째로 한 베이스 넘게 가려는 주자)
     let out = false;
     if(to > from + 1 && to < 4 && !cands.some(c => c.base === to)) cands.push({ base: to, who: r.bat ? -1 : r.i, eta: throwT(to), rEta: t, m: t - throwT(to) });
     if(target == null && to > from + 1 && to < 4 && (opt.throwTo == null || opt.throwTo === to)){
       target = to;
       const tt = throwT(to);
-      ev.push({ k:'ball', t0: tp + 0.5, t1: tt, from: Pp, to: BASE_XY[to], h: 3 });
-      if(rnd(G) < 0.012 + (60 - f.def) / 4000){ res.err = { pos: pick.pos, kind:'throw' }; ev.push({ k:'error', t: tt }); to = Math.min(3, to + 1); }
+      ev.push({ k:'ball', t0: tp + 0.4, t1: tt, from: Pp, to: BASE_XY[to], h: 3 });
+      if(rnd(G) < 0.012 + (60 - f.def) / 4000){ res.err = { pos: pick.pos, kind:'throw' }; ev.push({ k:'error', t: tt }); to = Math.min(3, to + 1); t = Math.max(t, arr(r, to)); }   // 송구가 빠져 한 베이스 더: 그 베이스까지의 시간으로 (예전엔 시간이 그대로라 홈까지 순간이동처럼 달렸음)
       else if(tt < t){ out = true; res.call.push({ t: tt, base: to, out:true }); res.outs++; }
       else res.call.push({ t, base: to, out:false });
       if(!res.err && Math.abs(t - tt) <= 0.07) res.close = { base: to, who: r.bat ? -1 : r.i, m: t - tt, force:false };
@@ -397,7 +405,7 @@ function hitPlay(G, F, res, pick, minBase, runners, vB, tB1, opt = {}){
   });
   res.tgt = target;
   if(cands.length >= 2 && opt.throwTo == null) res.throwOpts = [...cands.map(c => ({ base: c.base, who: c.who, eta: Math.round(c.eta * 100) / 100, rEta: Math.round(c.rEta * 100) / 100, m: Math.round(c.m * 100) / 100, force:false, dp:false })), { base:-1, who:-1, eta:0, rEta:0, m:0.5, force:false, dp:false }];
-  if(target == null){ const tt = throwT(Math.min(3, Math.max(1, res.bat))); ev.push({ k:'ball', t0: tp + 0.5, t1: tt, from: Pp, to: BASE_XY[Math.min(3, Math.max(1, res.bat))], h: 3 }); }
+  if(target == null){ const tt = throwT(Math.min(3, Math.max(1, res.bat))); ev.push({ k:'ball', t0: tp + 0.4, t1: tt, from: Pp, to: BASE_XY[Math.min(3, Math.max(1, res.bat))], h: 3 }); }
   res.result = Math.max(tp, last, ...res.call.map(c => c.t));
   return res;
 }
@@ -413,7 +421,9 @@ function errorAdvance(res, runners, tB1, tEnd){
 }
 // 뜬공 아웃 뒤 태그업 (3루 주자 홈, 깊으면 2루 주자 3루). 히트 앤드 런 직선타면 돌아가지 못해 아웃
 function tagUps(G, F, res, runners, c, bb, opt = {}){
-  const f = F[c.pos], cands = [];   // 송구 선택 후보: 태그업해서 더 가려는 주자가 향하는 베이스 (opt.throwTo 하나에만 던지고, -1이면 던지지 않음)
+  const f = F[c.pos], cands = [];
+  let thrown = false;   // 공은 하나라 한 곳으로만 던짐(앞 주자에게 던졌으면 뒤 주자는 던지지 않아 세이프)
+  // 송구 선택 후보: 태그업해서 더 가려는 주자가 향하는 베이스 (opt.throwTo 하나에만 던지고, -1이면 던지지 않음)
   runners.slice().sort((a, b) => b.i - a.i).forEach(r => {
     let to = r.i;
     if(bb.type === 'ld' && G.hrun && r.i === 0 && G.outs + res.outs < 3){
@@ -425,12 +435,12 @@ function tagUps(G, F, res, runners, c, bb, opt = {}){
       if(thr - mine + gauss(G) * 0.3 > 0.1){
         to = nb;
         cands.push({ base: nb, who: r.i, eta: thr, rEta: mine, m: mine - thr });
-        if(opt.throwTo != null && opt.throwTo !== nb){   // 이 베이스로는 던지지 않음: 주자는 그대로 안전하게 감
+        if((opt.throwTo != null && opt.throwTo !== nb) || thrown){   // 이 베이스로는 던지지 않음: 주자는 그대로 안전하게 감
           res.call.push({ t: mine, base: nb, out:false }); res.result = Math.max(res.result, mine); r.tagT = mine;
           if(nb === 3) res.sac = true;
           res.runners.push({ from: r.i, to, t: r.tagT || 0, t0: to > r.i ? c.t + 0.15 : 0, tag:true }); return;
         }
-        res.ev.push({ k:'ball', t0: c.t + 0.45, t1: thr, from: c.p, to: BASE_XY[nb], h: 3 });
+        res.ev.push({ k:'ball', t0: c.t + 0.45, t1: thr, from: c.p, to: BASE_XY[nb], h: 3 }); thrown = true;
         if(thr < mine){ res.outs++; res.runners.push({ from: r.i, to:null, at: nb, tOut: thr, t0: c.t + 0.15 }); res.call.push({ t: thr, base: nb, out:true }); res.result = Math.max(res.result, thr); return; }
         res.call.push({ t: mine, base: nb, out:false }); res.result = Math.max(res.result, mine); r.tagT = mine;
         if(Math.abs(mine - thr) <= 0.07) res.close = { base: nb, who: r.i, m: mine - thr, force:false };
