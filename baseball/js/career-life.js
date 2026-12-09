@@ -306,7 +306,7 @@ const EVENTS = [
     ['"걱정 마세요, 잘 지내요!"', (L, c, p) => { p.cond = Math.min(2, p.cond + 1); return [`목소리를 들으니 힘이 납니다. 컨디션 ${COND[p.cond]}.`]; }],
     ['용돈을 보내 드리기 (100만 원)', (L, c, p) => { c.money = Math.max(0, c.money - 100); c.fame += 2; p.cond = Math.min(2, p.cond + 1); return ['효자라는 소문이 났습니다. 인기 2 오르고 마음도 뿌듯합니다.']; }]] },
 ];
-// 이벤트마다 말을 거는 사람 (화면 보며 하기의 대화 창 그림: cr-people2)
+// 이벤트마다 말을 거는 사람 (화면 보며 하기의 대화 창 그림: cr-people5)
 const EV_WHO = { dinner:'mate', secret:'mate', senior:'mate', fan:'fan', sponsor:'agent', press:'press', cold:'me', rival:'rival', coach:'legend', birthday:'mate', family:'mom' };
 /* ---------- 그날의 일 (새로 추가) ----------
    조건(ok)으로 시기와 상황에 맞게: 시즌 중 · 인기 · 돈 · 컨디션 · 2군 여부. 결과 글은 "인기 N." "컨디션 …" 형식을 지킴(대화 창 배지로 보임) */

@@ -12,7 +12,7 @@ function sgLog(L, t){ const s = SG(L); s.log.push({ season:L.season, day:L.day +
 function sgQ(L, item){ const s = SG(L); if(!s.q.some(x => x.t === item.t && x.id === item.id && x.lv === item.lv)) s.q.push(item); }
 
 /* ---------- 등장인물 ---------- */
-// who: 서 있는 사람 그림(skin-career.js의 WHO: cr-people2·cr-people3). 그림이 없는 사람은 이름 첫 글자 동그라미(ini)
+// who: 서 있는 사람 그림(skin-career.js의 WHO: cr-people5·cr-people3). 그림이 없는 사람은 이름 첫 글자 동그라미(ini)
 const PEOPLE = {
   gm:{ n:'최정훈 단장', who:'gm' }, coach:{ n:'박태수 코치', who:'coach' }, doyun:{ n:'입단 동기 한도윤', who:'doyun' },
   senior:{ n:'강철민 선배', who:'senior' }, junho:{ n:'어린이 팬 준호', who:'junho' }, mom:{ n:'어머니', who:'mom', ini:'엄', col:'#c98a2b' },
@@ -363,8 +363,10 @@ const HDATE = {
 };
 // 히로인 장면을 대화 창으로
 // 장면 일러스트(img/cg-*.jpg): 첫 만남 · 고백 · 결혼(추억 모음). 본 것은 s.cg에 기록해 추억 앨범에서 다시 봄
-const CG = { meet:['첫 만남', 'meet'], love:['고백', 'love'], wed:['추억 모음', 'all'], family:['가족', 'family'] };
+const CG = { meet:['첫 만남', 'meet'], love:['고백', 'love'], wed:['추억 모음', 'all'], family:['가족', 'family'], baby:['아이 탄생', 'baby'], little:['리틀야구 입단', 'little'] };
 const cgUrl = (id, k) => `img/cg-${id}-${CG[k][1]}.jpg`;
+// 아직 그림 파일이 없을 수 있는 장면(img/index.json에 이름이 있고 불러와질 때만): 없으면 null(대화만), 앨범에도 안 남김
+function cgSoftSeen(L, id, k){ return typeof newOk === 'function' && newOk(cgUrl(id, k)) ? cgSeen(L, id, k) : null; }
 function cgSeen(L, id, k){ const s = SG(L); s.cg ||= {}; (s.cg[id] ||= []).includes(k) || s.cg[id].push(k); return cgUrl(id, k); }
 function heroScene(L, id, lv){
   const h = HEROES[id], d = HSC[id][lv], s = SG(L);
@@ -751,7 +753,7 @@ function abroadRejoin(L){
   sgQ(L, { t:'story', id:'back' });
   return [`${teamInfo(L.my).name}에 돌아왔습니다! 연봉 ${won(c.salary)}, 2년 계약. 인기 5.`];
 }
-STORY.push({ id:'back', n:'귀국', when: () => false, scene:(L, c, p) => P_('gm', { text:`돌아왔군, ${p.name}. 자네 자리는 늘 비워 두고 있었네.`,
+STORY.push({ id:'back', n:'귀국', when: () => false, scene:(L, c, p) => P_('gm', { bg:'airport', text:`돌아왔군, ${p.name}. 자네 자리는 늘 비워 두고 있었네.`,
   more:['공항에 팬들이 몰려 나왔습니다. 플래카드에 "어서 와, 우리 선수"라고 적혀 있습니다.'], opts:[
     ['"이제 여기서 우승하겠습니다."', L => { trustAdd(L, 5); return ['(감독 신뢰도 +5)', spGive(L, 1)]; }],
     ['팬들에게 큰절하기', (L, c) => { c.fame += 4; return ['인기 4.', spGive(L, 1)]; }]] }) });
@@ -808,7 +810,7 @@ AB_EV.push(
   { id:'hosp', scene:(L, c, p) => P_('fan', { name:'현지 어린이 병원', text:'선수님이 오시면 아이들이 정말 좋아할 거예요!', more:['구단이 어린이 병원 방문 행사를 열었습니다.'], opts:[
     ['아이들과 사진 찍고 사인해 주기', (L, c, p) => { c.fame += 2; c.ab.adapt += 4; return ['아이들의 웃음이 가득합니다. 인기 2, 적응도 +4.', up1(p)]; }],
     ['간단히 인사만 하기', (L, c) => { c.fame += 1; c.ab.adapt += 1; return ['따뜻한 시간이었습니다. 인기 1, 적응도 +1.']; }]] }) },
-  { id:'rainab', scene:(L, c, p) => ({ name:p.name, who:'me', text:'원정 비행기가 폭풍 때문에 연착되었습니다. 공항에서 열 시간을 기다려야 합니다.', more:['낯선 공항 의자에 팀 가방을 베고 누워 있습니다.'], opts:[
+  { id:'rainab', scene:(L, c, p) => ({ name:p.name, who:'me', bg:'airport', text:'원정 비행기가 폭풍 때문에 연착되었습니다. 공항에서 열 시간을 기다려야 합니다.', more:['낯선 공항 의자에 팀 가방을 베고 누워 있습니다.'], opts:[
     ['동료들과 카드놀이하며 시간 보내기', (L, c) => { c.ab.adapt += 5; return ['어색하던 동료들과 가까워졌습니다. 적응도 +5.']; }],
     ['이어폰을 끼고 눈 붙이기', (L, c, p) => [up1(p)]]] }) },
 );
@@ -887,7 +889,7 @@ const FAM = [
       ['선물을 사 가기 (50만 원)', '"뭘 이런 걸 샀어요." 아내가 선물을 한참 만지작거립니다.', 'C', 50],
       ['편지를 직접 써서 읽어 주기', '서툰 글씨의 편지를 읽는 동안 아내의 눈에 눈물이 고였습니다.', 'c'],
       ['결혼식 영상을 같이 보기', '영상 속 서로의 얼굴이 어색해서 웃음이 터졌습니다.', 't']]) }) },
-  { id:'baby', n:'아이 탄생', when:(L, c, p, s, f) => !f.kids.length && !!f.seen.anniv && L.season >= f.at + 1 && L.day >= 12 && c.where !== 'abroad', scene:(L, c, p, f, id) => famSpouse(L, { bg:'ward', text:HF[id].baby,
+  { id:'baby', n:'아이 탄생', when:(L, c, p, s, f) => !f.kids.length && !!f.seen.anniv && L.season >= f.at + 1 && L.day >= 12 && c.where !== 'abroad', scene:(L, c, p, f, id) => famSpouse(L, { bg:'ward', text:HF[id].baby, cg: cgSoftSeen(L, id, 'baby'), cgSoft:true,
     more:['분만실 앞 복도, 간호사가 아이를 안고 나와 인사합니다.', '작고 따뜻한 아이가 내 손가락을 꼭 쥡니다.', '아이 이름을 정해 볼까요? 정하지 않고 "우리 아이"라고 불러도 됩니다.'], opts:[
       ...KID_NAMES.map(nm => [`이름을 "${nm}"으로 짓기`, (L, c, p) => kidBorn(L, nm)]),
       ['정하지 않고 "우리 아이"라고 부르기', (L, c, p) => kidBorn(L, '우리 아이')]] }) },
@@ -913,7 +915,7 @@ const FAM = [
       ['경기 전 아이에게 손 흔들어 주기', '아이가 수건을 더 크게 흔듭니다. 관중들이 박수를 칩니다.', 'F'],
       ['"오늘은 아이를 위해 던지고 칠게요"', '이를 악물고 집중했습니다. 어깨에 힘이 들어갑니다.', 'Cs'],
       ['경기 뒤 아이를 안고 그라운드 한 바퀴 돌기', '관중이 큰 박수를 보냈습니다. 중계 카메라가 가족을 비춥니다.', 'Ft']]) }) },
-  { id:'little', n:'리틀야구에 들어간 아이', when:(L, c, p, s, f) => !!f.kids[0] && kidAge(L, f.kids[0]) >= 4 && !!f.seen.stadium && c.where !== 'abroad', scene:(L, c, p, f, id) => P_('kid2', { name:kidName(L), bg:'little',
+  { id:'little', n:'리틀야구에 들어간 아이', when:(L, c, p, s, f) => !!f.kids[0] && kidAge(L, f.kids[0]) >= 4 && !!f.seen.stadium && c.where !== 'abroad', scene:(L, c, p, f, id) => P_('kid2', { name:kidName(L), bg:'little', cg: cgSoftSeen(L, id, 'little'), cgSoft:true,
     text:'"저도 야구 할래요! 글러브 사 주세요!"', more:[HF[id].little], opts: famOpts([
       ['함께 글러브를 사러 가기 (40만 원)', '아이가 매장에서 글러브를 하나하나 끼워 보며 한 시간을 보냈습니다.', 'Cs', 40],
       ['"야구는 즐기는 게 제일이야"', '"응!" 아이가 큰 소리로 대답합니다. 마음이 따뜻해집니다.', 'Ct'],
@@ -1178,8 +1180,8 @@ function heroMeet(id, face, date){
 // 추억 앨범: 본 장면 일러스트를 하나씩
 function heroAlbum(id, i){
   const L = CR(), s = SG(L), h = HEROES[id], list = ((s.cg || {})[id] || []).filter(k => CG[k]), k = list[i % list.length];
-  const cap = { meet:`${josa(h.n, '과', '와')} 처음 만난 날.`, love:`${josa(h.n, '과', '와')} 연인이 된 날.`, wed:`${josa(h.n, '과', '와')} 함께한 날들.`, family:`${josa(h.n, '과', '와')} 아이, 우리 가족.` }[k];
-  return { kind:'cr-talk', saga:true, title:`추억 앨범 ${i % list.length + 1}/${list.length}`, who:'h', whoName:h.n, heroine:id, cg: cgUrl(id, k), cgSoft: k === 'family', album:true,
+  const cap = { meet:`${josa(h.n, '과', '와')} 처음 만난 날.`, love:`${josa(h.n, '과', '와')} 연인이 된 날.`, wed:`${josa(h.n, '과', '와')} 함께한 날들.`, family:`${josa(h.n, '과', '와')} 아이, 우리 가족.`, baby:`${josa(h.n, '과', '와')} 아이가 태어난 날.`, little:`아이가 리틀야구에 들어간 날.` }[k];
+  return { kind:'cr-talk', saga:true, title:`추억 앨범 ${i % list.length + 1}/${list.length}`, who:'h', whoName:h.n, heroine:id, cg: cgUrl(id, k), cgSoft: k === 'family' || k === 'baby' || k === 'little', album:true,
     text:`${CG[k][0]}: ${cap}`, q:`${h.n} 추억 앨범, ${i % list.length + 1}번째 장면. ${CG[k][0]}. ${cap}`, back: v => go(() => heroMeet(id), v), opts:[
     { n:1, t:'다음 장면', hide: list.length < 2, act: v => go(() => heroAlbum(id, i + 1), v) },
     { n:9, t:'돌아가기', act: v => go(() => heroMeet(id), v) }] };

@@ -1043,7 +1043,7 @@ html.skin .sl-i{ position:relative; display:flex; align-items:center; }
 html.skin .bag2 .slot .sl-i em, html.skin .slot .sl-i em{ position:static; margin-left:1px; font-style:normal; font-size:.6rem; font-weight:900; color:#fff; background:#e2501a; border-radius:999px; padding:0 3px; align-self:flex-start; }
 html.skin .bag2 .slot .dur{ width:80%; }
 /* 마을 건물 창: 위에 건물 그림 */
-html.skin .bld{ position:relative; aspect-ratio:2 / 1; margin-bottom:8px; border-radius:14px; border:3px solid var(--line); background-size:cover; background-position:center; image-rendering:pixelated; box-shadow:0 3px 0 var(--line2); }
+html.skin .bld{ position:relative; aspect-ratio:2 / 1; margin-bottom:8px; border-radius:14px; border:3px solid var(--line); background-size:cover; background-position:center; image-rendering:auto; box-shadow:0 3px 0 var(--line2); }
 html.skin .bld span{ position:absolute; left:8px; bottom:6px; padding:2px 10px; border-radius:999px; background:rgba(10, 28, 70, .8); color:#fff; font-size:.8rem; font-weight:900; }
 html.skin .bag2 .slot .sl-i em, html.skin .slot .sl-i em{ white-space:nowrap; line-height:1.3; } html.skin .bag2 .slot .iico{ width:1.7rem; height:1.7rem; }
 html.skin .ig-wrap{ display:grid; gap:6px; }
@@ -1083,7 +1083,6 @@ html.skin .vn-ch{ display:block; height:min(100%, 26rem); max-width:70%; aspect-
   filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); animation:vnIn .35s ease-out both; }
 html.skin .vn-ini{ display:grid; place-items:center; width:min(9rem, 60%); aspect-ratio:1; margin-bottom:1rem; border-radius:50%; background:var(--ic); color:#fff; border:5px solid #fff;
   box-shadow:0 6px 14px rgba(0,0,0,.35); animation:vnIn .35s ease-out both; } html.skin .vn-ini b{ font-size:3.4rem; font-weight:900; }
-html.skin .vn-me{ display:grid; place-items:center; margin-bottom:1rem; animation:vnIn .35s ease-out both; } html.skin .vn-me .crf{ width:8rem; height:8rem; border-radius:50%; border:5px solid #fff; background-color:#fff; box-shadow:0 6px 14px rgba(0,0,0,.35); }
 html.skin .vn-ch.full{ height:min(100%, 34rem); max-width:62%; filter:drop-shadow(0 8px 14px rgba(0,0,0,.45)); animation:vnFull .5s ease-out both; }
 /* 사람은 상반신만: 아래쪽(다리)은 대화 상자 위에서 잘라 냄 */
 html.skin .vn-them{ --vfade:linear-gradient(180deg, #000, transparent); -webkit-mask:linear-gradient(#000,#000) -100vw -100vh / calc(100% + 200vw) calc(88% + 100vh) no-repeat, var(--vfade) -100vw 100% / calc(100% + 200vw) 12% no-repeat; mask:linear-gradient(#000,#000) -100vw -100vh / calc(100% + 200vw) calc(88% + 100vh) no-repeat, var(--vfade) -100vw 100% / calc(100% + 200vw) 12% no-repeat; }  /* 아래(다리)만 흐리게 잘라 내고 좌우는 자르지 않음 */
@@ -1091,7 +1090,7 @@ html.skin .vn-stage.cg .vn-them{ -webkit-mask:none; mask:none; }
 html.skin .vn-stage:not(.cg){ overflow:hidden; overflow:clip; }   /* 인물 그림이 아래로 삐져나가 화면이 스크롤되지 않게 (왼쪽·오른쪽은 화면 가장자리까지 열려 있음) */
 html.skin .vn-ch{ height:min(140%, 30rem); max-width:none; flex:none; translate:0 30%; }
 html.skin .vn-ch.full{ height:min(190%, 52rem); max-width:none; flex:none; translate:0 50%; }
-html.skin .vn.still .vn-ch, html.skin .vn.still .vn-cg, html.skin .vn.still .vn-ini, html.skin .vn.still .vn-me{ animation:none; }
+html.skin .vn.still .vn-ch, html.skin .vn.still .vn-cg, html.skin .vn.still .vn-ini{ animation:none; }
 @keyframes vnFull{ from{ opacity:0; transform:translateX(-14px) scale(.97); } to{ opacity:1; transform:none; } }
 /* 장면 일러스트: 사진처럼 흰 테두리 */
 html.skin .vn-stage.cg .vn-them{ justify-content:center; align-items:center; padding:4px 0; }
@@ -1100,13 +1099,10 @@ html.skin .vn-cg{ display:flex; align-items:center; justify-content:center; widt
 html.skin .vn-cg img{ display:block; max-width:min(100%, 30rem); max-height:100%; width:auto; height:auto; min-height:0; border-radius:12px; border:4px solid #fff; box-shadow:0 10px 24px rgba(0,0,0,.45); transform:rotate(-1.2deg); }
 @keyframes vnCg{ from{ opacity:0; transform:scale(.94) translateY(10px); } to{ opacity:1; transform:none; } }
 @keyframes vnIn{ from{ opacity:0; transform:translateY(12px); } to{ opacity:1; transform:none; } }
-@media (prefers-reduced-motion:reduce){ html.skin .vn-cg, html.skin .vn-ch.full, html.skin .vn-ch, html.skin .vn-ini, html.skin .vn-me{ animation:none; } }
+@media (prefers-reduced-motion:reduce){ html.skin .vn-cg, html.skin .vn-ch.full, html.skin .vn-ch, html.skin .vn-ini{ animation:none; } }
 /* 주고받는 말: 말하는 사람은 밝게 앞으로, 듣는 사람은 어둡게. 나는 오른쪽 */
 html.skin .vn-stage > span{ display:flex; align-items:flex-end; justify-content:center; height:100%; transition:filter .25s, transform .25s; }
-html.skin .vn-them{ flex:1; min-width:0; } html.skin .vn.duo .vn-stage{ justify-content:space-between; } html.skin .vn.duo .vn-them{ justify-content:center; }
-html.skin .vn-mine{ flex:none; width:38%; position:relative; z-index:2; } html.skin .vn-mine .vn-me .crf{ width:6.6rem; height:6.6rem; }
-html.skin .vn.spk-me .vn-them, html.skin .vn.spk-them .vn-mine{ filter:brightness(.55) saturate(.7); transform:scale(.96); }
-html.skin .vn.spk-me .vn-mine, html.skin .vn.spk-them .vn-them{ transform:scale(1.03); }
+html.skin .vn-them{ flex:1; min-width:0; }
 /* 대화 상자 */
 html.skin .vn-box{ display:block; width:100%; font:inherit; text-align:left; cursor:pointer; position:relative; padding:18px 14px 12px; border-radius:18px; background:rgba(255,255,255,.96); border:3px solid #23417e; box-shadow:0 4px 0 rgba(10,22,48,.5); color:var(--ink); }
 html.skin .vn-box.me{ border-color:var(--tc, #2f7de0); background:rgba(240,248,255,.97); } html.skin .vn-box.me .vn-name{ left:auto; right:14px; }
@@ -1137,7 +1133,7 @@ html.skin .vn-o.back{ background:rgba(230,238,250,.92); border-color:#8ea3c4; bo
 html.skin .vn-o.team{ flex-direction:column; justify-content:center; text-align:center; gap:2px; } html.skin .vn-o.team .emb.big{ width:2.4rem; height:2.4rem; }
 /* 칸이 모자라면(작은 화면) 설명 글부터 줄임 */
 html.skin .sk-body.f1 .vn-o small, html.skin .sk-body.f1 .vn-note{ display:none; }
-html.skin .sk-body.f2 .vn-top, html.skin .sk-body.f1 .vn-mine{ display:none; } html.skin .sk-body.f2 .vn-txt{ font-size:.9rem; }
+html.skin .sk-body.f2 .vn-top{ display:none; } html.skin .sk-body.f2 .vn-txt{ font-size:.9rem; }
 html.skin .sk-body.f3 .vn-opts:not(.teams){ grid-template-columns:repeat(2, minmax(0, 1fr)); } html.skin .sk-body.f3 .vn-o{ min-height:2.5rem; padding:.3rem .5rem; } html.skin .sk-body.f3 .vn-o b{ font-size:.84rem; }
 /* 가로 화면: 왼쪽에 배경(위쪽)과 사람, 오른쪽에 대화 상자와 선택지 */
 @media (orientation:landscape){

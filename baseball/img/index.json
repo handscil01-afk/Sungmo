@@ -517,5 +517,250 @@
   "h": 128,
   "n": 3,
   "rows": 3
+ },
+ "cr-heroes2": {
+  "w": 47,
+  "h": 60,
+  "n": 4,
+  "rows": 4,
+  "scale": 4
+ },
+ "cr-people5": {
+  "w": 47,
+  "h": 60,
+  "n": 4,
+  "rows": 2,
+  "scale": 4
+ },
+ "cr-people6": {
+  "w": 47,
+  "h": 60,
+  "n": 4,
+  "rows": 2,
+  "scale": 4
+ },
+ "cr-kids": {
+  "w": 60,
+  "h": 76,
+  "n": 2,
+  "rows": 1,
+  "scale": 4
+ },
+ "cr-train2": {
+  "w": 71,
+  "h": 64,
+  "n": 4,
+  "rows": 2,
+  "scale": 4
+ },
+ "cr-life2": {
+  "w": 59,
+  "h": 64,
+  "n": 4,
+  "rows": 2,
+  "scale": 4
+ },
+ "cr-props2": {
+  "w": 36,
+  "h": 40,
+  "n": 4,
+  "rows": 2,
+  "scale": 4
+ },
+ "cs-cage": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "cs-gym": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "cs-track": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "cs-bullpen": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "cs-room": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "cs-rehab": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "cs-shop": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "cs-fansign": {
+  "w": 256,
+  "h": 224,
+  "n": 1,
+  "rows": 1,
+  "scale": 4,
+  "ext": "jpg"
+ },
+ "sc-locker": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-office": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-camp": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-stage": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-beach": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "sc-airport": {
+  "w": 506,
+  "h": 1024,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-office": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-shop": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-academy": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-cage": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-hospital": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-house": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-plaza": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "bld-airport": {
+  "w": 512,
+  "h": 256,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-sky-baby": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-sky-little": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-chae-baby": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-chae-little": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-jiyu-baby": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-jiyu-little": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-seo-baby": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
+ },
+ "cg-seo-little": {
+  "w": 504,
+  "h": 756,
+  "n": 1,
+  "rows": 1
  }
 }

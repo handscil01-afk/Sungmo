@@ -115,7 +115,7 @@ function crCamp(S){
 }
 /* ---------- 마을 지도 ---------- */
 function crVisit(S){
-  { const L0 = crL(); if(L0) Object.values(BLD_IMG).flat().forEach(n => skTint(n, crColor(L0))); }   // 건물 창 그림을 미리 팀 색으로 칠해 둠
+  { const L0 = crL(); if(L0) Object.values(BLD_IMG).flat().filter(n => !/\//.test(n)).forEach(n => skTint(n, crColor(L0))); }   // 건물 창 그림을 미리 팀 색으로 칠해 둠
   const L = crL(); if(!L || !L.career) return null;
   const c = L.career, done = !!S.done;
   const spots = TOWN.map(t => {
@@ -140,11 +140,12 @@ function crSpot(id){
   const os = t.keys.map(k => crOpt(UI.S, k)).filter(Boolean);
   // 건물마다 그 건물 그림을 위에 보여 주고, 할 수 있는 일을 고름. 그림이 없는 건물은 비슷한 그림을 씀
   const L = crL(), col = L ? crColor(L) : '#3b82f6', img = BLD_IMG[id] || [];
-  const bg = img.map(n => `url(${skTint(n, col)})`).join(', ');
+  const bg = img.map(n => `url(${/\//.test(n) ? n : skTint(n, col)})`).join(', ');
   skinNote(null, `${bg ? `<div class="bld" style="background-image:${bg}" aria-hidden="true"><span>${esc(t.name)}</span></div>` : ''}<div class="spotm">${os.map(o => `<button type="button" class="card" data-sk="opt" data-n="${o.n}"><span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>`, t.name);
 }
 // 건물 그림
-const BLD_IMG = { office:['cr-office'], shop:['cr-shop'], plaza:['cr-plaza'], academy:['cr-academy'], hospital:['cr-hospital'], house:['cr-house'], airport:['cr-airport'], mini:['cr-cage'] };
+// 새 그림체(img/bld-*.jpg, 새 세로 배경 윗부분을 2:1로 자름)는 경로로 적음. 이름만 적으면 옛 png(팀 색 입힘)
+const BLD_IMG = { office:['img/bld-office.jpg'], shop:['img/bld-shop.jpg'], plaza:['img/bld-plaza.jpg'], academy:['img/bld-academy.jpg'], hospital:['img/bld-hospital.jpg'], house:['img/bld-house.jpg'], airport:['img/bld-airport.jpg'], mini:['img/bld-cage.jpg'] };
 
 /* ---------- 용품점 ---------- */
 function crShop(S){
@@ -224,14 +225,15 @@ function crFacePick(S){
    게임 대화 장면처럼: 장면 배경 그림 위에 말하는 사람을 크게 세우고, 아래에 이름표가 달린 대화 상자와 선택지.
    배경(img/sc-*.jpg, cr-*.png)은 세로 그림이라 세로 화면은 거의 그대로, 가로 화면은 위쪽만 보임 */
 // 말하는 사람: [그림, 칸 번호, 이름]. cr-people2·cr-people3은 4칸 × 2줄(자홍색은 팀 색), cr-heroes는 히로인 4명 × 표정 4칸
-const WHO = { gm:['cr-people2', 0, '단장'], fan:['cr-people2', 1, '팬'], agent:['cr-people2', 2, '에이전트'], legend:['cr-people2', 3, '레전드 선수'], coach:['cr-people2', 4, '코치'],
-  rival:['cr-people2', 5, '라이벌 신인'], mate:['cr-people2', 6, '동료 선수'], press:['cr-people2', 7, '기자'],
+const WHO = { gm:['cr-people5', 0, '단장'], fan:['cr-people5', 1, '팬'], agent:['cr-people5', 2, '에이전트'], legend:['cr-people5', 3, '레전드 선수'], coach:['cr-people5', 4, '코치'],
+  rival:['cr-people5', 5, '라이벌 신인'], mate:['cr-people5', 6, '동료 선수'], press:['cr-people5', 7, '기자'],
   mom:['cr-people3', 0, '어머니'], teacher:['cr-people3', 1, '고교 은사'], interp:['cr-people3', 2, '통역'], natc:['cr-people3', 3, '국가대표 감독'],
   doyun:['cr-people3', 4, '입단 동기'], senior:['cr-people3', 5, '선배'], junho:['cr-people3', 6, '어린이 팬'], rookie:['cr-people3', 7, '신인 후배'],
   dad:['cr-people4', 0, '아버지'], anchor:['cr-people4', 1, '방송 아나운서'], pd:['cr-people4', 2, '예능 PD'], mental:['cr-people4', 3, '심리 상담 코치'],
-  hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-people4', 6, '우리 아이'], kid2:['cr-people4', 7, '우리 아이'] };
+  hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-kids', 0, '우리 아이'], kid2:['cr-kids', 1, '우리 아이'] };
 const HERO_ROW = { sky:0, chae:1, jiyu:2, seo:3 };
-const SHEET_AR = { 'cr-people2':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-heroes':'188 / 240' };
+const SHEET_AR = { 'cr-people5':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-kids':'60 / 76', 'cr-heroes2':'188 / 240' };
+const SHEET_GRID = { 'cr-kids':[2, 1] };   // 그 밖의 인물 시트는 4칸 × 2줄
 // 히로인: 이름으로 찾음 (이야기 장면은 who:'h' + 이름). 표정 0 기본 · 1 웃음 · 2 부끄러움 · 3 걱정
 const heroOf = S => S.heroine || (typeof HEROES === 'object' && S.who === 'h' ? Object.keys(HEROES).find(k => HEROES[k].n === S.whoName) : null);
 function heroFace(S){
@@ -240,10 +242,10 @@ function heroFace(S){
   return /고백|설레|연인|좋아해|마음/.test(t) ? 2 : /걱정|미안|아파|다쳤|괜찮아요\?|속상|힘들/.test(t) ? 3 : /축하|최고|웃|좋아요|고마/.test(t) ? 1 : 0;
 }
 // 장면 배경: 정해 준 것(S.bg) → 히로인·사람·제목에 맞춰 고름
-const SC_BG = { cafe:'img/sc-cafe.jpg', park:'img/sc-park.jpg', wedding:'img/sc-wedding.jpg', nation:'img/sc-nation.jpg', abroad:'img/sc-abroad.jpg', press:'img/sc-press.jpg',
-  locker:'img/cr-locker.png', office:'img/cr-office.png', camp:'img/cr-camp.png', stage:'img/cr-stage.png', beach:'img/cr-beach.png' };
+const SC_BG = { cafe:'img/sc-cafe.jpg', park:'img/sc-park.jpg', wedding:'img/sc-wedding.jpg', nation:'img/sc-nation.jpg', abroad:'img/sc-abroad.jpg', airport:'img/sc-airport.jpg', press:'img/sc-press.jpg',
+  locker:'img/sc-locker.jpg', office:'img/sc-office.jpg', camp:'img/sc-camp.jpg', stage:'img/sc-stage.jpg', beach:'img/sc-beach.jpg' };
 // 새 그림(사용자가 곧 줌): img/index.json에 이름이 적히고 실제로 불러와질 때만 씀. 없으면 인물은 이름 첫 글자 동그라미, 배경은 비슷한 기존 배경, 가족 일러스트는 없이 대화만
-const NEW_IMG = { 'cr-people4':'png', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg' }, NEW_OK = {};
+const NEW_IMG = { 'cr-people4':'png', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg', 'cg-sky-baby':'jpg', 'cg-chae-baby':'jpg', 'cg-jiyu-baby':'jpg', 'cg-seo-baby':'jpg', 'cg-sky-little':'jpg', 'cg-chae-little':'jpg', 'cg-jiyu-little':'jpg', 'cg-seo-little':'jpg' }, NEW_OK = {};
 function newImgProbe(){
   if(typeof fetch !== 'function' || typeof Image !== 'function') return;
   fetch(new URL('img/index.json', document.baseURI).href).then(r => r.ok ? r.json() : []).catch(() => []).then(j => {
@@ -285,11 +287,11 @@ function talkChar(S, L, col){
   const h = heroOf(S), w = WHO[S.who];
   // 중요한 장면(첫 만남·설레는 사이·데이트·고백·결혼)은 전신 일러스트(img/hero-full.png, 4명 한 줄)
   if(h && HERO_ROW[h] != null && S.full) return `<i class="vn-ch full" style="--ar:296 / 720;background-image:url(img/hero-full.png);background-size:400% 100%;background-position:${HERO_ROW[h] * 100 / 3}% 0" aria-hidden="true"></i>`;
-  if(h && HERO_ROW[h] != null) return `<i class="vn-ch" style="--ar:${SHEET_AR['cr-heroes']};background-image:url(img/cr-heroes.png);background-size:400% 400%;background-position:${heroFace(S) * 100 / 3}% ${HERO_ROW[h] * 100 / 3}%" aria-hidden="true"></i>`;
-  if(w && (w[0] !== 'cr-people4' || NEW_OK['cr-people4'])) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:400% 200%;background-position:${(w[1] % 4) * 100 / 3}% ${Math.floor(w[1] / 4) * 100}%" aria-hidden="true"></i>`;
+  if(h && HERO_ROW[h] != null) return `<i class="vn-ch" style="--ar:${SHEET_AR['cr-heroes2']};background-image:url(img/cr-heroes2.png);background-size:400% 400%;background-position:${heroFace(S) * 100 / 3}% ${HERO_ROW[h] * 100 / 3}%" aria-hidden="true"></i>`;
+  const [gc, gr] = SHEET_GRID[w && w[0]] || [4, 2];
+  if(w && (w[0] !== 'cr-people4' || NEW_OK['cr-people4'])) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:${gc * 100}% ${gr * 100}%;background-position:${gc > 1 ? (w[1] % gc) * 100 / (gc - 1) : 0}% ${gr > 1 ? Math.floor(w[1] / gc) * 100 / (gr - 1) : 0}%" aria-hidden="true"></i>`;
   if(S.who === 'h' || S.ini) return `<span class="vn-ini" style="--ic:${S.iniCol || col}" aria-hidden="true"><b>${esc(S.ini || '?')}</b></span>`;
-  const c = L.career, p = myP(L);
-  return `<span class="vn-me" aria-hidden="true">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}</span>`;
+  return '';   // 말하는 상대가 없는 장면(내 혼잣말·해설)은 그림 없이 배경과 대화 상자만 (내 얼굴 동그라미는 보여 주지 않음)
 }
 // 결과 글을 주고받는 말로 나눔: "…" 따옴표는 상대가 한 말, 나머지는 해설, 호감도·인기·컨디션 같은 변화는 보상 배지
 const VN_CHIP = /\([^()]*(?:[+-]\d|호감도)[^()]*\)|인기 \d+(?: (?:올랐|내렸)습니다)?\.|컨디션 [가-힣 ]+\.|능력 포인트 \d+ 얻음 \(지금 \d+\)\.?|상금 [\d,억만 ]+원\.?/g;
@@ -358,14 +360,13 @@ function crTalk(S){
     ? `<button type="button" class="vn-o team" data-sk="opt" data-n="${o.n}">${emb(teamInfo(o.team), 'big')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`
     : `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}" data-sk="opt" data-n="${o.n}">${vnOptIco(o.t)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');
   const cols = teams ? ' teams' : list.length >= 5 && list.every(o => !o.s && o.t.length <= 14) ? ' two' : '';
-  const meOn = S.who !== 'me' && !cg && beats.some(x => x.k === 'me');
   const chipIco = t => /호감도/.test(t) ? LIFE_I.love : /인기/.test(t) ? LIFE_I.fame : /컨디션/.test(t) ? (/나쁨|최악/.test(t) ? LIFE_I.bad : LIFE_I.good) : /능력 포인트/.test(t) ? LIFE_I.sp : /원/.test(t) ? LIFE_I.money : /피로/.test(t) ? LIFE_I.tired : -1;
   const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${chipIco(t) >= 0 ? lifeIco(chipIco(t)) : ''}${esc(t)}</span>`).join('')}</div>` : '';
   // 같은 배경·같은 사람이면(대사만 넘김, 결과 화면) 등장 움직임을 다시 하지 않음: 그림이 다시 불러와지는 것처럼 깜빡이지 않게
-  const sig = `${talkBg(S, L)}|${cg || talkChar(S, L, col)}|${meOn}`, still = crTalk.sig === sig; crTalk.sig = sig;
-  return `<div class="vn spk-${b.k}${meOn ? ' duo' : ''}${still ? ' still' : ''}" style="background-image:url(${talkBg(S, L)})">
+  const sig = `${talkBg(S, L)}|${cg || talkChar(S, L, col)}`, still = crTalk.sig === sig; crTalk.sig = sig;
+  return `<div class="vn spk-${b.k}${still ? ' still' : ''}" style="background-image:url(${talkBg(S, L)})">
     <div class="vn-top">${crRes(L)}</div>
-    <div class="vn-stage${cg ? ' cg' : ''}"><span class="vn-them">${cg ? `<span class="vn-cg"><img src="${cg}" alt=""></span>` : talkChar(S, L, col)}</span>${meOn ? `<span class="vn-mine">${talkMe(L, col)}</span>` : ''}</div>
+    <div class="vn-stage${cg ? ' cg' : ''}"><span class="vn-them">${cg ? `<span class="vn-cg"><img src="${cg}" alt=""></span>` : talkChar(S, L, col)}</span></div>
     <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol}">${esc(name)}</b>` : ''}
       <span class="vn-txt">${esc(b.t)}</span>${chipHTML}${notes ? `<span class="vn-note">${notes}</span>` : ''}
       ${end ? '' : `<span class="vn-more" aria-hidden="true">▼</span>`}</button>
@@ -374,8 +375,6 @@ function crTalk(S){
 }
 // 사람 만나기 선택지 아이콘
 const vnOptIco = t => { const i = /^이야기 나누기|영상 통화/.test(t) ? LIFE_I.msg : /^선물|선물하기$/.test(t) ? LIFE_I.gift : /^데이트/.test(t) ? LIFE_I.date : /고백|청혼/.test(t) ? LIFE_I.love : -1; return i >= 0 ? lifeIco(i) : ''; };
-// 대화에서 나(내 선수)는 오른쪽에 얼굴로
-function talkMe(L, col){ const c = L.career, p = myP(L); return `<span class="vn-me" aria-hidden="true">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}</span>`; }
 
 /* ---------- 오늘 경기 대진 카드 ---------- */
 function crGame(S){
@@ -552,7 +551,7 @@ function foHome(S){
   const ICO = { roster:'list', trade:'swap', fa:'flag', draft:'check', moves:'next' };
   const opts = (S.opts || []).filter(x => !x.hide).map(x => `<button type="button" class="fo-b${x.key === 'trade' ? ' pri' : ''}" data-sk="opt" data-n="${x.n}">${skIco(ICO[x.key] || 'next')}<span class="tx"><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`).join('');
   return `<div class="fo" style="background-image:url(img/cr-office.png)">
-      <div class="fo-gm"><span class="tk-p" style="background-image:url(${skTint('cr-people2', col)});background-position:0 0" aria-hidden="true"></span><span class="tk-nm">단장</span></div>
+      <div class="fo-gm"><span class="tk-p" style="background-image:url(${skTint('cr-people5', col)});background-position:0 0" aria-hidden="true"></span><span class="tk-nm">단장</span></div>
       <div class="fo-card">${emb(T, 'big')}<b>${esc(T.name)}</b>
         <small>연봉 총액 <b>${eok(S.pay)}</b> / 상한 ${eok(S.cap)}</small><span class="fb big"><i style="width:${pct}%;background:${pct > 95 ? '#ff4d5e' : pct > 80 ? '#ffb800' : '#2ec463'}"></i></span>
         <small>트레이드 ${o.trades}/${TRADE_MAX}${off ? ` · FA ${o.fa}/${FA_MAX} · 드래프트 ${o.drafted ? '마침' : draftPick(L) + '순위'}` : ' · FA·드래프트는 시즌 뒤'}</small></div>

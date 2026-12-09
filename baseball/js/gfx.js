@@ -8,7 +8,7 @@
 const GX = { W:256, H:224, cv:null, ctx:null, key:'', anim:null, queue:[], raf:0, img:{}, tinted:{}, meta:{}, cam:{ x:0, y:0 }, lastAnimN:null, lastPlayN:null };
 const PAL = { sky:'#5c94fc', stand:'#3c3c64', fence:'#00682c', grass:'#38a838', grass2:'#4cbc4c', dirt:'#c88850', dirt2:'#b87840', line:'#fcfcfc',
   skin:'#f8b878', white:'#fcfcfc', black:'#000000', glove:'#a85010', bat:'#e4a050', ball:'#fcfcfc', ink:'#fcfc54', red:'#f83800' };
-const GX_FILES = ['steal-cut', 'bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cr-cage', 'cr-gym', 'cr-bullpen', 'cr-track', 'cr-room', 'cr-shop', 'cr-fansign', 'cr-rehab', 'cr-train', 'cr-life', 'cr-people', 'cr-people2', 'cr-props'];
+const GX_FILES = ['steal-cut', 'bg-pitch', 'bg-field', 'bg-pitch-n', 'bg-field-n', 'pitcher', 'batter', 'catcher', 'fielder', 'banners', 'banners2', 'umpire', 'umpire-s', 'runner', 'tv', 'fielder2', 'runner-s', 'fielder-set', 'run-g', 'run-b', 'slide', 'run-f', 'run-k', 'cs-cage', 'cs-gym', 'cs-bullpen', 'cs-track', 'cs-room', 'cs-shop', 'cs-fansign', 'cs-rehab', 'cr-train2', 'cr-life2', 'cr-people5', 'cr-people6', 'cr-props2'];
 // 결과 글씨 (banners.png를 쓸 때는 이 순서로 한 줄에 하나씩, 128×32)
 const BANNERS = ['스트라이크!', '볼', '헛스윙!', '파울', '안타!', '2루타!', '3루타!', '홈런!', '아웃!', '삼진!', '볼넷', '세이프!', '몸에 맞는 공'];
 const BANNERS2 = ['비디오 판독', '판정 번복!', '원심 유지', '견제!', '도루!', '병살!', '끝내기!', '게임 셋!'];
@@ -45,7 +45,7 @@ function gfxLoad(){
     const im = new Image();
     im.onerror = done;
     im.onload = () => { GX.img[n] = im; GX.tinted = {}; done(); };
-    im.src = new URL(`img/${n}.png`, document.baseURI).href;
+    im.src = new URL(`img/${n}.${(GX.meta[n] || {}).ext || 'png'}`, document.baseURI).href;   // 큰 배경은 jpg(meta.ext)
     });
   });
 }
@@ -867,11 +867,11 @@ function bgImg(name, color){ const im = color ? tinted(name, color) : GX.img[nam
 const standMe = (x, foot, col, sc = 1.6) => big(() => drawPerson('pitcher', 0, 0, col, 'set', false, 0), x, foot, sc);
 function drawSceneImg(sc, t){
   const col = sc.color || '#facc15', k = sc.kind, loop = t % 1.2;
-  if(!GX.img['cr-cage'] || !GX.meta['cr-train']) return false;
+  if(!GX.img['cs-cage'] || !GX.meta['cr-train2']) return false;
   const title = () => { R(0, 0, 256, 24, 'rgba(0,0,0,0.75)'); pxText(sc.title || '', 128, 5, PAL.ink, 12); };
   const bob = Math.round(Math.sin(t * 6) * 1.5);
   if(k === 'con' || k === 'eye'){
-    bgImg('cr-cage');
+    bgImg('cs-cage');
     // 피칭 머신(배경 가운데)에서 공이 날아오고 타자가 침. 선구안 훈련은 빠지는 공을 골라냄
     const n = Math.floor(t / 1.2), off = k === 'eye' && n % 2 === 1, q = Math.min(1, loop / 0.5);
     const sx = 128, sy = 100, tx = off ? 170 : 132, ty = off ? 190 : 168;
@@ -882,26 +882,26 @@ function drawSceneImg(sc, t){
     else ball(tx, ty, 4.5);
     if(off && loop > 0.55) pxText('볼! 잘 골라냈습니다', 128, 40, '#58d854', 12);
   } else if(k === 'pow'){
-    bgImg('cr-gym');
-    cell('cr-train', Math.floor(t * 1.6) % 2, 128, 214, col, false, 1.8);
+    bgImg('cs-gym');
+    cell('cr-train2', Math.floor(t * 1.6) % 2, 128, 214, col, false, 1.8);
     if(Math.floor(t * 1.6) % 2) pxText('으라차!', 128, 40, PAL.ink, 13);
   } else if(k === 'spd'){
-    bgImg('cr-track');
+    bgImg('cs-track');
     const x = 40 + ((t * 70) % 200);
-    cell('cr-train', 4 + Math.floor(t * 8) % 2, x, 212 + bob, col, false, 1.6);
+    cell('cr-train2', 4 + Math.floor(t * 8) % 2, x, 212 + bob, col, false, 1.6);
     for(let i = 0; i < 3; i++) R(x - 30 - i * 9, 206 + (i % 2) * 4, 3, 3, '#e8d8a8');
   } else if(k === 'sta'){
-    bgImg('cr-track');
+    bgImg('cs-track');
     const pushup = Math.floor(t / 2) % 2;
-    cell('cr-train', pushup ? 3 : 2, 128, 212 + (pushup ? 0 : -Math.abs(Math.round(Math.sin(t * 8) * 8))), col, false, 1.7);
+    cell('cr-train2', pushup ? 3 : 2, 128, 212 + (pushup ? 0 : -Math.abs(Math.round(Math.sin(t * 8) * 8))), col, false, 1.7);
     pxText(pushup ? '팔굽혀펴기' : '줄넘기', 128, 40, PAL.white, 12);
   } else if(k === 'def'){
-    bgImg('cr-track');
+    bgImg('cs-track');
     const q = (t % 1.4) / 1.4, fx = 70 + (Math.floor(t / 1.4) % 2) * 116, k2 = Math.min(1, q * 1.2), h = Math.sin(k2 * Math.PI) * 70;
     big(() => drawPerson(q < 0.8 ? 'fielder' : 'fielder-set', 0, 0, col, ['set', 'lift', 'throw', 'follow'][Math.floor(t * 10) % 4], false), 128 + (fx - 128) * Math.min(1, q * 1.3), 212, 2.6);
     ball(128 + (fx - 128) * k2, 180 - h, 3 + h / 18);
   } else if(k === 'vel' || k === 'ctl' || k === 'stf'){
-    bgImg('cr-bullpen');
+    bgImg('cs-bullpen');
     // 투수 그림은 앞모습(우리 쪽을 봄)이라, 공도 우리 쪽(화면 아래 포수 미트)으로 날아옴: 멀리서 작게 → 가까이 크게
     const pose = loop < 0.25 ? 'set' : loop < 0.45 ? 'lift' : loop < 0.55 ? 'throw' : 'follow';
     const hx = 118, hy = 206, q = Math.max(0, Math.min(1, (loop - 0.5) / 0.4));
@@ -910,37 +910,37 @@ function drawSceneImg(sc, t){
     if(loop >= 0.5){ const bend = k === 'stf' ? Math.sin(q * Math.PI) * 22 : 0; ball(78 + (hx - 78) * q + bend, 112 + (hy - 112) * q, 2 + q * q * 7); }
     if(k === 'vel' && loop > 0.85){ R(176, 34, 70, 22, '#000'); pxText(`${140 + Math.floor((t * 7) % 15)}km`, 211, 38, PAL.red, 13); }
   } else if(k === 'rest'){
-    bgImg('cr-room');
-    cell('cr-life', 3, 150, 214, col, false, 1.4);
+    bgImg('cs-room');
+    cell('cr-life2', 3, 150, 214, col, false, 1.4);
   } else if(k === 'clinic' || k === 'massage'){
-    bgImg('cr-rehab');
-    cell('cr-people', 6, 70, 214, null, true, 1.6);
-    cell('cr-life', k === 'clinic' ? 5 : 3, 170, 214, col, false, 1.5);
+    bgImg('cs-rehab');
+    cell('cr-people6', 6, 70, 214, col, true, 1.6);
+    cell('cr-life2', k === 'clinic' ? 5 : 3, 170, 214, col, false, 1.5);
   } else if(k === 'fans'){
-    bgImg('cr-fansign', col);
-    cell('cr-life', 0, 128, 150, col, false, 1.1);
-    cell('cr-people', 0, 60, 222, null, false, 1.5); cell('cr-people', 1, 200, 222, null, true, 1.5);
+    bgImg('cs-fansign');
+    cell('cr-life2', 0, 128, 150, col, false, 1.1);
+    cell('cr-people6', 0, 60, 222, col, false, 1.5); cell('cr-people6', 1, 200, 222, col, true, 1.5);
     for(let i = 0; i < 3; i++){ const hy = 110 - ((t * 30 + i * 25) % 70); pxText('♥', 150 + i * 18, hy, PAL.red, 12, true, false); }
   } else if(k === 'shop'){
-    bgImg('cr-shop', col);
-    cell('cr-people', 5, 206, 160, null, false, 1.3);
+    bgImg('cs-shop');
+    cell('cr-people6', 5, 206, 160, col, false, 1.3);
     standMe(80, 218 + bob, col);
   } else if(k.startsWith('ev-')){
     const e = k.slice(3), me = (x, f) => standMe(x, f, col);
     if(e === 'senior' || e === 'rival' || e === 'coach'){
-      bgImg('cr-cage');
+      bgImg('cs-cage');
       // 말을 거는 사람은 대화 창과 같은 그림(cr-people2, skin-career.js의 WHO): 레전드 3 · 라이벌 5 · 동료(선배) 6
-      cell('cr-people2', e === 'coach' ? 3 : e === 'rival' ? 5 : 6, 78, 216, col, false, 1.6);
+      cell('cr-people5', e === 'coach' ? 3 : e === 'rival' ? 5 : 6, 78, 216, col, false, 1.6);
       me(184, 216);
-      if(e === 'rival') cell('cr-props', 7, 128, 120 + bob, null, false, 1.3);
-    } else if(e === 'fan'){ bgImg('cr-fansign', col); cell('cr-people2', 1, 80, 218, col, false, 1.6); me(180, 218); }
-    else if(e === 'sponsor'){ bgImg('cr-shop', col); cell('cr-props', 5, 70, 216, null, false, 1.6); cell('cr-people2', 2, 128, 216, col, false, 1.5); cell('cr-train', 7, 196, 216, col, false, 1.4); }
-    else if(e === 'press'){ bgImg('cr-fansign', col); cell('cr-life', 1, 128, 196, col, false, 1.3); cell('cr-people2', 7, 50, 222, col, false, 1.4); cell('cr-people', 2, 208, 222, null, true, 1.4); if(Math.floor(t * 3) % 3 === 0) R(0, 0, 256, 224, 'rgba(255,255,255,0.25)'); }
-    else if(e === 'cold'){ bgImg('cr-room'); cell('cr-life', 4, 130, 214, col, false, 1.6); cell('cr-props', 6, 210, 200, null, false, 1.2); }
-    else if(e === 'birthday'){ bgImg('cr-room'); cell('cr-life', 6, 128, 214, col, false, 1.6); cell('cr-people2', 6, 200, 214, col, true, 1.4); cell('cr-props', 1, 50, 214, null, false, 1.2); cell('cr-props', 2, 210, 110 + bob, null, false, 1.2); }
-    else if(e === 'family'){ bgImg('cr-room'); cell('cr-life', 2, 128, 214, col, false, 1.6); }
-    else if(e === 'dinner' || e === 'secret'){ bgImg('cr-room'); cell('cr-people2', 6, 80, 214, col, false, 1.6); me(184, 214); }
-    else { bgImg('cr-room'); me(128, 214); }
+      if(e === 'rival') cell('cr-props2', 7, 128, 120 + bob, null, false, 1.3);
+    } else if(e === 'fan'){ bgImg('cs-fansign'); cell('cr-people5', 1, 80, 218, col, false, 1.6); me(180, 218); }
+    else if(e === 'sponsor'){ bgImg('cs-shop'); cell('cr-props2', 5, 70, 216, null, false, 1.6); cell('cr-people5', 2, 128, 216, col, false, 1.5); cell('cr-train2', 7, 196, 216, col, false, 1.4); }
+    else if(e === 'press'){ bgImg('cs-fansign'); cell('cr-life2', 1, 128, 196, col, false, 1.3); cell('cr-people5', 7, 50, 222, col, false, 1.4); cell('cr-people6', 2, 208, 222, col, true, 1.4); if(Math.floor(t * 3) % 3 === 0) R(0, 0, 256, 224, 'rgba(255,255,255,0.25)'); }
+    else if(e === 'cold'){ bgImg('cs-room'); cell('cr-life2', 4, 130, 214, col, false, 1.6); cell('cr-props2', 6, 210, 200, null, false, 1.2); }
+    else if(e === 'birthday'){ bgImg('cs-room'); cell('cr-life2', 6, 128, 214, col, false, 1.6); cell('cr-people5', 6, 200, 214, col, true, 1.4); cell('cr-props2', 1, 50, 214, null, false, 1.2); cell('cr-props2', 2, 210, 110 + bob, null, false, 1.2); }
+    else if(e === 'family'){ bgImg('cs-room'); cell('cr-life2', 2, 128, 214, col, false, 1.6); }
+    else if(e === 'dinner' || e === 'secret'){ bgImg('cs-room'); cell('cr-people5', 6, 80, 214, col, false, 1.6); me(184, 214); }
+    else { bgImg('cs-room'); me(128, 214); }
   } else return false;
   title();
   return true;

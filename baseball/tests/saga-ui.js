@@ -40,16 +40,17 @@ const SHOTS = process.env.SHOTS || '';
       const W = innerWidth, H = innerHeight, bad = [];
       if(skin){
         document.querySelectorAll('#sk *').forEach(e => {
-          if(e.closest('[hidden]') || e.closest('.sk-ov') || e.closest('svg') || /vn-ch|vn-ini|vn-me/.test(String(e.className))) return;   // 서 있는 사람 그림은 일부러 화면 아래로 잘림
+          if(e.closest('[hidden]') || e.closest('.sk-ov') || e.closest('svg') || /vn-ch|vn-ini/.test(String(e.className))) return;   // 서 있는 사람 그림은 일부러 화면 아래로 잘림
           const r = e.getBoundingClientRect(); if(!r.width || !r.height) return;
           const cs = getComputedStyle(e); if(cs.visibility === 'hidden' || cs.display === 'none') return;
           if(r.right > W + 1 || r.bottom > H + 1 || r.left < -1 || r.top < -1) bad.push(`${e.tagName}.${String(e.className).slice(0, 24)} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}`);
         });
       }
       const b = document.querySelector('#skBody');
-      return { scroll: skin && b ? (b.scrollHeight > b.clientHeight + 1 || b.classList.contains('scroll')) : false, wide: document.documentElement.scrollWidth > W + 1, bad: bad.slice(0, 3),
+      return { mine: !!document.querySelector('.vn-mine, .vn-me'), scroll: skin && b ? (b.scrollHeight > b.clientHeight + 1 || b.classList.contains('scroll')) : false, wide: document.documentElement.scrollWidth > W + 1, bad: bad.slice(0, 3),
         txt: skin ? document.querySelector('#sk').innerText : document.querySelector('#app').innerText, has: need ? !!document.querySelector(need) : true, kind: UI.S.kind || '' };
     }, [skin, need]);
+    if(o.mine) errors.push(`${tag} ${where}: 대화 창에 내 선수 얼굴(.vn-mine·.vn-me)이 보임`);   // 사용자 요청: 내 얼굴 동그라미는 없앰
     if(!o.has) errors.push(`${tag} ${where}: ${need} 없음 (${o.kind})`);
     if(o.scroll) errors.push(`${tag} ${where}: 한 화면을 넘침(스크롤)`);
     if(o.wide) errors.push(`${tag} ${where}: 가로로 넘침`);
@@ -181,9 +182,17 @@ const SHOTS = process.env.SHOTS || '';
     // 아이 탄생 장면: 이름 고르기
     await page.evaluate(() => { const L = CR(), s = SG(L), f = s.fam; f.kids = []; f.seen = { newly:1, anniv:1 }; s.q = []; sgQ(L, { t:'fam', id:'baby' }); f.seen.baby = L.season; saveLeague(); go(careerHome, 'click'); });
     await check(page, tag, '아이 탄생 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-baby'));
+    if(view === '1' && !(await page.evaluate(() => !!document.querySelector('.vn-cg img[src*="cg-jiyu-baby"]')))) errors.push(`${tag}: 아이 탄생 일러스트가 나오지 않음`);
     const nb = await page.evaluate(() => UI.S.opts.length); if(nb < 4) errors.push(`${tag}: 아이 이름 고르기 선택지가 ${nb}개`);
     view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
     for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    if(!(await page.evaluate(() => (SG(CR()).cg.jiyu || []).includes('baby')))) errors.push(`${tag}: 아이 탄생 일러스트 기록이 앨범에 없음`);
+    // 리틀야구 입단 장면 일러스트(cg-jiyu-little)와 민서연 아이 탄생 일러스트(cg-seo-baby)
+    await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.little = L.season; sgQ(L, { t:'fam', id:'little' }); saveLeague(); go(careerHome, 'click'); });
+    await check(page, tag, '리틀야구 입단 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-little'));
+    if(view === '1' && !(await page.evaluate(() => !!document.querySelector('.vn-cg img[src*="cg-jiyu-little"]')))) errors.push(`${tag}: 리틀야구 일러스트가 나오지 않음`);
+    await passScenes(page, tag, view, '');
+    if(!(await page.evaluate(() => (SG(CR()).cg.jiyu || []).includes('little')))) errors.push(`${tag}: 리틀야구 일러스트 기록이 앨범에 없음`);
     if(await page.evaluate(() => SG(CR()).fam.kids.length) !== 1) errors.push(`${tag}: 아이가 태어나지 않음`);
     // 경기장 장면(가족 일러스트 cg-*-family)
     await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.stadium = L.season; sgQ(L, { t:'fam', id:'stadium' }); saveLeague(); go(careerHome, 'click'); });
