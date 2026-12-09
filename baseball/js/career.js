@@ -430,7 +430,12 @@ function careerRetire(via, why){
   crLog(L, `${p.name} 은퇴.${hof ? ' 명예의 전당 헌액!' : ''}`);
   if(typeof sagaEpilogue === 'function') c.final.push(...sagaEpilogue(L));   // 국가대표·해외·연인 이야기 (career-saga.js)
   if(typeof badgeCheck === 'function') badgeCheck(L);
-  saveLeague(); go(careerHome, via, c.final);
+  // 은퇴 엔딩 장면: 기자회견 → 라커룸 → 이야기 결과 → 가족 → 팬들의 함성 → 선수 생활 카드 (career-end.js). 실패하면 예전처럼 글만
+  c.endSc = null;
+  if(typeof retireScenes === 'function'){ try { c.endSc = retireScenes(L); retireAlbum(L); } catch(e){ console.error(e); c.endSc = null; } }
+  saveLeague();
+  if(c.endSc && c.endSc.length) go(() => retireScene(0), via);
+  else go(careerHome, via, c.final);
 }
 
 /* ---------- 정보 · 설정 ---------- */

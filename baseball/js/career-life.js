@@ -206,13 +206,14 @@ function visitScreen(msg){
     { n:8, key:'donate', t:`기부하기 (연봉의 10%, ${won(Math.round(c.salary * 0.1))})`, s: c.donated === L.season ? '이번 시즌에는 이미 했습니다.' : '인기가 4 오릅니다. 시즌에 한 번.', act: () => { const cost = Math.round(c.salary * 0.1); if(c.donated === L.season){ stay('이번 시즌에는 이미 기부했습니다.'); return; } if(c.money < cost){ stay('돈이 모자랍니다.'); return; } c.money -= cost; c.donated = L.season; c.fame += 4; saveLeague(); stay(`기부했습니다. 인기 4 올라 ${c.fame}.`); } },
     { n:6, key:'vac', day:true, t:'휴가 (150만 원)', s: lock || '하루를 통째로 쉽니다. 피로가 크게 풀리고 컨디션이 좋아집니다.', act: v => done ? stay(lock) : vacation(v) },
     { n:5, key:'clinic', day:true, t: c.hurt > 0 ? '재활 센터 (100만 원)' : '마사지 숍 (50만 원)', s: lock || (c.hurt > 0 ? '부상이 2일 빨리 낫습니다.' : '컨디션이 한 단계 좋아집니다.'), act: v => done ? stay(lock) : clinic(v) },
+    { n:12, key:'found', t:'야구 재단과 큰 선물', s:'장학금·리틀야구장·재단 설립, 아버지 가게 새 단장. 큰돈을 쓰면 인기와 감독 신뢰도가 오릅니다.', act: v => typeof foundScreen === 'function' ? go(foundScreen, v) : stay('') },
     { n:11, key:'people', t:'사람 만나기', s:'아는 사람을 만나 이야기 나누고 선물하고 데이트합니다. 하루 한 번.', act: v => typeof peopleScreen === 'function' ? go(peopleScreen, v) : stay('') },
     { n:10, key:'mini', t:'미니게임 연습장', s:'타격 연습장, 번트 챌린지, 도루 챌린지. 재미로 하는 연습이라 하루 일정과 상관없습니다.', act: v => mgOpen('career', v) },
   ] };
 }
 // 마을 지도(화면 보며 하기)의 장소 → 할 수 있는 일. 야구장·훈련장은 첫 화면의 경기·훈련으로 감
 const TOWN = [
-  { id:'office', name:'구단 사무실', desc:'기부 · 개인 코치', keys:['donate', 'pcoach'], at:[6, 16, 22, 16] },
+  { id:'office', name:'구단 사무실', desc:'기부 · 야구 재단 · 개인 코치', keys:['donate', 'pcoach', 'found'], at:[6, 16, 22, 16] },
   { id:'stadium', name:'야구장', desc:'오늘 경기', home:'play', at:[34, 9, 33, 23] },
   { id:'field', name:'훈련장', desc:'하루 한 번 훈련', home:'train', at:[71, 16, 27, 17] },
   { id:'shop', name:'스포츠 용품점', desc:'장비 · 소모품', keys:['shop'], at:[3, 38, 27, 17] },

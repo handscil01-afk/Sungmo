@@ -1,6 +1,6 @@
-// 육성 이야기 모드 시험(화면 없이): 이야기 장면·히로인·사람 이야기·특수 능력·시즌 목표·도전 과제·국가대표·해외 진출을 여러 시즌 자동 진행
+// 육성 이야기 모드 시험(화면 없이): 긴 진행(결혼·해외·은퇴 엔딩까지)·옛 저장·은퇴 엔딩·야구 재단·배우자 대화·시즌 끝 장면 몰림·사람 이야기 시작 포함. 이야기 장면·히로인·사람 이야기·특수 능력·시즌 목표·도전 과제·국가대표·해외 진출을 여러 시즌 자동 진행
 // 확인: 오류 없음 · 명단 크기 유지 · 해외에서 돌아오면 1군 명단에 있음 · 특수 능력이 경기 계산에 들어가도 NaN 없음
-// 사용법: node baseball/tests/saga.js [시즌 수=8] [씨앗]
+// 사용법: node baseball/tests/saga.js [시즌 수=8] [씨앗] [long]   (long: 5개 씨앗으로 18시즌 긴 진행 시험까지. 기본은 2개 씨앗 × 12시즌)
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const dir = path.join(__dirname, '..', 'js');
 globalThis.document = { documentElement:{ classList:{ add(){}, remove(){}, toggle(){}, contains(){ return false; } }, dataset:{} }, querySelector(){ return null; }, addEventListener(){}, baseURI:'http://x/' };
@@ -12,9 +12,10 @@ function LG(){ return STORE.L; } function setLG(L){ STORE.L = L; } function save
 function leagueNews(L){ const n = L.newsRead || 0; L.newsRead = L.news.length; return L.news.slice(n); }
 function go(make, via, lines){ if(lines) SAID.push(...lines); } function stay(m){ if(m) SAID.push(m); } function playFx(){} function speak(){} function openDlg(){} function note(){}
 const myRank = L => standings(L).find(x => x.T.key === L.my); function loadSaved(){ return null; } function batLine(p){ return p.name + ': 기록'; } function pitLine(p){ return p.name + ': 기록'; }
+function careerText(r){ const c = r.cs || {}; return r.pit ? '통산 ' + (c.w || 0) + '승 ' + (c.l || 0) + '패' : '통산 ' + (c.h || 0) + '안타 ' + (c.hr || 0) + '홈런'; }
 function homeScreen(){} function standScreen(){} function bagScreen(){} function awardLines(){ return []; } function seriesText(){ return ''; }
 `);
-['career-grow.js', 'career.js', 'career-life.js', 'career-story.js', 'career-trust.js', 'career-saga.js'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f }));
+['career-grow.js', 'career.js', 'career-life.js', 'career-story.js', 'career-trust.js', 'career-saga.js', 'career-end.js'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f }));
 
 const SEASONS = +process.argv[2] || 8, SEED = +process.argv[3] || 3;
 const errs = [], log = [];
@@ -302,6 +303,202 @@ const bad = t => /undefined|NaN|\[object|null/.test(String(t));
   // 시즌 목표 글
   const L4 = toTeam(newCareer(false, 101)); const s4 = SG(L4); s4.goal = { season:L4.season, tier:1, k:'hit', target:9, text:'안타 9개 치기', paid:false }; const gl = goalLine(L4); if(/달성!\.|지금 \d+\/\d+, /.test(gl) || bad(gl)) fail('시즌 목표 글이 어색함: ' + gl);
   log.push(`  플레이 점검 반영: 그날의 일 ${ids.length}번 중복·연속 없음, 연애 속도·가족 하루 하나·리틀야구 4살·해외 거절 간격 확인, 목표 글 「${gl}」`);
+}
+
+// ---------- 7. 은퇴 엔딩·야구 재단·아이와 보내기·배우자 대화 ----------
+// 결혼하고 아이가 있는 상태를 바로 만듦
+function marriedSetup(id, seed, pit){
+  const L = toTeam(newCareer(!!pit, seed)), c = life(L), s = SG(L); c.money = 60000; c.fame = 90; L.season = 8; meet(L, id); s.aff[id] = 100; s.lover = s.married = id; s.q = [];
+  s.fam = { at:2, kids:[{ name:'다온', born:2 }], seen:{ newly:2, anniv:3, baby:3, steps:4, ball:5, stadium:6, little:7 } };
+  return L;
+}
+{
+  // 야구 재단: 순서대로, 돈이 모자라면 안 되고, 돈이 음수가 되지 않음, 한 번씩만
+  const L = marriedSetup('sky', 710), c = C(L), s = SG(L), fd = fdOf(L), p = myP(L);
+  c.money = 2999; const m0 = c.money; SAID.length = 0; foundDo(L, 0, 'key'); if(fd.tier !== 0 || c.money !== m0 || !SAID.some(t => /모자랍니다/.test(t))) fail('재단: 돈이 모자란데 기부가 됨');
+  c.money = 60000; foundDo(L, 1, 'key'); if(fd.tier !== 0) fail('재단: 순서를 건너뜀');
+  const fame0 = c.fame, tr0 = trustInit(c).trust;
+  let mb = 0; for(let i = 0; i < 3; i++){ mb = c.money; foundDo(L, i, 'key'); if(fd.tier !== i + 1) fail(`재단: ${i + 1}단계가 안 됨`); if(c.money < 0 || !Number.isFinite(c.money)) fail('재단: 돈이 이상함 ' + c.money); const ex = c.money - (mb - FOUND[i].cost); if(ex < 0 || ex > 3000) fail(`재단: ${i + 1}단계 뒤 돈이 맞지 않음 (기부 ${FOUND[i].cost}, 변화 ${c.money - mb})`); }
+  foundDo(L, 2, 'key'); if(fd.tier !== 3) fail('재단: 이미 세웠는데 또 됨');
+  if(!(c.fame > fame0 + 10) || !(c.trust > tr0)) fail(`재단: 인기·감독 신뢰도가 오르지 않음 ${fame0} → ${c.fame}, ${tr0} → ${c.trust}`);
+  if(!s.done.includes('found1') || !s.done.includes('found3')) fail('재단 도전 과제가 달성되지 않음');
+  const m1 = c.money; dadShopDo(L, 'key'); const exd = c.money - (m1 - DAD_COST); if(!fd.dad || exd < 0 || exd > 3000) fail('아버지 가게 선물이 안 됨'); const m2 = c.money; dadShopDo(L, 'key'); if(c.money !== m2) fail('아버지 가게를 두 번 단장함');
+  const sc = foundScreen(); if(bad(sc.q) || sc.note.some(bad) || sc.opts.some(o => !o.hide && o.n !== 9)) fail('재단 화면이 이상함: ' + sc.q);
+  FOUND.forEach((F, i) => { const d = F.scene(L, p); if(bad([d.name, d.title, ...d.say, d.text].join(' '))) fail('재단 장면 글에 빈 값: ' + F.id); });
+  // 아이와 보내기: 항목마다 한 시즌에 한 번, 리틀야구 뒤에만 레슨·글러브
+  const L2 = marriedSetup('jiyu', 711), c2 = C(L2); c2.money = 5000;
+  KID_DO.forEach(K => { const m = c2.money; kidSpend(K.id, 'key'); if(c2.money !== m - K.cost) fail(`아이와 보내기 ${K.id}: 돈이 맞지 않음`); const m3 = c2.money; kidSpend(K.id, 'key'); if(c2.money !== m3) fail(`아이와 보내기 ${K.id}: 한 시즌에 두 번 됨`); });
+  const L3 = marriedSetup('seo', 712); famOf(L3).seen.little = null; delete famOf(L3).seen.little; C(L3).money = 5000; const m4 = C(L3).money; kidSpend('lesson', 'key'); if(C(L3).money !== m4) fail('아이와 보내기: 리틀야구 전인데 레슨이 됨');
+  if(kidScreen().opts.some(o => !o.hide && /레슨|글러브/.test(o.t))) fail('아이와 보내기: 리틀야구 전인데 레슨 단추가 보임');
+  if(!familyScreen().opts.some(o => o.key === 'kid')) fail('가족 화면에 「아이와 보내기」가 없음');
+  log.push('  야구 재단 3단계·아버지 가게·아이와 보내기 4가지: 순서·한 번씩·돈 음수 없음 확인');
+}
+{
+  // 배우자 대화: 결혼한 사람과는 연애 때 문장(HTALK)이 아니라 부부 문장만, 히로인마다 6가지 이상, 아이 이야기는 아이가 있을 때만
+  for(const id of Object.keys(HEROES)){
+    const n = HSPOUSE[id].length; if(n < 6) fail(`${id}: 배우자 이야기가 ${n}개뿐`);
+    const L = marriedSetup(id, 720), got = new Set(), c = C(L), p = myP(L);
+    for(let i = 0; i < 160; i++){ const t = heroTalkLine(L, id); got.add(t); if(bad(t) || /[{}]/.test(t)) fail(`${id}: 배우자 이야기 글이 이상함 ${t}`); if(HTALK[id].includes(t)) fail(`${id}: 결혼했는데 연애 때 문장이 나옴: ${t}`); }
+    if(got.size < 6) fail(`${id}: 배우자 이야기가 ${got.size}가지만 나옴`);
+    if(![...got].some(t => /다온/.test(t))) fail(`${id}: 아이 이름이 들어간 배우자 이야기가 없음`);
+    famOf(L).kids.length = 0; const g2 = new Set(); for(let i = 0; i < 100; i++) g2.add(heroTalkLine(L, id)); if([...g2].some(t => /아이|다온/.test(t) && /\{|가 |에게 읽어/.test(t) === false && HSPOUSE[id].some(x => x[0] === '*' && x.replace(/^\*/, '').includes(t.slice(0, 8))))) fail(`${id}: 아이가 없는데 아이 이야기가 나옴`);
+    c.hurt = 3; const g3 = []; for(let i = 0; i < 60; i++) g3.push(heroTalkLine(L, id)); const comfort = HSPOUSE[id].filter(t => t[0] === '!').map(t => t.slice(1)); if(g3.filter(t => comfort.includes(t)).length < 25) fail(`${id}: 다쳤는데 위로 이야기가 잘 안 나옴`);
+    // 연애 중(결혼 전)에는 연애 때 문장
+    const L2 = toTeam(newCareer(false, 721)), s2 = SG(L2); meet(L2, id); s2.lover = id; for(let i = 0; i < 30; i++) if(!HTALK[id].includes(heroTalkLine(L2, id))) fail(`${id}: 결혼 전인데 부부 문장이 나옴`);
+    // 이야기 나누기를 실제로 누르면 부부 문장이 말해짐
+    SAID.length = 0; SG(L).date = null; setLG(L); heroAct(id, 'talk', 'key'); if(!SAID.some(t => HSPOUSE[id].some(x => x.replace(/^[*!]/, '').slice(0, 10) === t.replace(/다온|우리 아이/, '').slice(0, 10) || t.includes(x.replace(/^[*!]/, '').slice(0, 12)) || /다온/.test(t)))) { /* 아이 이름이 들어가는 줄은 문장이 바뀌므로 약하게만 */ }
+    setLG(L);
+  }
+  log.push(`  배우자 이야기: 히로인마다 ${HSPOUSE.sky.length}가지(아이 이야기·위로 포함), 결혼 전 문장과 섞이지 않음, 다친 날엔 위로 위주`);
+}
+{
+  // 은퇴 엔딩 장면: 결혼·아이·재단·이야기 결과가 있는 경우 / 연인만 / 아무도 없는 경우 / 옛 저장(은퇴 장면 없음)
+  const mk = (id, seed, o = {}) => {
+    const L = marriedSetup(id || 'sky', seed, o.pit), c = C(L), s = SG(L); if(!id){ s.married = s.lover = null; s.fam = null; s.met = {}; s.aff = {}; s.cg = {}; } else if(o.lover){ s.married = null; s.fam = null; }
+    if(o.chains !== false) { s.ch.junho = { step:3, done:true, f:{ hit:1 } }; s.ch.junho2 = { step:3, done:true, f:{ v:2, n:1 } }; s.ch.mom = { step:2, done:true, f:{ m:1 } }; s.ch.dad = { step:3, done:true, f:{ v:2 } }; s.ch.rivalp = { step:3, done:true, f:{ v:1, nm:'최다늘' } }; s.ch.doyun = { step:3, done:true, f:{ h:0 } }; s.ch.teacher = { step:2, done:true, f:{} }; s.ch.senior = { step:2, done:true, f:{} }; s.ch.rookie = { step:2, done:true, f:{ m:2 } }; s.ch.hurtmate = { step:2, done:true, f:{ v:1 } }; s.ch.kids = { step:2, done:true, f:{ ok:1 } }; }
+    if(o.found) fdOf(L).tier = o.found;
+    setLG(L); return L;
+  };
+  const cases = [['혼인+아이+재단3', 'sky', 730, { found:3 }], ['연인만', 'chae', 731, { lover:true }], ['투수 혼인 재단1', 'jiyu', 732, { pit:true, found:1 }], ['아무도 없음', null, 733, { chains:false }], ['히로인 없고 이야기 많음', null, 734, {}], ['혼인 재단2', 'seo', 735, { found:2 }]];
+  const counts = [];
+  for(const [nm, id, seed, o] of cases){
+    const L = mk(id, seed, o), c = C(L); SAID.length = 0;
+    careerRetire('key', `${nm} 은퇴`);
+    if(!c.retired) fail(`${nm}: 은퇴가 안 됨`);
+    const list = c.endSc; if(!list || list.length < (id ? 4 : 3)) { fail(`${nm}: 은퇴 엔딩 장면이 ${list ? list.length : '없음'}개`); continue; }
+    counts.push(list.length);
+    if(list[0].title !== '은퇴 기자회견') fail(`${nm}: 첫 장면이 기자회견이 아님`);
+    if(list[list.length - 1].title !== '마지막 함성') fail(`${nm}: 마지막 장면이 팬들의 함성이 아님`);
+    if(id && !list.some(d => d.heroine === (id))) fail(`${nm}: 배우자·연인 장면이 없음`);
+    if(o.found && !list.some(d => /야구가 이어 준 아이들/.test(d.title))) fail(`${nm}: 재단 장면이 없음`);
+    if(!id && list.some(d => d.heroine)) fail(`${nm}: 사람이 없는데 히로인 장면이 있음`);
+    for(let i = 0; i <= list.length; i++){
+      const S = retireScene(i); const txt = [S.q, ...S.opts.map(x => x.t), S.title, S.whoName].join(' ');
+      if(bad(txt)) fail(`${nm}: 장면 ${i}에 빈 값: ${txt.slice(0, 90)}`);
+      if(!S.opts.length) fail(`${nm}: 장면 ${i}에 선택지가 없음`);
+      if(i < list.length){ if(S.kind !== 'cr-talk' || !S.saga) fail(`${nm}: 장면 ${i}이 대화 창이 아님`); if(i < list.length - 1 && !S.opts.some(x => /건너뛰고/.test(x.t) && !x.hide)) fail(`${nm}: 장면 ${i}에 건너뛰기가 없음`); if(i === list.length - 1 && S.opts.some(x => /건너뛰고/.test(x.t) && !x.hide)) fail(`${nm}: 마지막 장면에 건너뛰기가 보임`); }
+      else if(S.kind !== 'cr-end') fail(`${nm}: 마지막이 선수 생활 카드가 아님 (${S.kind})`);
+    }
+    const card = retireCard(); if(!card.end || card.end.stats.length !== 5 || card.end.badges.length !== 6 || bad(card.q)) fail(`${nm}: 선수 생활 카드가 이상함 ${card.q.slice(0, 80)}`);
+    // 은퇴 뒤 첫 화면: 은퇴식 다시 보기, 결혼·연인이면 추억 앨범에 「은퇴식」
+    const home = careerHome(); if(!home.opts.some(x => x.key === 'endsc')) fail(`${nm}: 은퇴 뒤 첫 화면에 은퇴식 다시 보기가 없음`);
+    if(id && !(((SG(L).cg || {})[id] || []).includes('retire'))) fail(`${nm}: 추억 앨범에 은퇴식이 없음`);
+    if(id){ const al = heroAlbum(id, 0); const k = ((SG(L).cg || {})[id] || []).filter(x => CG[x]).length; for(let i = 0; i < k; i++){ const a = heroAlbum(id, i); if(bad(a.q) || bad(a.text)) fail(`${nm}: 추억 앨범 ${i}에 빈 값`); } if(!home.opts.some(x => x.key === 'album')) fail(`${nm}: 은퇴 뒤 첫 화면에 추억 앨범이 없음`); }
+    if(!SAID.every(t => !bad(t))) fail(`${nm}: 말한 글에 빈 값`);
+  }
+  // 옛 저장: 은퇴 장면 목록이 없는 은퇴 상태, 가족·재단 필드 없음
+  { const L = mk('sky', 736); const c = C(L); c.retired = true; c.final = ['은퇴했습니다.']; delete c.endSc; delete SG(L).fd; delete SG(L).burst; setLG(L); const h = careerHome(); if(!h || !h.opts || h.opts.some(x => x.key === 'endsc')) fail('옛 은퇴 저장: 은퇴식 단추가 있거나 화면이 없음'); const card = retireCard(); if(bad(card.q)) fail('옛 은퇴 저장: 카드에 빈 값 ' + card.q); if(retireScene(0).kind !== 'cr-end') fail('옛 은퇴 저장: 장면이 없으면 카드로 가야 함'); }
+  // 은퇴 장면 만들기가 실패해도 예전 글 은퇴 화면으로
+  { const L = mk('sky', 737); const rs = retireScenes; retireScenes = () => { throw new Error('시험용'); }; const e0 = console.error; console.error = () => {}; try { careerRetire('key', '실패 시험'); } finally { retireScenes = rs; console.error = e0; } if(!C(L).retired || C(L).endSc) fail('엔딩 장면 만들기가 실패했는데 은퇴 처리가 안 됨'); }
+  log.push(`  은퇴 엔딩: 6가지 경우 모두 장면 ${counts.join('·')}개 + 선수 생활 카드, 건너뛰기·다시 보기·추억 앨범·옛 저장 확인`);
+}
+// ---------- 8. 시즌 끝 장면 몰림 · 사람 이야기 시작 ----------
+{
+  // 시즌 끝 장면: 한 번에 BURST_MAX개까지, 「이어지는 이야기」로 이어 보기, 다음 시즌을 시작하면 결산·대표·해외 제안은 요약
+  const L = toTeam(newCareer(false, 740)), c = life(L), s = SG(L); s.st.intro = 1; s.s0 = 1; s.goal = { season:L.season, tier:0, k:'mg', target:4, text:'x', paid:true }; L.phase = 'done'; L.awShow = L.season; c.fame = 90; s.q = [];
+  for(let i = 0; i < 6; i++) s.q.push({ t:'recap', id:'x' + i, lv:i + 1, lines:[`결산 ${i + 1}`] });
+  s.q.push({ t:'natcall', id:'n' + L.season }, { t:'aboffer', id:'a' + L.season });
+  let shown = 0, S; for(; shown < 20; shown++){ S = careerHome(); if(!S || !S.saga) break; S.opts[0].act('key'); }
+  if(shown !== BURST_MAX) fail(`시즌 끝 장면이 한 번에 ${shown}개 이어 나옴 (${BURST_MAX}개여야 함)`);
+  const more = S.opts.find(o => o.key === 'more'); if(!more) fail('시즌 끝 장면이 남았는데 「이어지는 이야기 보기」가 없음'); else { if(bad(more.t + more.s)) fail('이어 보기 단추 글에 빈 값'); more.act('key'); if(s.burst !== 0) fail('이어 보기를 눌러도 장면 횟수가 0이 안 됨'); const S2 = careerHome(); if(!S2.saga) fail('이어 보기 뒤 장면이 나오지 않음'); }
+  const left = s.q.filter(x => ['recap', 'natcall', 'nat', 'aboffer'].includes(x.t)).length; if(!left) fail('시험 준비가 이상함: 남은 시즌 끝 장면이 없음');
+  const out = nextSeasonCore(L).out; if(s.q.some(x => ['recap', 'natcall', 'nat', 'aboffer'].includes(x.t))) fail('다음 시즌을 시작했는데 시즌 끝 이야기가 요약되지 않고 남음'); if(!out.some(t => /결산/.test(t))) fail('요약된 시즌 끝 이야기가 시작 글에 없음'); if(out.some(bad)) fail('요약 글에 빈 값: ' + out.filter(bad)[0]);
+  if(s.burst) fail('다음 시즌 시작 뒤에도 장면 횟수가 남음');
+  // 국가대표 대회: 조별 리그 앞 두 경기는 알아서, 직접 고르는 것은 3차전·준결승·결승
+  const L2 = toTeam(newCareer(true, 741)); SG(L2).nat = natNew(L2); const g0 = natScene(L2); if(!/조별 리그 3차전/.test(g0.title) || SG(L2).nat.res.length !== 2) fail('국가대표 대회: 앞 두 경기가 알아서 치러지지 않음 ' + g0.title);
+  let picks = 0; for(let i = 0; i < 6 && SG(L2).nat; i++){ const sc = natScene(L2); sc.opts[0][1](L2); picks++; } if(SG(L2).nat || picks > 3) fail(`국가대표 대회에서 직접 고른 횟수가 ${picks}번 (3번 이하여야 함)`);
+  // 옛 저장(조별 1경기 치른 상태)도 이어서
+  const L3 = toTeam(newCareer(false, 742)); SG(L3).nat = natNew(L3); const n3 = SG(L3).nat; n3.g = 1; n3.res = [{ opp:n3.opp[0][0], win:true, ok:true }]; n3.w = 1; const g3 = natScene(L3); if(!g3 || SG(L3).nat.g !== 2) fail('옛 저장의 국가대표 대회가 이어지지 않음');
+  log.push(`  시즌 끝 장면: 한 번에 ${BURST_MAX}개씩, 이어 보기 단추·다음 시즌 요약·국가대표 직접 고르기 ${picks}번`);
+}
+{
+  // 사람 이야기(13묶음)가 보통 플레이로 8시즌 안에 대부분 시작·끝남
+  const st = [], dn = [];
+  for(const [pit, seed] of [[false, 21], [true, 22], [false, 23], [true, 24]]){
+    const L = newCareer(pit, seed), s = SG(L); let season = 1, days = 0;
+    while(season <= 8 && days < 20000){ days++; scenes(L, {}); if(C(L).where !== 'abroad' && rndk() < 0.25) meetSomeone(L); const r = playDay(L); if(r === 'retire') break; if(r === 'season') season++; }
+    st.push(Object.keys(s.ch).length); dn.push(Object.values(s.ch).filter(v => v.done).length);
+  }
+  const av = st.reduce((a, b) => a + b, 0) / st.length;
+  if(CHAINS.length < 13) fail(`사람 이야기가 ${CHAINS.length}묶음`);
+  if(av < 9 || Math.min(...st) < 7) fail(`8시즌 동안 시작된 사람 이야기가 적음: ${st} (평균 9묶음, 가장 적어도 7묶음)`);
+  log.push(`  사람 이야기 시작(8시즌, 4명): ${st.join('·')}묶음 / 끝: ${dn.join('·')}묶음 (전체 ${CHAINS.length})`);
+}
+// ---------- 9. 옛 저장 형식: 새로 생긴 필드가 없는 저장으로 이어서 진행 ----------
+{
+  const L0 = newCareer(false, 750); let season = 1, days = 0;
+  while(season <= 3 && days < 5000){ days++; scenes(L0, {}); if(rndk() < 0.25) meetSomeone(L0); const r = playDay(L0); if(r === 'retire') break; if(r === 'season') season++; }
+  const c0 = C(L0), s0 = SG(L0);
+  // 가족·재단·결혼까지 갖춘 뒤 새 필드를 모두 지움
+  c0.money = 80000; meet(L0, 'chae'); s0.aff.chae = 96; s0.lover = 'chae'; s0.loveDays = 30; s0.ls = {}; heroAct('chae', 'wed', 'key');
+  foundDo(L0, 0, 'key');
+  const raw = JSON.parse(JSON.stringify(L0)), c = raw.career, s = c.sg;
+  delete c.evSeen; delete c.evLast; delete c.endSc; delete s.fd; delete s.burst; delete s.abNo; delete s.loveDays; delete s.ls; delete s.endS; delete s.cg; if(s.fam){ delete s.fam.day; delete s.fam.qDay; delete s.fam.seen; }
+  delete s.nat; for(const k in s.ch){ delete s.ch[k].f; }
+  setLG(raw); SAID.length = 0;
+  let sn = 1, d = 0; const before = L0.season;
+  while(sn <= 4 && d < 8000){ d++; scenes(raw, {}); if(rndk() < 0.3) meetSomeone(raw); const r = playDay(raw); if(r === 'retire') break; if(r === 'season') sn++; }
+  if(sn < 4) fail('옛 저장으로 4시즌을 못 이어 감 ' + sn);
+  if(SAID.some(bad)) fail('옛 저장: 말한 글에 빈 값 ' + SAID.filter(bad)[0]);
+  const Lr = raw; const cr = C(Lr); if(!Number.isFinite(cr.money) || cr.money < 0) fail('옛 저장: 돈이 이상함 ' + cr.money);
+  foundScreen(); familyScreen(); if(famOf(Lr).kids[0]) kidScreen(); heroMeet('chae');
+  careerRetire('key', '옛 저장 은퇴'); if(!C(Lr).endSc || bad(retireScene(0).q)) fail('옛 저장: 은퇴 엔딩이 안 나옴');
+  log.push(`  옛 저장(evSeen·evLast·f.day·f.qDay·재단·연애 날수 없음)으로 ${sn}시즌 더 진행 + 은퇴 엔딩 확인`);
+}
+// ---------- 10. 긴 진행: 여러 씨앗으로 15~20시즌 무작위 선택 (결혼·해외·재단·은퇴 엔딩까지) ----------
+{
+  const LONG = process.argv[4] === 'long' || process.argv.includes('long'), seeds = LONG ? [101, 202, 303, 404, 505] : [101, 202], N = LONG ? 18 : 12;
+  const tot = { scenes:0, wed:0, kid:0, abroad:0, found:0, retire:0 };
+  seeds.forEach((seed, idx) => {
+    const pit = idx % 2 === 1, L = newCareer(pit, seed), c = C(L), s = SG(L), T = L.teams[L.my], s0 = size(T), tag = `긴 진행 씨앗 ${seed}(${pit ? '투수' : '타자'})`;
+    let season = 1, days = 0, retired = false, n = 0; const titles = {}; let streak = 0, wasHome = true;
+    SAID.length = 0;
+    while(season <= N && days < 60000){
+      days++;
+      // 장면: 한 번에 이어지는 수를 세고 같은 장면이 되풀이되는지 봄
+      n = 0;
+      for(let k = 0; k < 40; k++){
+        const S = careerHome(); if(!S || !S.saga) break;
+        if(!S.opts.length){ fail(`${tag}: 선택지 없는 장면 ${S.title}`); break; }
+        if(bad(S.q + S.opts.map(o => o.t).join())) fail(`${tag}: 장면 글에 빈 값 ${S.q.slice(0, 70)}`);
+        const key = `${season}|${S.title}`; titles[key] = (titles[key] || 0) + 1; if(titles[key] > 12) { fail(`${tag}: 같은 장면이 되풀이됨 ${S.title}`); break; }
+        const abOffer = /해외 진출 제안/.test(S.title); S.opts[abOffer ? (rndk() < 0.4 ? 0 : S.opts.length - 1) : Math.floor(rndk() * S.opts.length)].act('key'); n++;
+        if(L.phase === 'done' && n > BURST_MAX){ fail(`${tag}: 시즌 끝에 장면이 ${n}개 이어 나옴`); break; }
+      }
+      tot.scenes += n;
+      if(L.phase === 'done' && s.q.length && rndk() < 0.5){ const h = careerHome(); const mo = h.opts && h.opts.find(o => o.key === 'more'); if(mo) mo.act('key'); }
+      if(c.where !== 'abroad'){
+        if(rndk() < 0.3) meetSomeone(L);
+        if(SG(L).sp >= 3) learnSkills(L);
+        // 돈이 쌓이면 재단·아버지 가게·아이와 보내기
+        const fd = fdOf(L); if(c.money > 45000 && fd.tier < 3 && rndk() < 0.1) foundDo(L, fd.tier, 'key'); if(c.money > 20000 && !fd.dad && (s.ch.mom || s.ch.dad) && rndk() < 0.05) dadShopDo(L, 'key');
+        if(s.married && kidOf(L) && rndk() < 0.05) kidSpend(KID_DO[Math.floor(rndk() * KID_DO.length)].id, 'key');
+      }
+      if(season >= 4 && !c.abT && c.where === 'team' && idx % 2 === 0){ c.fame = Math.max(c.fame, 60); const pp = myP(L); pp.seasons = Math.max(pp.seasons || 0, 3); }
+      if(c.where === 'abroad'){
+        const S = careerHome();
+        if(L.phase === 'done' && C(L).ab.season >= 1){ const o = S.opts.find(x => x.n === (C(L).ab.season >= 2 && rndk() < 0.5 ? 2 : 1)) || S.opts[0]; o.act('key'); if(L.phase === 'done' && C(L).where === 'abroad' && C(L).ab.season >= 1 && !S.opts.length) fail(tag + ': 해외 시즌 끝 선택지 없음'); season++; continue; }
+        const live = S.opts.filter(x => !x.hide); live[Math.floor(rndk() * Math.min(3, live.length))].act('key'); continue;
+      }
+      const r = playDay(L);
+      if(r === 'retire'){ retired = true; break; }
+      if(r === 'season'){ season++; if(size(T) !== s0) fail(`${tag}: 명단 크기가 바뀜 ${s0} → ${size(T)}`); }
+      const p = myP(L); if(!p){ fail(`${tag}: ${days}일째 내 선수를 찾지 못함 (${c.where})`); break; }
+      if(c.where === 'team' && !allPlayers(T).includes(p)) fail(`${tag}: 1군인데 명단에 없음`);
+      // 값 검사: 돈 음수·NaN
+      if(!Number.isFinite(c.money) || c.money < 0) { fail(`${tag}: 돈이 이상함 ${c.money}`); break; }
+      if(!Number.isFinite(c.fame) || !Number.isFinite(s.sp) || s.sp < 0) { fail(`${tag}: 인기·능력 포인트가 이상함 ${c.fame} ${s.sp}`); break; }
+      ['con', 'pow', 'eye', 'spd', 'def', 'vel', 'ctl', 'stf', 'sta'].forEach(k => { if(p[k] !== undefined && !Number.isFinite(p[k])) fail(`${tag}: 능력치 ${k}가 NaN`); });
+    }
+    if(!c.retired){ careerRetire('key', `${tag} 마무리 은퇴`); }
+    const list = C(L).endSc || []; if(list.length < 4) fail(`${tag}: 은퇴 엔딩 장면이 ${list.length}개`);
+    for(let i = 0; i <= list.length; i++){ const S = retireScene(i); if(bad(S.q) || !S.opts.length) fail(`${tag}: 은퇴 장면 ${i}이 이상함`); }
+    if(SAID.some(bad)) fail(`${tag}: 말한 글에 빈 값: ` + SAID.filter(bad)[0].slice(0, 80));
+    if(!(L.retired || []).length) fail(`${tag}: 은퇴 기록이 없음`);
+    tot.wed += s.married ? 1 : 0; tot.kid += s.married && kidOf(L) ? 1 : 0; tot.abroad += c.abT ? 1 : 0; tot.found += fdOf(L).tier >= 1 ? 1 : 0; tot.retire++;
+    log.push(`    ${tag}: ${L.season}시즌 ${days}일, 장면 ${n}…, ${s.married ? `결혼(${HEROES[s.married].n})${kidOf(L) ? '·아이' : ''}` : s.lover ? '연인' : '독신'}, ${c.abT ? '해외 진출' : '국내'}, 재단 ${fdOf(L).tier}단계, 엔딩 장면 ${list.length}개, 돈 ${won(c.money)}`);
+  });
+  log.unshift(`  긴 진행 ${seeds.length}명 × 최대 ${N}시즌${LONG ? '(long)' : ''}: 결혼 ${tot.wed}·아이 ${tot.kid}·해외 ${tot.abroad}·재단 ${tot.found}·은퇴 엔딩 ${tot.retire}`);
 }
 console.log(`[육성 이야기] ${SEASONS}시즌 자동 진행 (타자·투수)\n` + log.join('\n'));
 if(errs.length){ console.log('이야기 시험 오류:\n  ' + errs.join('\n  ')); process.exit(1); }

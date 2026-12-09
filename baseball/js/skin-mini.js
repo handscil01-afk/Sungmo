@@ -2,7 +2,7 @@
 /* ===================== 화면 보며 하기: 미니게임 그림 (mini.js의 kind mg-*) =====================
    화면 정의(mini.js)는 그대로 두고 그림만 그림. 누르면 data-sk="opt"로 choose(번호)를 불러 소리와 글로 하기와 같은 길로 진행.
    - 타이밍을 재는 동안(MG.run)은 큰 단추(data-mg="tap")나 그림판을 누르는 순간(pointerdown)을 잼. 공·투수 움직임은 requestAnimationFrame으로 MG.run의 시각을 따라 그림
-   - 타격 연습장: img/cr-cage.png 위에 피칭 머신 공 → 동그라미, 타자 그림(batter.png). 번트·도루: img/bg-field.png 내야를 잘라 위에서 본 모습
+   - 타격 연습장: img/cs-cage.jpg(피칭 머신이 그려진 배경) 위에 머신 투구구에서 나오는 공 → 동그라미, 타자 그림(batter.png). 번트·도루: img/bg-field.png 내야를 잘라 위에서 본 모습
    - 결과는 CSS 애니메이션(공이 날아감, 주자가 달림)과 결과 글씨(banners.png) */
 const SKM = { raf:0 };
 const mgCol = () => { try{ if(MG.from === 'career' && typeof crL === 'function' && crL()) return crColor(crL()); }catch(e){} return '#2f74e0'; };
@@ -94,7 +94,7 @@ function mgCtl(S, st){
 }
 
 /* 타격 연습장: 공이 피칭 머신(가운데 위)에서 동그라미(타자 앞)로 */
-const MGC = { mach:[50, 46], hit:[52, 73] };
+const MGC = { mach:[50, 25], hit:[52, 73] };   // mach: 배경(cs-cage.jpg)의 피칭 머신 투구구 자리
 function mgCage(st){
   const L = st.last, live = st.phase === 'live';
   let fx = '', f = 0;
@@ -108,7 +108,6 @@ function mgCage(st){
   const aim = st.aim || MGC.hit;
   return `<div class="mg-st cage" id="mgSt"><span class="mg-ring${live ? ' on' : ''}" id="mgRing" style="${mgAt(aim)}"></span>
     ${mgSpr('batter', live ? 0 : f, 4, 1, 0, 'bat-me' + (L && !live && f ? ' swung' : ''), '', 'mgBat')}
-    ${mgSpr('mg-machine', live ? 1 : 0, 4, 1, 0, 'mach', mgAt([MGC.mach[0], MGC.mach[1] + 6]), 'mgMach')}
     <span class="mg-ball" id="mgBall" style="${mgAt(MGC.mach)}"></span>${fx}${tag}</div>`;
 }
 // 내야 그림 위 수비수(서 있는 그림)

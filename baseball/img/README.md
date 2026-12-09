@@ -41,8 +41,10 @@ GPT가 만든 원본은 `python3 -I baseball/tools/sprites.py <원본 폴더>`�
 | cr-people5.png | 752×480 | 인물 8명(47×60 칸 4배, 4칸 × 2줄, 새 그림체; 자홍색은 팀 색): 단장 · 팬 · 에이전트 · 레전드 선수 / 코치 · 라이벌 신인 · 동료 선수 · 기자. 옛 cr-people2를 바꿈 |
 | cr-people6.png | 752×480 | 작은 사람 8명(47×60 칸 4배, 4칸 × 2줄): 깃발 든 어린이 팬 · 클립보드 든 팬 · 사진 기자 · 방송 리포터 / 할아버지 팬 · 앞치마 가게 주인 · 의사 · 간호사. 옛 cr-people을 바꿈 |
 | cr-kids.png | 480×304 | 딸 2명(60×76 칸 4배, 2칸 × 1줄): 5살 · 10살 리틀야구 |
+| cr-me2.png | 1344×864 | 훈련·이벤트 장면 속 내 선수 동작(84×72 칸, 4칸 × 3줄, 4배 크기, 몸은 오른쪽을 봄, 팀 색 자홍): 0 서 있기 · 1~3 타격(준비·스윙·마무리) · 4~7 투구(준비·다리 들기·던지기·마무리) · 8~11 수비(준비·땅볼 잡기·송구·마무리). 검은 바탕 원본에서 바깥 어두운 바탕만 투명하게 만듦. 경기 화면·미니게임은 옛 그림 그대로 |
 | cr-train2.png · cr-life2.png · cr-props2.png | 1136×512 · 944×512 · 576×320 | 훈련 동작(71×64 칸)·생활 동작(59×64 칸)·소품(36×40 칸, 4칸 × 2줄, 4배 크기). 칸 번호·뜻은 옛 cr-train·cr-life·cr-props와 같음. 사람 그림 조각을 따서 같은 배율로 칸 가운데·발끝에 맞춤 |
 | cs-cage · cs-gym · cs-track · cs-bullpen · cs-room · cs-rehab · cs-shop · cs-fansign .jpg | 1024×896 | 훈련·휴식·재활·용품점·팬 사인회 움직이는 장면 배경(256×224 4배, JPEG 품질 86, `index.json`에 `ext:"jpg"`). 새 세로 배경에서 8:7로 잘라 바닥이 아래에 오게 함(팬 사인회는 sc-hall) |
+| bg-locker · bg-office · bg-stage · bg-camp .jpg | 506×420~480 | 라커룸·구단 사무실·올스타 무대·스프링캠프 가로 배경(sc-* 그림을 잘라 만듦. 홈 화면 카드·캠프 화면 배경). 옛 cr-locker·office·camp·stage·cage .png는 파일만 남기고 sw.js 목록에서 뺌 |
 | sc-locker · sc-office · sc-camp · sc-stage · sc-beach · sc-airport .jpg | 506×1024 | 대화 장면 배경 6장(JPEG 품질 86). 옛 cr-locker·office·camp·stage·beach 자리 |
 | bld-office · bld-shop · bld-academy · bld-cage · bld-hospital · bld-house · bld-plaza · bld-airport .jpg | 512×256 | 마을 건물 칸 그림(새 세로 배경의 윗부분을 2:1로 잘라 씀). 옛 cr-academy·hospital·house·airport·plaza를 바꿈 |
 | cg-sky-baby · cg-chae-baby · cg-jiyu-baby · cg-seo-baby · cg-sky-little · cg-chae-little · cg-jiyu-little · cg-seo-little .jpg | 504×756 | 아이 탄생·리틀야구 입단 장면 일러스트(추억 앨범 'baby'·'little', JPEG 품질 86). 파일이 `index.json`에 있을 때만 나옴 |

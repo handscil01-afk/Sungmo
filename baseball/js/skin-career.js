@@ -73,13 +73,14 @@ function crHome(S){
   const day = L.phase === 'season' ? `${L.season}시즌 ${L.day + 1}일째 · 팀 ${r.rank}위 (${T.w}승 ${T.l}패)` : L.phase === 'post' ? `${L.season}시즌 포스트시즌` : `${L.season}시즌 끝`;
   const L2 = L.career.visited === dayKey(L);
   return `${crRes(L)}
-  <div class="lock" style="background-image:url(${skTint('cr-locker', col)})">
+  <div class="lock" style="background-image:url(img/bg-locker.jpg)">
     <div class="pcard">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}<div class="pc-num" style="--tc:${col}">${crNumOf(c, p)}</div>
       <div class="pc-nm"><b>${esc(p.name)}</b><small>${p.age}세 · ${esc(isPit(p) ? '투수' : POS[p.pos])}</small></div>
       <div class="pc-tm">${emb(T, 'sm')}<span>${esc(where)}</span></div></div>
     <div class="pstats">${statKeys(p).map(k => crStat(p, c, k)).join('')}</div>
   </div>
   <p class="crday">${esc(day)}</p>${crStory(L)}${typeof dailyStrip === 'function' ? dailyStrip(L, S) : ''}
+  ${(() => { const mo = crOpt(S, 'more'); return mo ? `<button type="button" class="crmore" data-sk="opt" data-n="${mo.n}"><b>${esc(mo.t)}</b><small>${esc(mo.s || '')}</small></button>` : ''; })()}
   ${play ? `<button type="button" class="crplay" data-sk="opt" data-n="${play.n}"><span class="pp">▶</span><span><b>${esc(play.t)}</b>${play.s ? `<small>${esc(play.s)}</small>` : ''}</span></button>` : ''}
   <div class="crtiles">
     ${train ? `<button type="button" class="ct${S.trained ? ' done' : ''}" data-sk="opt" data-n="${train.n}">${trainIco(isPit(p) ? 5 : 0)}<b>훈련</b>${S.trained ? '<em class="stamp">완료</em>' : ''}</button>` : ''}
@@ -206,7 +207,7 @@ function crInfo(S){
   const pitches = pit ? `<div class="pch">${(p.pitches || []).map(x => `<span><b>${esc(PITCH[x.t].name)}</b><i class="g-${String(x.g).toLowerCase()}">${esc(String(x.g))}</i></span>`).join('')}</div>` : '';
   const aw = (p.awards || []).slice(-8).reverse();
   const awards = `<div class="awb">${aw.length ? aw.map(a => `<span class="awc">${awardIco(Math.max(0, awardIdx(a)))}<b>${esc(a.replace(/^(\d+)시즌 /, '$1시즌\n'))}</b></span>`).join('') : '<span class="awn">아직 받은 상이 없습니다. 시즌이 끝나면 시상식이 열립니다.</span>'}</div>`;
-  return `<div class="lock info" style="background-image:url(${skTint('cr-locker', col)})">
+  return `<div class="lock info" style="background-image:url(img/bg-locker.jpg)">
       <div class="pcard">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}<div class="pc-num" style="--tc:${col}">${crNumOf(c, p)}</div>
         <div class="pc-nm"><b>${esc(p.name)}</b><small>${p.age}세 · ${esc(pit ? p.role || '투수' : POS[p.pos])}</small></div><div class="pc-tm">${emb(T, 'sm')}<span>${esc(teamInfo(L.my).short)}</span></div></div>
       <div class="pstats">${statKeys(p).map(k => crStat(p, c, k)).join('')}</div></div>
@@ -233,12 +234,28 @@ const WHO = { gm:['cr-people5', 0, '단장'], fan:['cr-people5', 1, '팬'], agen
   hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-kids', 0, '우리 아이'], kid2:['cr-kids', 1, '우리 아이'] };
 const HERO_ROW = { sky:0, chae:1, jiyu:2, seo:3 };
 const SHEET_AR = { 'cr-people5':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-kids':'60 / 76', 'cr-heroes2':'188 / 240' };
+/* ---------- 은퇴: 선수 생활 카드 (career-end.js retireCard) ---------- */
+function crEnd(S){
+  const L = crL(); if(!L || !L.career || !S.end) return null;
+  const c = L.career, p = myP(L) || c.p, col = crColor(L), T = L.teams[L.my], e = S.end, pit = isPit(p);
+  const boxes = e.stats.map(([k, v]) => `<span class="sbx"><b>${esc(String(v))}</b><small>${esc(k)}</small></span>`).join('');
+  const tiles = e.badges.map(([k, v]) => `<span class="endb"><small>${esc(k)}</small><b>${esc(String(v))}</b></span>`).join('');
+  return `<div class="lock info end" style="background-image:url(img/bg-locker.jpg)">
+      <div class="pcard">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}<div class="pc-num" style="--tc:${col}">${crNumOf(c, p)}</div>
+        <div class="pc-nm"><b>${esc(p.name)}</b><small>${esc(e.age)}세 · ${esc(pit ? p.role || '투수' : POS[p.pos])}</small></div><div class="pc-tm">${emb(T, 'sm')}<span>선수 생활 ${esc(e.seasons)}시즌</span></div></div>
+      <div class="pstats">${statKeys(p).map(k => crStat(p, c, k)).join('')}</div></div>
+    <div class="sbr"><span class="sbr-h">통산 기록</span><div class="sbx-g">${boxes}</div></div>
+    <div class="endg">${tiles}</div>
+    ${(e.extra || []).length ? `<p class="endx">${e.extra.map(esc).join(' · ')}</p>` : ''}
+    ${sgBtns(S)}`;
+}
+
 const SHEET_GRID = { 'cr-kids':[2, 1] };   // 그 밖의 인물 시트는 4칸 × 2줄
 // 히로인: 이름으로 찾음 (이야기 장면은 who:'h' + 이름). 표정 0 기본 · 1 웃음 · 2 부끄러움 · 3 걱정
 const heroOf = S => S.heroine || (typeof HEROES === 'object' && S.who === 'h' ? Object.keys(HEROES).find(k => HEROES[k].n === S.whoName) : null);
 function heroFace(S){
   if(S.face != null) return S.face;
-  const t = `${S.title || ''} ${S.text || ''} ${(S.say || []).map(l => l.s || l).join(' ')}`;
+  const t = `${S.title || ''} ${S.text || ''} ${[...(S.say || []), ...(S.vn || [])].map(l => l.s || l).join(' ')}`;
   return /고백|설레|연인|좋아해|마음/.test(t) ? 2 : /걱정|미안|아파|다쳤|괜찮아요\?|속상|힘들/.test(t) ? 3 : /축하|최고|웃|좋아요|고마/.test(t) ? 1 : 0;
 }
 // 장면 배경: 정해 준 것(S.bg) → 히로인·사람·제목에 맞춰 고름
@@ -315,9 +332,10 @@ function vnBeats(S, L){
     const rest = t.slice(at).trim(); if(rest && !/^[.!?,]$/.test(rest)) out.push({ k:'n', t: rest });
   };
   if(S.pick) out.push({ k:'me', t: /^["「]/.test(S.pick) ? S.pick : S.pick });
-  (S.say || []).forEach(add);
+  const sy = (S.say || []).length ? S.say : (S.vn || []);   // vn: 화면 보며 하기에서만 차례로 보이는 줄(은퇴 엔딩·재단 장면). 소리와 글로 하기는 q 한 덩이로 읽음
+  sy.forEach(add);
   if(!S.after){
-    if(!(S.say || []).length) (S.more || []).forEach(l => out.push({ k:'n', t: l }));
+    if(!sy.length) (S.more || []).forEach(l => out.push({ k:'n', t: l }));
     const mt = S.noMain ? '' : S.text || skClean(S.q);   // noMain: 고백·청혼 결과 문장이 마지막 줄로 크게 남게 평소 인사말은 빼 둠
     if(mt && /"[^"]+"/.test(mt) && !/^"/.test(mt)) add(mt); else if(mt) out.push({ k: spk === 'them' ? 'them' : 'n', t: mt, main:true });
   }
@@ -550,7 +568,7 @@ function foHome(S){
   const o = officeFresh(L), off = offseason(L);
   const ICO = { roster:'list', trade:'swap', fa:'flag', draft:'check', moves:'next' };
   const opts = (S.opts || []).filter(x => !x.hide).map(x => `<button type="button" class="fo-b${x.key === 'trade' ? ' pri' : ''}" data-sk="opt" data-n="${x.n}">${skIco(ICO[x.key] || 'next')}<span class="tx"><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ''}</span></button>`).join('');
-  return `<div class="fo" style="background-image:url(img/cr-office.png)">
+  return `<div class="fo" style="background-image:url(img/bg-office.jpg)">
       <div class="fo-gm"><span class="tk-p" style="background-image:url(${skTint('cr-people5', col)});background-position:0 0" aria-hidden="true"></span><span class="tk-nm">단장</span></div>
       <div class="fo-card">${emb(T, 'big')}<b>${esc(T.name)}</b>
         <small>연봉 총액 <b>${eok(S.pay)}</b> / 상한 ${eok(S.cap)}</small><span class="fb big"><i style="width:${pct}%;background:${pct > 95 ? '#ff4d5e' : pct > 80 ? '#ffb800' : '#2ec463'}"></i></span>
@@ -567,7 +585,7 @@ function asHome(S){
   const res = [A.derby && A.derby.champ ? `<span>🏆 홈런 더비 <b>${esc(A.derby.champ.name)}</b></span>` : '', A.game ? `<span>⚾ 나눔 ${A.game.score[0]} : ${A.game.score[1]} 드림 · MVP <b>${esc(A.game.mvp)}</b></span>` : ''].filter(Boolean).join('');
   const ICO = { derby:'power', watch:'play', sim:'next', list:'list', close:'check' };
   const opts = (S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="fo-b${o.key === 'close' ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${skIco(ICO[o.key] || 'next')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('');
-  return `<div class="as" style="background-image:url(img/cr-stage.png)"><span class="as-ban">${ban3('mvp').replace('MVP', '올스타')}</span><b class="as-ttl">${L.season}시즌 올스타 휴식기</b></div>
+  return `<div class="as" style="background-image:url(img/bg-stage.jpg)"><span class="as-ban">${ban3('mvp').replace('MVP', '올스타')}</span><b class="as-ttl">${L.season}시즌 올스타 휴식기</b></div>
     <div class="as-vs">${side('dream')}<span class="vs-x">VS</span>${side('nanum')}</div>${res ? `<div class="as-res">${res}</div>` : ''}<div class="fo-opts">${opts}</div>`;
 }
 function asDerby(S){
@@ -614,7 +632,7 @@ function setupSet(key, v){
   rerender();
 }
 
-const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'sg-fam':sgFam, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick };
+const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'sg-fam':sgFam, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick, 'cr-end':crEnd };
 function careerSkin(S){
   const f = S && S.kind && CAREER_SK[S.kind];
   if(!f) return null;

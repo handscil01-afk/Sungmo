@@ -202,6 +202,41 @@ const SHOTS = process.env.SHOTS || '';
     if(!(await page.evaluate(() => (SG(CR()).cg.jiyu || []).includes('family')))) errors.push(`${tag}: 가족 일러스트 기록이 앨범에 없음`);
     await page.evaluate(() => { const s = SG(CR()); s.date = null; go(() => heroMeet('jiyu'), 'click'); }); await check(page, tag, '아내 만나기(추억 앨범 단추)', view === '1' ? '.vn .vn-box' : '');
     await goTo(page, 'careerHome'); await check(page, tag, '다시 라커룸', '');
+    // 5. 야구 재단·아버지 가게·아이와 보내기 → 은퇴 엔딩 장면 → 선수 생활 카드 (두 보는 방식 모두)
+    await page.evaluate(() => { const L = CR(), c = life(L), s = SG(L); c.money = 60000; c.fame = 80; s.q = []; s.date = null; saveLeague(); go(() => foundScreen(), 'click'); });
+    await check(page, tag, '야구 재단 화면', view === '1' ? '' : '', sh('found-screen'));
+    if(!(await page.evaluate(() => UI.S.kind === 'sg-found' && UI.S.opts.filter(o => !o.hide && o.n < 9).length >= 1 && UI.S.opts.some(o => o.n === 9)))) errors.push(`${tag}: 야구 재단 화면의 단추가 부족함`);
+    await page.evaluate(() => foundDo(CR(), 0, 'click'));
+    await check(page, tag, '재단 장학금 장면', view === '1' ? '.vn .vn-box' : '', sh('found-scene'));
+    if(!(await page.evaluate(() => UI.S.kind === 'cr-talk'))) errors.push(`${tag}: 재단 장면이 대화 창이 아님`);
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk'; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    if(await page.evaluate(() => fdOf(CR()).tier) !== 1) errors.push(`${tag}: 재단 1단계가 기록되지 않음`);
+    await page.evaluate(() => dadShopDo(CR(), 'click')); await check(page, tag, '아버지 가게 장면', view === '1' ? '.vn .vn-box' : '', sh('dadshop-scene'));
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk'; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    await goTo(page, 'kidScreen'); await check(page, tag, '아이와 보내기 화면', view === '1' ? '' : '', sh('kid-screen'));
+    await page.evaluate(() => { const L = CR(), c = life(L); c.money = 30000; saveLeague(); });
+    // 도시 안 사무실 「야구 재단과 큰 선물」 단추
+    await goTo(page, "() => visitScreen('office')").catch(() => {});
+    await page.evaluate(() => go(careerHome, 'click'));
+    // 은퇴: 장면이 차례로 나오고 건너뛰기가 있고 마지막에 선수 생활 카드
+    await page.evaluate(() => { const L = CR(); SG(L).q = []; careerRetire('click', '시험 은퇴'); });
+    let ns = 0;
+    for(let i = 0; i < 20; i++){
+      const k = await page.evaluate(() => [UI.S.kind, !!UI.S.saga, UI.S.opts.some(o => /건너뛰고/.test(o.t) && !o.hide)]);
+      if(k[0] !== 'cr-talk') break;
+      await check(page, tag, `은퇴 엔딩 장면 ${ns + 1}`, view === '1' ? '.vn .vn-box' : '', ns === 0 ? sh('end-1') : ns === 4 ? sh('end-5') : ns === 8 ? sh('end-9') : '');
+      if(ns === 0 && !k[2]) errors.push(`${tag}: 은퇴 엔딩에 건너뛰기가 없음`);
+      view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1'); ns++;
+    }
+    if(ns < 4) errors.push(`${tag}: 은퇴 엔딩 장면이 ${ns}개뿐`);
+    if(await page.evaluate(() => UI.S.kind) !== 'cr-end') errors.push(`${tag}: 은퇴 엔딩 끝에 선수 생활 카드가 없음 (${await page.evaluate(() => UI.S.kind)})`);
+    await check(page, tag, '선수 생활 카드', view === '1' ? '.lock.info.end' : '', sh('end-card'));
+    // 건너뛰기: 처음부터 다시 보고 건너뛰면 바로 카드
+    await page.evaluate(() => go(() => retireScene(0), 'click'));
+    if(view === '1'){ const sk = await page.$('.vn-opts .vn-o:has-text("건너뛰고")'); if(sk) await sk.click(); } else { const n = await page.evaluate(() => UI.S.opts.find(o => /건너뛰고/.test(o.t) && !o.hide).n); await page.keyboard.press(String(n)); }
+    if(await page.evaluate(() => UI.S.kind) !== 'cr-end') errors.push(`${tag}: 건너뛰기를 눌러도 카드로 가지 않음`);
+    await goTo(page, 'careerHome'); await check(page, tag, '은퇴 뒤 첫 화면', '', sh('retired-home'));
+    if(!(await page.evaluate(() => careerHome().opts.some(o => o.key === 'endsc')))) errors.push(`${tag}: 은퇴 뒤 첫 화면에 은퇴식 다시 보기가 없음`);
   };
 
   for(const [name, w, h] of [['휴대폰 세로', 390, 844], ['휴대폰 가로', 844, 390], ['태블릿', 1024, 768], ['작은 휴대폰', 375, 667]])

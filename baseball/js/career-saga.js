@@ -442,7 +442,7 @@ const CHAINS = [
     { wait:25, scene:(L, c, p) => P_('junho', { text:'형! 저 다 나았어요! 오늘은 관중석에서 응원할게요!', more:['관중석에 낯익은 모자를 쓴 소년이 보입니다. 준호가 건강해져서 야구장에 왔습니다.'], opts:[
       ['구단에 시구를 부탁하기', (L, c) => { c.fame += 4; return ['준호의 시구가 오늘 경기 최고의 장면이 되었습니다. 인기 4.', spGive(L, 1)]; }],
       ['오늘 쓴 배트에 사인해 선물하기', (L, c, p) => ['준호가 배트를 안고 놓지 않습니다.', up1(p, 2), spGive(L, 1)]]] }) }] },
-  { id:'doyun', n:'입단 동기', ok:(L, c, p, s) => !!s.st.intro && L.day >= 12, steps:[
+  { id:'doyun', n:'입단 동기', ok:(L, c, p, s) => !!s.st.intro && (L.day >= 12 || L.season > s.s0), steps:[
     { wait:0, scene:(L, c, p, st) => P_('doyun', { text:'2군에서만 벌써 몇 년째야. 이제 그만둘까 봐.', more:['동기 한도윤이 숙소에서 짐을 싸고 있습니다.'], opts:[
       ['"같이 야간 특훈 하자. 딱 한 달만."', (L, c) => { fl(st, 'h', 2); addFatigue(c, 15); matesAdd(L, 3); return ['둘이서 밤마다 배팅 케이지에 불을 켰습니다. 조금 피곤합니다. (동료 관계 +3)']; }],
       ['"다른 길도 괜찮아." 현실적으로 조언하기', () => { fl(st, 'h', 1); return ['도윤이 오래 생각에 잠깁니다.']; }],
@@ -471,7 +471,7 @@ const CHAINS = [
     { wait:30, scene:(L, c, p) => P_('senior', { text:'이 팀의 다음 십 년은 저 녀석이 책임질 겁니다.', more:['강철민 선배의 은퇴식. 선배가 마이크를 잡고 내 이름을 부릅니다. 관중석에서 박수가 쏟아집니다.'], opts:[
       ['고개 숙여 인사하기', L => { trustAdd(L, 3); return ['(감독 신뢰도 +3)', spGive(L, 2)]; }],
       ['눈물을 참지 않기', (L, c) => { matesAdd(L, 4); c.fame += 2; return ['(동료 관계 +4) 인기 2.', spGive(L, 2)]; }]] }) }] },
-  { id:'rookie', n:'신인 후배', ok:(L, c, p) => c.where === 'team' && p.seasons >= 3, steps:[
+  { id:'rookie', n:'신인 후배', ok:(L, c, p) => c.where === 'team' && p.seasons >= 2, steps:[
     { wait:0, scene:(L, c, p, st) => P_('rookie', { text:'선배님, 저… 타석에 서면 다리가 떨려요. 어떻게 하면 돼요?', more:['신인 이강이 쭈뼛쭈뼛 다가옵니다.'], opts:[
       ['내 신인 시절 이야기를 해 주기', L => { fl(st, 'm', 1); matesAdd(L, 2); return ['"선배님도 그랬어요?" 이강의 얼굴이 조금 풀립니다. (동료 관계 +2)']; }],
       ['같이 특훈하기', (L, c) => { fl(st, 'm', 2); addFatigue(c, 12); return ['둘이서 해가 질 때까지 공을 던지고 쳤습니다.']; }],
@@ -486,7 +486,7 @@ const CHAINS = [
       ['경기에서 잘하는 모습으로 보답하기', () => { fl(st, 'v', 0); return ['더 집중해서 뛰기로 했습니다.']; }]] }) },
     { wait:20, scene:(L, c, p, st) => P_('teacher', { text:`기본을 잊지 마라. 너는 ${isPit(p) ? '포수 미트만 보고 던지던' : '공을 끝까지 보던'} 아이였다.`, more:['감독님에게서 손편지가 왔습니다. 다행히 많이 나으셨답니다.'], opts:[
       ['편지를 사물함 안쪽에 붙이기', (L, c, p, st2) => ((st.f || {}).v ? [spGive(L, 1)] : ['마음을 다잡았습니다.'])]] }) }] },
-  { id:'rumor', n:'거짓 기사', ok:(L, c) => (c.fame || 0) >= 20 && c.where === 'team', steps:[
+  { id:'rumor', n:'거짓 기사', ok:(L, c) => (c.fame || 0) >= 14 && c.where === 'team', steps:[
     { wait:0, scene:(L, c, p, st) => P_('press', { text:`한 인터넷 매체에 "${p.name}, 훈련 태도 불량"이라는 거짓 기사가 났습니다.`, more:['휴대 전화에 알림이 쉬지 않고 울립니다.'], opts:[
       ['기자 회견으로 정면 반박하기', () => { fl(st, 'm', 1); return ['회견장에 카메라가 가득합니다.']; }],
       [SG(L).met.sky ? '서하늘 기자에게 사실을 말하기' : '믿을 만한 기자에게 사실을 말하기', () => { fl(st, 'm', 2); return ['기자가 사실을 하나하나 확인하겠다고 합니다.']; }],
@@ -495,7 +495,7 @@ const CHAINS = [
       if(m === 2) return { who: SG(L).met.sky ? 'h' : 'press', name: SG(L).met.sky ? HEROES.sky.n : '기자', ini:HEROES.sky.ini, col:HEROES.sky.col, text:'사실 확인 기사 나갔어요. 거짓 기사는 내려갔고요. 이제 괜찮아요.', more:['오해가 풀리고 오히려 응원이 늘었습니다.'], opts:[['"정말 고마워요."', (L, c) => { c.fame += 4; return ['인기 4.', aff(L, 'sky', 6)].filter(Boolean); }]] };
       if(m === 1) return P_('press', { text:'회견 뒤 오해가 풀렸다는 기사가 이어졌습니다.', more:['조금 시끄러웠지만 지나갔습니다.'], opts:[['다시 야구에 집중하기', (L, c) => { c.fame += 1; return ['인기 1.']; }]] });
       return P_('fan', { name:'팬들', text:'우리 선수 그런 사람 아닙니다!', more:['묵묵히 뛰는 모습에 팬들이 먼저 나서서 기사를 반박했습니다.'], opts:[['팬들에게 고맙다고 인사하기', (L, c) => { c.fame += 3; trustAdd(L, 2); return ['인기 3. (감독 신뢰도 +2)']; }]] }); } }] },
-  { id:'kids', n:'유소년 야구단', ok:(L, c) => (c.fame || 0) >= 12, steps:[
+  { id:'kids', n:'유소년 야구단', ok:(L, c) => (c.fame || 0) >= 8, steps:[
     { wait:0, scene:(L, c, p, st) => P_('coach', { name:'유소년 야구단 감독', bg:'little', text:'동네 아이들 야구단인데요, 하루만 일일 코치를 해 주실 수 있을까요?', more:['구단 사무실로 손편지 묶음이 왔습니다. 삐뚤빼뚤한 글씨가 가득합니다.'], opts:[
       ['흔쾌히 가기', (L, c) => { fl(st, 'ok', 1); addFatigue(c, 10); c.fame += 2; return ['아이들과 하루 종일 뛰었습니다. 인기 2.']; }],
       ['장비를 기부하기 (200만 원)', (L, c) => { if((c.money || 0) < 200) return ['돈이 모자라 사인볼만 보냈습니다.']; c.money -= 200; fl(st, 'ok', 1); c.fame += 3; return ['새 글러브와 배트를 보냈습니다. 인기 3.']; }],
@@ -506,7 +506,7 @@ const CHAINS = [
 
 // 새 사람 이야기 (CHAINS에 덧붙임)
 CHAINS.push(
-  { id:'teacher2', n:'은사의 은퇴', ok:(L, c, p, s) => !!(s.ch.teacher && s.ch.teacher.done) || L.season >= 3, steps:[
+  { id:'teacher2', n:'은사의 은퇴', ok:(L, c, p, s) => !!(s.ch.teacher && s.ch.teacher.done) || L.season >= 2, steps:[
     { wait:0, scene:(L, c, p, st) => P_('teacher', { bg:'hometown', text:'(고교 은사 오창석 감독님이 이번 시즌을 끝으로 은퇴하신다는 연락이 왔습니다. 은퇴식에 초대하셨습니다.)', more:['"야구는 내려놓을 때도 공을 끝까지 보는 거란다." 전화기 너머 목소리가 담담합니다.'], opts:[
       ['쉬는 날 은퇴식에 직접 가기', (L, c) => { fl(st, 'v', 2); addFatigue(c, 10); return ['고향으로 가는 기차 안에서 옛 시절을 떠올렸습니다. 조금 피곤합니다.']; }],
       ['영상 편지를 보내기', () => { fl(st, 'v', 1); return ['카메라 앞에서 한참 망설이다 하고 싶은 말을 다 했습니다.']; }],
@@ -626,12 +626,19 @@ function natChance(L, right){
   const sk = ['clutch', 'heart', 'nation', 'ace', 'late', 'closer'].filter(id => hasSk(p, id)).length;
   return clamp(0.3 + (r - 60) * 0.012 + Math.min(0.1, sk * 0.04) + (right ? 0.22 : -0.05) + (p.cond || 0) * 0.02, 0.12, 0.85);
 }
+// 조별 리그 앞 두 경기는 직접 고르지 않고 알아서 치름 (시즌 끝 날 장면이 하루에 너무 몰리지 않게): 승부처는 조별 3차전·준결승·결승
+function natAuto(L, n){
+  const [opp, adj] = n.opp[n.g];
+  const ok = rnd(L) < natChance(L, rnd(L) < 0.34), win = rnd(L) < clamp(0.48 + adj + (ok ? 0.28 : -0.18), 0.08, 0.92);
+  n.res.push({ opp, win, ok, auto:1 }); if(win) n.w++; (n.pre ||= []).push(`${opp}전 ${win ? '승' : '패'}`); n.g++; n.m = null;
+}
 function natScene(L){
   const s = SG(L), n = s.nat, p = myP(L), D = isPit(p) ? NAT_PIT : NAT_BAT; if(!n) return null;
+  while(n.g < 2) natAuto(L, n);
   if(!n.m) natMoment(L, n);
   const [opp] = n.opp[n.g];
   return { keep:true, who:'coach', name:'국가대표 감독', title:`${n.name} ${NAT_ROUND[n.g]}`,
-    text:`${NAT_ROUND[n.g]}, 대한민국 대 ${opp}. ${n.m.sit}`, more:[`전력 분석: ${n.m.hint}`, `지금까지 ${n.w}승 ${n.g - n.w}패.`],
+    text:`${NAT_ROUND[n.g]}, 대한민국 대 ${opp}. ${n.m.sit}`, more:[`전력 분석: ${n.m.hint}`, n.g === 2 && (n.pre || []).length ? `조별 리그 앞 두 경기는 ${n.pre.join(', ')}로 마쳤습니다.` : `지금까지 ${n.w}승 ${n.g - n.w}패.`],
     opts: D.opts.map(([t, k]) => [t, L => natPlay(L, k)]) };
 }
 function natPlay(L, k){
@@ -1042,6 +1049,7 @@ function sgScreen(L, it, sc){
     q: `${sc.title ? `${sc.title}. ` : ''}${who}${sc.text} ${(sc.more || []).join(' ')}`.trim(),
     opts: sc.opts.map(([t, fn, sub], i) => ({ n: i + 1, t, s: sub, act: v => {
       if(!sc.keep) s.q.shift();
+      if(L.phase === 'done') s.burst = (s.burst || 0) + 1;   // 시즌 끝 장면은 한 번에 BURST_MAX개까지
       let say = [];
       try { say = fn(L, c, p) || []; } catch(e){ console.error(e); }
       if(it.t === 'chain'){ const st = s.ch[it.id], ch = CHAINS.find(x => x.id === it.id); if(st){ st.wait = 0;
@@ -1052,6 +1060,25 @@ function sgScreen(L, it, sc){
       saveLeague(); afterGo(S0, t, say, v, (v2, l) => go(careerHome, v2, (l || []).filter(Boolean)));
     } })) };
   return S0;
+}
+
+/* ---------- 시즌 끝 장면 몰림 줄이기 ----------
+   시즌이 끝난 뒤(phase 'done') 한 번에 이어 나오는 장면은 3개까지. 남은 것은 첫 화면의 「이어지는 이야기 보기」 단추로 이어 보거나,
+   다음 시즌을 시작하면 결산·국가대표·해외 제안만 한 번에 요약해서 넘김 (sgSummary). 선택이 필요한 가족·히로인·사람 이야기는 지우지 않고 남겨 둠 */
+const BURST_MAX = 3, SUM_KINDS = ['recap', 'natcall', 'nat', 'aboffer'];
+function sgSummary(L){
+  const s = SG(L), out = [], items = s.q.filter(x => SUM_KINDS.includes(x.t)); if(!items.length) return out;
+  s.q = s.q.filter(x => !SUM_KINDS.includes(x.t));
+  const rec = items.filter(x => x.t === 'recap'); rec.forEach(x => out.push(...(x.lines || [])));
+  if(items.some(x => x.t === 'natcall' || x.t === 'nat')){
+    if(!s.nat) s.nat = natNew(L);
+    const n = s.nat, name = n.name; let last = [];
+    for(let g = 0; g < 8 && s.nat; g++){ const sc = natScene(L); if(!sc) break; last = sc.opts[Math.floor(rnd(L) * sc.opts.length)][1](L) || []; }
+    out.push(`국가대표 ${name}: ${last.filter(l => /우승|준우승|4강|탈락/.test(l)).join(' ') || '대회를 마쳤습니다.'}`, ...last.filter(l => /^인기|포상|능력 포인트/.test(l)));
+  }
+  if(items.some(x => x.t === 'aboffer')){ s.abNo = L.season; out.push('해외 구단의 제안은 다음 기회로 미뤘습니다.'); }
+  if(out.length) sgLog(L, '시즌 끝 이야기를 요약해 넘김');
+  return out;
 }
 
 /* ---------- 시즌 끝 (첫 화면에 들어올 때 한 번) ---------- */
@@ -1109,7 +1136,8 @@ function chainDay(L){
     const ok = !step.when || step.when(L, c, p, st);
     if(ok || (step.timeout != null && now >= st.at + step.timeout)){ st.wait = 1; sgQ(L, { t:'chain', id }); }
   });
-  if(!active.length && rnd(L) < 0.06){
+  // 사람 이야기는 한 번에 둘까지 이어짐 (여덟 시즌 안에 대부분 보게). 새 이야기는 하루 7%, 이야기가 하나도 없으면 12%
+  if(active.length < 2 && rnd(L) < (active.length ? 0.07 : 0.12)){
     const list = CHAINS.filter(ch => !s.ch[ch.id] && ch.ok(L, c, p, s));
     if(list.length){ const ch = sgPick(L, list); s.ch[ch.id] = { step:0, at:now, f:{}, wait:1 }; sgQ(L, { t:'chain', id:ch.id }); }
   }
@@ -1179,12 +1207,14 @@ function heroMeet(id, face, date){
 }
 // 추억 앨범: 본 장면 일러스트를 하나씩
 function heroAlbum(id, i){
-  const L = CR(), s = SG(L), h = HEROES[id], list = ((s.cg || {})[id] || []).filter(k => CG[k]), k = list[i % list.length];
-  const cap = { meet:`${josa(h.n, '과', '와')} 처음 만난 날.`, love:`${josa(h.n, '과', '와')} 연인이 된 날.`, wed:`${josa(h.n, '과', '와')} 함께한 날들.`, family:`${josa(h.n, '과', '와')} 아이, 우리 가족.`, baby:`${josa(h.n, '과', '와')} 아이가 태어난 날.`, little:`아이가 리틀야구에 들어간 날.` }[k];
-  return { kind:'cr-talk', saga:true, title:`추억 앨범 ${i % list.length + 1}/${list.length}`, who:'h', whoName:h.n, heroine:id, cg: cgUrl(id, k), cgSoft: k === 'family' || k === 'baby' || k === 'little', album:true,
-    text:`${CG[k][0]}: ${cap}`, q:`${h.n} 추억 앨범, ${i % list.length + 1}번째 장면. ${CG[k][0]}. ${cap}`, back: v => go(() => heroMeet(id), v), opts:[
+  const L = CR(), s = SG(L), h = HEROES[id], list = ((s.cg || {})[id] || []).filter(k => CG[k]), k = list[i % list.length], gone = !!C(L).retired;
+  const cap = { meet:`${josa(h.n, '과', '와')} 처음 만난 날.`, love:`${josa(h.n, '과', '와')} 연인이 된 날.`, wed:`${josa(h.n, '과', '와')} 함께한 날들.`, family:`${josa(h.n, '과', '와')} 아이, 우리 가족.`, baby:`${josa(h.n, '과', '와')} 아이가 태어난 날.`, little:`아이가 리틀야구에 들어간 날.`,
+    retire: s.married === id ? `은퇴식 날, ${josa(h.n, '과', '와')} 온 가족이 함께.` : `은퇴식 날, ${josa(h.n, '과', '와')} 함께.` }[k];
+  const back = v => gone ? go(careerHome, v) : go(() => heroMeet(id), v);
+  return { kind:'cr-talk', saga:true, title:`추억 앨범 ${i % list.length + 1}/${list.length}`, who:'h', whoName:h.n, heroine:id, cg: k === 'retire' ? cgUrl(id, s.married === id ? 'family' : 'love') : cgUrl(id, k), cgSoft: ['family', 'baby', 'little'].includes(k) || (k === 'retire' && s.married === id), album:true,
+    text:`${CG[k][0]}: ${cap}`, q:`${h.n} 추억 앨범, ${i % list.length + 1}번째 장면. ${CG[k][0]}. ${cap}`, back, opts:[
     { n:1, t:'다음 장면', hide: list.length < 2, act: v => go(() => heroAlbum(id, i + 1), v) },
-    { n:9, t:'돌아가기', act: v => go(() => heroMeet(id), v) }] };
+    { n:9, t:'돌아가기', act: back }] };
 }
 function giftScreen(id){
   const L = CR(), c = life(L), h = HEROES[id];
@@ -1202,7 +1232,7 @@ const canConfess = (L, id) => sgDay(L) - (SG(L).met[id] ?? sgDay(L)) >= 10;
 const wedWait = L => Math.max(0, 30 - (SG(L).loveDays || 0));
 function heroAct(id, kind, via){
   const L = CR(), c = life(L), p = myP(L), s = SG(L), h = HEROES[id], say = [];
-  if(kind === 'talk'){ s.date = dayKey(L); say.push(sgPick(L, HTALK[id]), aff(L, id, 2 + Math.floor(rnd(L) * 3))); }
+  if(kind === 'talk'){ s.date = dayKey(L); say.push(typeof heroTalkLine === 'function' ? heroTalkLine(L, id) : sgPick(L, HTALK[id]), aff(L, id, 2 + Math.floor(rnd(L) * 3))); }
   if(kind === 'date'){
     if(c.money < 100){ stay('돈이 모자랍니다.'); return; }
     c.money -= 100; s.date = dayKey(L); addFatigue(c, -10);
@@ -1324,12 +1354,17 @@ function abroadHome(L){
     if(!L || !L.career || L.career.retired || (typeof SAGA_OFF !== 'undefined' && SAGA_OFF)) return home0();   // SAGA_OFF: 옛 화면 시험용
     const c = C(L); life(L);
     if(c.offer || (c.where !== 'abroad' && typeof awardShowDue === 'function' && awardShowDue(L))) return home0();
-    const before = JSON.stringify(SG(L).q);
+    const before = JSON.stringify(SG(L).q), sg = SG(L);
     sgCheck(L); if(JSON.stringify(SG(L).q) !== before) saveLeague();
-    const sc = sgNext(L); if(sc) return sc;
+    if(L.phase !== 'done') sg.burst = 0;
+    const held = L.phase === 'done' && (sg.burst || 0) >= BURST_MAX && sg.q.length;   // 시즌 끝 장면은 한 번에 3개까지
+    if(!held){ const sc = sgNext(L); if(sc) return sc; }
     if(c.where === 'abroad') return abroadHome(L);
     const r = home0();
-    if(r && r.kind === 'cr-home' && r.opts) r.opts.push({ n:13, key:'saga', t:'이야기와 사람들', s: sagaSub(L), act: v => go(sagaMenu, v) });
+    if(r && r.kind === 'cr-home' && r.opts){
+      if(held) r.opts.push({ n:14, key:'more', t:`이어지는 이야기 보기 (${sg.q.length}개)`, s:'시즌이 끝난 뒤 이야기가 더 남아 있습니다. 다음 시즌을 시작하면 결산·국가대표·해외 제안은 요약해서 넘어갑니다.', act: v => { sg.burst = 0; go(careerHome, v); } });
+      r.opts.push({ n:13, key:'saga', t:'이야기와 사람들', s: sagaSub(L), act: v => go(sagaMenu, v) });
+    }
     return r;
   };
   const day0 = careerAfterDay;
@@ -1342,7 +1377,8 @@ function abroadHome(L){
   nextSeasonCore = function(L){
     const c = C(L), s = SG(L), back = c.where === 'abroad' && s.returning;
     if(back) c.where = 'minor';
-    const r = next0(L);
+    const sum = L.phase === 'done' ? sgSummary(L) : []; s.burst = 0;   // 못 본 시즌 끝 이야기는 요약
+    const r = next0(L); if(sum.length) r.out.unshift(...sum);
     if(c.where === 'abroad'){ c.camp = 0; c.ab.season++; c.ab.month = 0; c.ab.st = {}; r.out.push(`${AB_LG[c.ab.lg].n} ${c.ab.team}에서 ${c.ab.season}번째 시즌을 시작합니다. 적응도 ${c.ab.adapt}.`); }
     if(back){ delete s.returning; r.out.push(...abroadRejoin(L)); }
     return r;

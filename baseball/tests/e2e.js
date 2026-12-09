@@ -238,9 +238,12 @@ const PORT = 8766;
       await page.keyboard.press('1'); await skipEvent();
       await page.keyboard.press('9'); await page.keyboard.press('1');
       await page.waitForSelector('#dlg.open'); await page.click('#dlg [data-dlg="0"]');
-      const fin = await page.$eval('#say', e => e.innerText);
+      const fin = (await page.$eval('#say', e => e.innerText)) + '\n' + await q(page);   // 은퇴하면 은퇴식 장면(기자회견부터)이 먼저 나옴
       if(!/은퇴/.test(fin)) errors.push('은퇴 글이 없음');
       console.log(`${name}: 은퇴 / ${fin.split('\n').filter(Boolean).slice(0, 2).join(' / ')}`);
+      { const sk = (await opts(page)).find(o => /건너뛰고/.test(o.t)); if(sk) await page.keyboard.press(sk.n); }   // 은퇴식 건너뛰기 → 선수 생활 카드
+      if(!(await q(page)).includes('선수 생활 카드')) errors.push('은퇴식 뒤 선수 생활 카드가 없음');
+      await page.keyboard.press('1');
       await page.keyboard.press('.');
       await page.keyboard.press('9'); await page.keyboard.press('.'); await page.keyboard.press('.');
     }

@@ -477,7 +477,7 @@ html.skin .crres .fat{ margin-left:auto; flex:1 1 2.7rem; min-width:2.7rem; max-
 html.skin .crres .fat small{ font-size:.6rem; color:#cfe0ff; }
 html.skin .fb{ display:block; height:7px; border-radius:4px; background:#0a2a63; overflow:hidden; } html.skin .fb i{ display:block; height:100%; }
 html.skin .lock{ position:relative; display:grid; grid-template-columns:auto minmax(0, 1fr); gap:8px; align-items:center; padding:10px; border-radius:16px; border:3px solid var(--line);
-  background:#4a3d6b center / cover no-repeat; image-rendering:auto; box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 3px 0 var(--line2); }
+  background:#4a3d6b center 12% / cover no-repeat; image-rendering:auto; box-shadow:inset 0 0 0 2px rgba(255,255,255,.35), 0 3px 0 var(--line2); }
 html.skin .lock::before{ content:''; position:absolute; inset:0; border-radius:13px; background:linear-gradient(90deg, rgba(8,20,50,.15), rgba(8,20,50,.55)); }
 html.skin .lock > *{ position:relative; }
 html.skin .pcard{ display:grid; justify-items:center; gap:2px; width:7.6rem; padding:6px 4px; border-radius:14px; background:rgba(255,255,255,.88); border:2px solid #fff; box-shadow:0 2px 0 rgba(0,0,0,.25); }
@@ -685,7 +685,7 @@ html.skin .st-r{ display:flex; align-items:center; gap:6px; } html.skin .st-r sp
 html.skin .st-r em{ margin-left:auto; font-style:normal; font-size:.66rem; font-weight:900; padding:1px 7px; border-radius:999px; background:#94a3b8; color:#fff; white-space:nowrap; }
 html.skin .st-r em.up{ background:#16893f; } html.skin .st-r em.dn{ background:#d33447; }
 html.skin .camp{ position:relative; display:grid; gap:2px; padding:14px 12px; border-radius:16px; border:3px solid var(--line); color:#fff; text-shadow:0 2px 0 #0b3a8c, 1px 0 0 #0b3a8c, -1px 0 0 #0b3a8c;
-  background:url(../img/cr-camp.png) center 60% / cover no-repeat; image-rendering:auto; box-shadow:0 3px 0 var(--line2); min-height:6.5rem; align-content:end; }
+  background:linear-gradient(0deg, rgba(6,30,80,.72), rgba(6,30,80,0) 75%), url(../img/bg-camp.jpg) center 60% / cover no-repeat; image-rendering:auto; box-shadow:0 3px 0 var(--line2); min-height:6.5rem; align-content:end; }
 html.skin .camp b{ font-size:1.25rem; font-weight:900; } html.skin .camp small{ font-size:.74rem; font-weight:800; }
 html.skin .camp-d{ position:absolute; top:8px; right:10px; display:flex; gap:4px; } html.skin .camp-d i{ width:.9rem; height:.9rem; border-radius:50%; background:rgba(255,255,255,.6); border:2px solid #fff; }
 html.skin .camp-d i.done{ background:#2ec463; } html.skin .camp-d i.now{ background:#ffe94d; box-shadow:0 0 6px #ffe94d; }
@@ -1257,3 +1257,13 @@ html.skin .sgf-card .pp-face{ flex:0 0 5.4rem; min-height:5.4rem; border-bottom:
 html.skin .sgf-card .pp-tx{ justify-content:center; padding-top:22px; } html.skin .sgf-card .pp-rel{ left:calc(5.4rem + 8px); }
 html.skin .sgf-list{ padding:4px 8px; } html.skin .sgf-list .pg-r{ padding:3px 0; }
 @media (orientation:landscape){ html.skin .sgf{ flex-direction:row; align-items:flex-start; } html.skin .sgf-l, html.skin .sgf-r{ flex:1 1 0; } }
+
+/* 은퇴: 선수 생활 카드(cr-end)와 시즌 끝 이야기 이어 보기 단추 */
+html.skin .lock.info.end{ min-height:0; }
+html.skin .endg{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:5px; }
+html.skin .endb{ display:grid; justify-items:center; align-content:center; gap:1px; padding:6px 3px; border-radius:12px; background:var(--pan); border:2px solid var(--line); box-shadow:0 2px 0 var(--line2); color:var(--ink); }
+html.skin .endb small{ font-size:.62rem; font-weight:800; color:var(--ink3); } html.skin .endb b{ font-size:.92rem; font-weight:900; text-align:center; }
+html.skin .endx{ margin:0; text-align:center; font-size:.78rem; font-weight:800; color:var(--ink2); }
+html.skin .crmore{ display:grid; gap:1px; padding:.55rem .8rem; border-radius:14px; border:3px solid #c89100; background:linear-gradient(180deg, #fff6d6, #ffe08a); color:#3a2a00; text-align:left; box-shadow:0 3px 0 #a07400; }
+html.skin .crmore b{ font-size:.95rem; font-weight:900; } html.skin .crmore small{ font-size:.7rem; font-weight:700; opacity:.85; }
+@media (orientation:landscape) and (max-height:520px){ html.skin .endg{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:3px; } html.skin .endb{ padding:3px 2px; border-radius:9px; } html.skin .endb small{ font-size:.56rem; } html.skin .endb b{ font-size:.78rem; } html.skin .lock.info.end .pstats, html.skin .sbr-h{ display:none; } html.skin .endx{ font-size:.7rem; } }
