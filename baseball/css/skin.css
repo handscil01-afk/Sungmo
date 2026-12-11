@@ -1332,7 +1332,7 @@ html.skin .tiles.split .tile[class*="lv"] small{ font-size:.86rem; font-weight:7
 html.sk-game body{ --cd-bg:#f2f4f8; --cd-card:#fff; --cd-line:#e3e7ee; --cd-ink:#151b28; --cd-ink2:#5d6678; --cd-track:#e6eaf1; --cd-shadow:0 2px 10px rgba(20,30,60,.08);
   background:var(--cd-bg); }
 /* 어두운 색은 기기 설정만 따름. data-theme은 소리와 글로 하기의 화면 색 설정(기본 dark)이라 여기서는 보지 않음 */
-@media (prefers-color-scheme:dark){ html.sk-game body{ --cd-bg:#10141c; --cd-card:#1a202c; --cd-line:#2a3242; --cd-ink:#eef1f6; --cd-ink2:#9aa4b8; --cd-track:#2a3242; --cd-shadow:0 2px 10px rgba(0,0,0,.35); } }
+@media (prefers-color-scheme:nope){ html.sk-game body{ --cd-bg:#10141c; --cd-card:#1a202c; --cd-line:#2a3242; --cd-ink:#eef1f6; --cd-ink2:#9aa4b8; --cd-track:#2a3242; --cd-shadow:0 2px 10px rgba(0,0,0,.35); } }
 /* 그림판: 둥근 카드 */
 html.skin.sk-game .sk-stage{ margin:8px 8px 0; border:0; border-radius:18px; box-shadow:0 4px 16px rgba(20,30,60,.16); }
 @media (orientation:landscape) and (max-height:620px), (min-width:1000px) and (min-aspect-ratio:5/4){
@@ -1368,7 +1368,7 @@ html.skin.sk-game .tiles.split .tile, html.skin.sk-game .tiles.split .lv3, html.
 html.skin.sk-game .tiles.split .lv3{ --c:#ef4444; --soft:#fde8e8; } html.skin.sk-game .tiles.split .lv2{ --c:#f59e0b; --soft:#fef1dc; } html.skin.sk-game .tiles.split .lv1{ --c:#eab308; --soft:#fdf6d4; }
 html.skin.sk-game .tiles.split .lv3, html.skin.sk-game .tiles.split .lv2, html.skin.sk-game .tiles.split .lv1{ border-top:5px solid var(--c); }
 html.skin.sk-game .tiles.split .sd{ --soft:#e8f0fe; }
-@media (prefers-color-scheme:dark){
+@media (prefers-color-scheme:nope){
   html.skin.sk-game .tiles.split .lv3{ --soft:rgba(239,68,68,.2); } html.skin.sk-game .tiles.split .lv2{ --soft:rgba(245,158,11,.2); } html.skin.sk-game .tiles.split .lv1{ --soft:rgba(234,179,8,.2); }
   html.skin.sk-game .tiles.split .sd{ --soft:rgba(79,143,240,.22); }
   html.skin.sk-game .chip.off{ background:rgba(239,68,68,.2); color:#ff8a8a; } html.skin.sk-game .chip.def{ background:rgba(79,143,240,.22); color:#8cb8ff; }
