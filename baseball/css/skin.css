@@ -1402,3 +1402,5 @@ html.skin.sk-game .tiles.split.t2 .icw, html.skin.sk-game .tiles.split.t2 .tcol 
 /* 막대 아래 글: 막대와 같은 색 점을 앞에 (이름이 빠져도 어느 칸인지 보이게) */
 html.skin.sk-game .tiles.split .cleg > span::before{ content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--dc); margin-right:4px; vertical-align:2px; }
 html.skin.sk-game .tiles.split .cleg.num > span::before{ margin-right:3px; }
+html.skin.sk-game .dk-head .ckey{ margin-left:auto; display:flex; gap:10px; flex:none; font-size:.8rem; font-weight:700; color:var(--cd-ink2); white-space:nowrap; }
+html.skin.sk-game .dk-head .ckey > span::before{ content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--dc); margin-right:4px; vertical-align:1px; }

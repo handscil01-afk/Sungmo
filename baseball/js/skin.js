@@ -167,6 +167,14 @@ function skFit(){
   // 단추 설명이 한 줄에 다 들어가지 않으면 잘린 글 대신 설명을 뺌 (이름은 그대로, 전체 설명은 aria-label로 읽음)
   body.querySelectorAll('.tiles.split small').forEach(e => { e.hidden = false; if(e.scrollWidth > e.clientWidth + 1) e.hidden = true; });
   body.querySelectorAll('.tiles.split .cleg').forEach(e => { e.classList.remove('num'); if(e.scrollWidth > e.clientWidth + 1) e.classList.add('num'); });   // 이름까지 안 들어가면 숫자만
+  // 숫자만 남으면 질문 옆에 색 점 설명을 한 번만 (모든 카드의 이름이 같을 때만, 머리줄이 넘치면 뺌)
+  const head = body.querySelector('.dk-head'), nums = [...body.querySelectorAll('.tiles.split .cleg.num')];
+  head?.querySelector('.ckey')?.remove();
+  const names = l => [...l.children].map(e => e.dataset.n).join('|');
+  if(head && nums.length && nums.every(l => names(l) === names(nums[0]))){
+    head.insertAdjacentHTML('beforeend', `<span class="ckey" aria-hidden="true">${[...nums[0].children].map(e => `<span style="--dc:${e.style.getPropertyValue('--dc')}">${esc(e.dataset.n)}</span>`).join('')}</span>`);
+    if(head.scrollWidth > head.clientWidth + 1) head.querySelector('.ckey').remove();
+  }
   body.querySelectorAll('.pg').forEach(paginate);
   body.classList.toggle('scroll', over());   // 그래도 넘치면(아주 작은 화면) 마지막 수단으로 스크롤
 }
@@ -344,7 +352,7 @@ function pctList(s){
 function pctBar(s){
   const out = pctList(s); if(!out.length) return '';
   const COL = out.length === 1 ? ['#4f8ff0'] : ['#b8c0cf', '#4f8ff0', '#1fa85a', '#f0a020'];
-  return `<span class="cbar">${out.map(([n, v], i) => `<i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i>`).join('')}</span><span class="cleg">${out.map(([n, v], i) => `<span style="--dc:${COL[i]}">${esc(n)} <b>${v}${out.length === 1 ? '%' : ''}</b></span>`).join('')}</span>`;
+  return `<span class="cbar">${out.map(([n, v], i) => `<i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i>`).join('')}</span><span class="cleg">${out.map(([n, v], i) => `<span style="--dc:${COL[i]}" data-n="${esc(n)}">${esc(n)} <b>${v}${out.length === 1 ? '%' : ''}</b></span>`).join('')}</span>`;
 }
 function pctChips(s){
   const out = pctList(s);
