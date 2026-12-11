@@ -344,3 +344,7 @@ html.skin.sk-menu .ic.on{ border-color:var(--cd-pri); box-shadow:0 0 0 2px var(-
 html.skin.sk-menu .ic.emp{ background:var(--cd-track); border-style:dashed; box-shadow:none; }
 html.skin.sk-menu .ig-h{ color:var(--cd-ink2); text-shadow:none; }
 @media (orientation:portrait){ html.skin .k-cr-shop2 .ig{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; } }
+html.skin.sk-menu .ic .iico, html.skin.sk-menu .slot .iico{ border:0; background-color:transparent; }
+html.skin.sk-menu .awn{ color:var(--cd-ink2); opacity:1; }
+html.skin.sk-menu .awc{ border:1px solid var(--cd-hi-line); background:var(--cd-hi); color:var(--cd-ink); box-shadow:none; }
+html.skin.sk-menu .pch span{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); box-shadow:none; }

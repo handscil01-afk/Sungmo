@@ -50,7 +50,8 @@ function gfxLoad(){
   });
 }
 // 사진처럼 그린 배경(jpg): 자홍~분홍 빛깔(색상 295~350도, 채도 0.35 이상)을 같은 밝기의 팀 색으로. 그림자·빛 번짐은 밝기로 살림
-function photoTint(p, color){
+// lo: 바꿀 색의 시작 각도. 보통 295(자홍). 용품점 그림은 보라 줄무늬도 팀 색 자리라 262부터
+function photoTint(p, color, lo = 295){
   const T = [1, 3, 5].map(j => parseInt(String(color || '#3b82f6').slice(j, j + 2), 16) / 255);
   const tmx = Math.max(...T), tmn = Math.min(...T), tl = (tmx + tmn) / 2, ts = tmx === tmn ? 0 : (tmx - tmn) / (1 - Math.abs(2 * tl - 1));
   let th = 0; if(tmx !== tmn){ const d = tmx - tmn; th = tmx === T[0] ? ((T[1] - T[2]) / d) % 6 : tmx === T[1] ? (T[2] - T[0]) / d + 2 : (T[0] - T[1]) / d + 4; th = (th * 60 + 360) % 360; }
@@ -60,7 +61,7 @@ function photoTint(p, color){
     const r = p[i] / 255, g = p[i + 1] / 255, b = p[i + 2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
     if(d < 0.12 || mx !== r && mx !== b) continue;
     let h = mx === r ? ((g - b) / d) % 6 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
-    if(h < 295 || h > 352) continue;
+    if(h < lo || h > 352) continue;
     const l = (mx + mn) / 2, sat = d / (1 - Math.abs(2 * l - 1) || 1);
     if(sat < 0.35) continue;
     // 팀 색이 아주 어둡거나 밝으면(검정·흰색 계열) 밝기도 팀 색 쪽으로 당겨 줌
@@ -76,7 +77,7 @@ function tinted(name, color){
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const x = c.getContext('2d'); x.drawImage(im, 0, 0);
   const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-  if(/^cs-/.test(name)){ photoTint(p, color); x.putImageData(d, 0, 0); return GX.tinted[k] = c; }   // 장면 배경 사진
+  if(/^cs-/.test(name)){ photoTint(p, color, /shop/.test(name) ? 262 : 295); x.putImageData(d, 0, 0); return GX.tinted[k] = c; }   // 장면 배경 사진
   const r = parseInt(color.slice(1, 3), 16), g = parseInt(color.slice(3, 5), 16), b = parseInt(color.slice(5, 7), 16);
   if((GX.meta[name] || {}).scale > 1){
     // 고해상도 그림: 자홍색의 밝기와 흰색이 섞인 정도(분홍 가장자리)를 살려 팀 색으로 (명암이 그대로 남음)

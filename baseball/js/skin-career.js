@@ -18,7 +18,7 @@ function skTint(name, color){
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
       const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-      if(photo && typeof photoTint === 'function') photoTint(p, color);
+      if(photo && typeof photoTint === 'function') photoTint(p, color, /shop/.test(name) ? 262 : 295);
       else {
         const T = [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)];
         for(let i = 0; i < p.length; i += 4){
@@ -251,7 +251,7 @@ function crInfo(S){
       <div class="pcard">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}<div class="pc-num" style="--tc:${col}">${crNumOf(c, p)}</div>
         <div class="pc-nm"><b>${esc(p.name)}</b><small>${p.age}세 · ${esc(pit ? p.role || '투수' : POS[p.pos])}</small></div><div class="pc-tm">${emb(T, 'sm')}<span>${esc(teamInfo(L.my).short)}</span></div></div>
       <div class="pstats">${statKeys(p).map(k => crStat(p, c, k)).join('')}</div></div>
-    ${pitches}${row(`${L.season}시즌 1군`, ss)}${row('통산 (지난 시즌까지)', cs)}
+    ${pitches}${(() => { const ms = typeof mySeason === 'function' ? mySeason(L) : null; return ms && ms.lab !== '1군' ? row(`${L.season}시즌 ${ms.lab}`, ms.s) : row(`${L.season}시즌 1군`, ss); })()}${row('통산 (지난 시즌까지)', cs)}
     <div class="sbr"><span class="sbr-h">수상 ${aw.length ? `${(p.awards || []).length}개` : ''}</span>${awards}</div>
     ${hubBtns([[S.opts.find(o => o.n === 1), 'back', '돌아가기'], [S.opts.find(o => o.key === 'log'), 'list', '업적·경력'], [S.opts.find(o => o.key === 'face' && !o.hide), 'retired', '얼굴 꾸미기']].filter(x => x[0]), 3)}`;
 }
