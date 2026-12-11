@@ -204,7 +204,7 @@ function trainDay(L, k, nm){
   if(typeof badgeTrain === 'function') badgeTrain(L);   // 훈련왕 배지 (badges.js)
   // 대성공(15%): 두 배, 보약을 먹었으면 또 두 배. 컨디션이 좋으면 조금 더
   const great = rnd(L) < 0.15, tonic = !!c.tonic; c.tonic = false;
-  const cheer = typeof heroTrainMul === 'function' ? heroTrainMul(L) : 1;   // 민서연 응원 (career-saga.js)
+  const cheer = (typeof heroTrainMul === 'function' ? heroTrainMul(L) : 1) * (typeof homeTrainMul === 'function' ? homeTrainMul(L) : 1);   // 민서연 응원 · 집 안 운동 기구 (career-saga.js)
   const amt = (4 + rnd(L) * 3) * (great ? 2 : 1) * (tonic ? 2 : 1) * (1 + (p.cond || 0) * 0.08) * cheer;
   const tired = (c.fatigue || 0) > 70;
   const up = grow(L, k, amt);

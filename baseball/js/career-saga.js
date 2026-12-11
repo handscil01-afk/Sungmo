@@ -35,6 +35,8 @@ const hWord = (s, id) => s.married === id ? '평생의 짝' : s.lover === id ? '
 function aff(L, id, n){
   const s = SG(L), h = HEROES[id]; if(!h || !s.met[id]) return '';
   const cap = s.married === id ? 100 : s.lover === id ? 99 : 74, old = s.aff[id] || 0;
+  // 연인·배우자는 호감도가 가득 차면 넘친 만큼 애정으로 쌓임
+  if(n > 0 && (s.lover === id || s.married === id) && old + n > cap && typeof bondAdd === 'function'){ const over = old + n - Math.max(cap, old); s.aff[id] = Math.max(cap, old); return bondAdd(L, id, over); }
   s.aff[id] = clamp(old + n, 0, Math.max(cap, old));
   const a = hLevel(old), b = hLevel(s.aff[id]);
   for(let k = a + 1; k <= Math.min(b, 3); k++) sgQ(L, { t:'hero', id, lv:k });
@@ -927,6 +929,23 @@ const FAM = [
       ['함께 글러브를 사러 가기 (40만 원)', '아이가 매장에서 글러브를 하나하나 끼워 보며 한 시간을 보냈습니다.', 'Cs', 40],
       ['"야구는 즐기는 게 제일이야"', '"응!" 아이가 큰 소리로 대답합니다. 마음이 따뜻해집니다.', 'Ct'],
       ['첫 훈련에 같이 가서 지켜보기', '운동장 한쪽에서 아이를 응원하는 시간이 행복했습니다.', 'Fc']]) }) },
+
+  // 아이가 자라며 생기는 이야기 (리틀야구 뒤)
+  { id:'bday', n:'아이 생일 파티', when:(L, c, p, s, f) => !!f.kids[0] && kidAge(L, f.kids[0]) >= 3 && !!f.seen.ball && c.where !== 'abroad', scene:(L, c, p, f, id) => P_('kid1', { name:kidName(L), bg:'home',
+    text:'"오늘 내 생일이야! 아빠 일찍 와?"', more:[`${josa(HEROES[id].n, '이', '가')} 케이크에 초를 꽂으며 웃습니다. 거실에 풍선이 가득합니다.`], opts: famOpts([
+      ['야구공 모양 케이크를 사 가기 (30만 원)', '아이가 케이크를 보자마자 "홈런!" 하고 외쳤습니다.', 'Cf', 30],
+      ['동료 선수들 영상 축하를 받아 오기', '좋아하는 선수들이 생일 축하 노래를 불러 주자 아이가 입을 다물지 못합니다.', 'cm'],
+      ['아이와 둘이 동네 한 바퀴 산책하기', '아이 손을 잡고 걸으며 "커서 뭐 될래?" 하고 물었습니다. "아빠 같은 사람!"', 'Ct']]) }) },
+  { id:'school', n:'아이의 발표 숙제', when:(L, c, p, s, f) => !!f.kids[0] && kidAge(L, f.kids[0]) >= 6 && !!f.seen.little && c.where !== 'abroad', scene:(L, c, p, f, id) => P_('kid2', { name:kidName(L), bg:'home',
+    text:'"학교 숙제가 「우리 가족 소개」예요. 아빠 이야기 해도 돼요?"', more:['아이가 공책에 삐뚤빼뚤한 글씨로 「우리 아빠는 야구 선수」라고 써 두었습니다.'], opts: famOpts([
+      ['내 사인 카드를 반 친구들 몫까지 챙겨 주기', '다음 날 아이 반에서 사인 카드 자랑이 한바탕 벌어졌다고 합니다.', 'F'],
+      ['"아빠도 처음엔 공을 잘 못 쳤어" 하고 이야기해 주기', '아이가 발표에서 "아빠도 처음엔 못했대요. 그래서 저도 연습해요" 하고 말했답니다.', 'Cs'],
+      ['발표 연습을 같이 해 주기', '거실이 작은 교실이 되었습니다. 아내가 선생님 역할을 맡았습니다.', 'c']]) }) },
+  { id:'kidgame', n:'아이의 첫 리틀야구 경기', when:(L, c, p, s, f) => !!f.kids[0] && kidAge(L, f.kids[0]) >= 7 && !!f.seen.school && c.where !== 'abroad', scene:(L, c, p, f, id) => P_('kid2', { name:kidName(L), bg:'little',
+    text:'"아빠! 나 오늘 처음으로 시합 나가요! 꼭 와야 돼요!"', more:['쉬는 날 아침, 동네 리틀야구장 관중석에 가족이 나란히 앉았습니다.', '아이가 타석에서 방망이를 꽉 쥐고 이쪽을 한 번 봅니다.'], opts: famOpts([
+      ['"공 끝까지 봐!" 하고 크게 외치기', '아이가 공을 끝까지 보고 힘껏 휘둘렀습니다. 첫 안타! 관중석에서 펄쩍 뛰었습니다.', 'CF'],
+      ['조용히 엄지를 들어 보이기', '아이가 고개를 끄덕이고 볼넷을 골라 나갔습니다. 1루에서 엄지를 들어 보입니다.', 'Cs'],
+      ['경기 뒤 아이 팀에 간식을 돌리기 (50만 원)', '아이 팀 친구들이 "고맙습니다!" 하고 인사합니다. 아이 어깨가 으쓱합니다.', 'Fm', 50]]) }) },
 ];
 function kidBorn(L, nm){
   const f = famOf(L), c = C(L), who = nm === '우리 아이' ? '우리 아이가' : josa(nm, '이', '가');
@@ -950,14 +969,17 @@ function loveCheck(L){
 const famNext = (L, f) => { const k = f.kids[0];
   if(!k) return f.seen.anniv ? '곧 가족이 늘어날지도 모릅니다.' : '결혼 1년이 지나면 첫 기념일이 찾아옵니다.';
   const a = kidAge(L, k);
-  return a < 1 ? '아이의 첫걸음이 가까워집니다.' : a < 2 ? '아이가 곧 공에 관심을 보일 것 같습니다.' : !f.seen.stadium ? '가족이 경기장에 찾아올 날이 가까워집니다.' : a < 4 ? '아이가 야구를 시작할 날을 기다립니다.' : !f.seen.little ? '아이가 야구를 하겠다고 조릅니다.' : '아이가 리틀야구에서 열심히 뛰고 있습니다.'; };
+  return a < 1 ? '아이의 첫걸음이 가까워집니다.' : a < 2 ? '아이가 곧 공에 관심을 보일 것 같습니다.' : !f.seen.stadium ? '가족이 경기장에 찾아올 날이 가까워집니다.' : a < 4 ? '아이가 야구를 시작할 날을 기다립니다.' : !f.seen.little ? '아이가 야구를 하겠다고 조릅니다.' : !f.seen.bday ? '곧 아이 생일입니다.' : a < 6 ? '아이가 학교에 갈 날을 기다립니다.' : !f.seen.school ? '아이가 학교 숙제로 아빠 이야기를 하고 싶어 합니다.' : a < 7 || !f.seen.kidgame ? '아이의 첫 리틀야구 시합이 다가옵니다.' : '아이가 리틀야구에서 열심히 뛰고 있습니다.'; };
 function familyScreen(){
   const L = CR(), s = SG(L), f = famOf(L), h = HEROES[s.married];
   const kids = f.kids.map(k => ({ name:k.name, age:kidAge(L, k) }));
   const items = FAM.filter(x => f.seen[x.id]).map(x => ({ season:f.seen[x.id], t:x.n })).sort((a, b) => b.season - a.season);
   const note = [`${josa(h.n, '과', '와')} 결혼 ${Math.max(1, L.season - f.at)}년째입니다. ${h.job}.`, kids.length ? `아이: ${kids.map(k => `${k.name} ${k.age}살`).join(', ')}.` : '아직 아이는 없습니다.', `앞으로: ${famNext(L, f)}`,
     items.length ? `지난 가족 이야기: ${items.map(x => `${x.season}시즌 ${x.t}`).join(', ')}.` : '아직 가족 이야기가 없습니다.'];
-  return { kind:'sg-fam', title:'가족', sg:{ spouse:{ id:s.married, n:h.n, job:h.job, years:Math.max(1, L.season - f.at) }, kids, next:famNext(L, f), items }, q:`가족 소식입니다. ${note.join(' ')}`, note, back: v => go(sagaMenu, v), opts:[{ n:9, t:'돌아가기', act: v => go(sagaMenu, v) }] };
+  return { kind:'sg-fam', title:'가족', sg:{ spouse:{ id:s.married, n:h.n, job:h.job, years:Math.max(1, L.season - f.at) }, kids, next:famNext(L, f), items }, q:`가족 소식입니다. ${note.join(' ')}`, note, back: v => go(sagaMenu, v), opts:[
+    { n:1, t:`${josa(h.n, '과', '와')} 만나기`, s: bondNote(L, s.married), act: v => go(() => heroMeet(s.married), v) },
+    { n:2, t:'집 꾸미기', s:`들여놓은 것 ${(s.home || []).length}/${HOME_ITEMS.length}`, act: v => go(() => homeScreen(), v) },
+    { n:9, t:'돌아가기', act: v => go(sagaMenu, v) }] };
 }
 
 /* ---------- 문자 ---------- */
@@ -1123,6 +1145,7 @@ function sagaDay(L){
   const known = Object.keys(s.met).filter(id => (s.aff[id] || 0) >= 15);
   if(known.length && rnd(L) < 0.07){ const id = s.lover && rnd(L) < 0.6 ? s.lover : sgPick(L, known); out.push(`${HEROES[id].n}에게서 문자: "${sgPick(L, hMsgs(s, id))}"`); aff(L, id, 1); }
   chainDay(L); loveCheck(L);
+  out.push(...bondDay(L), ...homeDay(L));
   out.push(...chalCheck(L, {}));
   return out;
 }
@@ -1195,7 +1218,7 @@ function heroMeet(id, face, date){
   const L = CR(), c = life(L), s = SG(L), h = HEROES[id], a = s.aff[id] || 0, lv = hLevel(a), done = s.date === dayKey(L), far = c.where === 'abroad';
   const lock = done ? '오늘은 이미 사람을 만났습니다.' : '';
   const mine = s.lover === id || s.married === id;
-  const note = [`${h.n}, ${h.job}. ${hWord(s, id)}, 호감도 ${a}.`, h.about, `도움: ${HBUFF[id][heroTier(L, id)] || '친구(호감도 35)가 되면 도움을 받을 수 있습니다.'}`, heroTier(L, id) < 3 && heroTier(L, id) ? `다음 단계: ${HBUFF[id][heroTier(L, id) + 1]}` : '', a >= 55 && !s.lover && !mine ? '호감도가 70이 넘으면 마음을 고백할 수 있습니다.' : ''].filter(Boolean);
+  const note = [`${h.n}, ${h.job}. ${hWord(s, id)}, 호감도 ${a}.`, h.about, `도움: ${HBUFF[id][heroTier(L, id)] || '친구(호감도 35)가 되면 도움을 받을 수 있습니다.'}`, heroTier(L, id) < 3 && heroTier(L, id) ? `다음 단계: ${HBUFF[id][heroTier(L, id) + 1]}` : '', a >= 55 && !s.lover && !mine ? '호감도가 70이 넘으면 마음을 고백할 수 있습니다.' : '', bondNote(L, id)].filter(Boolean);
   return { kind:'cr-talk', saga:true, title: h.n, who:'h', whoName: h.n, heroine: id, face: face ?? (mine ? 1 : 0), date, bg: far ? 'abroad' : null,
     text: (far ? '(영상 통화) ' : '') + hMsgs(s, id)[(sgDay(L) + id.length) % hMsgs(s, id).length],   // 그날의 한마디 (다시 그려도 바뀌지 않게 날짜로 고름)
     q:`${josa(h.n, '과', '와')} 무엇을 할까요?`, note, back: v => go(HM_HOME ? careerHome : peopleScreen, v), opts:[
@@ -1204,6 +1227,9 @@ function heroMeet(id, face, date){
     { n:3, t:'데이트하기 (100만 원)', hide: far || lv < 2, s: lock || '친구 이상일 때. 호감도가 크게 오르고 피로가 풀립니다.', act: v => done ? stay(lock) : heroAct(id, 'date', v) },
     { n:4, t:'마음을 고백하기', hide: !(a >= 70 && !s.lover && !s.married && canConfess(L, id)), s:'연인이 되면 특별한 효과가 생깁니다.', act: v => heroAct(id, 'love', v) },
     { n:5, t:`청혼하기 (반지 ${won(1500)})`, hide: !(s.lover === id && !s.married && a >= 95), s: wedWait(L) ? `연인이 된 지 30일이 지나야 합니다. ${wedWait(L)}일 남았습니다.` : '평생을 함께할 사람에게.', act: v => wedWait(L) ? stay(`연인이 된 지 30일이 지나야 청혼할 수 있습니다. ${wedWait(L)}일 남았습니다.`) : heroAct(id, 'wed', v) },
+    { n:7, t:'가족 나들이 (' + won(outCost(L)) + ')', hide: far || s.married !== id, s: lock || '하루 함께 놀러 갑니다. 피로가 크게 풀리고 애정이 쌓입니다.', act: v => done ? stay(lock) : famOuting(v) },
+    { n:8, t:'집 꾸미기', hide: far || s.married !== id, s:`들여놓은 것 ${(s.home || []).length}/${HOME_ITEMS.length}. 사면 계속 효과가 있습니다.`, act: v => go(() => homeScreen(null, id), v) },
+    { n:10, t:'둘만의 이야기', hide: !((s.bseen || {})[id] || []).length, s:`애정 단계에서 열린 이야기 ${((s.bseen || {})[id] || []).length}개`, act: v => go(() => bondStories(id), v) },
     { n:6, t:'추억 앨범', hide: !((s.cg || {})[id] || []).length, s:`함께한 장면 ${((s.cg || {})[id] || []).length}장`, act: v => go(() => heroAlbum(id, 0), v) },
     { n:9, t:'돌아가기', act: v => go(HM_HOME ? careerHome : peopleScreen, v) }] };
 }
@@ -1225,7 +1251,7 @@ function giftScreen(id){
     ...list.map(([nm, cost, n], i) => ({ n: i + 1, t:`${nm} (${won(cost)})`, act: v => {
       if(c.money < cost){ stay('돈이 모자랍니다.'); return; }
       c.money -= cost; SG(L).date = dayKey(L);
-      const say = [n >= 7 ? `${h.n}의 눈이 동그래집니다. "이거 어떻게 알았어요?"` : n <= 2 ? `${josa(h.n, '이', '가')} 조금 부담스러워합니다. "이렇게 비싼 건 안 받아도 돼요…"` : `${josa(h.n, '이', '가')} 환하게 웃습니다.`, aff(L, id, n)];
+      const say = [n >= 7 ? `${h.n}의 눈이 동그래집니다. "이거 어떻게 알았어요?"` : n <= 2 ? `${josa(h.n, '이', '가')} 조금 부담스러워합니다. "이렇게 비싼 건 안 받아도 돼요…"` : `${josa(h.n, '이', '가')} 환하게 웃습니다.`, aff(L, id, n), bondMeet(L, id)].filter(Boolean);
       saveLeague(); go(() => ({ ...heroMeet(id, n >= 7 ? 1 : n <= 2 ? 3 : 1), pick:`${nm} 선물하기` }), v, say); } })),
     { n:9, t:'돌아가기', act: v => go(() => heroMeet(id), v) }] };
 }
@@ -1234,11 +1260,11 @@ const canConfess = (L, id) => sgDay(L) - (SG(L).met[id] ?? sgDay(L)) >= 10;
 const wedWait = L => Math.max(0, 30 - (SG(L).loveDays || 0));
 function heroAct(id, kind, via){
   const L = CR(), c = life(L), p = myP(L), s = SG(L), h = HEROES[id], say = [];
-  if(kind === 'talk'){ s.date = dayKey(L); say.push(typeof heroTalkLine === 'function' ? heroTalkLine(L, id) : sgPick(L, HTALK[id]), aff(L, id, 2 + Math.floor(rnd(L) * 3))); }
+  if(kind === 'talk'){ s.date = dayKey(L); say.push(typeof heroTalkLine === 'function' ? heroTalkLine(L, id) : sgPick(L, HTALK[id]), aff(L, id, 2 + Math.floor(rnd(L) * 3)), bondMeet(L, id)); }
   if(kind === 'date'){
     if(c.money < 100){ stay('돈이 모자랍니다.'); return; }
     c.money -= 100; s.date = dayKey(L); addFatigue(c, -10);
-    say.push(`${josa(h.n, '과', '와')} 데이트: ${sgPick(L, HDATE[id])}`, up1(p), aff(L, id, 5 + Math.floor(rnd(L) * 3)));
+    say.push(`${josa(h.n, '과', '와')} 데이트: ${sgPick(L, HDATE[id])}`, up1(p), aff(L, id, 5 + Math.floor(rnd(L) * 3)), bondMeet(L, id));
   }
   if(kind === 'love'){
     if((s.aff[id] || 0) < 70 || s.lover || !canConfess(L, id)){ stay('아직은 때가 아닌 것 같습니다.'); return; }
@@ -1389,3 +1415,130 @@ function abroadHome(L){
     return r;
   };
 })();
+
+/* ---------- 애정 단계 (호감도가 가득 찬 뒤) ---------- */
+// 연인(호감도 99)·배우자(100)는 호감도 대신 애정이 쌓임. 20마다 애정 단계 1 (최대 10).
+// 만나면 그날 피로가 풀리고(단계가 높을수록 더), 짝수 단계마다 둘만의 이야기가 열림. 6일 넘게 못 만나면 애정이 조금씩 줄어듦
+const BOND_STEP = 20, BOND_MAX = 10;
+const isMine = (s, id) => s.lover === id || s.married === id;
+const bondPts = (L, id) => { const s = SG(L); s.bond ||= {}; return s.bond[id] || 0; };
+const bondLv = (L, id) => Math.min(BOND_MAX, Math.floor(bondPts(L, id) / BOND_STEP));
+const bondGap = L => 6 + (homeHas(L, 'plant') ? 2 : 0);   // 이만큼 못 만나면 애정이 줄기 시작
+const HBOND = {
+  sky:['"오늘 기사 마감했어요. 제일 먼저 당신한테 읽어 주고 싶었어요." 서하늘이 원고를 소리 내어 읽습니다.',
+    '서하늘이 오래된 취재 수첩을 보여 줍니다. 첫 장에 내 신인 시절 기록이 적혀 있습니다. "그때부터 알아봤죠."',
+    '"언젠가 우리 이야기를 책으로 쓸 거예요. 제목은 아직 비밀이에요." 서하늘이 눈을 찡긋합니다.',
+    '비 오는 밤, 서하늘이 우산 없이 찾아왔습니다. "그냥 얼굴 보고 싶어서요." 둘이 처마 밑에서 한참 웃었습니다.',
+    '서하늘이 신문 1면 시안을 내밉니다. 제목은 「오늘도 당신 편」. "이건 우리 집에만 걸어 둘 거예요."'],
+  chae:['윤채원이 내 손목을 잡고 맥을 짚습니다. "괜찮네요." 그러고는 손을 놓지 않습니다.',
+    '"당신 몸 상태 기록장이에요. 3년 치예요." 윤채원이 두꺼운 공책을 건넵니다. 한 장도 빠짐없이 적혀 있습니다.',
+    '꽃시장에서 윤채원이 작은 화분을 고릅니다. "이 아이 이름은 당신 등번호로 할래요."',
+    '늦은 밤 숙소 옥상, 윤채원이 담요를 덮어 줍니다. "별 보면서 숨 쉬는 연습해요. 하나, 둘."',
+    '"다치지 말라는 말, 이제 그만할게요. 대신 늘 옆에 있을게요." 윤채원이 조용히 웃습니다.'],
+  jiyu:['문 닫은 카페에서 한지유가 새 메뉴를 내옵니다. 이름은 「우리 둘」. "손님한테는 안 팔 거예요."',
+    '한지유가 가게 단골 장부를 보여 줍니다. 맨 앞 장에 내 이름과 처음 시킨 메뉴가 적혀 있습니다.',
+    '"오늘은 내가 야구 규칙 시험을 볼게요. 틀리면 설거지예요." 한지유가 정답을 다 맞혔습니다.',
+    '새벽 빵 반죽 시간, 한지유가 밀가루 묻은 손으로 하트를 그립니다. "이게 제일 맛있는 빵이 될 거예요."',
+    '한지유가 가게 열쇠 하나를 내 손에 쥐여 줍니다. "언제든 와요. 여기가 당신 자리예요."'],
+  seo:['민서연이 내 응원가 2절을 새로 만들었습니다. "1절은 팬들 거, 2절은 내 거예요!"',
+    '"응원단상에서 당신 타석 때만 몰래 손가락 하트 하는 거 알아요?" 민서연이 얼굴이 빨개집니다.',
+    '민서연이 목이 쉬어 속삭이듯 말합니다. "오늘은 작은 목소리로 당신만 응원할게요."',
+    '빈 야구장 관중석, 민서연이 혼자 응원 동작을 보여 줍니다. 관중은 나 한 사람뿐입니다.',
+    '"우리 둘 응원가예요." 민서연이 부른 노래는 짧았지만 오래 귀에 남았습니다.'],
+};
+function bondAdd(L, id, n, quiet){
+  const s = SG(L), h = HEROES[id]; s.bond ||= {};
+  const a = bondLv(L, id); s.bond[id] = clamp((s.bond[id] || 0) + n, 0, BOND_STEP * BOND_MAX);
+  const b = bondLv(L, id), out = [];
+  if(!quiet) out.push(`(${h.n} 애정 ${n >= 0 ? '+' : ''}${n}, 애정 단계 ${b})`);
+  for(let k = a + 1; k <= b; k++){
+    out.push(`${josa(h.n, '과', '와')} 애정 단계 ${k}에 올랐습니다.`);
+    if(k % 2 === 0 && HBOND[id][k / 2 - 1]){ s.bseen ||= {}; const seen = (s.bseen[id] ||= []); seen.includes(k / 2 - 1) || seen.push(k / 2 - 1); out.push(`둘만의 이야기: ${HBOND[id][k / 2 - 1]}`); sgLog(L, `${h.n} 애정 단계 ${k}`); }
+  }
+  return out.join(' ');
+}
+// 만난 날의 도움: 피로가 풀리고, 애정 단계 4부터는 컨디션도 오름
+function bondMeet(L, id){
+  const s = SG(L), c = C(L), p = myP(L), h = HEROES[id]; s.lastMet ||= {}; s.lastMet[id] = sgDay(L);
+  if(!isMine(s, id)) return '';
+  const lv = bondLv(L, id), f = 2 + lv; addFatigue(c, -f);
+  const cond = lv >= 4 && (p.cond || 0) < 2 ? ` ${up1(p)}` : '';
+  return `${h.n}${s.married === id ? '의 내조' : '의 응원'} 덕분에 피로가 ${f}만큼 풀렸습니다.${cond}`;
+}
+const bondNote = (L, id) => {
+  const s = SG(L); if(!isMine(s, id)) return '';
+  const lv = bondLv(L, id), pts = bondPts(L, id), gap = sgDay(L) - ((s.lastMet || {})[id] ?? sgDay(L));
+  const next = lv >= BOND_MAX ? '애정 단계가 가장 높습니다.' : `다음 단계까지 애정 ${BOND_STEP * (lv + 1) - pts}.`;
+  return `애정 단계 ${lv}. ${next} 만나는 날마다 피로가 ${2 + lv}만큼 풀립니다${lv >= 4 ? '(컨디션도 오름)' : ''}.${gap >= bondGap(L) ? ' 요즘 자주 못 만나 애정이 조금씩 줄고 있습니다.' : ''}`;
+};
+function bondDay(L){
+  const s = SG(L), out = []; s.lastMet ||= {};
+  [s.married || s.lover].filter(Boolean).forEach(id => {
+    s.lastMet[id] ??= sgDay(L);
+    const gap = sgDay(L) - s.lastMet[id];
+    if(gap === bondGap(L)) out.push(`${HEROES[id].n}에게서 문자: "요즘 많이 바빠요? 얼굴 보고 싶어요."`);
+    if(gap >= bondGap(L) && bondPts(L, id) > 0) bondAdd(L, id, -1, true);
+  });
+  if(s.married && bondLv(L, s.married) >= 3) addFatigue(C(L), -1);   // 배우자가 집에서 챙겨 줌
+  return out;
+}
+function bondStories(id){
+  const L = CR(), s = SG(L), h = HEROES[id], list = ((s.bseen || {})[id] || []).slice().sort();
+  const back = v => go(() => heroMeet(id), v);
+  return { title:`${josa(h.n, '과', '와')} 둘만의 이야기`, q:`둘만의 이야기 ${list.length}개. 애정 단계 2, 4, 6, 8, 10에서 하나씩 열립니다.`, note: list.map(i => `애정 단계 ${(i + 1) * 2}: ${HBOND[id][i]}`), back, opts:[{ n:9, t:'돌아가기', act: back }] };
+}
+
+/* ---------- 결혼 뒤 생활: 집 꾸미기 · 가족 나들이 ---------- */
+const HOME_ITEMS = [
+  { id:'bed', n:'푹신한 침대', cost:300, s:'날마다 피로가 2만큼 더 풀립니다.' },
+  { id:'gym', n:'집 안 운동 기구', cost:500, s:'훈련으로 크는 정도가 5% 커집니다.' },
+  { id:'coffee', n:'커피 머신', cost:200, s:'가끔 아침에 컨디션이 좋아집니다.' },
+  { id:'shelf', n:'트로피 진열장', cost:400, s:'손님이 구경 오면서 가끔 인기가 1 오릅니다.' },
+  { id:'plant', n:'화분과 커튼', cost:100, s:'집이 편안해져 못 만나도 애정이 이틀 늦게 줄기 시작합니다.' },
+  { id:'kidroom', n:'아이 놀이방', cost:600, kid:true, s:'가족 나들이 값이 반으로 줄고, 아이와 놀며 피로가 1 더 풀립니다.' },
+];
+const homeOf = L => { const s = SG(L); s.home ||= []; return s.home; };
+const homeHas = (L, id) => { const s = SG(L); return !!s.married && (s.home || []).includes(id); };
+const homeTrainMul = L => homeHas(L, 'gym') ? 1.05 : 1;
+function homeDay(L){
+  const s = SG(L), c = C(L), p = myP(L), out = []; if(!s.married || !p) return out;
+  if(homeHas(L, 'bed')) addFatigue(c, -2);
+  if(homeHas(L, 'kidroom') && kidOf(L)) addFatigue(c, -1);
+  if(homeHas(L, 'coffee') && (p.cond || 0) < 2 && rnd(L) < 0.08){ p.cond = (p.cond || 0) + 1; out.push(`집 커피 머신으로 내린 커피 한 잔. 컨디션 ${COND[p.cond]}.`); }
+  if(homeHas(L, 'shelf') && rnd(L) < 0.04){ c.fame++; out.push('이웃이 트로피 진열장을 구경하러 왔습니다. 인기 1.'); }
+  return out;
+}
+function homeScreen(msg, from){
+  const L = CR(), c = life(L), s = SG(L), have = homeOf(L), kid = !!kidOf(L);
+  const back = v => go(from ? () => heroMeet(from) : familyScreen, v);
+  return { title:'집 꾸미기', q:`신혼집을 꾸밉니다. 가진 돈 ${won(c.money)}. 한 번 사면 계속 효과가 있습니다.`, say: msg,
+    note:[`들여놓은 것: ${have.length ? have.map(id => HOME_ITEMS.find(x => x.id === id).n).join(', ') : '아직 없음'}.`], back, opts:[
+    ...HOME_ITEMS.map((x, i) => ({ n: i + 1, t: have.includes(x.id) ? `${x.n} (있음)` : `${x.n} (${won(x.cost)})`, s: x.kid && !kid ? `아이가 생기면 들일 수 있습니다. ${x.s}` : x.s, act: v => {
+      if(have.includes(x.id)){ stay(`${x.n}은 이미 있습니다.`); return; }
+      if(x.kid && !kid){ stay('아이가 생기면 들일 수 있습니다.'); return; }
+      if(c.money < x.cost){ stay('돈이 모자랍니다.'); return; }
+      c.money -= x.cost; have.push(x.id); sgLog(L, `집에 ${x.n} 들임`);
+      saveLeague(); go(() => homeScreen(null, from), v, [`${josa(x.n, '을', '를')} 들였습니다. ${x.s}`, `${HEROES[s.married].n}: "${['집이 훨씬 좋아졌어요!', '이거 오래 갖고 싶었어요.', '우리 집 같아졌네요.'][have.length % 3]}"`]); } })),
+    { n:9, t:'돌아가기', act: back }] };
+}
+const OUTINGS = [
+  ['바닷가', '모래사장에서 조개를 줍고 파도에 발을 담갔습니다.', '아이가 모래성을 쌓고 "아빠 야구장"이라고 이름 붙였습니다.'],
+  ['동물원', '기린 앞에서 한참을 서 있었습니다.', '아이가 사자 흉내를 내다가 진짜 사자 울음에 깜짝 놀라 품에 안겼습니다.'],
+  ['캠핑장', '모닥불 앞에서 별을 보며 이야기를 나눴습니다.', '아이가 마시멜로를 태워 놓고도 제일 맛있다며 웃었습니다.'],
+  ['놀이공원', '회전목마를 타고 사진을 잔뜩 찍었습니다.', '아이가 처음으로 작은 롤러코스터를 탔습니다. 내려와서 또 타자고 조릅니다.'],
+  ['수목원', '단풍길을 천천히 걸었습니다.', '아이가 예쁜 나뭇잎을 모아 아내에게 꽃다발처럼 건넸습니다.'],
+  ['딸기 농장', '바구니 가득 딸기를 땄습니다.', '아이 입가가 딸기로 빨갛게 물들었습니다.'],
+  ['한강 공원', '돗자리를 펴고 도시락을 나눠 먹었습니다.', '아이와 캐치볼을 했습니다. 공을 받을 때마다 아이가 박수를 칩니다.'],
+  ['온천 마을', '따뜻한 물에 몸을 담그니 시즌 피로가 녹아내립니다.', '아이가 족욕탕에서 발을 동동 구르며 노래를 불렀습니다.'],
+];
+const outCost = L => homeHas(L, 'kidroom') ? 40 : 80;
+function famOuting(via){
+  const L = CR(), c = life(L), p = myP(L), s = SG(L), id = s.married, h = HEROES[id], cost = outCost(L);
+  if(s.date === dayKey(L)){ stay('오늘은 이미 가족과 시간을 보냈습니다.'); return; }
+  if(c.money < cost){ stay('돈이 모자랍니다.'); return; }
+  c.money -= cost; s.date = dayKey(L); addFatigue(c, -15);
+  const o = sgPick(L, OUTINGS), kid = kidOf(L);
+  const say = [`가족 나들이: ${o[0]}. ${o[1]}`, kid ? o[2] : `${josa(h.n, '이', '가')} 내 팔짱을 끼고 "다음엔 어디 갈까요?" 하고 묻습니다.`, up1(p), bondMeet(L, id), bondAdd(L, id, 6)];
+  sgLog(L, `가족 나들이 (${o[0]})`); saveLeague();
+  go(() => ({ ...heroMeet(id, 1, true), pick:'가족 나들이', full:true }), via, say.filter(Boolean));
+}
