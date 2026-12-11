@@ -14,7 +14,7 @@ html.skin.sk-menu body{
     --cd-pri:#3b7bff; --cd-pri2:#2f66d8; --cd-acc:#8ab4ff; --cd-soft:rgba(59,123,255,.2); --cd-hi:rgba(245,196,67,.18); --cd-hi-line:#b8901f; --ink3:#7c869a; }
 }
 /* 제목 글꼴: 둥근 게임 글꼴 대신 보통 굵은 글씨 (경기 화면과 같게) */
-html.skin.sk-menu .bar .ttl, html.skin.sk-menu .crplay b, html.skin.sk-menu .card b, html.skin.sk-menu .hb-b b, html.skin.sk-menu .crmore b, html.skin.sk-menu .crnav b{
+html.skin.sk-menu .bar .ttl, html.skin.sk-menu .crplay b, html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b, html.skin.sk-menu .card.pri b, html.skin.sk-menu .hb.act .hb-b b, html.skin.sk-menu .hb-b b, html.skin.sk-menu .crmore b, html.skin.sk-menu .crnav b{
   font-family:inherit; font-weight:800; letter-spacing:-.01em; }
 
 /* 머리줄: 흰 줄, 둥근 회색 단추 */
@@ -34,7 +34,7 @@ html.skin.sk-menu .card, html.skin.sk-menu .cards.home .card, html.skin.sk-menu 
   background:var(--cd-card); color:var(--cd-ink); text-shadow:none; border:1px solid var(--cd-line); border-radius:16px; box-shadow:var(--cd-shadow); }
 html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b{ color:var(--cd-ink); text-shadow:none; font-size:1.02rem; }
 html.skin.sk-menu .card small{ color:var(--cd-ink2); font-weight:600; }
-html.skin.sk-menu .cards.home .card.hero-c{ flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; min-height:4rem; }
+html.skin.sk-menu .cards.home .card.hero-c{ flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; min-height:4.5rem; }
 html.skin.sk-menu .cards.home .card .mico{ filter:none; }
 /* 주요 단추(이어하기 등): 파랑으로 채움 */
 html.skin.sk-menu .card.pri, html.skin.sk-menu .cards.home .card.pri, html.skin.sk-menu .cards.home .card.cont{
@@ -152,3 +152,7 @@ html.skin.sk-menu .lh-mini i{ color:var(--cd-ink2); } html.skin.sk-menu .lh-mini
 /* 기록실 요약 띠 */
 html.skin.sk-menu .ar-sum{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
 html.skin.sk-menu .ar-sum b{ color:var(--cd-ink); } html.skin.sk-menu .ar-sum b i{ color:var(--cd-ink2); } html.skin.sk-menu .ar-sum small{ color:var(--cd-ink2); }
+
+/* 팀 카드(새 리그·경기 설정의 내 팀): 흰 카드 + 왼쪽 팀 색 줄 */
+html.skin.sk-menu .su-tcard{ background:var(--cd-card); border:1px solid var(--cd-line); border-left:6px solid var(--tc); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .su-tcard small, html.skin.sk-menu .su-tcard em{ color:var(--cd-ink2); opacity:1; }
