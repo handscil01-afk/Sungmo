@@ -212,6 +212,8 @@ function skOvHTML(S, hold){
   const hl = typeof hlView === 'function' ? hlView(S) : null, X = hl || (hold ? SK.pre : G);
   return hudHTML(X) + (hl ? '' : plateHTML() + (G.over && !hold ? finalCardHTML() : '')) + (typeof wxHudHTML === 'function' ? wxHudHTML(X) : '');
 }
+// 아래 조작판에 '더 보기' 단추가 있으면 점수판의 메뉴(≡) 단추는 두지 않음 (같은 메뉴를 여는 단추가 두 개가 되지 않게)
+const hasMore = () => !!(UI.S && (UI.S.opts || []).some(o => !o.hide && /^더 보기/.test(o.t)));
 function hudHTML(X = G){
   const [A, H] = X.teams, b = X.bases;
   const lamp = (n, max, c) => Array.from({ length:max }, (_, i) => `<i class="${i < n ? 'on ' + c : ''}"></i>`).join('');
@@ -221,7 +223,7 @@ function hudHTML(X = G){
       ${tm(A, 0)}<span class="sb-inn">${X.over ? '끝' : `${X.inning}<small>${X.top ? '▲' : '▼'}</small>`}</span>${tm(H, 1)}
       <svg class="sb-dia" viewBox="0 0 44 34" aria-hidden="true">${base(32, 18, b[0] != null)}${base(22, 8, b[1] != null)}${base(12, 18, b[2] != null)}</svg>
       <span class="sb-cnt"><span><em>B</em>${lamp(X.balls, 3, 'g')}</span><span><em>S</em>${lamp(X.strikes, 2, 'y')}</span><span><em>O</em>${lamp(X.outs, 2, 'r')}</span></span>
-    </button>${typeof NET !== 'undefined' && NET.on ? `<button type="button" class="sb-btn" data-sk="talk" aria-label="채팅과 음성 대화">${skIco('chat')}</button>` : ''}<button type="button" class="sb-btn" data-sk="menu" aria-label="메뉴">${skIco('menu')}</button></div>`;
+    </button>${typeof NET !== 'undefined' && NET.on ? `<button type="button" class="sb-btn" data-sk="talk" aria-label="채팅과 음성 대화">${skIco('chat')}</button>` : ''}${hasMore() ? '' : `<button type="button" class="sb-btn" data-sk="menu" aria-label="메뉴">${skIco('menu')}</button>`}</div>`;
 }
 // 투수 상자(왼쪽 위)·타자 상자(오른쪽 아래). 누르면 능력치와 공 자취
 function plateHTML(){
@@ -234,10 +236,12 @@ function plateHTML(){
     <button type="button" class="np np-b" data-sk="stats" aria-label="타자 ${esc(B.name)} 능력치 보기">${face(B, bi)}<span class="np-tx"><small>${batTeam(G).bi + 1}번 · ${B.hand === 'L' ? '좌타' : '우타'}${B.cond && (ownB || B.seen) ? ` <em class="${B.cond > 0 ? 'up' : 'dn'}">${B.cond > 0 ? '▲' : '▼'}</em>` : ''}</small><b>${esc(B.name)}${B.nick ? ` <i class="nick">${esc(B.nick)}</i>` : ''}</b><span class="np-st">${s.ab}타수 ${s.h}안타${s.hr ? ` · ${s.hr}홈런` : ''}</span></span></button>`;
 }
 // 결과 한 줄: 뜸 들이는 동안은 앞부분(투구 설명)만
+// 판정 과정 보기를 끈 화면에서는 문장 끝의 '(공 위치 주사위 6)' 같은 주사위 숫자를 빼고 보여 줌 (화면 보며 하기 결과 줄만. 읽는 글은 그대로)
+const noDice = s => SET.dice ? s : String(s).replace(/\s*\([^()]*주사위[^()]*\)/g, '');
 function tickHTML(S){
   const L = (S.kind === 'roster' || S.kind === 'log' ? [] : (S.say || [])).filter(l => l.k !== 'd' || SET.dice).slice(-2);
   if(!L.length) return `<p class="dim">${esc(G.over ? situation(G) : `${halfName(G)} · ${batTeam(G).short} 공격`)}</p>`;
-  return L.map(l => `<p class="${l.k ? 'k-' + l.k : ''}${l.after ? ' after' : ''}${l.tail ? ' cur' : ''}">${esc(l.s || l)}${l.tail ? `<span class="tail"> ${esc(l.tail)}</span>` : ''}</p>`).join('');
+  return L.map(l => `<p class="${l.k ? 'k-' + l.k : ''}${l.after ? ' after' : ''}${l.tail ? ' cur' : ''}">${esc(noDice(l.s || l))}${l.tail ? `<span class="tail"> ${esc(noDice(l.tail))}</span>` : ''}</p>`).join('');
 }
 // 점수표 (이닝별 점수 · 안타 · 실책)
 function lineScoreHTML(){
@@ -505,10 +509,16 @@ function topHTML(S){
     ${S.hero ? `<button type="button" class="rb b" data-sk="menu" aria-label="설정">${uiGlyph('설정')[1]}</button>` : ''}</div>`;
 }
 // 메뉴 화면 제목: '…입니다.'로 끝나는 첫 문장이 있으면 그것(예: 순위표, 홈런 순위), 없으면 마지막 질문. 나머지 문장은 제목 아래 작은 글
+// 제목 고르는 순서: ① '…입니다.'(예: 순위표) ② 맨 앞의 짧은 이름표(예: '세밀하게 고르기.') ③ 묻거나 고르라는 문장 ④ 마지막 문장.
+//   안내 문장('나중에 설정에서 바꿀 수 있습니다.')이 제목이 되지 않게 함. 나머지 문장은 제목 아래 질문 줄(msub)
 function menuTitle(S){
   const qs = skClean(S.q).replace(/\s*\([^)]*\)/g, '').split(/(?<=[.?!])\s+/).filter(x => x && !/^[(.]/.test(x));   // 괄호 설명은 제목으로 쓰지 않음
   const i = qs.findIndex(x => /입니다\.$/.test(x) && x.length <= 24);
   if(i >= 0) return { title: qs[i].replace(/(이)?입니다\.$/, ''), sub: qs.filter((_, j) => j !== i && !/고르세요|읽어 보세요/.test(qs[j])).join(' ') };
+  const rest = j => qs.filter((_, k) => k !== j).join(' ');
+  if(qs.length > 1 && qs[0].length <= 12 && !/[다요?]\.?$/.test(qs[0])) return { title: qs[0].replace(/\.$/, ''), sub: rest(0) };
+  let q = -1; qs.forEach((x, j) => { if(/\?$|(세요|주세요|할까요|볼까요)\.?$/.test(x)) q = j; });
+  if(q >= 0) return { title: qs[q].replace(/\.$/, ''), sub: rest(q) };
   return { title: qs[qs.length - 1] || '손잡다 야구', sub: qs.slice(0, -1).join(' ') };
 }
 function menuHTML(S){

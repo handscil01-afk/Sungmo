@@ -16,6 +16,7 @@ function showPush(item){
 function showClear(){ SHOW.q = []; showClose(); }
 function showReady(it){
   if(performance.now() - it.at > 9000) return true;   // 너무 오래 기다리면 그냥 띄움
+  if(document.querySelector('.pb-flash')) return false;   // '플레이 볼!'이 떠 있는 동안은 날씨 안내 등을 기다림 (겹치지 않게)
   const A = typeof GX !== 'undefined' ? GX.anim : null;
   if(it.after) return A !== it.after;
   if(it.idle) return !showHost() || !A || A.kind === 'card' || A.kind === 'review';   // 그림판이 없는 화면(리그 첫 화면)은 바로
