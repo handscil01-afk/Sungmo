@@ -19,13 +19,13 @@ function dailyStrip(L, S){
   const goal = o ? `<button type="button" class="dly-g${can ? ' new' : ''}" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">
       <span class="dly-at">${DL_ICO}<em>${can ? '도장!' : `${attStamps(a)}/7`}</em></span>
       <span class="dly-l"><small>오늘의 목표${D && D.goals.length ? ` ${D.goals.filter(g => g.done).length}/${D.goals.length}` : ''}</small><span class="dly-c">${chips}</span></span></button>` : '';
-  const paper = pp ? `<button type="button" class="dly-p${pp.unread ? ' new' : ''}" data-sk="opt" data-n="${pp.n}" aria-label="${esc(pp.t)}">${typeof sheetPic === 'function' ? sheetPic('icons-saga', 5, 'ppi') : PP_ICO_LINE}<b>${pp.unread ? '신문 왔어요' : '신문'}</b></button>` : '';
+  const paper = pp ? `<button type="button" class="dly-p${pp.unread ? ' new' : ''}" data-sk="opt" data-n="${pp.n}" aria-label="${esc(pp.t)}">${typeof sheetPic === 'function' ? sheetPic('icons-ui', 14, 'ppi') : PP_ICO_LINE}<b>${pp.unread ? '신문 왔어요' : '신문'}</b></button>` : '';
   return `<div class="dly">${goal}${paper}</div>`;
 }
 // 리그 첫 화면의 신문 띠 (skin-hub.js lgHomeSkin에서 부름)
 function paperBanner(o){
   if(!o) return '';
-  return `<button type="button" class="pp-ban${o.unread ? ' new' : ''}" data-sk="opt" data-n="${o.n}">${typeof sheetPic === 'function' ? sheetPic('icons-saga', 5, 'ppi') : PP_ICO_LINE}<span><b>${esc(o.unread ? '신문이 왔습니다!' : '주간 리그 신문')}</b><small>${esc(o.s.split('.')[0])}</small></span><em>${o.unread ? '새 호' : '보기'}</em></button>`;
+  return `<button type="button" class="pp-ban${o.unread ? ' new' : ''}" data-sk="opt" data-n="${o.n}">${typeof sheetPic === 'function' ? sheetPic('icons-ui', 14, 'ppi') : PP_ICO_LINE}<span><b>${esc(o.unread ? '신문이 왔습니다!' : '주간 리그 신문')}</b><small>${esc(o.s.split('.')[0])}</small></span><em>${o.unread ? '새 호' : '보기'}</em></button>`;
 }
 
 /* ---------- 오늘의 목표와 출석 도장 (dl-home) ---------- */

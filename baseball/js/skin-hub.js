@@ -33,16 +33,16 @@ const HUB_ICO = {
   go:['s', '<path d="M9.5 5.5 16 12l-6.5 6.5"/>'],
 };
 // 그림 아이콘 시트(칸 수: 가로, 세로). 단추 아이콘은 그림이 있으면 그림, 없으면 아래 선 그림
-const PIC_SHEET = { 'icons-life':[4, 4], 'icons-saga':[3, 3], awards:[4, 2], trophies:[4, 2], 'icons-menu':[3, 3], 'icons-op':[4, 4], items:[5, 4], 'cr-props2':[4, 2], badges:[6, 4] };
+const PIC_SHEET = { 'icons-ui':[4, 4], 'icons-life':[4, 4], 'icons-saga':[3, 3], awards:[4, 2], trophies:[4, 2], 'icons-menu':[3, 3], 'icons-op':[4, 4], items:[5, 4], 'cr-props2':[4, 2], badges:[6, 4] };
 const sheetPic = (sheet, i, cls = '') => { const [c, r] = PIC_SHEET[sheet];
   return `<span class="pic ${cls}" style="background-image:url(img/${sheet}.png);background-size:${c * 100}% ${r * 100}%;background-position:${c > 1 ? (i % c) * 100 / (c - 1) : 0}% ${r > 1 ? Math.floor(i / c) * 100 / (r - 1) : 0}%" aria-hidden="true"></span>`; };
-// 단추 이름표 → 그림 (GPT로 전용 아이콘을 그리기 전까지 있는 그림 가운데 가장 가까운 것)
+// 단추 이름표 → 그림 (icons-ui.png는 GPT로 그린 전용 아이콘, 나머지는 있는 그림 가운데 가장 가까운 것)
 const HUB_PIC = {
-  bag:['items', 19], stand:['icons-saga', 1], lead:['awards', 1], arch:['awards', 6], cab:['awards', 0], set:['icons-life', 8],
-  home:['icons-menu', 4], saga:['icons-saga', 0], champ:['trophies', 0], career:['icons-saga', 1], rec:['awards', 7], hof:['trophies', 7],
+  bag:['icons-ui', 1], stand:['icons-ui', 2], lead:['icons-ui', 3], arch:['icons-ui', 4], cab:['icons-ui', 5], set:['icons-ui', 6],
+  home:['icons-ui', 0], saga:['icons-ui', 7], champ:['trophies', 0], career:['icons-saga', 1], rec:['awards', 7], hof:['icons-ui', 4],
   retired:['icons-saga', 7], feats:['awards', 3], me:['icons-op', 11], play:['icons-menu', 6], sim:['icons-op', 15], skip:['icons-op', 9], sched:['icons-life', 11],
-  chat:['icons-life', 12], again:['icons-op', 14], paper:['icons-saga', 5], wear:['icons-menu', 4], repair:['icons-menu', 7], enh:['icons-life', 6],
-  use:['items', 16], shop:['icons-life', 0], buy:['icons-life', 0], mine:['icons-life', 10], pitch:['icons-op', 6], watch:['icons-op', 15], skipday:['icons-life', 11],
+  chat:['icons-life', 12], again:['icons-op', 14], paper:['icons-ui', 14], wear:['icons-ui', 0], unwear:['icons-ui', 8], repair:['icons-ui', 9], enh:['icons-ui', 10],
+  use:['items', 16], shop:['icons-ui', 11], buy:['icons-ui', 12], buyeq:['icons-ui', 13], mine:['icons-life', 10], pitch:['icons-ui', 15], watch:['icons-op', 15], skipday:['icons-life', 11],
 };
 const hubIco = k => { const pc = HUB_PIC[k]; if(pc) return sheetPic(pc[0], pc[1], 'gico');
   const g = HUB_ICO[k] || HUB_ICO.go; return `<span class="gico g-${g[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${g[1]}</svg></span>`; };
@@ -182,7 +182,7 @@ function crShop2(S){
   const gear = S.ids.filter(x => itemOf(x)), goods = S.ids.filter(x => !itemOf(x));
   return `${crRes(L)}${lifeMsg(S)}<div class="ig-wrap"><p class="ig-h">장비</p><div class="ig">${gear.map(cell).join('')}</div><p class="ig-h">소모품</p><div class="ig">${goods.map(cell).join('')}</div></div>
     ${lifeDetail(id, c, p, `<strong class="idt-pr${c.money < price ? ' poor' : ''}">${esc(won(price))}</strong>`)}
-    <div class="hb c${[buy, eq, bag].filter(Boolean).length} act">${[buy, eq, bag].filter(Boolean).map(o => `<button type="button" class="hb-b${o.key === 'buyeq' || (o.key === 'buy' && !eq) ? ' pri' : ''}${o.key === 'buy' && it && c.owned.includes(it.id) ? ' off' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(o.key === 'bag' ? 'bag' : o.key === 'buyeq' ? 'wear' : 'buy')}<b>${esc(o.t)}</b></button>`).join('')}</div>`;
+    <div class="hb c${[buy, eq, bag].filter(Boolean).length} act">${[buy, eq, bag].filter(Boolean).map(o => `<button type="button" class="hb-b${o.key === 'buyeq' || (o.key === 'buy' && !eq) ? ' pri' : ''}${o.key === 'buy' && it && c.owned.includes(it.id) ? ' off' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(o.key === 'bag' ? 'bag' : o.key === 'buyeq' ? 'buyeq' : 'buy')}<b>${esc(o.t)}</b></button>`).join('')}</div>`;
 }
 function crBag2(S){
   const L = crL(); if(!L || !L.career) return null;
@@ -202,7 +202,7 @@ function crBag2(S){
     <div class="ig-wrap"><p class="ig-h">장비 ${gear.length}개</p><div class="ig bagi">${fill(gear, 10)}</div>
     <p class="ig-h">소모품</p><div class="ig bagi">${fill(goods, 5)}</div></div>
     ${lifeDetail(id, c, p)}
-    <div class="hb c${Math.min(4, acts.length)} act">${acts.map(o => `<button type="button" class="hb-b${o.key === 'equip' || o.key === 'use' ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(ico[o.key])}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>`;
+    <div class="hb c${Math.min(4, acts.length)} act">${acts.map(o => `<button type="button" class="hb-b${o.key === 'equip' || o.key === 'use' ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(o.key === 'equip' && o.t === '벗기' ? 'unwear' : ico[o.key])}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>`;
 }
 Object.assign(CAREER_SK, { 'cr-shop2':crShop2, 'cr-bag2':crBag2 });
 
