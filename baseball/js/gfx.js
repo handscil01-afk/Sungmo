@@ -42,7 +42,7 @@ function gfxLoad(){
     GX.pending = want.length;
     const done = () => { GX.pending--; if(GX.cv && !GX.raf) GX.raf = requestAnimationFrame(gfxTick); };
     want.forEach(n => {
-    const im = new Image();
+    const im = new Image(); im.crossOrigin = 'anonymous';
     im.onerror = done;
     im.onload = () => { GX.img[n] = im; GX.tinted = {}; done(); };
     im.src = new URL(`img/${n}.${(GX.meta[n] || {}).ext || 'png'}`, document.baseURI).href;   // 큰 배경은 jpg(meta.ext)

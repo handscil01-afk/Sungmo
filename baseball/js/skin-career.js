@@ -12,8 +12,8 @@ function skTint(name, color){
   if(SKT.cache[k]) return SKT.cache[k];
   if(!SKT.wait[k]){
     SKT.wait[k] = true;
-    const im = new Image();
-    im.onload = () => {
+    const im = new Image(); im.crossOrigin = 'anonymous';
+    im.onload = () => { try {
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
       const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
@@ -28,7 +28,7 @@ function skTint(name, color){
       x.putImageData(d, 0, 0);
       SKT.cache[k] = c.toDataURL();
       if(UI.S && /^(cr-|wz-)/.test(UI.S.kind || '') && !(document.activeElement && document.activeElement.id === 'wzName')) skinBody();
-    };
+    } catch(e){ console.warn('팀 색 칠하기 실패', e); } };
     im.src = `img/${name}.png`;
   }
   return `img/${name}.png`;
