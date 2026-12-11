@@ -173,8 +173,9 @@ function skFit(){
   head?.querySelector('.ckey')?.remove();
   const names = l => [...l.children].map(e => e.dataset.n).join('|');
   if(head && nums.length && nums.every(l => names(l) === names(nums[0]))){
+    const q = head.querySelector('.dk-q'), h0 = q ? q.offsetHeight : 0;
     head.insertAdjacentHTML('beforeend', `<span class="ckey" aria-hidden="true">${[...nums[0].children].map(e => `<span style="--dc:${e.style.getPropertyValue('--dc')}">${esc(e.dataset.n)}</span>`).join('')}</span>`);
-    if(head.scrollWidth > head.clientWidth + 1) head.querySelector('.ckey').remove();
+    if(head.scrollWidth > head.clientWidth + 1 || (q && q.offsetHeight > h0 + 1)) head.querySelector('.ckey').remove();   // 질문이 두 줄로 밀리면 뺌
   }
   body.querySelectorAll('.pg').forEach(paginate);
   body.classList.toggle('scroll', over());   // 그래도 넘치면(아주 작은 화면) 마지막 수단으로 스크롤
