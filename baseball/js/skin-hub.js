@@ -107,7 +107,7 @@ function arHomeSkin(S){
     ['hof', 'hof', '명예의 전당', hof.length ? `최근 ${tail(hof)}` : '아직 헌액 없음', hof.length, '명'],
     ['retired', 'retired', '은퇴 선수', ret.length ? `최근 ${tail(ret)}` : '아직 은퇴 없음', ret.length, '명'],
     ['feats', 'feats', '대기록', feats.length ? `최근 ${feats[feats.length - 1].season}시즌` : '아직 대기록 없음', feats.length, '개'],
-    ['me', 'me', '내 감독 기록', `승률 ${(mw + ml ? mw / (mw + ml) : 0).toFixed(3).replace(/^0/, '')}`, mw, '승'],
+    ['me', 'me', L.career ? '우리 팀 기록' : '내 감독 기록', `승률 ${(mw + ml ? mw / (mw + ml) : 0).toFixed(3).replace(/^0/, '')}`, mw, '승'],
     ['cab', 'cab', '트로피 진열장', `배지 ${bl.filter(b => bs[b.id]).length}/${bl.length}`, tro, '트로피'],
   ];
   const card = ([k, ico, lab, sub, num, unit]) => { const o = hubOpt(S, k); if(!o) return '';

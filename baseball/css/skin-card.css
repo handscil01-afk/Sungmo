@@ -461,3 +461,16 @@ html.skin .arh-tx small{ font-size:.7rem; font-weight:700; color:var(--cd-ink2, 
 html.skin .arh-b strong{ grid-column:2; font-size:1.35rem; font-weight:900; line-height:1.1; color:var(--cd-acc, #1d5fd1); white-space:nowrap; }
 html.skin .arh-b strong i{ font-style:normal; margin-left:3px; font-size:.7rem; font-weight:800; color:var(--cd-ink2, #5d6678); }
 @media (min-width:700px){ html.skin .arh{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+/* 라커룸 세로 화면: 메뉴 줄 아래 빈자리를 메뉴 단추가 채움 */
+@media (orientation:portrait){
+  html.skin.sk-menu .k-cr-home > .hb.sm{ flex:1 1 auto; min-height:4.6rem; max-height:8rem; grid-auto-rows:1fr; }
+  html.skin.sk-menu .k-cr-home > .hb.sm .hb-b{ height:100%; }
+  html.skin.sk-menu .k-cr-home > .hb.sm .hb-b .gico.pic{ width:clamp(2.4rem, 7vh, 3.2rem); height:clamp(2.4rem, 7vh, 3.2rem); }
+}
+/* 기록실: 남는 세로 자리를 카드가 나눠 씀 */
+html.skin .sk-body > .arh{ flex:1 1 auto; min-height:0; grid-auto-rows:minmax(4.6rem, 1fr); max-height:36rem; }
+html.skin .sk-body > .arh .arh-b{ min-height:0; align-content:center; }
+@media (orientation:portrait) and (min-height:760px){
+  html.skin .sk-body > .arh .arh-b .gico{ width:3.2rem; height:3.2rem; } html.skin .sk-body > .arh .arh-b{ grid-template-columns:3.2rem minmax(0, 1fr); }
+  html.skin .sk-body > .arh .arh-b strong{ font-size:1.6rem; } html.skin .sk-body > .arh .arh-tx b{ font-size:1rem; }
+}
