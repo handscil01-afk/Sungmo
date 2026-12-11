@@ -166,7 +166,8 @@ function skFit(){
     for(const c of ['t1', 't2']){ if(!cut()) break; sp.classList.add(c); } }
   // 단추 설명이 한 줄에 다 들어가지 않으면 잘린 글 대신 설명을 뺌 (이름은 그대로, 전체 설명은 aria-label로 읽음)
   body.querySelectorAll('.tiles.split small').forEach(e => { e.hidden = false; if(e.scrollWidth > e.clientWidth + 1) e.hidden = true; });
-  body.querySelectorAll('.tiles.split .cleg').forEach(e => { e.classList.remove('num'); if(e.scrollWidth > e.clientWidth + 1) e.classList.add('num'); });   // 이름까지 안 들어가면 숫자만
+  const legs = [...body.querySelectorAll('.tiles.split .cleg')]; legs.forEach(e => e.classList.remove('num'));
+  if(legs.some(e => e.scrollWidth > e.clientWidth + 1)) legs.forEach(e => e.classList.add('num'));   // 하나라도 이름까지 안 들어가면 모두 숫자만 (카드끼리 모양을 맞춤)
   // 숫자만 남으면 질문 옆에 색 점 설명을 한 번만 (모든 카드의 이름이 같을 때만, 머리줄이 넘치면 뺌)
   const head = body.querySelector('.dk-head'), nums = [...body.querySelectorAll('.tiles.split .cleg.num')];
   head?.querySelector('.ckey')?.remove();
