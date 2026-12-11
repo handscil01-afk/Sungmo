@@ -1317,3 +1317,8 @@ html.skin .sk-body.f2 .tiles.split .tile{ min-height:2.8rem; padding:.3rem .55re
 html.skin .sk-body.f2 .tiles.split .pr, html.skin .sk-body.f2 .tiles.split small{ font-size:.76rem; }
 html.skin .sk-body.f3 .tiles.split{ grid-template-columns:minmax(0, 1.12fr) minmax(0, 1fr); } html.skin .sk-body.f3 .tiles.split .pct{ display:grid; }
 html.skin .sk-body.f3 .tiles.split .sd small{ display:none; }
+html.skin .tiles.split .tcol > .mn{ flex:none; justify-content:flex-start; gap:7px; min-height:2.6rem; padding:.3rem .7rem; font-size:.92rem; white-space:nowrap; }
+html.skin .tiles.split .tcol > .mn span{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left; }
+html.skin .tiles.split .tcol > .mn .ico, html.skin .tiles.split .tcol > .mn .pico{ width:1.3rem; height:1.3rem; }
+html.skin .tiles.split .sd .th b{ font-size:1.22rem; }
+html.skin .sk-body.f2 .tiles.split .tcol > .mn{ min-height:2.2rem; font-size:.84rem; } html.skin .sk-body.f3 .tiles.split .tcol > .mn{ min-height:2rem; }
