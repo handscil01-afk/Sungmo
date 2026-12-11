@@ -1,0 +1,54 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 B · 캐주얼 게임</title>
+<style>
+@font-face{ font-family:Jua; src:url(../vendor/jua-subset.woff2) format('woff2'); }
+*{ box-sizing:border-box; margin:0; }
+body{ font-family:Jua,'Apple SD Gothic Neo',sans-serif; background:#ffe9c4; color:#4a2c12; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+.stage{ position:relative; height:40vh; background:url(../img/bg-pitch.png) center 60%/cover; flex:none; border-bottom:5px solid #7a4a1d; }
+.hud{ position:absolute; left:8px; right:8px; top:8px; display:flex; gap:6px; align-items:center; }
+.sc{ display:flex; align-items:center; background:#fff8ec; border:3px solid #7a4a1d; border-radius:16px; box-shadow:0 3px 0 #7a4a1d; overflow:hidden; font-size:18px; }
+.sc span{ padding:3px 10px; } .sc .n{ background:#ff7b3a; color:#fff; padding:3px 9px; font-size:20px; }
+.sc .n.b{ background:#3a8dff; }
+.inn{ background:#ffd23f; border:3px solid #7a4a1d; border-radius:14px; box-shadow:0 3px 0 #7a4a1d; padding:2px 10px; font-size:18px; }
+.cnt{ margin-left:auto; background:#fff8ec; border:3px solid #7a4a1d; border-radius:14px; box-shadow:0 3px 0 #7a4a1d; padding:3px 8px; display:grid; grid-template-columns:auto auto; gap:0 5px; font-size:13px; align-items:center; }
+.dots i{ display:inline-block; width:10px; height:10px; border-radius:50%; background:#e6d3b5; border:1.5px solid #7a4a1d; margin-right:2px; }
+.dots i.b{ background:#46d16a } .dots i.o{ background:#ff4d4d }
+.who{ position:absolute; bottom:10px; background:#fff8ec; border:3px solid #7a4a1d; border-radius:14px; box-shadow:0 3px 0 #7a4a1d; padding:3px 10px; font-size:17px; }
+.who small{ display:block; font-size:12px; color:#9a6a3a; } .who.p{ left:8px; } .who.h{ right:8px; }
+.panel{ flex:1; padding:8px 10px 12px; display:flex; flex-direction:column; gap:8px; min-height:0; }
+.tick{ background:#fff; border:3px solid #e0b98a; border-radius:16px; padding:8px 12px; font-size:17px; line-height:1.35; }
+.tick b{ color:#e8551b; font-weight:400; }
+.q{ font-size:20px; display:flex; align-items:center; gap:8px; } .q span{ background:#ff5a36; color:#fff; border-radius:12px; padding:2px 10px; font-size:15px; box-shadow:0 3px 0 #b33416; }
+.grid{ flex:1; display:grid; grid-template-columns:1.12fr 1fr; gap:9px; min-height:0; }
+.col{ display:flex; flex-direction:column; gap:9px; min-height:0; }
+.m{ flex:1; border-radius:18px; padding:8px 12px; display:flex; flex-direction:column; justify-content:center; gap:3px;
+  background:linear-gradient(#fff3 0 45%, transparent 45%), linear-gradient(var(--a), var(--b)); border:3px solid var(--e); box-shadow:0 5px 0 var(--e), inset 0 2px 0 #fff8; color:#fff; text-shadow:0 2px 0 var(--e); }
+.lv3{ --a:#ff6b5b; --b:#e8322a; --e:#9e1a14; } .lv2{ --a:#ffad4a; --b:#f57c12; --e:#a8500a; } .lv1{ --a:#ffe36b; --b:#ffc21a; --e:#b88400; color:#5a3a00 !important; text-shadow:0 1px 0 #fff6 !important; }
+.lv1 .pr{ background:#fff6; }
+.h{ display:flex; align-items:center; gap:7px; font-size:22px; white-space:nowrap; }
+.ic{ width:32px; height:32px; flex:none; background:url(../img/icons-play.png) 0 0/400% 300% no-repeat; filter:drop-shadow(0 2px 0 rgba(0,0,0,.25)); }
+.prs{ display:flex; gap:4px; }
+.pr{ flex:1; background:rgba(0,0,0,.18); border-radius:10px; text-align:center; padding:2px 0 3px; font-size:12px; line-height:1.15; white-space:nowrap; }
+.pr b{ display:block; font-size:17px; font-weight:400; }
+.s{ flex:1.25; border-radius:18px; padding:8px 12px; display:flex; flex-direction:column; justify-content:center; gap:2px; background:linear-gradient(#fff 0 50%, #eef6ff 50%); border:3px solid #3a7bd5; box-shadow:0 5px 0 #2a5aa0; color:#1d3f75; }
+.s small{ font-size:14px; color:#4f74ad; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mn{ flex:.6; border-radius:14px; display:flex; align-items:center; justify-content:center; font-size:17px; color:#fff; background:linear-gradient(#5fb0ff, #3a7bd5); border:3px solid #2a5aa0; box-shadow:0 4px 0 #2a5aa0; text-shadow:0 1px 0 #2a5aa0; white-space:nowrap; }
+.tag{ position:fixed; right:10px; bottom:6px; font-size:11px; color:#b58b5a; font-family:sans-serif; }
+</style></head><body>
+<div class="stage">
+  <div class="hud"><div class="sc"><span>핸즈</span><span class="n">0</span><span>윈디스</span><span class="n b">0</span></div><div class="inn">1회초</div>
+    <div class="cnt"><span>B</span><span class="dots"><i class="b"></i><i class="b"></i><i></i></span><span>S</span><span class="dots"><i></i><i></i></span><span>O</span><span class="dots"><i class="o"></i><i></i></span></div></div>
+  <div class="who p"><small>투수 · 3구</small>조승준</div>
+  <div class="who h"><small>2번 · 우타</small>박민원</div>
+</div>
+<div class="panel">
+  <div class="tick">1아웃 주자 없음, <b>2볼 0스트라이크</b>예요.</div>
+  <div class="q"><span>공격</span>어떻게 칠까요?</div>
+  <div class="grid"><div class="col" id="L"></div><div class="col" id="R"></div></div>
+</div>
+<div class="tag">시안 B · 캐주얼 게임</div>
+<script src="common.js"></script>
+<script>
+L.innerHTML = MAIN.map(o => `<div class="m lv${o.lv}"><div class="h">${ico(o.ic)}${o.t}</div><div class="prs">${o.p.map(x => `<div class="pr">${x[0]}<b>${x[1]}%</b></div>`).join('')}</div></div>`).join('');
+R.innerHTML = SIDE.map(o => `<div class="s"><div class="h">${ico(o.ic)}${o.t}</div><small>${o.s}</small></div>`).join('') + MINOR.map(t => `<div class="mn">${t}</div>`).join('');
+</script></body></html>

@@ -1,0 +1,57 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시안 C · 깔끔한 카드</title>
+<style>
+*{ box-sizing:border-box; margin:0; }
+body{ font-family:'Apple SD Gothic Neo','Noto Sans KR',sans-serif; background:#f2f4f8; color:#151b28; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+.stage{ position:relative; height:39vh; margin:10px 10px 0; border-radius:22px; background:url(../img/bg-pitch.png) center 60%/cover; flex:none; overflow:hidden; box-shadow:0 6px 20px rgba(20,30,60,.15); }
+.top{ position:absolute; left:10px; right:10px; top:10px; display:flex; gap:6px; }
+.chip{ background:rgba(255,255,255,.92); backdrop-filter:blur(6px); border-radius:12px; padding:5px 10px; font-size:14px; font-weight:700; display:flex; align-items:center; gap:7px; box-shadow:0 2px 8px rgba(0,0,0,.12); white-space:nowrap; }
+.chip b{ font-size:18px; font-weight:900; }
+.chip.r{ margin-left:auto; }
+.dots i{ display:inline-block; width:9px; height:9px; border-radius:50%; background:#d6dbe5; margin-right:2px; }
+.dots i.b{ background:#22b35e } .dots i.o{ background:#ef4444 }
+.who{ position:absolute; bottom:10px; background:rgba(255,255,255,.92); border-radius:12px; padding:4px 10px; font-size:16px; font-weight:900; box-shadow:0 2px 8px rgba(0,0,0,.12); }
+.who small{ display:block; font-size:11px; font-weight:700; color:#6b7385; } .who.p{ left:10px; } .who.h{ right:10px; }
+.panel{ flex:1; padding:10px 10px 12px; display:flex; flex-direction:column; gap:9px; min-height:0; }
+.tick{ font-size:16px; line-height:1.4; color:#3a4357; padding:0 4px; }
+.tick b{ color:#151b28; }
+.q{ font-size:19px; font-weight:900; padding:0 4px; display:flex; align-items:center; gap:8px; }
+.q span{ font-size:13px; color:#ef4444; background:#fde8e8; border-radius:8px; padding:3px 8px; }
+.grid{ flex:1; display:grid; grid-template-columns:1.12fr 1fr; gap:9px; min-height:0; }
+.col{ display:flex; flex-direction:column; gap:9px; min-height:0; }
+.card{ background:#fff; border-radius:18px; box-shadow:0 2px 10px rgba(20,30,60,.08); border:1px solid #e7eaf0; }
+.m{ flex:1; padding:10px 12px; display:flex; flex-direction:column; justify-content:center; gap:7px; }
+.h{ display:flex; align-items:center; gap:8px; font-size:20px; font-weight:900; white-space:nowrap; }
+.ic{ width:34px; height:34px; flex:none; border-radius:10px; background:var(--soft) url(../img/icons-play.png) 0 0/400% 300% no-repeat; background-origin:content-box; padding:3px; }
+.lvl{ margin-left:auto; display:flex; gap:2px; } .lvl i{ width:5px; height:14px; border-radius:2px; background:#e3e6ee; } .lvl i.on{ background:var(--c); }
+.lv3{ --c:#ef4444; --soft:#fde8e8; } .lv2{ --c:#f59e0b; --soft:#fef1dc; } .lv1{ --c:#eab308; --soft:#fdf6d4; }
+.m{ border-top:5px solid var(--c); }
+.bar{ display:flex; height:10px; border-radius:6px; overflow:hidden; gap:2px; }
+.leg{ display:flex; justify-content:space-between; font-size:13px; color:#6b7385; font-weight:700; white-space:nowrap; }
+.leg b{ color:#151b28; font-size:15px; font-weight:900; }
+.s{ flex:1.3; padding:10px 12px; display:flex; flex-direction:column; justify-content:center; gap:4px; --soft:#e8f0fe; }
+.s small{ font-size:14px; color:#6b7385; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.mn{ flex:.6; display:flex; align-items:center; padding:0 14px; font-size:16px; font-weight:800; color:#2f3a52; white-space:nowrap; }
+.mn::after{ content:'›'; margin-left:auto; color:#a0a8b8; font-size:20px; }
+.tag{ position:fixed; right:10px; bottom:6px; font-size:11px; color:#a0a8b8; }
+</style></head><body>
+<div class="stage">
+  <div class="top"><div class="chip">핸즈 <b>0</b> : <b>0</b> 윈디스</div><div class="chip">1회초</div>
+    <div class="chip r"><span class="dots"><i class="b"></i><i class="b"></i><i></i></span><span class="dots"><i></i><i></i></span><span class="dots"><i class="o"></i><i></i></span></div></div>
+  <div class="who p"><small>투수 · 3구</small>조승준</div>
+  <div class="who h"><small>2번 · 우타</small>박민원</div>
+</div>
+<div class="panel">
+  <div class="tick">1아웃 주자 없음. <b>2볼 0스트라이크</b>입니다.</div>
+  <div class="q">어떻게 칠까요?<span>공격</span></div>
+  <div class="grid"><div class="col" id="L"></div><div class="col" id="R"></div></div>
+</div>
+<div class="tag">시안 C · 깔끔한 카드</div>
+<script src="common.js"></script>
+<script>
+const COL = ['#c3c9d6', '#60a5fa', '#22b35e'];
+L.innerHTML = MAIN.map(o => `<div class="card m lv${o.lv}"><div class="h">${ico(o.ic)}${o.t}<span class="lvl">${[1,2,3].map(k => `<i class="${k <= o.lv ? 'on' : ''}"></i>`).join('')}</span></div>
+  <div class="bar">${o.p.map((x, i) => `<i style="width:${x[1]}%;background:${COL[i]}"></i>`).join('')}</div>
+  <div class="leg">${o.p.map(x => `<span>${x[0]} <b>${x[1]}</b></span>`).join('')}</div></div>`).join('');
+R.innerHTML = SIDE.map(o => `<div class="card s"><div class="h">${ico(o.ic)}${o.t}</div><small>${o.s}</small></div>`).join('') + MINOR.map(t => `<div class="card mn">${t}</div>`).join('');
+</script></body></html>
