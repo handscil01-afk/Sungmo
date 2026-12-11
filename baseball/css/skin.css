@@ -1404,3 +1404,9 @@ html.skin.sk-game .tiles.split .cleg > span::before{ content:''; display:inline-
 html.skin.sk-game .tiles.split .cleg.num > span::before{ margin-right:3px; }
 html.skin.sk-game .dk-head .ckey{ margin-left:auto; display:flex; gap:10px; flex:none; font-size:.8rem; font-weight:700; color:var(--cd-ink2); white-space:nowrap; }
 html.skin.sk-game .dk-head .ckey > span::before{ content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--dc); margin-right:4px; vertical-align:1px; }
+/* 사용자가 그린 조작 아이콘(2026-12)은 그림이 자세해서 칸을 키움 */
+html.skin.sk-game .tiles.split .icw{ width:2.55rem; height:2.55rem; border-radius:12px; }
+html.skin.sk-game .tiles.split .icw .pico{ width:2.35rem; height:2.35rem; }
+html.skin.sk-game .tiles.split.t1 .icw{ width:2.05rem; height:2.05rem; border-radius:10px; }
+html.skin.sk-game .tiles.split.t1 .icw .pico{ width:1.9rem; height:1.9rem; }
+html.skin.sk-game .tiles.split .tcol > .mn .pico{ width:1.6rem; height:1.6rem; filter:none; }
