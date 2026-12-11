@@ -170,3 +170,36 @@ html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
   html.skin.sk-menu .cards.home .card.hero-c .tx{ flex-basis:100%; }
   html.skin.sk-menu .cards.home .card.hero-c b{ font-size:.95rem; }
 }
+
+/* 단추 크게 (사용자 요청 12-11): 세로 화면·큰 화면 */
+@media (orientation:portrait), (min-height:621px){
+  html.skin.sk-menu .rb{ width:2.9rem; height:2.9rem; }
+  html.skin.sk-menu .bar .ttl{ font-size:1.25rem; }
+  html.skin.sk-menu .cards.home{ gap:10px; }
+  html.skin.sk-menu .cards.home .card.hero-c{ min-height:5.6rem; padding:.7rem .85rem; gap:12px; }
+  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.1rem; height:3.1rem; }
+  html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b{ font-size:1.14rem; }
+  html.skin.sk-menu .cards.home .card.cont{ min-height:6rem; }
+  html.skin.sk-menu .cards.home .card.cont b{ font-size:1.3rem; }
+  html.skin.sk-menu .mtop .banner .btn{ min-height:2.7rem; font-size:.98rem; padding:.4rem 1.1rem; }
+  html.skin.sk-menu .mtop .tab, html.skin.sk-menu .ld-tabs button{ font-size:1rem; padding:.65rem .5rem; }
+  html.skin.sk-menu .card.row{ min-height:3.7rem; padding:.6rem .9rem; }
+  html.skin.sk-menu .card.row b{ font-size:1.08rem; }
+  html.skin.sk-menu .card.row .val{ font-size:.9rem; }
+  html.skin.sk-menu .su .seg button, html.skin.sk-menu .seg button{ min-height:3.1rem; font-size:1rem; }
+  html.skin.sk-menu .seg-l, html.skin.sk-menu .su-row > span{ font-size:.9rem; }
+  html.skin.sk-menu .hb-b b{ font-size:1rem; }
+}
+@container (max-width:210px){
+  html.skin.sk-menu .cards.home .card.hero-c .mico, html.skin.sk-menu .cards.home .card.hero-c .gico{ width:2.6rem; height:2.6rem; }
+  html.skin.sk-menu .cards.home .card.hero-c b{ font-size:1rem; }
+}
+/* 가로 휴대폰(높이 620px 이하): 조금만 크게 */
+@media (orientation:landscape) and (max-height:620px){
+  html.skin.sk-menu .cards.home .card.hero-c{ min-height:4.8rem; }
+  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:2.7rem; height:2.7rem; }
+  html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b{ font-size:1.06rem; }
+  html.skin.sk-menu .card.row{ min-height:3.1rem; } html.skin.sk-menu .card.row b{ font-size:1rem; }
+  html.skin.sk-menu .su .seg button, html.skin.sk-menu .seg button{ min-height:2.5rem !important; font-size:.92rem; }
+  html.skin.sk-menu .mtop .tab{ font-size:.92rem; }
+}
