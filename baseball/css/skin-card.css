@@ -179,9 +179,9 @@ html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
   html.skin.sk-menu .cards.home .card.hero-c{ min-height:5.6rem; padding:.7rem .85rem; gap:12px; }
   html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.1rem; height:3.1rem; }
   html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b{ font-size:1.14rem; }
-  html.skin.sk-menu .cards.home .card.cont{ min-height:6rem; }
+  html.skin.sk-menu .cards.home .card.cont{ min-height:4.8rem; }
   html.skin.sk-menu .cards.home .card.cont b{ font-size:1.3rem; }
-  html.skin.sk-menu .mtop .banner .btn{ min-height:2.7rem; font-size:.98rem; padding:.4rem 1.1rem; }
+  html.skin.sk-menu .mtop .banner .btn{ min-height:2.4rem; font-size:.95rem; padding:.3rem 1rem; }
   html.skin.sk-menu .mtop .tab, html.skin.sk-menu .ld-tabs button{ font-size:1rem; padding:.65rem .5rem; }
   html.skin.sk-menu .card.row{ min-height:3.7rem; padding:.6rem .9rem; }
   html.skin.sk-menu .card.row b{ font-size:1.08rem; }
@@ -209,7 +209,8 @@ html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
   html.skin.sk-menu .cards.home .card.hero-c:not(.cont){ flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; min-height:0; padding:.75rem .5rem .7rem; }
   html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .tx{ flex-basis:auto; width:100%; }
   html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .mico,
-  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .gico{ width:clamp(2.8rem, 7.2vh, 4.4rem); height:clamp(2.8rem, 7.2vh, 4.4rem); border-radius:14px; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .gico{ --ic:clamp(2.6rem, calc((100vh - 330px) / 5 - 56px), 4.4rem); width:var(--ic); height:var(--ic); border-radius:14px; }
+  @supports (height:1svh){ html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .mico, html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .gico{ --ic:clamp(2.6rem, calc((100svh - 330px) / 5 - 56px), 4.4rem); } }
   html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:1.08rem; }
   html.skin.sk-menu .cards.home .card.cont .mico, html.skin.sk-menu .cards.home .card.cont .gico{ width:3.4rem; height:3.4rem; }
   html.skin.sk-menu .su-t .emb.big{ width:4rem; height:4rem; font-size:1.7rem; }
