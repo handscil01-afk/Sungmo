@@ -95,7 +95,7 @@ html.skin .mback{ display:flex; justify-content:center; }
 
 /* 카드 (메뉴 선택지) */
 html.skin .cards{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--g2); }
-html.skin .cards:not(.sets):not(.c1):not(.home) > .card:last-child:nth-child(odd){ grid-column:1 / -1; }   /* 홀수 개면 마지막 단추가 반쪽만 남지 않게 */
+html.skin .sk-body:not(.f3) .cards:not(.sets):not(.c1):not(.home):not(.teams) > .card:last-child:nth-child(odd){ grid-column:1 / -1; }   /* 홀수 개면 마지막 단추가 반쪽만 남지 않게 */
 html.skin .card{ position:relative; display:flex; align-items:center; gap:10px; width:100%; min-height:3.4rem; padding:.6rem .7rem; border-radius:16px; text-align:left;
   border:3px solid var(--line); color:#fff; background:linear-gradient(180deg, #4aa9ff 0%, #2378e6 55%, #1a62c9 100%);
   box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 var(--line2); text-shadow:0 1px 0 #0b3a8c; }
@@ -234,10 +234,9 @@ html.skin .tile .ico{ width:1.6em; height:1.6em; flex:none; }
 html.skin .tile .tx{ display:grid; min-width:0; gap:2px; }
 html.skin .tile b{ font-size:1rem; font-weight:900; line-height:1.2; }
 html.skin .tile small{ font-size:.7rem; opacity:.92; line-height:1.25; word-break:keep-all; }
-/* 선택 단추는 한 색 계열: 보통(파랑). 지켜보기·고의사구처럼 소극적인 선택은 조용한(흰) 단추. 왼쪽 띠 색으로 종류만 살짝 구분 */
+/* 선택 단추는 한 색 계열: 보통(파랑). 지켜보기·고의사구처럼 소극적인 선택은 조용한(흰) 단추 */
 html.skin .tile{ background:var(--btn-bg); border-color:var(--btn-bd); box-shadow:inset 0 2px 0 rgba(255,255,255,.4), 0 3px 0 var(--btn-bd); }
-html.skin .tile::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:5px; background:transparent; }
-html.skin .t-r::before, html.skin .t-g::before{ background:var(--c-yellow); }
+html.skin .sk-body:not(.f3) .tiles.c2 > .tile:last-child:nth-child(odd){ grid-column:1 / -1; }   /* 홀수 개면 마지막 단추를 넓게 */
 html.skin .t-s{ background:var(--btn-q-bg); border-color:var(--btn-q-bd); color:var(--btn-q-fg); text-shadow:none; box-shadow:0 3px 0 var(--btn-q-bd); }
 html.skin .pct{ display:grid; gap:0; line-height:1.15; }
 html.skin .pr{ display:grid; grid-template-columns:3.2rem 1fr 2.2rem; align-items:center; gap:4px; font-size:.7rem; }
@@ -400,7 +399,7 @@ html.skin .sk-body.f3 .pct{ display:none; } html.skin .sk-body.f3 .msub{ font-si
   html.skin .sk-go{ min-height:2.8rem; } html.skin .bt small{ display:none; }
   html.sk-menu .cards.home, html.sk-menu .cards.teams{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
   html.sk-menu .cards:not(.home):not(.teams):not(.sets){ grid-template-columns:repeat(3, minmax(0, 1fr)); }
-  html.sk-menu .cards:not(.home):not(.teams):not(.sets) > .card:last-child:nth-child(odd){ grid-column:auto; }
+  html.skin .sk-body:not(.f3) .cards:not(.sets):not(.c1):not(.home):not(.teams) > .card:last-child:nth-child(odd){ grid-column:auto; }   /* 가로는 3열이라 넓히지 않음 */
   html.sk-menu .cards.sets{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
   html.skin .hero{ height:6.5rem; } html.skin .hero h1{ font-size:2rem; }
   html.sk-scene #sk{ max-width:none; display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:'top top' 'stage body'; }
