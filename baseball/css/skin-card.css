@@ -156,3 +156,11 @@ html.skin.sk-menu .ar-sum b{ color:var(--cd-ink); } html.skin.sk-menu .ar-sum b 
 /* 팀 카드(새 리그·경기 설정의 내 팀): 흰 카드 + 왼쪽 팀 색 줄 */
 html.skin.sk-menu .su-tcard{ background:var(--cd-card); border:1px solid var(--cd-line); border-left:6px solid var(--tc); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); }
 html.skin.sk-menu .su-tcard small, html.skin.sk-menu .su-tcard em{ color:var(--cd-ink2); opacity:1; }
+
+/* 처음 화면 단추 이름은 한 줄로: 칸이 좁으면(가로 화면 4칸) 그림과 글자를 조금 줄임 */
+html.skin.sk-menu .cards.home .card.hero-c{ container-type:inline-size; }
+html.skin.sk-menu .cards.home .card.hero-c b{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@container (max-width:210px){
+  html.skin.sk-menu .cards.home .card.hero-c .mico, html.skin.sk-menu .cards.home .card.hero-c .gico{ width:2.2rem; height:2.2rem; }
+  html.skin.sk-menu .cards.home .card.hero-c b{ font-size:.9rem; letter-spacing:-.02em; }
+}
