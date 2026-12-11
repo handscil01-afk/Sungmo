@@ -220,5 +220,9 @@ html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
 @container (max-width:112px){ html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.78rem; letter-spacing:-.05em; } }
 /* 가로 휴대폰: 그림을 조금 더 크게 */
 @media (orientation:landscape) and (max-height:620px){
-  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.1rem; height:3.1rem; }
+  html.skin.sk-menu .cards.home{ grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:auto; gap:8px; }
+  html.skin.sk-menu .cards.home .card.cont{ grid-column:1 / -1; min-height:3.6rem; padding:.45rem 1rem; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont){ min-height:4.4rem; padding:.45rem .8rem; gap:12px; }
+  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.4rem; height:3.4rem; }
+  html.skin.sk-menu .cards.home .card.cont .mico, html.skin.sk-menu .cards.home .card.cont .gico{ width:2.6rem; height:2.6rem; }
 }
