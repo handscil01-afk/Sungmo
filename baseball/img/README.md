@@ -51,3 +51,4 @@ GPT가 만든 원본은 `python3 -I baseball/tools/sprites.py <원본 폴더>`�
 | icons-skill1.png | 512×512 | 특수 능력 아이콘 16개(128×128 칸, 4×4, 칸 가운데): clutch · late · first · cut / power · eagle · lead · fastk / breakk · t_quick · t_arm · t_range / steal · lefty · twoout · comeback. 원본 칸 경계가 고르지 않아 그림 조각을 하나씩 따내 같은 배율로 넣음 |
 | icons-skill2.png | 512×512 | 특수 능력 아이콘 16개(128×128 칸, 4×4): ace · doctork · iron · pinpoint / strike1 · closer · heavy · grounder / rubber · heart · cheer · nation / abroad · 잠김 · 능력 포인트 · 특수 능력(일반) |
 | icons-saga.png | 384×384 | 이야기 메뉴 아이콘 9개(128×128 칸, 3×3): 특수 능력 · 능력치 올리기 · 시즌 목표 · 도전 과제 · 사람 만나기 · 지난 이야기 · 국가대표·해외 · 추억 앨범 · 가족 |
+| icons-play.png | 768×576 | 경기 조작 아이콘 12개(192×192 칸, 4×3, 칸 가운데 176픽셀): 보통 치기 · 강하게 치기 · 맞히기 · 지켜보기 / 번트 · 도루 · 노려 치기 · 사인(작전) / 수비 위치 · 고의 볼넷(깃발) · 교체 · 판독(재생). 2026-12 사용자가 그린 3×4 한 장을 칸마다 잘라 투명 바탕 그대로 줄이고 256색으로 줄임 |

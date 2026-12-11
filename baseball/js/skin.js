@@ -333,8 +333,9 @@ function optIcon(o){
     : /^치기|보통 치기|스윙|타자에게|적극|대타/.test(t) ? 'swing' : /노림수|노려/.test(t) ? 'target' : /사인대로|포수/.test(t) ? 'sign' : /수비 위치/.test(t) ? 'field' : /작전|고의|견제|교체/.test(t) ? 'flag'
     : /지난 공/.test(t) ? 'repeat' : /더 보기/.test(t) ? 'more' : /상황/.test(t) ? 'info' : /승부|유인구|던지|공을/.test(t) ? 'ball' : /자동 재생 멈/.test(t) ? 'pause' : /자동 재생/.test(t) ? 'play' : /^다음|끝까지/.test(t) ? 'next'
     : /채팅|음성/.test(t) ? 'chat' : /점수판|기록/.test(t) ? 'list' : /처음 화면|그만하기|나가기/.test(t) ? 'home' : /명단|타자와 투수/.test(t) ? 'list' : '';
-  // 도트 조작 아이콘(img/icons-play.png 4칸 × 3줄): 치기·강하게·맞히기·지켜보기 / 번트·도루·노림수·포수 사인 / 수비 위치·작전·투수 교체·비디오 판독
-  const pi = /투수 교체|불펜/.test(t) ? 10 : /판독/.test(t) ? 11 : ({ swing:0, power:1, contact:2, take:3, bunt:4, run:5, target:6, sign:7, field:8, flag:9 })[k];
+  // 조작 아이콘(img/icons-play.png 4칸 × 3줄): 치기·강하게·맞히기·지켜보기 / 번트·도루·노림수·사인(작전) / 수비 위치·고의 볼넷(깃발)·교체·판독(재생)
+  // (2026-12 사용자가 그린 그림으로 바꿈: 작전 = 손 신호, 교체 = 둥근 화살표, 판독 = 재생 단추)
+  const pi = /투수 교체|불펜/.test(t) ? 10 : /판독/.test(t) ? 11 : k === 'flag' && /교체/.test(t) ? 10 : k === 'flag' && /작전/.test(t) ? 7 : ({ swing:0, power:1, contact:2, take:3, bunt:4, run:5, target:6, sign:7, field:8, flag:9 })[k];
   if(pi != null) return `<span class="pico" style="background-position:${(pi % 4) * 100 / 3}% ${Math.floor(pi / 4) * 50}%" aria-hidden="true"></span>`;
   return k ? skIco(k) : '';
 }
