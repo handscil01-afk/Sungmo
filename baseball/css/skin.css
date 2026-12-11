@@ -1325,3 +1325,62 @@ html.skin .sk-body.f2 .tiles.split .tcol > .mn{ min-height:2.2rem; font-size:.84
 /* 왼쪽 큰 단추가 두 개뿐인 화면(수비): 단추가 쓸데없이 길어지지 않게 높이를 줄임 */
 html.skin .sk-body.deck > .tiles.split.few{ max-height:17.5rem; }
 html.skin .tiles.split .tile[class*="lv"] small{ font-size:.86rem; font-weight:700; opacity:.92; }
+
+/* ===== 경기 화면: 깔끔한 카드 모양 (2026-12, 사용자가 시안 C를 고름) =====
+   밝은 회색 바탕 + 흰 카드. 세기는 카드 위 색 줄과 막대 세 칸(빨강 3 · 주황 2 · 노랑 1), 확률은 한 줄 막대.
+   html.sk-game(화면 보며 하기의 경기 화면)에만 씀. 소리와 글로 하기에는 html.skin이 없어 닿지 않음 */
+html.sk-game body{ --cd-bg:#f2f4f8; --cd-card:#fff; --cd-line:#e3e7ee; --cd-ink:#151b28; --cd-ink2:#5d6678; --cd-track:#e6eaf1; --cd-shadow:0 2px 10px rgba(20,30,60,.08);
+  background:var(--cd-bg); }
+@media (prefers-color-scheme:dark){ html.sk-game:not([data-theme=light]) body{ --cd-bg:#10141c; --cd-card:#1a202c; --cd-line:#2a3242; --cd-ink:#eef1f6; --cd-ink2:#9aa4b8; --cd-track:#2a3242; --cd-shadow:0 2px 10px rgba(0,0,0,.35); } }
+html.sk-game[data-theme=dark] body{ --cd-bg:#10141c; --cd-card:#1a202c; --cd-line:#2a3242; --cd-ink:#eef1f6; --cd-ink2:#9aa4b8; --cd-track:#2a3242; --cd-shadow:0 2px 10px rgba(0,0,0,.35); }
+/* 그림판: 둥근 카드 */
+html.skin.sk-game .sk-stage{ margin:8px 8px 0; border:0; border-radius:18px; box-shadow:0 4px 16px rgba(20,30,60,.16); }
+@media (orientation:landscape) and (max-height:620px), (min-width:1000px) and (min-aspect-ratio:5/4){
+  html.skin.sk-game .sk-stage{ margin:8px 0 8px 8px; border:0; border-radius:18px; }
+}
+/* 그림 위 점수판: 흰 알약 모양 */
+html.skin.sk-game .sb{ background:linear-gradient(180deg, rgba(10,20,40,.38), rgba(10,20,40,0)); border:0; padding:0 6px; gap:5px; }
+html.skin.sk-game .sb-t{ background:rgba(255,255,255,.95); color:#151b28; box-shadow:0 2px 6px rgba(0,0,0,.18); padding:2px 8px 2px 3px; }
+html.skin.sk-game .sb-t b{ color:#151b28; text-shadow:none; }
+html.skin.sk-game .sb-t.bat{ box-shadow:0 0 0 2px #ef4444, 0 2px 6px rgba(0,0,0,.18); }
+html.skin.sk-game .sb-inn{ background:rgba(255,255,255,.95); color:#151b28; text-shadow:none; padding:2px 8px; border-radius:999px; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+html.skin.sk-game .sb-inn small{ color:#ef4444; }
+html.skin.sk-game .sb-dia rect{ fill:rgba(255,255,255,.55); stroke:#fff; } html.skin.sk-game .sb-dia rect.on{ fill:#f5b400; stroke:#fff; }
+html.skin.sk-game .sb-cnt{ background:rgba(255,255,255,.95); border-radius:10px; padding:3px 6px; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+html.skin.sk-game .sb-cnt em{ color:#151b28; }
+html.skin.sk-game .sb-cnt i{ background:#d6dbe5; box-shadow:none; }
+html.skin.sk-game .sb-cnt i.on.g{ background:#22b35e; box-shadow:none; } html.skin.sk-game .sb-cnt i.on.y{ background:#f5b400; box-shadow:none; } html.skin.sk-game .sb-cnt i.on.r{ background:#ef4444; box-shadow:none; }
+html.skin.sk-game .sb-btn{ background:rgba(255,255,255,.95); border:0; color:#151b28; box-shadow:0 2px 6px rgba(0,0,0,.18); }
+html.skin.sk-game .np{ border:0; border-radius:12px; background:rgba(255,255,255,.95); color:#151b28; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+html.skin.sk-game .np small{ color:#5d6678; }
+/* 알림 글과 질문: 상자 없이 글만 */
+html.skin.sk-game .sk-tick{ margin:8px 12px 0; padding:0 2px; border:0; border-radius:0; background:transparent; box-shadow:none; min-height:0; }
+html.skin.sk-game .sk-tick p{ color:var(--cd-ink2); }
+html.skin.sk-game .sk-tick p:last-child{ color:var(--cd-ink); font-size:1rem; }
+html.skin.sk-game .sk-tick p.k-i{ color:#d9480f; }
+html.skin.sk-game .dk-q b{ color:var(--cd-ink); text-shadow:none; font-size:1.12rem; }
+html.skin.sk-game .dk-q small{ color:var(--cd-ink2); text-shadow:none; }
+html.skin.sk-game .chip{ border:0; box-shadow:none; background:var(--cd-track); color:var(--cd-ink); }
+html.skin.sk-game .chip.off{ background:#fde8e8; color:#c81e1e; } html.skin.sk-game .chip.def{ background:#e3eefe; color:#1d5fd1; }
+/* 고르기 카드 */
+html.skin.sk-game .tiles.split .tile, html.skin.sk-game .tiles.split .lv3, html.skin.sk-game .tiles.split .lv2, html.skin.sk-game .tiles.split .lv1, html.skin.sk-game .tiles.split .sd{
+  background:var(--cd-card); color:var(--cd-ink); text-shadow:none; border:1px solid var(--cd-line); border-radius:16px; box-shadow:var(--cd-shadow); gap:6px; }
+html.skin.sk-game .tiles.split .lv3{ --c:#ef4444; --soft:#fde8e8; } html.skin.sk-game .tiles.split .lv2{ --c:#f59e0b; --soft:#fef1dc; } html.skin.sk-game .tiles.split .lv1{ --c:#eab308; --soft:#fdf6d4; }
+html.skin.sk-game .tiles.split .lv3, html.skin.sk-game .tiles.split .lv2, html.skin.sk-game .tiles.split .lv1{ border-top:5px solid var(--c); }
+html.skin.sk-game .tiles.split .sd{ --soft:#e8f0fe; }
+html.skin.sk-game .tiles.split .icw{ flex:none; width:2.15rem; height:2.15rem; border-radius:10px; background:var(--soft, var(--cd-track)); display:grid; place-items:center; }
+html.skin.sk-game .tiles.split .icw .pico, html.skin.sk-game .tiles.split .icw .ico{ width:1.65rem; height:1.65rem; filter:none; }
+html.skin.sk-game .tiles.split .th b{ font-size:1.2rem; color:var(--cd-ink); }
+html.skin.sk-game .tiles.split .lvl{ margin-left:auto; display:flex; gap:2px; flex:none; }
+html.skin.sk-game .tiles.split .lvl i{ width:5px; height:14px; border-radius:2px; background:var(--cd-track); }
+html.skin.sk-game .tiles.split .lvl i.on{ background:var(--c); }
+html.skin.sk-game .tiles.split .cbar{ display:flex; gap:2px; height:10px; border-radius:6px; overflow:hidden; background:var(--cd-track); }
+html.skin.sk-game .tiles.split .cbar i{ display:block; height:100%; }
+html.skin.sk-game .tiles.split .cleg{ display:flex; justify-content:space-between; gap:6px; font-size:.82rem; font-weight:700; color:var(--cd-ink2); white-space:nowrap; overflow:hidden; }
+html.skin.sk-game .tiles.split .cleg b{ font-size:.98rem; font-weight:900; color:var(--cd-ink); }
+html.skin.sk-game .tiles.split .cleg.num span{ font-size:0; } html.skin.sk-game .tiles.split .cleg.num b{ font-size:.98rem; }
+html.skin.sk-game .tiles.split small, html.skin.sk-game .tiles.split .tile[class*="lv"] small{ color:var(--cd-ink2); opacity:1; font-size:.86rem; }
+html.skin.sk-game .tiles.split .tcol > .mn{ background:var(--cd-card); color:var(--cd-ink); border:1px solid var(--cd-line); border-radius:14px; box-shadow:var(--cd-shadow); text-shadow:none; font-size:.98rem; padding:.3rem .8rem; }
+html.skin.sk-game .tiles.split .tcol > .mn::after{ content:'›'; margin-left:auto; padding-left:6px; color:var(--cd-ink2); font-size:1.2rem; line-height:1; }
+html.skin.sk-game .tiles.split .tcol > .mn .ico{ color:var(--cd-ink2); }
+html.skin.sk-game .sk-body.f2 .tiles.split .cleg{ font-size:.74rem; } html.skin.sk-game .sk-body.f2 .tiles.split .cleg b{ font-size:.88rem; }

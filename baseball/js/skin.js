@@ -162,6 +162,7 @@ function skFit(){
   body.classList.remove('fitting');
   // 단추 설명이 한 줄에 다 들어가지 않으면 잘린 글 대신 설명을 뺌 (이름은 그대로, 전체 설명은 aria-label로 읽음)
   body.querySelectorAll('.tiles.split small').forEach(e => { e.hidden = false; if(e.scrollWidth > e.clientWidth + 1) e.hidden = true; });
+  body.querySelectorAll('.tiles.split .cleg').forEach(e => { e.classList.remove('num'); if(e.scrollWidth > e.clientWidth + 1) e.classList.add('num'); });   // 이름까지 안 들어가면 숫자만
   body.querySelectorAll('.pg').forEach(paginate);
   body.classList.toggle('scroll', over());   // 그래도 넘치면(아주 작은 화면) 마지막 수단으로 스크롤
 }
@@ -325,14 +326,25 @@ function optIcon(o){
   return k ? skIco(k) : '';
 }
 // 확률(헛스윙 20% 파울 37% …)을 막대로
-function pctChips(s){
+// 설명 글에서 "이름 숫자%"를 뽑음 (두 개 이상이거나, 존 확률 하나일 때만)
+function pctList(s){
   const out = []; const re = /([가-힣A-Za-z ]{1,10}?)\s?(\d{1,3})%/g; let m;
   while((m = re.exec(s || '')) && out.length < 4){
     const w = m[1].replace(/^(의|은|는|이|가)\s/, '').trim().split(/\s+/);
     const name = /^(이상|이하)$/.test(w[w.length - 1]) && w.length > 1 ? w.slice(-2).join(' ') : w[w.length - 1] === '확률' && /존/.test(m[1]) ? '스트라이크' : w[w.length - 1];
     out.push([name, Number(m[2])]);
   }
-  if(out.length < 2 && !(out.length === 1 && /존/.test(s))) return '';
+  return out.length < 2 && !(out.length === 1 && /존/.test(s)) ? [] : out;
+}
+// 카드 단추용: 한 줄 막대(나눠 칠함) + 아래 이름과 숫자
+function pctBar(s){
+  const out = pctList(s); if(!out.length) return '';
+  const COL = out.length === 1 ? ['#4f8ff0'] : ['#b8c0cf', '#4f8ff0', '#1fa85a', '#f0a020'];
+  return `<span class="cbar">${out.map(([n, v], i) => `<i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i>`).join('')}</span><span class="cleg">${out.map(([n, v]) => `<span>${esc(n)} <b>${v}${out.length === 1 ? '%' : ''}</b></span>`).join('')}</span>`;
+}
+function pctChips(s){
+  const out = pctList(s);
+  if(!out.length) return '';
   const COL = ['#ff5d6c', '#ffb800', '#22b35a', '#2f8cf0'];
   return `<span class="pct">${out.map(([n, v], i) => `<span class="pr"><span class="pn">${esc(n)}</span><span class="pb"><i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i></span><b>${v}%</b></span>`).join('')}</span>`;
 }
@@ -359,12 +371,13 @@ const firstSentence = s => String(s || '').split(/(?<=[.!?])\s/)[0];
 function splitHTML(main, side, minor){
   const lab = o => esc(o.s ? `${o.t}. ${o.s}` : o.t);
   const big = o => {
-    const pc = pctChips(o.s);
-    // 확률 줄이 한 줄뿐이면(수비) 확률이 없는 첫 문장을 한 줄 더 보여 줌 (빈 칸만 커지지 않게)
-    const more = pc && (pc.match(/class="pr"/g) || []).length < 2 ? (o.s || '').split(/(?<=[.!?])\s+/).find(x => x && !/%/.test(x)) : '';
-    return `<button type="button" class="tile lv${LEVEL(o.t)}" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th">${optIcon(o)}<b>${esc(o.t)}</b></span>${pc || (o.s ? `<small>${esc(firstSentence(o.s))}</small>` : '')}${more ? `<small>${esc(more)}</small>` : ''}</button>`;
+    const pc = pctBar(o.s), lv = LEVEL(o.t);
+    // 확률이 하나뿐이면(수비) 확률이 없는 첫 문장을 한 줄 더 보여 줌 (빈 칸만 커지지 않게)
+    const more = pc && pctList(o.s).length < 2 ? (o.s || '').split(/(?<=[.!?])\s+/).find(x => x && !/%/.test(x)) : '';
+    const meter = `<span class="lvl" aria-hidden="true">${[1, 2, 3].map(k => `<i${k <= lv ? ' class="on"' : ''}></i>`).join('')}</span>`;
+    return `<button type="button" class="tile lv${lv}" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th"><span class="icw">${optIcon(o)}</span><b>${esc(o.t)}</b>${meter}</span>${pc || (o.s ? `<small>${esc(firstSentence(o.s))}</small>` : '')}${more ? `<small>${esc(more)}</small>` : ''}</button>`;
   };
-  const sm = o => `<button type="button" class="tile sd" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th">${optIcon(o)}<b>${esc(o.t)}</b></span>${o.s ? `<small>${esc(firstSentence(o.s))}</small>` : ''}</button>`;
+  const sm = o => `<button type="button" class="tile sd" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th"><span class="icw">${optIcon(o)}</span><b>${esc(o.t)}</b></span>${o.s ? `<small>${esc(firstSentence(o.s))}</small>` : ''}</button>`;
   return `<div class="tiles split${main.length < 3 ? ' few' : ''}" style="--rows:${Math.max(main.length, side.length)}"><div class="tcol">${main.map(big).join('')}</div><div class="tcol">${side.map(sm).join('')}${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · '))}</span></button>`).join('')}</div></div>`;   // 맡기기·더 보기·지금 상황 확인도 오른쪽 아래에 (아래 줄을 따로 두지 않아 자리를 아낌)
 }
 // 정해진 자리에 놓는 선택지(코스·높이·붙이기)
