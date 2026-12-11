@@ -164,3 +164,9 @@ html.skin.sk-menu .cards.home .card.hero-c b{ white-space:nowrap; overflow:hidde
   html.skin.sk-menu .cards.home .card.hero-c .mico, html.skin.sk-menu .cards.home .card.hero-c .gico{ width:2.2rem; height:2.2rem; }
   html.skin.sk-menu .cards.home .card.hero-c b{ font-size:.9rem; letter-spacing:-.02em; }
 }
+/* 아주 좁은 휴대폰(칸 안쪽이 190px보다 좁음): 이름을 그림 아래 줄로 내려 한 줄에 다 들어가게 */
+html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
+@container (max-width:190px){
+  html.skin.sk-menu .cards.home .card.hero-c .tx{ flex-basis:100%; }
+  html.skin.sk-menu .cards.home .card.hero-c b{ font-size:.95rem; }
+}
