@@ -348,3 +348,44 @@ html.skin.sk-menu .ic .iico, html.skin.sk-menu .slot .iico{ border:0; background
 html.skin.sk-menu .awn{ color:var(--cd-ink2); opacity:1; }
 html.skin.sk-menu .awc{ border:1px solid var(--cd-hi-line); background:var(--cd-hi); color:var(--cd-ink); box-shadow:none; }
 html.skin.sk-menu .pch span{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); box-shadow:none; }
+
+/* ===== 육성의 나머지 화면도 메인처럼 흰 카드 (v154) ===== */
+html.skin.sk-menu .sgm-c, html.skin.sk-menu .sgk-c, html.skin.sk-menu .pp-back, html.skin.sk-menu .bag-me, html.skin.sk-menu .bag-inv, html.skin.sk-menu .inv,
+html.skin.sk-menu .idt, html.skin.sk-menu .arc, html.skin.sk-menu .tk-o, html.skin.sk-menu .gm-o, html.skin.sk-menu .fo-b, html.skin.sk-menu .ct, html.skin.sk-menu .camp-d{
+  background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); border-radius:16px; }
+html.skin.sk-menu .sgm-c b, html.skin.sk-menu .sgk-c b, html.skin.sk-menu .pp-back b, html.skin.sk-menu .tk-o b, html.skin.sk-menu .gm-o b, html.skin.sk-menu .fo-b b, html.skin.sk-menu .idt-tx b{ color:var(--cd-ink); }
+html.skin.sk-menu .sgm-c small, html.skin.sk-menu .sgk-c small, html.skin.sk-menu .tk-o small, html.skin.sk-menu .gm-o small, html.skin.sk-menu .fo-b small, html.skin.sk-menu .idt-tx small, html.skin.sk-menu .arc-tx em{ color:var(--cd-ink2); opacity:1; }
+html.skin.sk-menu .tk-o .chev{ color:var(--cd-ink2); }
+html.skin.sk-menu .sgm-c:active, html.skin.sk-menu .sgk-c:active, html.skin.sk-menu .tk-o:active, html.skin.sk-menu .gm-o:active, html.skin.sk-menu .fo-b:active, html.skin.sk-menu .pp-back:active{ transform:translateY(1px); box-shadow:none; }
+/* 돌아가기: 메인 메뉴의 작은 단추처럼 */
+html.skin.sk-menu .pp-back{ justify-content:center; background:var(--cd-card); color:var(--cd-ink); }
+html.skin.sk-menu .pp-back .ico, html.skin.sk-menu .pp-back svg{ color:var(--cd-ink2); }
+/* 먼저 권하는 선택은 파란 단추 하나로 */
+html.skin.sk-menu .tk-o:first-child, html.skin.sk-menu .gm-o.pri, html.skin.sk-menu .fo-b.pri{ background:var(--cd-pri); border-color:var(--cd-pri2); color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.28); }
+html.skin.sk-menu .tk-o:first-child b, html.skin.sk-menu .gm-o.pri b, html.skin.sk-menu .fo-b.pri b, html.skin.sk-menu .tk-o:first-child small, html.skin.sk-menu .gm-o.pri small, html.skin.sk-menu .fo-b.pri small, html.skin.sk-menu .tk-o:first-child .chev{ color:#fff; }
+html.skin.sk-menu .tk-opts.teams .tk-o:first-child{ background:var(--cd-card); border-color:var(--cd-line); color:var(--cd-ink); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .tk-opts.teams .tk-o:first-child b{ color:var(--cd-ink); }
+/* 특수 능력: 배울 수 있으면 노란 테두리, 못 배우면 흐리게 */
+html.skin.sk-menu .sgk-c.can{ background:var(--cd-hi); border-color:var(--cd-hi-line); }
+html.skin.sk-menu .sgk-c .cost{ background:var(--cd-acc); } html.skin.sk-menu .sgk-c.can .cost{ background:#c88a00; }
+html.skin.sk-menu .sgk-c em{ color:#0f7a45; }
+/* 명예전당 · 진열장 */
+html.skin.sk-menu .arc.gold{ background:var(--cd-hi); border-color:var(--cd-hi-line); } html.skin.sk-menu .arc.blue{ background:var(--cd-soft); }
+html.skin.sk-menu .arc-tx b{ color:var(--cd-ink); }
+/* 스프링캠프 단추 */
+html.skin.sk-menu .camp{ border:0; border-radius:16px; box-shadow:var(--cd-shadow); text-shadow:0 1px 3px rgba(0,0,0,.55); }
+/* 가방: 남색 띠 대신 흰 카드, 빈 칸은 점선 */
+html.skin.sk-menu .bag2 .bag-me{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .slot{ background:var(--cd-bg); border:1.5px dashed var(--cd-line); color:var(--cd-ink); box-shadow:none; }
+html.skin.sk-menu .slot.on{ background:var(--cd-hi); border:1.5px solid var(--cd-hi-line); }
+html.skin.sk-menu .slot.sel{ box-shadow:0 0 0 3px var(--cd-pri); }
+html.skin.sk-menu .slot small{ color:var(--cd-ink2); } html.skin.sk-menu .slot .empty{ color:var(--ink3); }
+html.skin.sk-menu .inv.on{ background:var(--cd-hi); border-color:var(--cd-hi-line); }
+html.skin.sk-menu .idt.empty{ background:var(--cd-soft); border-color:transparent; box-shadow:none; } html.skin.sk-menu .idt.empty p{ color:var(--cd-acc); }
+html.skin.sk-menu .pp-note{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); border-radius:12px; }
+/* 사람 만나기: 아직 못 만난 사람은 회색 상자 대신 그 사람 색 바탕에 그림자와 물음표 */
+html.skin .pp-card.off{ opacity:1; box-shadow:none; border-style:dashed; }
+html.skin .pp-card.off .pp-face{ position:relative; filter:none; background:linear-gradient(180deg, color-mix(in srgb, var(--hc) 24%, #fff), color-mix(in srgb, var(--hc) 6%, #fff)); }
+html.skin .pp-card.off .pp-face::before{ content:''; position:absolute; inset:0; background:url(../img/hero-full.png) no-repeat; background-size:400% auto; background-position:inherit; filter:brightness(0); opacity:.18; }
+html.skin .pp-card.off .pp-face::after{ content:'?'; position:absolute; left:50%; top:46%; transform:translate(-50%, -50%); font-size:3rem; font-weight:900; line-height:1; color:var(--hc); opacity:.85; }
+html.skin .pp-card.off .pp-tx b{ color:var(--ink2); }
