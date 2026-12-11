@@ -1540,5 +1540,5 @@ function famOuting(via){
   const o = sgPick(L, OUTINGS), kid = kidOf(L);
   const say = [`가족 나들이: ${o[0]}. ${o[1]}`, kid ? o[2] : `${josa(h.n, '이', '가')} 내 팔짱을 끼고 "다음엔 어디 갈까요?" 하고 묻습니다.`, up1(p), bondMeet(L, id), bondAdd(L, id, 6)];
   sgLog(L, `가족 나들이 (${o[0]})`); saveLeague();
-  go(() => ({ ...heroMeet(id, 1, true), pick:'가족 나들이', full:true, bg:o[3] }), via, say.filter(Boolean));
+  go(() => ({ ...heroMeet(id, 1, true), pick:'가족 나들이', full:true, bg: o[3] === 'campfire' && Math.random() < .5 ? 'campfire2' : o[3] }), via, say.filter(Boolean));
 }
