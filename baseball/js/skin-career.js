@@ -638,5 +638,5 @@ const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo
 function careerSkin(S){
   const f = S && S.kind && CAREER_SK[S.kind];
   if(!f) return null;
-  try{ return f(S); }catch(e){ console.warn('육성 화면 그리기 실패', e); return null; }
+  try{ return f(S); }catch(e){ console.warn('육성 화면 그리기 실패', e); if(/[?&]dbg=1/.test(location.search)) return `<pre style="white-space:pre-wrap;font-size:12px;background:#fff;color:#000">${esc(String(e && e.stack || e))}</pre>`; return null; }
 }
