@@ -214,7 +214,7 @@ html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
   html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .gico{ width:clamp(2.8rem, 64cqi, 6rem); height:clamp(2.8rem, 64cqi, 6rem); border-radius:16px; }
   html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.95rem; letter-spacing:-.02em; }
   html.skin.sk-menu .cards.home .card.cont .mico, html.skin.sk-menu .cards.home .card.cont .gico{ width:3.2rem; height:3.2rem; }
-  html.skin.sk-menu .su-t .emb.big{ width:4rem; height:4rem; font-size:1.7rem; }
+  html.skin.sk-menu .su-t .emb.big{ width:5.4rem; height:5.4rem; font-size:2.2rem; }
 }
 @container (max-width:135px){ html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.86rem; letter-spacing:-.04em; } }
 @container (max-width:112px){ html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.78rem; letter-spacing:-.05em; } }
