@@ -226,3 +226,85 @@ html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
   html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.4rem; height:3.4rem; }
   html.skin.sk-menu .cards.home .card.cont .mico, html.skin.sk-menu .cards.home .card.cont .gico{ width:2.6rem; height:2.6rem; }
 }
+
+/* ===== 육성(라커룸 등): 메인과 같은 흰 카드 모양 (사용자 요청 12-11 "다른 곳 버튼도 메인처럼") ===== */
+/* 돈·인기·컨디션 줄: 흰 칸 + 진한 글씨 (파란 띠 위 흰 글씨가 잘 안 보였음) */
+html.skin.sk-menu .crres{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:16px; box-shadow:var(--cd-shadow); color:var(--cd-ink); padding:5px 8px; gap:6px; }
+html.skin.sk-menu .crres .rs{ background:var(--cd-track); color:var(--cd-ink); text-shadow:none; font-size:.9rem; padding:2px 9px 2px 3px; }
+html.skin.sk-menu .crres .lico{ filter:none; }
+html.skin.sk-menu .crres .fat{ background:transparent; padding:0; max-width:7.5rem; }
+html.skin.sk-menu .crres .fat small{ color:var(--cd-ink2); font-size:.72rem; font-weight:800; }
+html.skin.sk-menu .fb{ background:var(--cd-track); }
+html.skin.sk-menu .crday{ color:var(--cd-ink2); text-shadow:none; font-size:.84rem; font-weight:800; opacity:1; }
+html.skin.sk-menu .crmsg{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); border-radius:14px; }
+
+/* 선수 카드(라커룸 그림 위) */
+html.skin.sk-menu .lock{ border:0; border-radius:18px; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .lock::before{ border-radius:18px; }
+html.skin.sk-menu .pcard{ border:0; box-shadow:0 2px 8px rgba(0,0,0,.22); }
+html.skin.sk-menu .pc-nm b, html.skin.sk-menu .pc-nm small{ color:#151b28; } html.skin.sk-menu .pc-nm small{ color:#5d6678; }
+html.skin.sk-menu .pstats{ border:0; background:rgba(10,18,40,.74); }
+/* 이번 시즌 성적 줄: 능력치 아래 한 줄 */
+html.skin .lkss{ grid-column:1 / -1; display:flex; align-items:stretch; gap:4px; padding:5px 6px; border-radius:12px; background:rgba(10,18,40,.74); }
+html.skin .lkss-h{ flex:none; align-self:center; font-size:.62rem; font-weight:900; line-height:1.2; color:#cfe0ff; text-align:center; padding-right:3px; }
+html.skin .lkb{ flex:1 1 0; min-width:0; display:grid; justify-items:center; align-content:center; gap:1px; padding:3px 1px; border-radius:9px; background:rgba(255,255,255,.1); }
+html.skin .lkb b{ font-size:1rem; font-weight:900; color:#fff; font-variant-numeric:tabular-nums; white-space:nowrap; line-height:1.1; }
+html.skin .lkb small{ font-size:.6rem; font-weight:800; color:#cfe0ff; white-space:nowrap; }
+html.skin .lkb.hi{ background:rgba(255,215,94,.2); } html.skin .lkb.hi b{ color:#ffd75e; }
+html.skin .sk-body.f3 .lkss-h{ display:none; }
+
+/* 감독 신뢰·승격 경쟁·라이벌·오늘의 목표: 흰 카드 */
+html.skin.sk-menu .trustb, html.skin.sk-menu .st-g, html.skin.sk-menu .st-r, html.skin.sk-menu .dly-g{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:14px; box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .dly-g.new{ border-color:#f39a6b; background:var(--cd-hi); }
+html.skin.sk-menu .dly-c i{ background:var(--cd-track); border:0; color:var(--cd-ink2); }
+html.skin.sk-menu .dly-c i.ok{ background:#16893f; color:#fff; }
+html.skin.sk-menu .dly-p{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:14px; box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .tr-i small, html.skin.sk-menu .st-g small{ font-size:.7rem; }
+html.skin.sk-menu .tr-i b{ font-size:.82rem; }
+html.skin.sk-menu .st-r small{ font-size:.66rem; }
+html.skin .st-rs{ display:block; font-style:normal; font-size:.66rem; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin button.st-r{ position:relative; text-align:left; padding-right:1.4rem; cursor:pointer; font:inherit; }
+html.skin button.st-r::after{ content:'›'; position:absolute; right:8px; top:50%; transform:translateY(-52%); font-size:1.3rem; font-weight:900; color:var(--ink3); }
+html.skin.sk-menu .crmore{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); box-shadow:var(--cd-shadow); border-radius:16px; }
+html.skin.sk-menu .crmore b{ color:var(--cd-ink); text-shadow:none; }
+
+/* 아래 메뉴: 흰 띠, 고른 칸은 파랑 */
+html.skin.sk-menu .crnav{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:20px; box-shadow:0 -1px 0 var(--cd-line), var(--cd-shadow); }
+html.skin.sk-menu .nv{ color:var(--cd-ink2); text-shadow:none; border:0; }
+html.skin.sk-menu .crnav b{ color:inherit; font-size:.86rem; }
+html.skin.sk-menu .nv.on{ background:var(--cd-soft); color:var(--cd-acc); border:0; box-shadow:none; }
+html.skin.sk-menu .nv .mapico{ border:0; box-shadow:none; }
+
+/* 기록 상자(내 선수·라이벌) */
+html.skin.sk-menu .sbr-h{ color:var(--cd-ink2); text-shadow:none; font-size:.78rem; }
+html.skin.sk-menu .sbx{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .sbx small{ color:var(--cd-ink2); }
+html.skin.sk-menu .sbx.hi{ background:var(--cd-hi); border-color:var(--cd-hi-line); }
+
+/* 라이벌과 견주기 */
+html.skin .rvh{ display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); align-items:center; gap:6px; flex:none; }
+html.skin .rvp{ display:grid; justify-items:center; gap:2px; padding:8px 4px; border-radius:16px; background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); box-shadow:var(--cd-shadow, none); text-align:center; min-width:0; }
+html.skin .rvp .emb{ width:4.2rem; height:4.2rem; font-size:1.7rem; }
+html.skin .rvp b{ font-size:1.05rem; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .rvp small{ font-size:.72rem; font-weight:700; color:var(--ink2); white-space:nowrap; }
+html.skin .rvp em{ font-style:normal; font-size:.74rem; font-weight:900; padding:1px 9px; border-radius:999px; background:var(--cd-track, #e6eaf1); color:var(--ink); }
+html.skin .rvp.me{ border-color:var(--cd-pri, #2563eb); box-shadow:0 0 0 2px var(--cd-soft, #e3eefe); }
+html.skin .rvvs{ display:grid; place-items:center; width:2.4rem; height:2.4rem; border-radius:50%; background:#d33447; color:#fff; font-weight:900; font-size:.9rem; }
+html.skin .rvlead{ margin:0; text-align:center; font-size:.9rem; font-weight:900; color:var(--ink2); flex:none; }
+html.skin .rvlead.up{ color:#15803d; } html.skin .rvlead.dn{ color:#c81e1e; }
+html.skin .rvt{ display:grid; padding:2px 10px; border-radius:16px; background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); box-shadow:var(--cd-shadow, none); flex:none; }
+html.skin .rvr{ display:grid; grid-template-columns:minmax(0, 1fr) 5rem minmax(0, 1fr); align-items:center; padding:6px 0; border-top:1px solid var(--cd-line, var(--line)); text-align:center; }
+html.skin .rvr:first-child{ border-top:0; }
+html.skin .rvr b{ font-size:1.08rem; font-weight:800; color:var(--ink2); font-variant-numeric:tabular-nums; }
+html.skin .rvr b.w{ color:var(--cd-acc, #1d5fd1); font-weight:900; }
+html.skin .rvr > small{ font-size:.76rem; font-weight:800; color:var(--ink2); }
+html.skin .rvr.hd small{ font-size:.7rem; font-weight:900; color:var(--ink3); }
+html.skin .crday.dk{ color:var(--ink2); text-shadow:none; }
+html.skin .crback{ flex:none; min-height:3rem; border-radius:14px; font-size:1rem; font-weight:900; background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); color:var(--ink); box-shadow:var(--cd-shadow, none); }
+html.skin .sk-body.f2 .rvp .emb, html.skin .sk-body.f2 .rvp .crf{ width:3rem; height:3rem; } html.skin .sk-body.f2 .rvr{ padding:3px 0; }
+@media (orientation:landscape) and (max-height:620px){
+  html.skin .sk-body.k-cr-rival{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows:min-content; align-content:start; gap:6px 10px; }
+  html.skin .k-cr-rival > .rvh, html.skin .k-cr-rival > .rvlead{ grid-column:1; }
+  html.skin .k-cr-rival > :not(.rvh):not(.rvlead){ grid-column:2; }
+  html.skin .k-cr-rival > .rvt{ grid-row:1 / span 2; }
+}

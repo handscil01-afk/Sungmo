@@ -39,6 +39,30 @@ function rivalLine(L){
   return { name: f.p.name, team: f.T.key, age: f.p.age, me: statShort(me, ms), them: statShort(f.p, rs), lead: a === b ? 0 : a > b ? 1 : -1,
     text:`라이벌 ${teamInfo(f.T.key).short} ${f.p.name}(${f.p.age}세): ${statShort(f.p, rs)}. 나: ${c.where === 'minor' ? '아직 1군 기록 없음' : statShort(me, ms)}. ${a === b ? '팽팽합니다' : a > b ? '내가 앞섭니다' : '라이벌이 앞섭니다'}.` };
 }
+// 시즌 기록 칸 목록: [이름, 값, 돋보임] (라커룸 성적 줄·라이벌 비교 화면이 같이 씀)
+function seasonBoxes(pit, s){
+  s = s || {};
+  if(pit) return [['평균자책', s.out ? eraOf(s).toFixed(2) : '-', !!s.out && eraOf(s) < 3], ['승', s.w || 0], ['패', s.l || 0], ['세이브', s.sv || 0], ['탈삼진', s.k || 0]];
+  return [['타율', s.ab ? avgOf(s).toFixed(3).replace(/^0/, '') : '-', avgOf(s) >= .3], ['안타', s.h || 0], ['홈런', s.hr || 0, (s.hr || 0) >= 20], ['타점', s.rbi || 0], ['도루', s.sb || 0]];
+}
+// 내 이번 시즌 기록: 1군이면 1군 기록, 2군이면 퓨처스리그 기록
+const mySeason = L => { const c = C(L), p = myP(L); return c.where === 'minor' ? { lab:'퓨처스', s: c.minor || {} } : { lab:'1군', s: p.ss || {} }; };
+// 라이벌과 견주기 (라커룸 라이벌 칸을 누르면)
+function rivalScreen(){
+  const L = CR(), f = rival(L), back = v => go(careerHome, v);
+  if(!f) return { q:'아직 라이벌이 없습니다.', back, opts:[{ n:9, t:'돌아가기', act: back }] };
+  const me = myP(L), c = C(L), pit = isPit(me), ms = mySeason(L), rs = f.p.ss || {}, rc = f.p.cs || {};
+  const a = seasonScore(me, c.where === 'minor' ? {} : me.ss || {}), b = seasonScore(f.p, rs);
+  const line = (who, bx) => `${who}: ${bx.map(([k, v]) => `${k} ${v}`).join(', ')}.`;
+  const pos = pit ? (f.p.role || '투수') : POS[f.p.pos];
+  return { kind:'cr-rival', q:`라이벌 ${josa(f.p.name, '과', '와')} 견주기입니다.`, back,
+    rv:{ id: f.p.id, team: f.T.key, name: f.p.name, age: f.p.age, pos, pit, them: seasonBoxes(pit, rs), themC: seasonBoxes(pit, rc), me: seasonBoxes(pit, ms.s), meLab: ms.lab, lead: a === b ? 0 : a > b ? 1 : -1, ovr: Math.round(pit ? ratingPit(f.p) : ratingBat(f.p)), myOvr: Math.round(pit ? ratingPit(me) : ratingBat(me)) },
+    note:[`${teamInfo(f.T.key).name} ${f.p.name}, ${f.p.age}세, ${pos}. 종합 능력 ${Math.round(pit ? ratingPit(f.p) : ratingBat(f.p))}, 나는 ${Math.round(pit ? ratingPit(me) : ratingBat(me))}.`,
+      line(`라이벌 이번 시즌`, seasonBoxes(pit, rs)), line(`나 이번 시즌 ${ms.lab}`, seasonBoxes(pit, ms.s)), line('라이벌 통산', seasonBoxes(pit, rc)),
+      c.where === 'minor' ? '2군에 있는 동안은 시즌 승부에 내 기록이 들어가지 않습니다.' : a === b ? '지금은 팽팽합니다.' : a > b ? '지금은 내가 앞섭니다.' : '지금은 라이벌이 앞섭니다.',
+      c.rivalWins ? `지금까지 라이벌에게 ${c.rivalWins}번 이겼습니다.` : ''].filter(Boolean),
+    opts:[{ n:9, t:'돌아가기', act: back }] };
+}
 // 시즌 끝: 라이벌과 견줌 (nextSeasonCore에서 리그를 넘기기 전에 부름)
 function rivalSeasonEnd(L){
   const f = rival(L); if(!f) return [];

@@ -7,8 +7,9 @@
 
 /* ---------- 팀 색 칠하기: 그림의 자홍색(#FF00FF와 그 어두운 색)을 팀 색으로 (밝기는 그대로) ---------- */
 const SKT = { cache:{}, wait:{} };
+// name: 'faces'처럼 이름만 주면 img/name.png(그림: 자홍색만), 'bg-locker.jpg'처럼 확장자까지 주면 그 파일(사진 배경: 자홍~분홍 빛깔을 photoTint로)
 function skTint(name, color){
-  const k = name + color;
+  const k = name + color, file = `img/${/\.\w+$/.test(name) ? name : name + '.png'}`, photo = /\.jpg$/.test(name);
   if(SKT.cache[k]) return SKT.cache[k];
   if(!SKT.wait[k]){
     SKT.wait[k] = true;
@@ -17,21 +18,24 @@ function skTint(name, color){
       const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
       const x = c.getContext('2d'); x.drawImage(im, 0, 0);
       const d = x.getImageData(0, 0, c.width, c.height), p = d.data;
-      const T = [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)];
-      for(let i = 0; i < p.length; i += 4){
-        const r = p[i], g = p[i + 1], b = p[i + 2];
-        if(p[i + 3] && r > 90 && b > 80 && g < 0.6 * Math.min(r, b) && Math.abs(r - b) < 80){
-          const v = Math.max(r, b) / 255;
-          p[i] = Math.round(T[0] * v); p[i + 1] = Math.round(T[1] * v); p[i + 2] = Math.round(T[2] * v);
+      if(photo && typeof photoTint === 'function') photoTint(p, color);
+      else {
+        const T = [parseInt(color.slice(1, 3), 16), parseInt(color.slice(3, 5), 16), parseInt(color.slice(5, 7), 16)];
+        for(let i = 0; i < p.length; i += 4){
+          const r = p[i], g = p[i + 1], b = p[i + 2];
+          if(p[i + 3] && r > 90 && b > 80 && g < 0.6 * Math.min(r, b) && Math.abs(r - b) < 80){
+            const v = Math.max(r, b) / 255;
+            p[i] = Math.round(T[0] * v); p[i + 1] = Math.round(T[1] * v); p[i + 2] = Math.round(T[2] * v);
+          }
         }
       }
       x.putImageData(d, 0, 0);
-      SKT.cache[k] = c.toDataURL();
-      if(UI.S && /^(cr-|wz-)/.test(UI.S.kind || '') && !(document.activeElement && document.activeElement.id === 'wzName')) skinBody();
+      SKT.cache[k] = photo ? c.toDataURL('image/jpeg', 0.86) : c.toDataURL();
+      if(UI.S && /^(cr-|wz-|sg-|as-)/.test(UI.S.kind || '') && !(document.activeElement && document.activeElement.id === 'wzName')) skinBody();
     } catch(e){ console.warn('팀 색 칠하기 실패', e); } };
-    im.src = `img/${name}.png`;
+    im.src = file;
   }
-  return `img/${name}.png`;
+  return file;
 }
 const crL = () => (typeof LG === 'function' && LSRC === 'career') ? LG() : null;
 const crColor = L => L ? teamInfo(L.my).color : '#3b82f6';
@@ -73,13 +77,14 @@ function crHome(S){
   const day = L.phase === 'season' ? `${L.season}시즌 ${L.day + 1}일째 · 팀 ${r.rank}위 (${T.w}승 ${T.l}패)` : L.phase === 'post' ? `${L.season}시즌 포스트시즌` : `${L.season}시즌 끝`;
   const L2 = L.career.visited === dayKey(L);
   return `${crRes(L)}
-  <div class="lock" style="background-image:url(img/bg-locker.jpg)">
+  <div class="lock" style="background-image:url(${skTint('bg-locker.jpg', crColor(L))})">
     <div class="pcard">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}<div class="pc-num" style="--tc:${col}">${crNumOf(c, p)}</div>
       <div class="pc-nm"><b>${esc(p.name)}</b><small>${p.age}세 · ${esc(isPit(p) ? '투수' : POS[p.pos])}</small></div>
       <div class="pc-tm">${emb(T, 'sm')}<span>${esc(where)}</span></div></div>
     <div class="pstats">${statKeys(p).map(k => crStat(p, c, k)).join('')}</div>
+    ${typeof seasonBoxes === 'function' ? (() => { const ms = mySeason(L); return `<div class="lkss"><span class="lkss-h">${esc(ms.lab)}<br>이번 시즌</span>${seasonBoxes(isPit(p), ms.s).map(([k, v, hi]) => `<span class="lkb${hi ? ' hi' : ''}"><b>${esc(String(v))}</b><small>${esc(k)}</small></span>`).join('')}</div>`; })() : ''}
   </div>
-  <p class="crday">${esc(day)}</p>${crStory(L)}${typeof dailyStrip === 'function' ? dailyStrip(L, S) : ''}
+  <p class="crday">${esc(day)}</p>${crStory(L, S)}${typeof dailyStrip === 'function' ? dailyStrip(L, S) : ''}
   ${(() => { const mo = crOpt(S, 'more'); return mo ? `<button type="button" class="crmore" data-sk="opt" data-n="${mo.n}"><b>${esc(mo.t)}</b><small>${esc(mo.s || '')}</small></button>` : ''; })()}
   ${play ? `<button type="button" class="crplay" data-sk="opt" data-n="${play.n}"><span class="pp">▶</span><span><b>${esc(play.t)}</b>${play.s ? `<small>${esc(play.s)}</small>` : ''}</span></button>` : ''}
   ${(() => { const sm = [[crOpt(S, 'bag'), 'bag', '가방'], [crOpt(S, 'stand'), 'stand', '팀 순위'], [crOpt(S, 'lead'), 'lead', '기록 순위'], [crOpt(S, 'arch'), 'arch', crOpt(S, 'saga') ? '명예전당' : '명예의 전당'], [crOpt(S, 'cab'), 'cab', '진열장'], [crOpt(S, 'set'), 'set', '설정']].filter(x => x[0]); return hubBtns(sm, sm.length > 5 ? 6 : sm.length > 4 ? 5 : 4).replace('class="hb ', 'class="hb sm '); })()}
@@ -93,7 +98,7 @@ function crHome(S){
 }
 
 // 승격 경쟁 막대(2군일 때)와 라이벌 카드
-function crStory(L){
+function crStory(L, S){
   const g = typeof promoteGap === 'function' ? promoteGap(L) : null, r = typeof rivalLine === 'function' ? rivalLine(L) : null;
   // 감독 신뢰도·동료 관계 (career-trust.js): 한 줄에 작은 막대 두 개
   const c = typeof trustInit === 'function' ? trustInit(L.career) : null;
@@ -101,8 +106,33 @@ function crStory(L){
   const tr = c ? `<div class="trustb">${tb('감독 신뢰', c.trust, c.trust >= 65 ? '#2ec463' : c.trust >= 45 ? '#3fa9ff' : '#ff4d5e')}${tb('동료 관계', c.mates, c.mates >= 65 ? '#ff7ab6' : c.mates >= 45 ? '#3fa9ff' : '#9fb3d3')}${c.warned ? '<em class="tr-w">경고</em>' : ''}</div>` : '';
   if(!g && !r) return tr;
   const gp = g ? `<div class="st-g"><small>1군 승격 경쟁 <b>${g.mine}</b> / ${g.need}</small><span class="fb big"><i style="width:${g.pct}%;background:${g.pct >= 100 ? '#2ec463' : '#ffb800'}"></i></span><small>${esc(g.name)}${g.gap ? ` · ${g.gap} 모자람` : ' · 곧 승격!'}</small></div>` : '';
-  const rv = r ? `<div class="st-r">${emb(teamInfo(r.team), 'sm')}<span><small>라이벌</small><b>${esc(r.name)}</b></span><em class="${r.lead > 0 ? 'up' : r.lead < 0 ? 'dn' : ''}">${r.lead > 0 ? '앞섬' : r.lead < 0 ? '뒤처짐' : '팽팽'}</em></div>` : '';
+  const ro = S && crOpt(S, 'rival'), rtag = ro ? 'button' : 'div';
+  const rv = r ? `<${rtag} ${ro ? `type="button" data-sk="opt" data-n="${ro.n}" aria-label="라이벌 ${esc(r.name)}, ${esc(r.them)}. 눌러서 견주기"` : ''} class="st-r">${emb(teamInfo(r.team), 'sm')}<span><small>라이벌</small><b>${esc(r.name)}</b><i class="st-rs">${esc(r.them)}</i></span><em class="${r.lead > 0 ? 'up' : r.lead < 0 ? 'dn' : ''}">${r.lead > 0 ? '앞섬' : r.lead < 0 ? '뒤처짐' : '팽팽'}</em></${rtag}>` : '';
   return `${tr}<div class="story">${gp}${rv}</div>`;
+}
+/* ---------- 라이벌과 견주기 ---------- */
+function crRival(S){
+  const L = crL(); if(!L || !L.career || !S.rv) return null;
+  const r = S.rv, c = L.career, p = myP(L), col = crColor(L), rt = teamInfo(r.team);
+  const num = v => parseFloat(String(v).replace(/^\./, '0.')) || 0;
+  // 한 줄: 라이벌 값 · 이름 · 내 값 (더 좋은 쪽을 굵게. 평균자책과 패는 낮을수록 좋음)
+  const rows = r.them.map(([k, v], i) => {
+    const m = r.me[i][1], low = k === '평균자책' || k === '패', a = num(v), b = num(m);
+    const win = v === '-' || m === '-' || a === b ? 0 : (low ? a < b : a > b) ? -1 : 1;
+    return `<div class="rvr"><b class="${win < 0 ? 'w' : ''}">${esc(String(v))}</b><small>${esc(k)}</small><b class="${win > 0 ? 'w' : ''}">${esc(String(m))}</b></div>`;
+  }).join('');
+  const lead = c.where === 'minor' ? '2군에서는 승부에 기록이 들어가지 않음' : r.lead > 0 ? '지금은 내가 앞섬' : r.lead < 0 ? '지금은 라이벌이 앞섬' : '지금은 팽팽';
+  const back = (S.opts || []).find(o => o.n === 9);
+  return `<div class="rvh">
+      <div class="rvp">${emb(rt, '')}<b>${esc(r.name)}</b><small>${esc(rt.short)} · ${r.age}세 · ${esc(r.pos)}</small><em>종합 ${r.ovr}</em></div>
+      <span class="rvvs" aria-hidden="true">VS</span>
+      <div class="rvp me">${crFace(crFaceOf(L, c, p), col, 'mid', L.my)}<b>${esc(p.name)}</b><small>${esc(teamInfo(L.my).short)} · ${p.age}세</small><em>종합 ${r.myOvr}</em></div>
+    </div>
+    <p class="rvlead ${c.where === 'minor' ? '' : r.lead > 0 ? 'up' : r.lead < 0 ? 'dn' : ''}">${esc(lead)}</p>
+    <div class="rvt"><div class="rvr hd"><small>라이벌</small><small>이번 시즌</small><small>나 (${esc(r.meLab)})</small></div>${rows}</div>
+    <div class="sbr"><span class="sbr-h">라이벌 통산 (지난 시즌까지)</span><div class="sbx-g">${r.themC.map(([k, v, hi]) => `<span class="sbx${hi ? ' hi' : ''}"><b>${esc(String(v))}</b><small>${esc(k)}</small></span>`).join('')}</div></div>
+    ${c.rivalWins ? `<p class="crday dk">지금까지 라이벌에게 ${c.rivalWins}번 이겼습니다.</p>` : ''}
+    ${back ? `<button type="button" class="crback" data-sk="opt" data-n="${back.n}">돌아가기</button>` : ''}`;
 }
 /* ---------- 스프링캠프 ---------- */
 function crCamp(S){
@@ -147,7 +177,7 @@ function crSpot(id){
 }
 // 건물 그림
 // 새 그림체(img/bld-*.jpg, 새 세로 배경 윗부분을 2:1로 자름)는 경로로 적음. 이름만 적으면 옛 png(팀 색 입힘)
-const BLD_IMG = { office:['img/bld-office.jpg'], shop:['img/bld-shop.jpg'], plaza:['img/bld-plaza.jpg'], academy:['img/bld-academy.jpg'], hospital:['img/bld-hospital.jpg'], house:['img/bld-house.jpg'], airport:['img/bld-airport.jpg'], mini:['img/bld-cage.jpg'] };
+const BLD_IMG = { office:['bld-office.jpg'], shop:['bld-shop.jpg'], plaza:['bld-plaza.jpg'], academy:['bld-academy.jpg'], hospital:['bld-hospital.jpg'], house:['bld-house.jpg'], airport:['bld-airport.jpg'], mini:['bld-cage.jpg'] };
 
 /* ---------- 용품점 ---------- */
 function crShop(S){
@@ -208,7 +238,7 @@ function crInfo(S){
   const pitches = pit ? `<div class="pch">${(p.pitches || []).map(x => `<span><b>${esc(PITCH[x.t].name)}</b><i class="g-${String(x.g).toLowerCase()}">${esc(String(x.g))}</i></span>`).join('')}</div>` : '';
   const aw = (p.awards || []).slice(-8).reverse();
   const awards = `<div class="awb">${aw.length ? aw.map(a => `<span class="awc">${awardIco(Math.max(0, awardIdx(a)))}<b>${esc(a.replace(/^(\d+)시즌 /, '$1시즌\n'))}</b></span>`).join('') : '<span class="awn">아직 받은 상이 없습니다. 시즌이 끝나면 시상식이 열립니다.</span>'}</div>`;
-  return `<div class="lock info" style="background-image:url(img/bg-locker.jpg)">
+  return `<div class="lock info" style="background-image:url(${skTint('bg-locker.jpg', crColor(L))})">
       <div class="pcard">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}<div class="pc-num" style="--tc:${col}">${crNumOf(c, p)}</div>
         <div class="pc-nm"><b>${esc(p.name)}</b><small>${p.age}세 · ${esc(pit ? p.role || '투수' : POS[p.pos])}</small></div><div class="pc-tm">${emb(T, 'sm')}<span>${esc(teamInfo(L.my).short)}</span></div></div>
       <div class="pstats">${statKeys(p).map(k => crStat(p, c, k)).join('')}</div></div>
@@ -242,7 +272,7 @@ function crEnd(S){
   const c = L.career, p = myP(L) || c.p, col = crColor(L), T = L.teams[L.my], e = S.end, pit = isPit(p);
   const boxes = e.stats.map(([k, v]) => `<span class="sbx"><b>${esc(String(v))}</b><small>${esc(k)}</small></span>`).join('');
   const tiles = e.badges.map(([k, v]) => `<span class="endb"><small>${esc(k)}</small><b>${esc(String(v))}</b></span>`).join('');
-  return `<div class="lock info end" style="background-image:url(img/bg-locker.jpg)">
+  return `<div class="lock info end" style="background-image:url(${skTint('bg-locker.jpg', crColor(L))})">
       <div class="pcard">${crFace(crFaceOf(L, c, p), col, 'big', L.my)}<div class="pc-num" style="--tc:${col}">${crNumOf(c, p)}</div>
         <div class="pc-nm"><b>${esc(p.name)}</b><small>${esc(e.age)}세 · ${esc(pit ? p.role || '투수' : POS[p.pos])}</small></div><div class="pc-tm">${emb(T, 'sm')}<span>선수 생활 ${esc(e.seasons)}시즌</span></div></div>
       <div class="pstats">${statKeys(p).map(k => crStat(p, c, k)).join('')}</div></div>
@@ -383,8 +413,9 @@ function crTalk(S){
   const chipIco = t => /호감도/.test(t) ? LIFE_I.love : /인기/.test(t) ? LIFE_I.fame : /컨디션/.test(t) ? (/나쁨|최악/.test(t) ? LIFE_I.bad : LIFE_I.good) : /능력 포인트/.test(t) ? LIFE_I.sp : /원/.test(t) ? LIFE_I.money : /피로/.test(t) ? LIFE_I.tired : -1;
   const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${chipIco(t) >= 0 ? lifeIco(chipIco(t)) : ''}${esc(t)}</span>`).join('')}</div>` : '';
   // 같은 배경·같은 사람이면(대사만 넘김, 결과 화면) 등장 움직임을 다시 하지 않음: 그림이 다시 불러와지는 것처럼 깜빡이지 않게
-  const sig = `${talkBg(S, L)}|${cg || talkChar(S, L, col)}`, still = crTalk.sig === sig; crTalk.sig = sig;
-  return `<div class="vn spk-${b.k}${still ? ' still' : ''}" style="background-image:url(${talkBg(S, L)})">
+  const bgRaw = talkBg(S, L), bgT = /^img\/(sc-locker|sc-stage)\.jpg$/.test(bgRaw || '') ? skTint(bgRaw.slice(4), col) : bgRaw;
+  const sig = `${bgRaw}|${cg || talkChar(S, L, col)}`, still = crTalk.sig === sig; crTalk.sig = sig;
+  return `<div class="vn spk-${b.k}${still ? ' still' : ''}" style="background-image:url(${bgT})">
     <div class="vn-top">${crRes(L)}</div>
     <div class="vn-stage${cg ? ' cg' : ''}"><span class="vn-them">${cg ? `<span class="vn-cg"><img src="${cg}" alt=""></span>` : talkChar(S, L, col)}</span></div>
     <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol}">${esc(name)}</b>` : ''}
@@ -587,7 +618,7 @@ function asHome(S){
   const res = [A.derby && A.derby.champ ? `<span>🏆 홈런 더비 <b>${esc(A.derby.champ.name)}</b></span>` : '', A.game ? `<span>⚾ 나눔 ${A.game.score[0]} : ${A.game.score[1]} 드림 · MVP <b>${esc(A.game.mvp)}</b></span>` : ''].filter(Boolean).join('');
   const ICO = { derby:'power', watch:'play', sim:'next', list:'list', close:'check' };
   const opts = (S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="fo-b${o.key === 'close' ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${skIco(ICO[o.key] || 'next')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('');
-  return `<div class="as" style="background-image:url(img/bg-stage.jpg)"><span class="as-ban">${ban3('mvp').replace('MVP', '올스타')}</span><b class="as-ttl">${L.season}시즌 올스타 휴식기</b></div>
+  return `<div class="as" style="background-image:url(${skTint('bg-stage.jpg', crColor(L))})"><span class="as-ban">${ban3('mvp').replace('MVP', '올스타')}</span><b class="as-ttl">${L.season}시즌 올스타 휴식기</b></div>
     <div class="as-vs">${side('dream')}<span class="vs-x">VS</span>${side('nanum')}</div>${res ? `<div class="as-res">${res}</div>` : ''}<div class="fo-opts">${opts}</div>`;
 }
 function asDerby(S){
@@ -634,7 +665,7 @@ function setupSet(key, v){
   rerender();
 }
 
-const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'sg-fam':sgFam, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick, 'cr-end':crEnd };
+const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'sg-fam':sgFam, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-rival':crRival, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick, 'cr-end':crEnd };
 function careerSkin(S){
   const f = S && S.kind && CAREER_SK[S.kind];
   if(!f) return null;

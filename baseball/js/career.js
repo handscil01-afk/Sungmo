@@ -160,6 +160,7 @@ function careerHome(){
     { n:9, key:'set', t:'은퇴하기와 설정', act: v => go(careerSet, v) },
     ...(typeof dailyOpts === 'function' ? dailyOpts(L) : []),   // 10 오늘의 목표와 출석 · 11 주간 리그 신문 (daily.js)
     { n:12, key:'cab', t:'트로피 진열장', hide: typeof cabinetOpen !== 'function', s:'모은 트로피와 업적 배지', act: v => cabinetOpen(careerHome, v) },
+    { n:15, key:'rival', t:'라이벌과 견주기', hide: !(typeof rival === 'function' && rival(L)), s:'라이벌의 이번 시즌 기록과 내 기록을 나란히 봅니다.', act: v => go(rivalScreen, v) },
   ] };
 }
 
@@ -281,7 +282,7 @@ function careerGrowFromGame(L, G, minor){
   out.push(...gameBonus(L, ln, G, minor));
   if(typeof dailyHook === 'function') out.push(...dailyHook(L, 'game', { ln, G, minor }));   // 오늘의 목표·팀별 기록 (daily.js)
   addFatigue(c, minor ? 3 : 5); out.push(...wearGear(L, minor ? 1 : 2));
-  if(minor){ const mm = c.minor; mm.g = (mm.g || 0) + 1; ['ab', 'h', 'hr', 'out', 'r', 'ur'].forEach(k => { mm[k] = (mm[k] || 0) + (s[k] || 0); }); if((G.decision || {}).w === c.id) mm.w = (mm.w || 0) + 1; }
+  if(minor){ const mm = c.minor; mm.g = (mm.g || 0) + 1; ['ab', 'h', 'hr', 'rbi', 'bb', 'sb', 'k', 'out', 'r', 'ur'].forEach(k => { mm[k] = (mm[k] || 0) + (s[k] || 0); }); const dz = G.decision || {}; if(dz.w === c.id) mm.w = (mm.w || 0) + 1; if(dz.l === c.id) mm.l = (mm.l || 0) + 1; if(dz.s === c.id) mm.sv = (mm.sv || 0) + 1; }
   return out;
 }
 // 인터뷰: 잘한 날 가끔 (인기가 오름)
