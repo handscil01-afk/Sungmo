@@ -389,3 +389,12 @@ html.skin .pp-card.off .pp-face{ position:relative; filter:none; background:line
 html.skin .pp-card.off .pp-face::before{ content:''; position:absolute; inset:0; background:url(../img/hero-full.png) no-repeat; background-size:400% auto; background-position:inherit; filter:brightness(0); opacity:.18; }
 html.skin .pp-card.off .pp-face::after{ content:'?'; position:absolute; left:50%; top:46%; transform:translate(-50%, -50%); font-size:3rem; font-weight:900; line-height:1; color:var(--hc); opacity:.85; }
 html.skin .pp-card.off .pp-tx b{ color:var(--ink2); }
+/* 작은 단추줄(돌아가기·다음 쪽 등)과 특수 능력·도전 과제 머리 상자 */
+html.skin.sk-menu .mn{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); border-radius:14px; min-height:2.8rem; }
+html.skin.sk-menu .mn .ico, html.skin.sk-menu .mn svg{ color:var(--cd-ink2); }
+html.skin.sk-menu .sgk-top, html.skin.sk-menu .sgc-top{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); border-radius:14px; color:var(--cd-ink); }
+html.skin.sk-menu .sgk-top small, html.skin.sk-menu .sgc-top small{ color:var(--cd-ink2); }
+html.skin.sk-menu .sgk-have > small{ color:var(--cd-ink2); text-shadow:none; }
+html.skin.sk-menu .sgc-r{ background:var(--cd-card); border:1px solid var(--cd-line); }
+html.skin.sk-menu .sgc-m{ background:var(--cd-track); border-color:var(--cd-line); }
+html.skin.sk-menu .sgc-r.ok{ background:color-mix(in srgb, #2ec463 12%, var(--cd-card)); border-color:#2ec463; }
