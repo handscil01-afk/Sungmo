@@ -160,6 +160,10 @@ function skFit(){
   body.classList.add('fitting');   // 쪽 넘기기 상자는 잠깐 가장 작게 (다른 것들이 들어가는지 먼저 봄)
   for(const c of ['f1', 'f2', 'f3']){ if(!over()) break; body.classList.add(c); }
   body.classList.remove('fitting');
+  // 칸이 좁아 단추 이름이 잘리면: 1단계 세기 막대를 빼고 그림 칸과 글씨를 줄임, 2단계 그림 칸도 뺌 (이름이 먼저)
+  const sp = body.querySelector('.tiles.split');
+  if(sp){ sp.classList.remove('t1', 't2'); const cut = () => [...sp.querySelectorAll('.th b, .mn > span')].some(e => e.scrollWidth > e.clientWidth + 1);
+    for(const c of ['t1', 't2']){ if(!cut()) break; sp.classList.add(c); } }
   // 단추 설명이 한 줄에 다 들어가지 않으면 잘린 글 대신 설명을 뺌 (이름은 그대로, 전체 설명은 aria-label로 읽음)
   body.querySelectorAll('.tiles.split small').forEach(e => { e.hidden = false; if(e.scrollWidth > e.clientWidth + 1) e.hidden = true; });
   body.querySelectorAll('.tiles.split .cleg').forEach(e => { e.classList.remove('num'); if(e.scrollWidth > e.clientWidth + 1) e.classList.add('num'); });   // 이름까지 안 들어가면 숫자만

@@ -1390,3 +1390,12 @@ html.skin.sk-game .tiles.split .tcol > .mn{ background:var(--cd-card); color:var
 html.skin.sk-game .tiles.split .tcol > .mn::after{ content:'›'; margin-left:auto; padding-left:6px; color:var(--cd-ink2); font-size:1.2rem; line-height:1; }
 html.skin.sk-game .tiles.split .tcol > .mn .ico{ color:var(--cd-ink2); }
 html.skin.sk-game .sk-body.f2 .tiles.split .cleg{ font-size:.74rem; } html.skin.sk-game .sk-body.f2 .tiles.split .cleg b{ font-size:.88rem; }
+/* 좁은 칸(가로 화면 등): 이름이 잘리지 않게 줄임. skFit이 t1 → t2 순서로 붙임 */
+html.skin.sk-game .tiles.split.t1 .lvl{ display:none; }
+html.skin.sk-game .tiles.split.t1 .th{ gap:5px; }
+html.skin.sk-game .tiles.split.t1 .icw{ width:1.75rem; height:1.75rem; border-radius:8px; }
+html.skin.sk-game .tiles.split.t1 .icw .pico, html.skin.sk-game .tiles.split.t1 .icw .ico{ width:1.35rem; height:1.35rem; }
+html.skin.sk-game .tiles.split.t1 .th b, html.skin.sk-game .tiles.split.t1 .sd .th b{ font-size:1.06rem; }
+html.skin.sk-game .tiles.split.t1 .tile{ padding-left:.55rem; padding-right:.55rem; }
+html.skin.sk-game .tiles.split.t1 .tcol > .mn{ padding:.3rem .55rem; font-size:.92rem; } html.skin.sk-game .tiles.split.t1 .tcol > .mn::after{ display:none; }
+html.skin.sk-game .tiles.split.t2 .icw, html.skin.sk-game .tiles.split.t2 .tcol > .mn .ico{ display:none; }
