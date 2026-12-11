@@ -203,3 +203,21 @@ html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
   html.skin.sk-menu .su .seg button, html.skin.sk-menu .seg button{ min-height:2.5rem !important; font-size:.92rem; }
   html.skin.sk-menu .mtop .tab{ font-size:.92rem; }
 }
+
+/* 그림 크게 (사용자 요청 12-11 "이미지 말한거"): 세로 화면에서는 그림을 위에 크게, 이름은 아래 한 줄 */
+@media (orientation:portrait){
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont){ flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; min-height:0; padding:.75rem .5rem .7rem; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .tx{ flex-basis:auto; width:100%; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .mico,
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .gico{ width:clamp(2.8rem, 7.2vh, 4.4rem); height:clamp(2.8rem, 7.2vh, 4.4rem); border-radius:14px; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:1.08rem; }
+  html.skin.sk-menu .cards.home .card.cont .mico, html.skin.sk-menu .cards.home .card.cont .gico{ width:3.4rem; height:3.4rem; }
+  html.skin.sk-menu .su-t .emb.big{ width:4rem; height:4rem; font-size:1.7rem; }
+}
+@container (max-width:175px){
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.98rem; }
+}
+/* 가로 휴대폰: 그림을 조금 더 크게 */
+@media (orientation:landscape) and (max-height:620px){
+  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.1rem; height:3.1rem; }
+}
