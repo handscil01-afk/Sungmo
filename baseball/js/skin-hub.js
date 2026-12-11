@@ -32,7 +32,20 @@ const HUB_ICO = {
   bag:['o', '<path d="M5 8.5h14l-1 11.5H6z"/><path d="M9 8.5V6.5a3 3 0 0 1 6 0v2"/>'],
   go:['s', '<path d="M9.5 5.5 16 12l-6.5 6.5"/>'],
 };
-const hubIco = k => { const g = HUB_ICO[k] || HUB_ICO.go; return `<span class="gico g-${g[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${g[1]}</svg></span>`; };
+// 그림 아이콘 시트(칸 수: 가로, 세로). 단추 아이콘은 그림이 있으면 그림, 없으면 아래 선 그림
+const PIC_SHEET = { 'icons-life':[4, 4], 'icons-saga':[3, 3], awards:[4, 2], trophies:[4, 2], 'icons-menu':[3, 3], 'icons-op':[4, 4], items:[5, 4], 'cr-props2':[4, 2], badges:[6, 4] };
+const sheetPic = (sheet, i, cls = '') => { const [c, r] = PIC_SHEET[sheet];
+  return `<span class="pic ${cls}" style="background-image:url(img/${sheet}.png);background-size:${c * 100}% ${r * 100}%;background-position:${c > 1 ? (i % c) * 100 / (c - 1) : 0}% ${r > 1 ? Math.floor(i / c) * 100 / (r - 1) : 0}%" aria-hidden="true"></span>`; };
+// 단추 이름표 → 그림 (GPT로 전용 아이콘을 그리기 전까지 있는 그림 가운데 가장 가까운 것)
+const HUB_PIC = {
+  bag:['items', 19], stand:['icons-saga', 1], lead:['awards', 1], arch:['awards', 6], cab:['awards', 0], set:['icons-life', 8],
+  home:['icons-menu', 4], saga:['icons-saga', 0], champ:['trophies', 0], career:['icons-saga', 1], rec:['awards', 7], hof:['trophies', 7],
+  retired:['icons-saga', 7], feats:['awards', 3], me:['icons-op', 11], play:['icons-menu', 6], sim:['icons-op', 15], skip:['icons-op', 9], sched:['icons-life', 11],
+  chat:['icons-life', 12], again:['icons-op', 14], paper:['icons-saga', 5], wear:['icons-menu', 4], repair:['icons-menu', 7], enh:['icons-life', 6],
+  use:['items', 16], shop:['icons-life', 0], buy:['icons-life', 0], mine:['icons-life', 10], pitch:['icons-op', 6], watch:['icons-op', 15], skipday:['icons-life', 11],
+};
+const hubIco = k => { const pc = HUB_PIC[k]; if(pc) return sheetPic(pc[0], pc[1], 'gico');
+  const g = HUB_ICO[k] || HUB_ICO.go; return `<span class="gico g-${g[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${g[1]}</svg></span>`; };
 // 같은 크기·같은 모양 아이콘 단추 묶음 (cols칸)
 function hubBtns(list, cols = 4){
   return `<div class="hb c${cols}">${list.filter(Boolean).map(([o, ico, label]) => `<button type="button" class="hb-b" data-sk="opt" data-n="${o.n}">${hubIco(ico)}<b>${esc(label || o.t)}</b></button>`).join('')}</div>`;
@@ -79,9 +92,27 @@ function arHomeSkin(S){
   const L = LG(); if(!L) return null;
   const h = L.history || [], my = L.my;
   const champs = h.filter(x => x.my.champ).length + (L.champ === my ? 1 : 0);
-  const sum = `<div class="ar-sum"><span>${awardIco(0)}<b>${champs}</b><small>우승</small></span><span>${awardIco(6)}<b>${(L.hof || []).length}</b><small>명예의 전당</small></span><span>${awardIco(1)}<b>${(L.feats || []).length}</b><small>대기록</small></span><span>${hubIco('me')}<b>${L.season}</b><small>시즌째</small></span></div>`;
-  const list = [['champ', 'champ', '역대 우승'], ['career', 'career', '통산 순위'], ['rec', 'rec', '시즌 최고'], ['hof', 'hof', '명예의 전당'], ['retired', 'retired', '은퇴 선수'], ['feats', 'feats', '대기록'], ['me', 'me', '내 감독 기록'], ['cab', 'cab', '트로피 진열장']];
-  return `${sum}${hubBtns(list.map(([k, ico, lab]) => [hubOpt(S, k), ico, lab]).filter(x => x[0]), 2)}`;
+  const last = h.slice().reverse().find(x => x.my.champ);
+  const hr = typeof careerLeaders === 'function' ? careerLeaders(L, 'hr', 1)[0] : null;
+  const recN = Object.keys(L.rec || {}).length, hof = L.hof || [], ret = L.retired || [], feats = L.feats || [];
+  const tro = typeof trophyList === 'function' ? trophyList(L).reduce((a, t) => a + t.n, 0) : 0;
+  const bl = typeof badgeList === 'function' ? badgeList(L) : [], bs = typeof badgeStore === 'function' ? badgeStore(L) : {};
+  const T = L.teams[my] || { w:0, l:0 }, mw = h.reduce((a, x) => a + x.my.w, 0) + (T.w || 0), ml = h.reduce((a, x) => a + x.my.l, 0) + (T.l || 0);
+  const tail = a => a.length ? a[a.length - 1].name : '';
+  // [키, 그림, 이름, 한 줄 요약, 큰 숫자, 숫자 단위]
+  const list = [
+    ['champ', 'champ', '역대 우승', last ? `마지막 ${last.season}시즌` : '아직 우승 없음', champs, '번'],
+    ['career', 'career', '통산 순위', hr ? `홈런 1위 ${hr.name}` : '아직 기록 없음', hr ? hr.v : 0, '홈런'],
+    ['rec', 'rec', '시즌 최고', recN ? '한 시즌 최고 기록' : '시즌을 마치면 쌓임', recN, '개'],
+    ['hof', 'hof', '명예의 전당', hof.length ? `최근 ${tail(hof)}` : '아직 헌액 없음', hof.length, '명'],
+    ['retired', 'retired', '은퇴 선수', ret.length ? `최근 ${tail(ret)}` : '아직 은퇴 없음', ret.length, '명'],
+    ['feats', 'feats', '대기록', feats.length ? `최근 ${feats[feats.length - 1].season}시즌` : '아직 대기록 없음', feats.length, '개'],
+    ['me', 'me', '내 감독 기록', `승률 ${(mw + ml ? mw / (mw + ml) : 0).toFixed(3).replace(/^0/, '')}`, mw, '승'],
+    ['cab', 'cab', '트로피 진열장', `배지 ${bl.filter(b => bs[b.id]).length}/${bl.length}`, tro, '트로피'],
+  ];
+  const card = ([k, ico, lab, sub, num, unit]) => { const o = hubOpt(S, k); if(!o) return '';
+    return `<button type="button" class="arh-b" data-sk="opt" data-n="${o.n}">${hubIco(ico)}<span class="arh-tx"><b>${esc(lab)}</b><small>${esc(sub)}</small></span><strong>${num}<i>${esc(unit)}</i></strong></button>`; };
+  return `<p class="arh-hd">${L.season}시즌째 기록입니다</p><div class="arh">${list.map(card).join('')}</div>`;
 }
 // 기록 카드 목록 (쪽 넘기기)
 function arShowSkin(S){
@@ -151,7 +182,7 @@ function crShop2(S){
   const gear = S.ids.filter(x => itemOf(x)), goods = S.ids.filter(x => !itemOf(x));
   return `${crRes(L)}${lifeMsg(S)}<div class="ig-wrap"><p class="ig-h">장비</p><div class="ig">${gear.map(cell).join('')}</div><p class="ig-h">소모품</p><div class="ig">${goods.map(cell).join('')}</div></div>
     ${lifeDetail(id, c, p, `<strong class="idt-pr${c.money < price ? ' poor' : ''}">${esc(won(price))}</strong>`)}
-    <div class="hb c${[buy, eq, bag].filter(Boolean).length} act">${[buy, eq, bag].filter(Boolean).map(o => `<button type="button" class="hb-b${o.key === 'buyeq' || (o.key === 'buy' && !eq) ? ' pri' : ''}${o.key === 'buy' && it && c.owned.includes(it.id) ? ' off' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(o.key === 'bag' ? 'bag' : o.key === 'buyeq' ? 'play' : 'go')}<b>${esc(o.t)}</b></button>`).join('')}</div>`;
+    <div class="hb c${[buy, eq, bag].filter(Boolean).length} act">${[buy, eq, bag].filter(Boolean).map(o => `<button type="button" class="hb-b${o.key === 'buyeq' || (o.key === 'buy' && !eq) ? ' pri' : ''}${o.key === 'buy' && it && c.owned.includes(it.id) ? ' off' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(o.key === 'bag' ? 'bag' : o.key === 'buyeq' ? 'wear' : 'buy')}<b>${esc(o.t)}</b></button>`).join('')}</div>`;
 }
 function crBag2(S){
   const L = crL(); if(!L || !L.career) return null;
@@ -165,7 +196,7 @@ function crBag2(S){
   const fill = (list, min) => { const out = list.map(cell), n = Math.max(min, Math.ceil(out.length / 5) * 5); while(out.length < n) out.push('<span class="ic emp" aria-hidden="true"></span>'); return out.join(''); };
   const gear = S.ids.filter(x => itemOf(x)), goods = S.ids.filter(x => !itemOf(x));
   const acts = ['equip', 'repair', 'enh', 'use', 'shop'].map(k => hubOpt(S, k)).filter(Boolean);
-  const ico = { equip:'play', repair:'set', enh:'rec', use:'play', shop:'bag' };
+  const ico = { equip:'wear', repair:'repair', enh:'enh', use:'use', shop:'shop' };
   return `${crRes(L)}${lifeMsg(S)}
     <div class="bag2"><div class="bag-me">${crFace(crFaceOf(L, c, p), col, 'mid')}<div class="slots">${['bat', 'glove', 'shoes', 'wrist', 'acc'].map(slot).join('')}</div></div></div>
     <div class="ig-wrap"><p class="ig-h">장비 ${gear.length}개</p><div class="ig bagi">${fill(gear, 10)}</div>

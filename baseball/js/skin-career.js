@@ -89,7 +89,7 @@ function crHome(S){
   </div>
   <p class="crday">${esc(day)}</p>${crStory(L, S)}${typeof dailyStrip === 'function' ? dailyStrip(L, S) : ''}
   ${(() => { const mo = crOpt(S, 'more'); return mo ? `<button type="button" class="crmore" data-sk="opt" data-n="${mo.n}"><b>${esc(mo.t)}</b><small>${esc(mo.s || '')}</small></button>` : ''; })()}
-  ${play ? `<button type="button" class="crplay" data-sk="opt" data-n="${play.n}"><span class="pp">▶</span><span><b>${esc(play.t)}</b>${play.s ? `<small>${esc(play.s)}</small>` : ''}</span></button>` : ''}
+  ${play ? `<button type="button" class="crplay" data-sk="opt" data-n="${play.n}"><span class="pp">▶</span><span><b>${esc(play.t)}</b>${play.s ? `<small>${esc(play.s.replace(/ 가운데 고릅니다\.$/, ''))}</small>` : ''}</span></button>` : ''}
   ${(() => { const sm = [[crOpt(S, 'bag'), 'bag', '가방'], [crOpt(S, 'stand'), 'stand', '팀 순위'], [crOpt(S, 'lead'), 'lead', '기록 순위'], [crOpt(S, 'arch'), 'arch', crOpt(S, 'saga') ? '명예전당' : '명예의 전당'], [crOpt(S, 'cab'), 'cab', '진열장'], [crOpt(S, 'set'), 'set', '설정']].filter(x => x[0]); return hubBtns(sm, sm.length > 5 ? 6 : sm.length > 4 ? 5 : 4).replace('class="hb ', 'class="hb sm '); })()}
   ${(() => {
     const saga = crOpt(S, 'saga'), sgs = saga && typeof SG === 'function' ? SG(L) : null, nv = (o, cls, ico, label, dot) => o ? `<button type="button" class="${cls}" data-sk="opt" data-n="${o.n}">${ico}<b>${label}</b>${fxDot(dot)}</button>` : '';
@@ -444,8 +444,8 @@ function crGame(S){
   const park = g ? parkInfo(g.h) : null, T = L.teams[L.my];
   const role = c.where === 'minor' ? '퓨처스리그(2군)' : isPit(p) ? `${p.role}` : `${T.bat.indexOf(p) + 1}번 타자`;
   const side = (t, lab) => t ? `<div class="vs-t">${emb(t, 'big')}<b>${esc(t.short)}</b><small>${lab}</small></div>` : `<div class="vs-t"><span class="vs-q">?</span><b>2군 상대</b><small>퓨처스리그</small></div>`;
-  const ICON = ['swing', 'take', 'next'];
-  const opts = (S.opts || []).filter(o => !o.hide).map((o, i) => `<button type="button" class="gm-o${i === 0 ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${skIco(ICON[i] || 'next')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('');
+  const ICON = [isPit(p) ? 'pitch' : 'mine', 'watch', 'skipday'];
+  const opts = (S.opts || []).filter(o => !o.hide).map((o, i) => `<button type="button" class="gm-o${i === 0 ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(ICON[i] || 'skipday')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('');
   return `${crRes(L)}<div class="vs">
       <div class="vs-h">${S.minor ? '퓨처스리그(2군)' : `${L.season}시즌 ${L.day + 1}일째`}${park ? ` · ${esc(park.name)}` : ''}</div>${S.rv ? `<div class="vs-rv">🔥 ${esc(S.rv)}</div>` : ''}${S.hh ? `<div class="vs-hh">${esc(S.hh)}</div>` : ''}
       <div class="vs-row">${side(me, home ? '홈' : '원정')}<span class="vs-x">VS</span>${side(opp, home ? '원정' : '홈')}</div>

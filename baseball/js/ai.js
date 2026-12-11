@@ -127,8 +127,14 @@ function aiManage(G){
   const lead = leadFor(G, ti), closer = bench.find(x => x.p.role === '마무리'), others = bench.filter(x => x.p.role !== '마무리');
   const best = list => list.sort((a, b) => (b.p.ctl + b.p.stf) - (a.p.ctl + a.p.stf))[0];
   const inningStart = G.outs === 0 && !G.bases.some(x => x != null);
-  // 마무리: 마지막 이닝(또는 연장)에 3점 차 이내로 앞서면
-  if(closer && inningStart && G.inning >= G.innings && lead >= 1 && lead <= 3 && P.role !== '마무리'){ swapPitcher(G, ti, closer.i); }
+  // 마무리 (실제 야구처럼):
+  //  1) 세이브 상황: 마지막 이닝(또는 연장)에 3점 차 이내로 앞서면
+  //  2) 동점: 홈 팀은 마지막 이닝부터, 원정 팀은 연장부터 동점이면 마무리로 막음
+  //  3) 감 잡기: 4경기 넘게 못 던졌으면 세이브 상황이 아니어도 마지막 이닝에 한 이닝 (크게 앞서거나 3점 차 안으로 질 때)
+  const last = G.inning >= G.innings, cl = closer && closer.p;
+  const closerGo = cl && inningStart && P.role !== '마무리' && last && (
+    (lead >= 1 && lead <= 3) || (lead === 0 && (ti === 1 || G.inning > G.innings)) || ((cl.idle || 0) >= 4 && (lead >= 4 || (lead < 0 && lead >= -3))));
+  if(closerGo){ swapPitcher(G, ti, closer.i); }
   // 필승조: 마지막 이닝 앞에서 3점 차 이내로 앞서고 선발이 지쳐 가면
   else if(others.length && inningStart && G.innings >= 5 && G.inning === G.innings - 1 && lead >= 1 && lead <= 3 && P.starter && P.load > P.sta * 0.7){ swapPitcher(G, ti, best(others).i); }
   else if(bench.length && (f > 0.55 || shelled)){

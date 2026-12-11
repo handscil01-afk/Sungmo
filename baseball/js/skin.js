@@ -582,7 +582,12 @@ function menuHTML(S){
   // 질문의 설명 부분(제목 아래 작은 글)
   if(!S.hero && !S.onTab && q.sub) out.push(`<p class="msub">${esc(q.sub)}</p>`);
   if(S.tabs){   // 기록 고르기 탭 + 순위표 (탭을 누르면 바로 그 기록)
-    out.push(`<div class="ld-tabs">${(S.opts || []).filter(o => !o.hide && o.key).map(o => `<button type="button" class="${o.key === S.tabs ? 'on' : ''}" data-sk="opt" data-n="${o.n}" aria-pressed="${o.key === S.tabs}">${esc(o.t.replace('세이브와 홀드', '세이브·홀드').replace('평균자책점', '평균자책'))}</button>`).join('')}</div>`);
+    // 타자 기록 한 줄, 투수 기록 한 줄로 나눔 (글씨가 겹치지 않게)
+    const ldB = o => `<button type="button" class="${o.key === S.tabs ? 'on' : ''}" data-sk="opt" data-n="${o.n}" aria-pressed="${o.key === S.tabs}">${esc(o.t.replace('세이브와 홀드', '세이브·홀드').replace('평균자책점', '평균자책'))}</button>`;
+    const ldO = (S.opts || []).filter(o => !o.hide && o.key), LD_PIT = ['era', 'w', 'svhd', 'k', 'sv', 'hd', 'ip'];
+    const ldP = ldO.filter(o => LD_PIT.includes(o.key)), ldH = ldO.filter(o => !LD_PIT.includes(o.key));
+    out.push(ldP.length && ldH.length ? `<div class="ld-tabs ld2"><div class="ld-row" style="--n:${ldH.length}"><small>타자</small>${ldH.map(ldB).join('')}</div><div class="ld-row" style="--n:${ldP.length}"><small>투수</small>${ldP.map(ldB).join('')}</div></div>`
+      : `<div class="ld-tabs">${ldO.map(ldB).join('')}</div>`);
     out.push(S.table && S.table.length && S.table.some(t => t.rows.length) ? tableHTML(S.table) : `<div class="ar-empty panel">${typeof awardIco === 'function' ? awardIco(1) : ''}<p>${esc((S.say || [])[0] || '아직 기록이 없습니다.')}</p></div>`);
     return out.join('');
   }

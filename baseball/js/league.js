@@ -149,7 +149,7 @@ function leagueApply(L, G, post){
     GT.pit.forEach(p => {
       const f = findPlayer(L, p.id); if(!f) return;
       const P = f.p;
-      if(!used.has(p.id)){ if(P.role !== '선발'){ P.streak = 0; P.rest = 0; } return; }
+      if(!used.has(p.id)){ if(P.role !== '선발'){ P.streak = 0; P.rest = 0; P.idle = (P.idle || 0) + 1; } return; }
       const s = P[key] ||= {};
       addTo(s, 'g', 1); if(p.gs) addTo(s, 'gs', 1);
       ['out', 'h', 'r', 'ur', 'bb', 'k', 'hr'].forEach(k => addTo(s, k, p.st[k]));
@@ -158,11 +158,11 @@ function leagueApply(L, G, post){
       if(dec.l === p.id) addTo(s, 'l', 1);
       if(dec.s === p.id) addTo(s, 'sv', 1);
       if((dec.h || []).includes(p.id)) addTo(s, 'hd', 1);
-      if(P.role !== '선발') P.rest = relieverRest(P, p.n);
+      if(P.role !== '선발'){ P.rest = relieverRest(P, p.n); P.idle = 0; }   // idle: 등판하지 않고 지난 경기 수 (마무리 감 잡기 등판)
     });
     // 오늘 명단에 없던(쉰) 불펜은 회복
     const inGame = new Set(GT.pit.map(p => p.id));
-    T.rp.forEach(P => { if(!inGame.has(P.id)){ P.rest = 0; P.streak = 0; } });
+    T.rp.forEach(P => { if(!inGame.has(P.id)){ P.rest = 0; P.streak = 0; P.idle = (P.idle || 0) + 1; } });
     // 내 팀은 경기를 시작할 때의 타순을 다음 경기에도 씀 (감독 모드의 경기 전 준비)
     if(GT.key === L.my && GT.startIds && GT.startIds.length === 9){
       const pool = [...T.bat, ...T.bench], byId = id => pool.find(p => p.id === id);

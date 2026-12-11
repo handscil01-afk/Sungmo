@@ -275,7 +275,14 @@ function careerGrowFromGame(L, G, minor){
     }
     if(!minor && (s.hr || s.h >= 3)) out.push(...interview(L, p, s.hr ? `${s.hr}홈런` : `${s.h}안타`));
   } else {
-    if(!ln.used) { out.push(minor ? '퓨처스리그 경기에 나가지 않았습니다.' : '오늘은 등판하지 않았습니다.'); return out; }
+    if(!ln.used) {
+      // 마무리는 왜 안 나왔는지 한 줄로 (경기가 끝난 점수로)
+      let why = '';
+      if(p.role === '마무리' && G.focusTeam != null && typeof runsOf === 'function'){
+        const d = runsOf(G.teams[G.focusTeam]) - runsOf(G.teams[1 - G.focusTeam]);
+        why = d > 3 ? ` ${d}점 차로 크게 앞서 세이브 상황이 아니었습니다.` : d < 0 ? ' 팀이 뒤지고 있어 마무리가 나설 상황이 아니었습니다.' : d === 0 ? ' 무승부로 끝났습니다.' : ' 다른 투수가 경기를 끝까지 막았습니다.';
+      }
+      out.push(minor ? '퓨처스리그 경기에 나가지 않았습니다.' : '오늘은 등판하지 않았습니다.' + why); return out; }
     const dec = G.decision || {};
     out.push(`${minor ? '퓨처스리그 ' : ''}내 기록: ${ipText(s.out)}, ${s.h}피안타, ${s.r}실점, 볼넷 ${s.bb}, 탈삼진 ${s.k}${dec.w === c.id ? ', 승리' : dec.l === c.id ? ', 패전' : dec.s === c.id ? ', 세이브' : ''}.`);
     out.push(...grow(L, 'stf', s.k * 1.5 + s.out * 0.3), ...grow(L, 'ctl', Math.max(0, s.out * 0.5 - s.bb * 1.5)), ...grow(L, 'sta', s.out * 0.3));
