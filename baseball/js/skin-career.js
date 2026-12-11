@@ -303,7 +303,7 @@ function heroFace(S){
 const SC_BG = { cafe:'img/sc-cafe.jpg', park:'img/sc-park.jpg', wedding:'img/sc-wedding.jpg', nation:'img/sc-nation.jpg', abroad:'img/sc-abroad.jpg', airport:'img/sc-airport.jpg', press:'img/sc-press.jpg',
   locker:'img/sc-locker.jpg', office:'img/sc-office.jpg', camp:'img/sc-camp.jpg', stage:'img/sc-stage.jpg', beach:'img/sc-beach.jpg' };
 // 새 그림(사용자가 곧 줌): img/index.json에 이름이 적히고 실제로 불러와질 때만 씀. 없으면 인물은 이름 첫 글자 동그라미, 배경은 비슷한 기존 배경, 가족 일러스트는 없이 대화만
-const NEW_IMG = { 'cr-people4':'png', 'items2':'png', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg', 'cg-sky-baby':'jpg', 'cg-chae-baby':'jpg', 'cg-jiyu-baby':'jpg', 'cg-seo-baby':'jpg', 'cg-sky-little':'jpg', 'cg-chae-little':'jpg', 'cg-jiyu-little':'jpg', 'cg-seo-little':'jpg' }, NEW_OK = {};
+const NEW_IMG = { 'cr-people4':'png', 'items2':'png', 'sc-party':'jpg', 'sc-school':'jpg', 'sc-zoo':'jpg', 'sc-campfire':'jpg', 'sc-themepark':'jpg', 'sc-forest':'jpg', 'sc-farm':'jpg', 'sc-onsen':'jpg', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg', 'cg-sky-baby':'jpg', 'cg-chae-baby':'jpg', 'cg-jiyu-baby':'jpg', 'cg-seo-baby':'jpg', 'cg-sky-little':'jpg', 'cg-chae-little':'jpg', 'cg-jiyu-little':'jpg', 'cg-seo-little':'jpg' }, NEW_OK = {};
 function newImgProbe(){
   if(typeof fetch !== 'function' || typeof Image !== 'function') return;
   fetch(new URL('img/index.json', document.baseURI).href).then(r => r.ok ? r.json() : []).catch(() => []).then(j => {
@@ -318,9 +318,9 @@ function newImgProbe(){
 }
 newImgProbe();
 const newOk = u => { const m = /(?:^|\/)([\w-]+)\.(?:png|jpg)$/.exec(u || ''); return !!(m && NEW_OK[m[1]]); };
-const BG_NEW = { home:'img/sc-home.jpg', studio:'img/sc-studio.jpg', hall:'img/sc-hall.jpg', hometown:'img/sc-hometown.jpg', little:'img/sc-little.jpg', ward:'img/sc-ward.jpg' };
-const BG_FALL = { home:'park', studio:'press', hall:'stage', hometown:'park', little:'park', ward:'locker' };
-const bgUrl = k => BG_NEW[k] ? (NEW_OK['sc-' + k] ? BG_NEW[k] : SC_BG[BG_FALL[k]]) : SC_BG[k];
+const BG_NEW = { home:'img/sc-home.jpg', party:'img/sc-party.jpg', school:'img/sc-school.jpg', zoo:'img/sc-zoo.jpg', campfire:'img/sc-campfire.jpg', themepark:'img/sc-themepark.jpg', forest:'img/sc-forest.jpg', farm:'img/sc-farm.jpg', onsen:'img/sc-onsen.jpg', studio:'img/sc-studio.jpg', hall:'img/sc-hall.jpg', hometown:'img/sc-hometown.jpg', little:'img/sc-little.jpg', ward:'img/sc-ward.jpg' };
+const BG_FALL = { home:'park', party:'home', school:'home', zoo:'park', campfire:'park', themepark:'park', forest:'park', farm:'park', onsen:'beach', studio:'press', hall:'stage', hometown:'park', little:'park', ward:'locker' };
+const bgUrl = k => BG_NEW[k] ? (NEW_OK['sc-' + k] ? BG_NEW[k] : bgUrl(BG_FALL[k])) : SC_BG[k];   // 새 그림이 없으면 비슷한 그림으로(여러 번 거슬러 올라감)
 const HERO_BG = { sky:'press', chae:'locker', jiyu:'cafe', seo:'nation' }, EV_LOVER = { dinner:1, secret:1, birthday:1 };
 const EV_BG = { press:'press', fan:'nation', sponsor:'office', dinner:'cafe', secret:'cafe', birthday:'cafe', coach:'camp', senior:'locker', rival:'locker', cold:'locker', family:'park',
   fanmeet:'hall', charity:'hall', tvnews:'studio', variety:'studio', mentor:'locker', slumptalk:'locker', jinx:'locker', auction:'hall', hometown:'hometown', rainday:'camp', mateb:'locker', clubday:'hall', uniform:'hall', vol:'little', photo:'hall', letter:'locker', visit:'ward', sunrise:'park' };
