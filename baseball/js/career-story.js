@@ -31,7 +31,7 @@ function rival(L){
 }
 // 시즌 점수: 타자 안타 + 홈런×2 + 타점÷2 + 도루÷2 · 투수 승×3 + 세이브×2 + 홀드 + 탈삼진÷5
 const seasonScore = (p, s) => p.vel ? (s.w || 0) * 3 + (s.sv || 0) * 2 + (s.hd || 0) + (s.k || 0) / 5 : (s.h || 0) + (s.hr || 0) * 2 + (s.rbi || 0) / 2 + (s.sb || 0) / 2;
-const statShort = (p, s) => p.vel ? `${s.w || 0}승 ${s.sv ? `${s.sv}세이브 ` : ''}평균자책점 ${s.out ? eraOf(s).toFixed(2) : '-'}` : `타율 ${avgText(avgOf(s))} ${s.hr || 0}홈런 ${s.rbi || 0}타점`;
+const statShort = (p, s) => !(p.vel ? s.out || s.w || s.l : s.ab || s.bb) ? '아직 기록 없음' : p.vel ? `${s.w || 0}승 ${s.sv ? `${s.sv}세이브 ` : ''}평균자책점 ${s.out ? eraOf(s).toFixed(2) : '-'}` : `타율 ${avgText(avgOf(s))} ${s.hr || 0}홈런 ${s.rbi || 0}타점`;
 function rivalLine(L){
   const f = rival(L); if(!f) return null;
   const me = myP(L), c = C(L), ms = c.where === 'minor' ? {} : me.ss || {}, rs = f.p.ss || {};

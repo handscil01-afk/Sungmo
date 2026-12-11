@@ -67,6 +67,9 @@ const crBtn = (o, cls, inner) => o ? `<button type="button" class="${cls}" data-
 const trainIco = i => `<span class="tico" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100}%" aria-hidden="true"></span>`;
 const TRAIN_IDX = { con:0, pow:1, eye:2, spd:3, def:4, vel:5, ctl:6, stf:7, sta:8, rest:9 };
 const itemIco = i => `<span class="iico" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100 / 3}%" aria-hidden="true"></span>`;
+// 장비 그림: 새 장비(ico2)는 img/items2.png가 들어오면 그 그림, 아직 없으면 비슷한 옛 장비 그림
+const gearIco = it => it && it.ico2 != null && typeof NEW_OK === 'object' && NEW_OK.items2 ? `<span class="iico i2" style="background-position:${(it.ico2 % 5) * 25}% ${Math.floor(it.ico2 / 5) * 100 / 3}%" aria-hidden="true"></span>` : itemIco(gearIdx(it));
+const goodsIco = id => itemIco(GOODS_ICO + Math.max(0, GOODS.findIndex(g => g.id === id)));
 
 /* ---------- 라커룸 (육성 첫 화면) ---------- */
 function crHome(S){
@@ -90,10 +93,12 @@ function crHome(S){
   ${(() => { const sm = [[crOpt(S, 'bag'), 'bag', '가방'], [crOpt(S, 'stand'), 'stand', '팀 순위'], [crOpt(S, 'lead'), 'lead', '기록 순위'], [crOpt(S, 'arch'), 'arch', crOpt(S, 'saga') ? '명예전당' : '명예의 전당'], [crOpt(S, 'cab'), 'cab', '진열장'], [crOpt(S, 'set'), 'set', '설정']].filter(x => x[0]); return hubBtns(sm, sm.length > 5 ? 6 : sm.length > 4 ? 5 : 4).replace('class="hb ', 'class="hb sm '); })()}
   ${(() => {
     const saga = crOpt(S, 'saga'), sgs = saga && typeof SG === 'function' ? SG(L) : null, nv = (o, cls, ico, label, dot) => o ? `<button type="button" class="${cls}" data-sk="opt" data-n="${o.n}">${ico}<b>${label}</b>${fxDot(dot)}</button>` : '';
-    return `<nav class="crnav" aria-label="육성 메뉴"><span class="nv on" aria-hidden="true">${hubIco('home')}<b>라커룸</b></span>
+    const lo = crOpt(S, 'lover'), lface = lo && typeof HERO_ROW === 'object' && HERO_ROW[lo.hid] != null ? `<i class="pp-face" style="--hc:${HEROES[lo.hid].col};background-position:${HERO_ROW[lo.hid] * 100 / 3}% 0" aria-hidden="true"></i>` : hubIco('saga');
+    return `<nav class="crnav${lo ? ' n6' : ''}" aria-label="육성 메뉴"><span class="nv on" aria-hidden="true">${hubIco('home')}<b>라커룸</b></span>
     ${nv(train, 'nv', trainIco(isPit(p) ? 5 : 0), '훈련', !S.trained && c.hurt <= 0)}
     ${nv(visit, 'nv', '<span class="mapico" aria-hidden="true"></span>', '마을', !L2)}
     ${nv(saga, 'nv', hubIco('saga'), '이야기', !!(sgs && sgs.sp > 0))}
+    ${lo ? `<button type="button" class="nv" data-sk="opt" data-n="${lo.n}" aria-label="${esc(lo.t)}">${lface}<b>${sgs && sgs.married ? '가족' : '연인'}</b>${fxDot(!!(sgs && sgs.date !== dayKey(L)))}</button>` : ''}
     ${nv(info, 'nv', crFace(crFaceOf(L, c, p), col, 'sm', L.my), '내 선수', false)}</nav>`; })()}`;
 }
 
@@ -186,9 +191,9 @@ function crShop(S){
   const goods = (S.opts || []).filter(o => !o.hide && (o.item || o.goods));
   const other = (S.opts || []).filter(o => !o.hide && !o.item && !o.goods);
   const card = o => {
-    const it = o.item ? itemOf(o.item) : GOODS.find(g => g.id === o.goods), idx = o.item ? ITEMS.indexOf(it) : ITEMS.length + GOODS.indexOf(it);
+    const it = o.item ? itemOf(o.item) : GOODS.find(g => g.id === o.goods), ico = o.item ? gearIco(it) : goodsIco(it && it.id);
     const poor = !o.owned && money < o.price;
-    return `<button type="button" class="shopc${o.owned ? ' own' : ''}${poor ? ' poor' : ''}" data-sk="opt" data-n="${o.n}">${itemIco(idx)}<span class="tx"><b>${esc(it.name)}</b><span class="pr">${esc(won(o.price))}${o.owned ? ' <i class="own">보유</i>' : ''}</span><small>${esc(o.item ? (o.s || '').replace(/^[^·]*· /, '') : it.desc)}</small></span>${o.goods ? `<em class="cnt">${o.have}개</em>` : ''}</button>`;
+    return `<button type="button" class="shopc${o.owned ? ' own' : ''}${poor ? ' poor' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(it.name)}</b><span class="pr">${esc(won(o.price))}${o.owned ? ' <i class="own">보유</i>' : ''}</span><small>${esc(o.item ? (o.s || '').replace(/^[^·]*· /, '') : it.desc)}</small></span>${o.goods ? `<em class="cnt">${o.have}개</em>` : ''}</button>`;
   };
   return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}
     <div class="shopg">${goods.map(card).join('')}</div>
@@ -202,13 +207,13 @@ function crBag(S){
   const items = (S.opts || []).filter(o => !o.hide && o.item), other = (S.opts || []).filter(o => !o.hide && !o.item);
   const slot = sl => {
     const id = c.equip && c.equip[sl], it = id && itemOf(id), o = it && items.find(x => x.item === id), st = it ? gearState(c, id) : null;
-    return `<${o ? 'button type="button" data-sk="opt" data-n="' + o.n + '"' : 'div'} class="slot${it ? ' on' : ''}"><small>${esc(SLOT_NAME[sl])}</small>${it ? itemIco(ITEMS.indexOf(it)) + `<span class="dur"><i style="width:${st.dur}%"></i></span>${st.lv ? `<em>+${st.lv}</em>` : ''}` : '<span class="empty">비어 있음</span>'}</${o ? 'button' : 'div'}>`;
+    return `<${o ? 'button type="button" data-sk="opt" data-n="' + o.n + '"' : 'div'} class="slot${it ? ' on' : ''}"><small>${esc(SLOT_NAME[sl])}</small>${it ? gearIco(it) + `<span class="dur"><i style="width:${st.dur}%"></i></span>${st.lv ? `<em>+${st.lv}</em>` : ''}` : '<span class="empty">비어 있음</span>'}</${o ? 'button' : 'div'}>`;
   };
   const sum = Object.values(c.equip || {}).length;
   return `${crRes(L)}${(S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}
     <div class="bag">
       <div class="bag-me">${crFace(crFaceOf(L, c, p), col, 'mid', L.my)}<div class="slots">${['bat', 'glove', 'shoes', 'wrist', 'acc'].map(slot).join('')}</div><small class="bag-sum">장착 ${sum}개 · 누르면 벗기</small></div>
-      <div class="bag-inv">${items.length ? items.map(o => { const it = itemOf(o.item); return `<button type="button" class="inv${o.on ? ' on' : ''}" data-sk="opt" data-n="${o.n}">${itemIco(ITEMS.indexOf(it))}<b>${esc(it.name)}</b><small>${o.on ? '장착 중' : '눌러서 장착'}</small></button>`; }).join('') : '<p class="bag-empty">아직 산 장비가 없습니다.<br>마을의 스포츠 용품점에서 사세요.</p>'}</div>
+      <div class="bag-inv">${items.length ? items.map(o => { const it = itemOf(o.item); return `<button type="button" class="inv${o.on ? ' on' : ''}" data-sk="opt" data-n="${o.n}">${gearIco(it)}<b>${esc(it.name)}</b><small>${o.on ? '장착 중' : '눌러서 장착'}</small></button>`; }).join('') : '<p class="bag-empty">아직 산 장비가 없습니다.<br>마을의 스포츠 용품점에서 사세요.</p>'}</div>
     </div>
     <div class="minors">${other.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>`;
 }
@@ -217,12 +222,16 @@ function crBag(S){
 function crTrain(S){
   const L = crL(); if(!L || !L.career) return null;
   const c = L.career, p = myP(L), f = c.fatigue || 0;
-  const tiles = (S.opts || []).filter(o => !o.hide).map(o => {
+  const tiles = (S.opts || []).filter(o => !o.hide && o.key !== 'good').map(o => {
     const k = o.stat || o.key, pts = o.stat ? clamp((c.pts && c.pts[k]) || 0, 0, 10) * 10 : 0;
     const lim = o.stat && p.pot && (p.pot[k] ?? 99) - p[k] <= 0;
     return `<button type="button" class="trt${o.key === 'rest' ? ' rest' : ''}" data-sk="opt" data-n="${o.n}">${trainIco(TRAIN_IDX[k] ?? 9)}<b>${esc(o.t)}</b>${o.stat ? `<span class="tv">${esc(ABIL_NAME[k])} <em>${p[k]}</em>${lim ? ' <i class="cs-l">MAX</i>' : ''}</span><span class="tp"><i style="width:${pts}%"></i></span>` : `<span class="tv">피로 풀기</span>`}</button>`;
   }).join('');
-  return `${crRes(L)}${f > 70 ? '<div class="warn">많이 피곤합니다. 쉬지 않으면 효과가 크게 줄고 다치기 쉽습니다.</div>' : ''}<div class="trg">${tiles}</div><p class="crday">성장 점수(아래 막대)가 10이 되면 능력치가 1 오릅니다.</p>`;
+  // 가진 보약·에너지 음료: 훈련 칸에서 바로 먹기
+  const goods = (S.opts || []).filter(o => !o.hide && o.key === 'good');
+  const gs = goods.length ? `<div class="trgd">${goods.map(o => `<button type="button" class="trgd-b${o.on ? ' on' : ''}" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}. ${esc(o.s || '')}">${goodsIco(o.good)}<span><b>${esc(o.good === 'tonic' ? '보약' : '에너지 음료')}</b><small>${o.on ? (o.good === 'tonic' ? '먹음 · 다음 훈련 두 배' : '컨디션 최고') : `${o.have}개 · 눌러서 먹기`}</small></span>${o.on ? '<i class="trgd-ok" aria-hidden="true">✓</i>' : ''}</button>`).join('')}</div>` : '';
+  const say = (S.say || []).length ? `<div class="crmsg">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : '';
+  return `${crRes(L)}${say}${f > 70 ? '<div class="warn">많이 피곤합니다. 쉬지 않으면 효과가 크게 줄고 다치기 쉽습니다.</div>' : ''}${gs}<div class="trg">${tiles}</div><p class="crday">성장 점수(아래 막대)가 10이 되면 능력치가 1 오릅니다.</p>`;
 }
 
 /* ---------- 선수 카드 ---------- */
@@ -294,14 +303,14 @@ function heroFace(S){
 const SC_BG = { cafe:'img/sc-cafe.jpg', park:'img/sc-park.jpg', wedding:'img/sc-wedding.jpg', nation:'img/sc-nation.jpg', abroad:'img/sc-abroad.jpg', airport:'img/sc-airport.jpg', press:'img/sc-press.jpg',
   locker:'img/sc-locker.jpg', office:'img/sc-office.jpg', camp:'img/sc-camp.jpg', stage:'img/sc-stage.jpg', beach:'img/sc-beach.jpg' };
 // 새 그림(사용자가 곧 줌): img/index.json에 이름이 적히고 실제로 불러와질 때만 씀. 없으면 인물은 이름 첫 글자 동그라미, 배경은 비슷한 기존 배경, 가족 일러스트는 없이 대화만
-const NEW_IMG = { 'cr-people4':'png', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg', 'cg-sky-baby':'jpg', 'cg-chae-baby':'jpg', 'cg-jiyu-baby':'jpg', 'cg-seo-baby':'jpg', 'cg-sky-little':'jpg', 'cg-chae-little':'jpg', 'cg-jiyu-little':'jpg', 'cg-seo-little':'jpg' }, NEW_OK = {};
+const NEW_IMG = { 'cr-people4':'png', 'items2':'png', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg', 'cg-sky-baby':'jpg', 'cg-chae-baby':'jpg', 'cg-jiyu-baby':'jpg', 'cg-seo-baby':'jpg', 'cg-sky-little':'jpg', 'cg-chae-little':'jpg', 'cg-jiyu-little':'jpg', 'cg-seo-little':'jpg' }, NEW_OK = {};
 function newImgProbe(){
   if(typeof fetch !== 'function' || typeof Image !== 'function') return;
   fetch(new URL('img/index.json', document.baseURI).href).then(r => r.ok ? r.json() : []).catch(() => []).then(j => {
     const names = Array.isArray(j) ? j : Object.keys(j || {});
     Object.keys(NEW_IMG).filter(n => names.includes(n)).forEach(n => {
       const im = new Image();
-      im.onload = () => { NEW_OK[n] = true; if(typeof UI !== 'undefined' && UI.S && /^cr-talk$/.test(UI.S.kind || '') && typeof rerender === 'function') try{ rerender(); }catch(e){} };
+      im.onload = () => { NEW_OK[n] = true; if(typeof UI !== 'undefined' && UI.S && /^(cr-talk|cr-shop|cr-shop2|cr-bag|cr-bag2|cr-train)$/.test(UI.S.kind || '') && typeof rerender === 'function') try{ rerender(); }catch(e){} };
       im.onerror = () => {};
       im.src = new URL(`img/${n}.${NEW_IMG[n]}`, document.baseURI).href;
     });

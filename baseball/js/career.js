@@ -170,6 +170,14 @@ function trainScreen(){
   ensureGrowth(L, p);
   const opts = list.map(([k, t, nm], i) => ({ n: i + 1, key: k, stat: k, t, s:`${nm} ${p[k]}, 성장 점수 ${Math.round(c.pts[k] || 0)}/10${(p.pot[k] ?? 99) - p[k] <= 0 ? ', 한계에 닿음' : (p.pot[k] ?? 99) - p[k] < 5 ? ', 한계에 가까워 느림' : ''}`, act: v => doTrain(k, nm, v) }));
   opts.push({ n:9, key:'rest', t:'푹 쉬기', s:'컨디션이 좋아지고 피로가 풀립니다.', act: v => doTrain(null, null, v) });
+  // 가방까지 가지 않고 훈련 칸에서 바로 먹기 (사용자 요청 12-11). 보약은 다음 훈련까지 한 번만
+  if(typeof useGood === 'function'){
+    const gd = (typeof life === 'function' ? life(L) : c).goods || {}, eat = id => v => { const r = useGood(L, id); go(trainScreen, v, [r[1]]); };
+    if(c.tonic || gd.tonic > 0) opts.push({ n:11, key:'good', good:'tonic', on: !!c.tonic, have: gd.tonic || 0, t: c.tonic ? '보약 먹음' : `보약 먹기 (${gd.tonic}개)`,
+      s: c.tonic ? '다음 훈련의 성장 효과가 두 배가 됩니다. 더 먹을 수 없습니다.' : '다음 훈련의 성장 효과가 두 배가 됩니다.', act: c.tonic ? v => go(trainScreen, v, ['이미 보약을 먹었습니다. 다음 훈련에 효과가 납니다.']) : eat('tonic') });
+    if(gd.drink > 0) opts.push({ n:12, key:'good', good:'drink', on: p.cond >= 2, have: gd.drink, t: p.cond >= 2 ? `컨디션 최고 (음료 ${gd.drink}개)` : `에너지 음료 마시기 (${gd.drink}개)`,
+      s: p.cond >= 2 ? '이미 컨디션이 아주 좋아 마실 필요가 없습니다.' : '컨디션이 한 단계 좋아집니다.', act: eat('drink') });
+  }
   return { kind:'cr-train', q:`어떤 훈련을 할까요? 피로 ${fatigueWord(c)}${(c.fatigue || 0) > 70 ? '. 쉬지 않으면 효과가 크게 줄고 다치기 쉽습니다' : ''}.`, back: v => go(careerHome, v), opts };
 }
 function grow(L, k, amt){

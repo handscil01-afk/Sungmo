@@ -308,3 +308,39 @@ html.skin .sk-body.f2 .rvp .emb, html.skin .sk-body.f2 .rvp .crf{ width:3rem; he
   html.skin .k-cr-rival > :not(.rvh):not(.rvlead){ grid-column:2; }
   html.skin .k-cr-rival > .rvt{ grid-row:1 / span 2; }
 }
+/* 라커룸 아래 작은 단추 묶음: 세로 화면에서는 남는 자리를 써서 크게 */
+@media (orientation:portrait){
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b{ min-height:4.6rem; gap:4px; border-radius:16px; }
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b .gico{ width:2.4rem; height:2.4rem; border-radius:12px; }
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b .gico svg{ width:1.35rem; height:1.35rem; }
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b b{ font-size:.8rem; }
+  html.skin.sk-menu .k-cr-home .crnav .nv{ min-height:4.2rem; }
+  html.skin.sk-menu .k-cr-home .nv .tico, html.skin.sk-menu .k-cr-home .nv .mapico, html.skin.sk-menu .k-cr-home .nv .gico, html.skin.sk-menu .k-cr-home .nv .crf.sm{ width:2.3rem; height:2.3rem; }
+}
+
+/* 훈련 화면: 보약·에너지 음료를 바로 먹는 줄 + 훈련 칸 카드 모양 */
+html.skin .trgd{ display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:7px; flex:none; }
+html.skin .trgd-b{ position:relative; display:flex; align-items:center; gap:8px; min-width:0; min-height:3.4rem; padding:.35rem .6rem; border-radius:14px; text-align:left; font:inherit;
+  background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); box-shadow:var(--cd-shadow, none); color:var(--ink); }
+html.skin .trgd-b .iico{ width:2.4rem; height:2.4rem; border-radius:10px; }
+html.skin .trgd-b span{ display:grid; min-width:0; line-height:1.2; }
+html.skin .trgd-b b{ font-size:.92rem; font-weight:900; white-space:nowrap; }
+html.skin .trgd-b small{ font-size:.72rem; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .trgd-b.on{ background:var(--cd-hi, #fff4d0); border-color:var(--cd-hi-line, #f5c443); }
+html.skin .trgd-ok{ margin-left:auto; flex:none; display:grid; place-items:center; width:1.5rem; height:1.5rem; border-radius:50%; background:#16893f; color:#fff; font-style:normal; font-weight:900; font-size:.8rem; }
+html.skin.sk-menu .trt{ border:1px solid var(--cd-line); background:var(--cd-card); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .trt.rest{ background:var(--cd-track); }
+html.skin.sk-menu .tp{ background:var(--cd-track); }
+html.skin.sk-menu .warn{ border:1px solid #f0a3ab; border-radius:14px; }
+/* 라커룸 아래 메뉴에 연인(가족) 칸이 생기면 6칸 */
+html.skin .crnav.n6{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+html.skin .nv .pp-face{ width:2rem; height:2rem; min-height:0; border-radius:50%; border:0; flex:none; box-shadow:inset 0 0 0 2px var(--hc); }
+@media (orientation:portrait){ html.skin.sk-menu .k-cr-home .nv .pp-face{ width:2.3rem; height:2.3rem; } html.skin .crnav.n6 b{ font-size:.8rem; } }
+/* 새 장비 그림 (img/items2.png, 5×4) */
+html.skin .iico.i2{ background-image:url(../img/items2.png); }
+/* 용품점·가방 칸: 흰 카드. 장비가 많아져서 세로 화면 용품점은 6칸 */
+html.skin.sk-menu .ic{ border:1px solid var(--cd-line); background:var(--cd-card); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .ic.on{ border-color:var(--cd-pri); box-shadow:0 0 0 2px var(--cd-pri); }
+html.skin.sk-menu .ic.emp{ background:var(--cd-track); border-style:dashed; box-shadow:none; }
+html.skin.sk-menu .ig-h{ color:var(--cd-ink2); text-shadow:none; }
+@media (orientation:portrait){ html.skin .k-cr-shop2 .ig{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; } }

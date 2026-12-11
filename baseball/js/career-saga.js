@@ -1181,7 +1181,9 @@ function sagaEpilogue(L){
 }
 
 /* ---------- 사람 만나기 ---------- */
+let HM_HOME = false;   // 라커룸의 연인 칸에서 열었으면 돌아가기를 라커룸으로
 function peopleScreen(msg){
+  HM_HOME = false;
   const L = CR(), s = SG(L), ids = Object.keys(HEROES).filter(id => s.met[id]);
   const note = ids.length ? [] : ['아직 만난 사람이 없습니다. 시즌을 보내다 보면 여러 사람을 만나게 됩니다.'];
   return { kind:'cr-people', q:'누구를 만날까요?', say: msg, note, back: v => go(careerHome, v), opts:[
@@ -1196,14 +1198,14 @@ function heroMeet(id, face, date){
   const note = [`${h.n}, ${h.job}. ${hWord(s, id)}, 호감도 ${a}.`, h.about, `도움: ${HBUFF[id][heroTier(L, id)] || '친구(호감도 35)가 되면 도움을 받을 수 있습니다.'}`, heroTier(L, id) < 3 && heroTier(L, id) ? `다음 단계: ${HBUFF[id][heroTier(L, id) + 1]}` : '', a >= 55 && !s.lover && !mine ? '호감도가 70이 넘으면 마음을 고백할 수 있습니다.' : ''].filter(Boolean);
   return { kind:'cr-talk', saga:true, title: h.n, who:'h', whoName: h.n, heroine: id, face: face ?? (mine ? 1 : 0), date, bg: far ? 'abroad' : null,
     text: (far ? '(영상 통화) ' : '') + hMsgs(s, id)[(sgDay(L) + id.length) % hMsgs(s, id).length],   // 그날의 한마디 (다시 그려도 바뀌지 않게 날짜로 고름)
-    q:`${josa(h.n, '과', '와')} 무엇을 할까요?`, note, back: v => go(peopleScreen, v), opts:[
+    q:`${josa(h.n, '과', '와')} 무엇을 할까요?`, note, back: v => go(HM_HOME ? careerHome : peopleScreen, v), opts:[
     { n:1, t: far ? '영상 통화하기' : '이야기 나누기', s: lock || '호감도가 조금 오릅니다.', act: v => done ? stay(lock) : heroAct(id, 'talk', v) },
     { n:2, t:'선물하기', hide: far, s: lock || `${josa(h.n, '은', '는')} ${josa(h.like, '을', '를')} 좋아한다는 소문이 있습니다.`, act: v => done ? stay(lock) : go(() => giftScreen(id), v) },
     { n:3, t:'데이트하기 (100만 원)', hide: far || lv < 2, s: lock || '친구 이상일 때. 호감도가 크게 오르고 피로가 풀립니다.', act: v => done ? stay(lock) : heroAct(id, 'date', v) },
     { n:4, t:'마음을 고백하기', hide: !(a >= 70 && !s.lover && !s.married && canConfess(L, id)), s:'연인이 되면 특별한 효과가 생깁니다.', act: v => heroAct(id, 'love', v) },
     { n:5, t:`청혼하기 (반지 ${won(1500)})`, hide: !(s.lover === id && !s.married && a >= 95), s: wedWait(L) ? `연인이 된 지 30일이 지나야 합니다. ${wedWait(L)}일 남았습니다.` : '평생을 함께할 사람에게.', act: v => wedWait(L) ? stay(`연인이 된 지 30일이 지나야 청혼할 수 있습니다. ${wedWait(L)}일 남았습니다.`) : heroAct(id, 'wed', v) },
     { n:6, t:'추억 앨범', hide: !((s.cg || {})[id] || []).length, s:`함께한 장면 ${((s.cg || {})[id] || []).length}장`, act: v => go(() => heroAlbum(id, 0), v) },
-    { n:9, t:'돌아가기', act: v => go(peopleScreen, v) }] };
+    { n:9, t:'돌아가기', act: v => go(HM_HOME ? careerHome : peopleScreen, v) }] };
 }
 // 추억 앨범: 본 장면 일러스트를 하나씩
 function heroAlbum(id, i){
@@ -1364,6 +1366,9 @@ function abroadHome(L){
     if(r && r.kind === 'cr-home' && r.opts){
       if(held) r.opts.push({ n:14, key:'more', t:`이어지는 이야기 보기 (${sg.q.length}개)`, s:'시즌이 끝난 뒤 이야기가 더 남아 있습니다. 다음 시즌을 시작하면 결산·국가대표·해외 제안은 요약해서 넘어갑니다.', act: v => { sg.burst = 0; go(careerHome, v); } });
       r.opts.push({ n:13, key:'saga', t:'이야기와 사람들', s: sagaSub(L), act: v => go(sagaMenu, v) });
+      // 연인·배우자를 바로 만나는 칸 (사용자 요청 12-11)
+      const lid = sg.married || sg.lover;
+      if(lid && HEROES[lid]) r.opts.push({ n:16, key:'lover', hid:lid, t:`${HEROES[lid].n} 만나기`, s:`${sg.married ? '배우자' : '연인'}, 호감도 ${sg.aff[lid] || 0}${sg.date === dayKey(L) ? ' · 오늘은 이미 만남' : ''}`, act: v => { HM_HOME = true; go(() => heroMeet(lid), v); } });
     }
     return r;
   };

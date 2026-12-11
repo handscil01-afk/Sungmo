@@ -130,7 +130,7 @@ function endDeckHTML(S){
 Object.assign(CAREER_SK, { 'lg-home':lgHomeSkin, 'ar-home':arHomeSkin, 'ar-show':arShowSkin });
 
 /* ---------- 한 화면 용품점 · 인벤토리 가방 (career-life.js shopAll·bagAll) ---------- */
-const lifeIdx = id => { const it = itemOf(id); return it ? ITEMS.indexOf(it) : ITEMS.length + GOODS.findIndex(g => g.id === id); };
+const lifeIco2 = id => { const it = itemOf(id); return it ? gearIco(it) : goodsIco(id); };   // 장비·소모품 그림 (새 장비는 items2.png)
 const lifeMsg = S => (S.say || []).length ? `<div class="toast">${S.say.map(l => esc(l.s || l)).join(' ')}</div>` : '';
 // 고른 물건 설명 칸 (높이 고정: 물건마다 줄 수가 달라도 화면이 흔들리지 않게)
 function lifeDetail(id, c, p, extra){
@@ -139,13 +139,13 @@ function lifeDetail(id, c, p, extra){
   const st = it ? gearState(c, it.id) : null;
   const tags = it ? `<i>${esc(GRADE_NAME[gearGrade(it)])}</i><i>${esc(SLOT_NAME[it.slot])}</i>${c.owned.includes(it.id) ? `<i class="own">내구 ${st.dur}%${st.lv ? ` · +${st.lv}` : ''}</i>` : ''}${c.equip[it.slot] === it.id ? '<i class="on">장착 중</i>' : ''}` : `<i>소모품</i><i class="own">가진 것 ${c.goods[g.id] || 0}개</i>`;
   const fx = it ? fxText(it, p) + (GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).filter(([, v]) => v).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '') : g.desc;
-  return `<div class="idt">${itemIco(lifeIdx(id))}<span class="idt-tx"><b>${esc((it || g).name)}</b><span class="idt-tg">${tags}</span><small>${esc(fx)}</small></span>${extra || ''}</div>`;
+  return `<div class="idt">${lifeIco2(id)}<span class="idt-tx"><b>${esc((it || g).name)}</b><span class="idt-tg">${tags}</span><small>${esc(fx)}</small></span>${extra || ''}</div>`;
 }
 function crShop2(S){
   const L = crL(); if(!L || !L.career) return null;
   const c = L.career, p = myP(L), id = SHOP_SEL;
   const cell = x => { const it = itemOf(x), g = goodsOf(x), own = it && c.owned.includes(x), pr = (it || g).price, poor = !own && c.money < pr;
-    return `<button type="button" class="ic${x === id ? ' on' : ''}${own ? ' own' : ''}${poor ? ' poor' : ''}" data-sk="set" data-k="it" data-v="${x}" aria-pressed="${x === id}" aria-label="${esc((it || g).name)}">${itemIco(lifeIdx(x))}<small>${own ? '보유' : esc(won(pr).replace(' 원', ''))}</small>${g && c.goods[x] ? `<em>${c.goods[x]}</em>` : ''}</button>`; };
+    return `<button type="button" class="ic${x === id ? ' on' : ''}${own ? ' own' : ''}${poor ? ' poor' : ''}" data-sk="set" data-k="it" data-v="${x}" aria-pressed="${x === id}" aria-label="${esc((it || g).name)}">${lifeIco2(x)}<small>${own ? '보유' : esc(won(pr).replace(' 원', ''))}</small>${g && c.goods[x] ? `<em>${c.goods[x]}</em>` : ''}</button>`; };
   const it = itemOf(id), price = (it || goodsOf(id)).price;
   const buy = hubOpt(S, 'buy'), eq = hubOpt(S, 'buyeq'), bag = hubOpt(S, 'bag');
   const gear = S.ids.filter(x => itemOf(x)), goods = S.ids.filter(x => !itemOf(x));
@@ -157,11 +157,11 @@ function crBag2(S){
   const L = crL(); if(!L || !L.career) return null;
   const c = L.career, p = myP(L), col = crColor(L), id = BAG_SEL;
   const slot = sl => { const x = c.equip && c.equip[sl], it = x && itemOf(x), st = it ? gearState(c, x) : null;
-    return it ? `<button type="button" class="slot on${x === id ? ' sel' : ''}" data-sk="set" data-k="it" data-v="${x}"><small>${esc(SLOT_NAME[sl])}</small><span class="sl-i">${itemIco(ITEMS.indexOf(it))}${st.lv ? `<em>+${st.lv}</em>` : ''}</span><span class="dur"><i style="width:${st.dur}%"></i></span></button>`
+    return it ? `<button type="button" class="slot on${x === id ? ' sel' : ''}" data-sk="set" data-k="it" data-v="${x}"><small>${esc(SLOT_NAME[sl])}</small><span class="sl-i">${gearIco(it)}${st.lv ? `<em>+${st.lv}</em>` : ''}</span><span class="dur"><i style="width:${st.dur}%"></i></span></button>`
       : `<div class="slot"><small>${esc(SLOT_NAME[sl])}</small><span class="empty">비어 있음</span></div>`; };
   // 장비와 소모품을 나눈 두 칸 (빈칸으로 줄을 채움)
   const cell = x => { const it = itemOf(x), on = it && c.equip[it.slot] === x, lv = it ? gearState(c, x).lv : 0;
-    return `<button type="button" class="ic${x === id ? ' on' : ''}${on ? ' eq' : ''}" data-sk="set" data-k="it" data-v="${x}" aria-pressed="${x === id}" aria-label="${esc((it || goodsOf(x)).name)}">${itemIco(lifeIdx(x))}${it ? `${on ? '<small>장착</small>' : ''}${lv ? `<i class="lv">+${lv}</i>` : ''}` : `<em>${c.goods[x]}</em>`}</button>`; };
+    return `<button type="button" class="ic${x === id ? ' on' : ''}${on ? ' eq' : ''}" data-sk="set" data-k="it" data-v="${x}" aria-pressed="${x === id}" aria-label="${esc((it || goodsOf(x)).name)}">${lifeIco2(x)}${it ? `${on ? '<small>장착</small>' : ''}${lv ? `<i class="lv">+${lv}</i>` : ''}` : `<em>${c.goods[x]}</em>`}</button>`; };
   const fill = (list, min) => { const out = list.map(cell), n = Math.max(min, Math.ceil(out.length / 5) * 5); while(out.length < n) out.push('<span class="ic emp" aria-hidden="true"></span>'); return out.join(''); };
   const gear = S.ids.filter(x => itemOf(x)), goods = S.ids.filter(x => !itemOf(x));
   const acts = ['equip', 'repair', 'enh', 'use', 'shop'].map(k => hubOpt(S, k)).filter(Boolean);

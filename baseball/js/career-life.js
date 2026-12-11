@@ -26,7 +26,32 @@ const ITEMS = [
   { id:'acc1', slot:'acc', for:'bat', name:'타격 장갑', price:400, fx:{ con:1, eye:1 } },
   { id:'acc2', slot:'acc', for:'pit', name:'어깨 보호 슬리브', price:500, fx:{ vel:1, sta:3 } },
   { id:'acc3', slot:'acc', for:'all', name:'행운의 목걸이', price:1200, fx:{ all:1 } },
+  // 새 장비 17가지 (사용자 요청 12-11). 그림은 img/items2.png(5×4)의 ico2번 칸. 그림이 아직 없으면 fb(비슷한 옛 장비) 그림을 씀
+  { id:'bat5', slot:'bat', for:'bat', name:'가벼운 대나무 배트', price:120, fx:{ con:2 }, ico2:0, fb:'bat1' },
+  { id:'bat6', slot:'bat', for:'bat', name:'장타용 무거운 배트', price:450, fx:{ pow:3 }, ico2:1, fb:'bat2' },
+  { id:'bat7', slot:'bat', for:'bat', name:'컨택형 프로 배트', price:1000, fx:{ con:4, eye:1 }, ico2:2, fb:'bat3' },
+  { id:'glv3', slot:'glove', for:'bat', name:'내야수 전용 글러브', price:300, fx:{ def:3 }, ico2:3, fb:'glv1' },
+  { id:'glv4', slot:'glove', for:'bat', name:'황금 장갑 글러브', price:1500, fx:{ def:5, spd:1 }, ico2:4, fb:'glv2' },
+  { id:'shoe3', slot:'shoes', for:'bat', name:'도루왕 스파이크', price:1300, fx:{ spd:5 }, ico2:5, fb:'shoe2' },
+  { id:'wr2', slot:'wrist', for:'bat', name:'압박 손목 밴드', price:500, fx:{ pow:2, con:1 }, ico2:6, fb:'wr1' },
+  { id:'wr3', slot:'wrist', for:'bat', name:'집중 손목 보호대', price:1000, fx:{ eye:3, con:1 }, ico2:7, fb:'wr1' },
+  { id:'acc4', slot:'acc', for:'bat', name:'고글형 선글라스', price:600, fx:{ eye:2 }, ico2:8, fb:'acc1' },
+  { id:'acc5', slot:'acc', for:'bat', name:'무릎 보호대', price:350, fx:{ spd:1, def:1 }, ico2:9, fb:'acc1' },
+  { id:'pglv3', slot:'glove', for:'pit', name:'황금 투수 글러브', price:1600, fx:{ ctl:4, stf:1 }, ico2:10, fb:'pglv2' },
+  { id:'pshoe2', slot:'shoes', for:'pit', name:'탄소 투수 스파이크', price:650, fx:{ sta:3, vel:1 }, ico2:11, fb:'pshoe1' },
+  { id:'pshoe3', slot:'shoes', for:'pit', name:'챔피언 투수 스파이크', price:1400, fx:{ sta:4, vel:2 }, ico2:12, fb:'pshoe1' },
+  { id:'pwr2', slot:'wrist', for:'pit', name:'실리콘 손목 밴드', price:700, fx:{ stf:3, ctl:1 }, ico2:13, fb:'pwr1' },
+  { id:'acc6', slot:'acc', for:'pit', name:'로진 주머니', price:300, fx:{ ctl:2 }, ico2:14, fb:'acc2' },
+  { id:'acc7', slot:'acc', for:'pit', name:'냉찜질 어깨 패드', price:900, fx:{ sta:2, stf:2 }, ico2:15, fb:'acc2' },
+  { id:'acc8', slot:'acc', for:'all', name:'우승 기념 반지', price:3000, fx:{ all:2 }, ico2:16, fb:'acc3' },
 ];
+Object.assign(GEAR_COST, { bat6:{ con:-1 }, shoe3:{ def:-1 }, pshoe3:{ ctl:-1 } });   // 교환 관계
+const GOODS_ICO = 16;   // items.png에서 소모품 그림이 시작하는 칸 (16칸 = 옛 장비)
+// items.png 안의 칸 번호: 새 장비는 비슷한 옛 장비 칸
+const gearIdx = it => !it ? 0 : it.fb ? ITEMS.findIndex(x => x.id === it.fb) : ITEMS.indexOf(it);
+// 용품점에 보이는 차례: 부위(배트·글러브·신발·손목·액세서리) → 값
+const SLOT_ORD = { bat:0, glove:1, shoes:2, wrist:3, acc:4 };
+const gearList = p => ITEMS.filter(it => fits(it, p)).sort((a, b) => SLOT_ORD[a.slot] - SLOT_ORD[b.slot] || a.price - b.price);
 const GOODS = [
   { id:'drink', name:'에너지 음료', price:30, desc:'컨디션이 한 단계 좋아집니다.' },
   { id:'tape', name:'테이핑과 찜질 세트', price:80, desc:'부상이 2일 빨리 낫습니다.' },
@@ -116,18 +141,18 @@ function faScreen(){
 function shopScreen(msg){
   if(typeof VIEW !== 'undefined' && VIEW.gfx) return shopAll(msg);   // 화면 보며 하기: 한 화면 용품점
   const L = CR(), c = life(L), p = myP(L);
-  const list = ITEMS.filter(it => fits(it, p));
+  const list = gearList(p);
   const pageItems = list.slice(0, 6);
   return { kind:'cr-shop', q:`스포츠 용품점입니다. 가진 돈 ${won(c.money)}. 무엇을 살까요?`, say: msg, scene:{ kind:'shop', title:'스포츠 용품점', color: teamInfo(L.my).color }, back: v => go(visitScreen, v), opts:[
-    ...pageItems.map((it, i) => ({ n: i + 1, item: it.id, price: it.price, owned: c.owned.includes(it.id), icon:['icons', ITEMS.indexOf(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })),
-    { n:7, key:'more', t:'장비 더 보기', hide: list.length <= 6, s:`${list.slice(6).map(x => x.name).join(', ')}`, act: v => go(() => shopMore(), v) },
+    ...pageItems.map((it, i) => ({ n: i + 1, item: it.id, price: it.price, owned: c.owned.includes(it.id), icon:['icons', gearIdx(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })),
+    { n:7, key:'more', t:'장비 더 보기', hide: list.length <= 6, s:`${list.slice(6).map(x => x.name).join(', ')}`, act: v => go(() => shopMore(6), v) },
     { n:8, key:'goods', t:'소모품 (음료·테이핑·보약)', act: v => go(goodsShop, v) },
     { n:9, key:'bag', t:'내 가방 (장착·사용)', act: v => go(bagScreen, v) },
   ] };
 }
-function shopMore(){
-  const L = CR(), c = life(L), p = myP(L), list = ITEMS.filter(it => fits(it, p)).slice(6);
-  return { kind:'cr-shop', q:`장비 더 보기. 가진 돈 ${won(c.money)}.`, back: v => go(shopScreen, v), opts: list.slice(0, 8).map((it, i) => ({ n: i + 1, item: it.id, price: it.price, owned: c.owned.includes(it.id), icon:['icons', ITEMS.indexOf(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })) };
+function shopMore(start = 6){
+  const L = CR(), c = life(L), p = myP(L), all = gearList(p), list = all.slice(start);
+  return { kind:'cr-shop', q:`장비 더 보기 (${start + 1}~${Math.min(all.length, start + 7)}번째, 모두 ${all.length}가지). 가진 돈 ${won(c.money)}.`, back: v => go(shopScreen, v), opts: list.slice(0, 7).map((it, i) => ({ n: i + 1, item: it.id, price: it.price, owned: c.owned.includes(it.id), icon:['icons', gearIdx(it)], t:`${it.name} ${won(it.price)}${c.owned.includes(it.id) ? ' (가지고 있음)' : ''}`, s:`${GRADE_NAME[gearGrade(it)]} ${SLOT_NAME[it.slot]} · ${fxText(it, p)}${(GEAR_COST[it.id] ? ', ' + Object.entries(GEAR_COST[it.id]).map(([k, v]) => `${ABIL_NAME[k]} ${v}`).join(', ') : '')}`, act: v => buyItem(it, v) })).concat(list.length > 7 ? [{ n:8, key:'more', t:'장비 더 보기', s: list.slice(7, 14).map(x => x.name).join(', '), act: v => go(() => shopMore(start + 7), v) }] : []) };
 }
 function buyItem(it, via){
   const L = CR(), c = life(L), p = myP(L);
@@ -163,7 +188,7 @@ function bagScreen(msg){
   const owned = c.owned.map(itemOf).filter(Boolean);
   owned.slice(0, 7).forEach((it, i) => {
     const on = c.equip[it.slot] === it.id;
-    opts.push({ n: i + 1, item: it.id, on, icon:['icons', ITEMS.indexOf(it)], t:`${on ? '장착 중: ' : ''}${it.name}`, s:`${SLOT_NAME[it.slot]} · ${fxText(it, p)}. 고르면 ${on ? '벗습니다' : '장착합니다'}.`,
+    opts.push({ n: i + 1, item: it.id, on, icon:['icons', gearIdx(it)], t:`${on ? '장착 중: ' : ''}${it.name}`, s:`${SLOT_NAME[it.slot]} · ${fxText(it, p)}. 고르면 ${on ? '벗습니다' : '장착합니다'}.`,
       act: v => { const say = on ? unequip(L, it.slot) : equip(L, it); saveLeague(); go(bagScreen, v, say); } });
   });
   opts.push({ n:8, key:'use', t:'소모품 쓰기', s: GOODS.map(g => `${g.name} ${c.goods[g.id] || 0}개`).join(', '), act: v => go(useGoods, v) });
@@ -464,7 +489,7 @@ function useGood(L, id){
 }
 function shopAll(msg){
   const L = CR(), c = life(L), p = myP(L);
-  const ids = [...ITEMS.filter(it => fits(it, p)).map(it => it.id), ...GOODS.map(g => g.id)];
+  const ids = [...gearList(p).map(it => it.id), ...GOODS.map(g => g.id)];
   if(!ids.includes(SHOP_SEL)) SHOP_SEL = ids[0];
   const it = itemOf(SHOP_SEL), g = goodsOf(SHOP_SEL), price = (it || g).price, owned = !!it && c.owned.includes(it.id);
   const again = (v, lines) => go(() => shopAll(lines), v);
