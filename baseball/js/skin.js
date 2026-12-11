@@ -344,7 +344,7 @@ function pctList(s){
 function pctBar(s){
   const out = pctList(s); if(!out.length) return '';
   const COL = out.length === 1 ? ['#4f8ff0'] : ['#b8c0cf', '#4f8ff0', '#1fa85a', '#f0a020'];
-  return `<span class="cbar">${out.map(([n, v], i) => `<i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i>`).join('')}</span><span class="cleg">${out.map(([n, v]) => `<span>${esc(n)} <b>${v}${out.length === 1 ? '%' : ''}</b></span>`).join('')}</span>`;
+  return `<span class="cbar">${out.map(([n, v], i) => `<i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i>`).join('')}</span><span class="cleg">${out.map(([n, v], i) => `<span style="--dc:${COL[i]}">${esc(n)} <b>${v}${out.length === 1 ? '%' : ''}</b></span>`).join('')}</span>`;
 }
 function pctChips(s){
   const out = pctList(s);

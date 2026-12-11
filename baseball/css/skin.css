@@ -1399,3 +1399,6 @@ html.skin.sk-game .tiles.split.t1 .th b, html.skin.sk-game .tiles.split.t1 .sd .
 html.skin.sk-game .tiles.split.t1 .tile{ padding-left:.55rem; padding-right:.55rem; }
 html.skin.sk-game .tiles.split.t1 .tcol > .mn{ padding:.3rem .55rem; font-size:.92rem; } html.skin.sk-game .tiles.split.t1 .tcol > .mn::after{ display:none; }
 html.skin.sk-game .tiles.split.t2 .icw, html.skin.sk-game .tiles.split.t2 .tcol > .mn .ico{ display:none; }
+/* 막대 아래 글: 막대와 같은 색 점을 앞에 (이름이 빠져도 어느 칸인지 보이게) */
+html.skin.sk-game .tiles.split .cleg > span::before{ content:''; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--dc); margin-right:4px; vertical-align:2px; }
+html.skin.sk-game .tiles.split .cleg.num > span::before{ margin-right:3px; }
