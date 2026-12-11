@@ -325,8 +325,12 @@ function optIcon(o){
 // 확률(헛스윙 20% 파울 37% …)을 막대로
 function pctChips(s){
   const out = []; const re = /([가-힣A-Za-z ]{1,10}?)\s?(\d{1,3})%/g; let m;
-  while((m = re.exec(s || '')) && out.length < 4) out.push([m[1].replace(/^(의|은|는|이|가)\s/, '').trim().replace(/^.*\s(\S+)$/, '$1'), Number(m[2])]);
-  if(out.length < 2) return '';
+  while((m = re.exec(s || '')) && out.length < 4){
+    const w = m[1].replace(/^(의|은|는|이|가)\s/, '').trim().split(/\s+/);
+    const name = /^(이상|이하)$/.test(w[w.length - 1]) && w.length > 1 ? w.slice(-2).join(' ') : w[w.length - 1] === '확률' && /존/.test(m[1]) ? '스트라이크' : w[w.length - 1];
+    out.push([name, Number(m[2])]);
+  }
+  if(out.length < 2 && !(out.length === 1 && /존/.test(s))) return '';
   const COL = ['#ff5d6c', '#ffb800', '#22b35a', '#2f8cf0'];
   return `<span class="pct">${out.map(([n, v], i) => `<span class="pr"><span class="pn">${esc(n)}</span><span class="pb"><i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i></span><b>${v}%</b></span>`).join('')}</span>`;
 }
@@ -336,12 +340,28 @@ function optsHTML(S, game){
   const minor = game ? want.filter(o => o.key === 'status' || MINOR.test(o.t)) : [];
   const major = want.filter(o => !minor.includes(o));
   const n = major.length, cols = n <= 1 ? 1 : n <= 8 ? 2 : 3;
+  // 경기 중 고르기: 세기가 있는 단추(강하게·보통·맞히기 / 정면 승부·유인구)는 왼쪽에 센 것부터, 나머지는 오른쪽에 모음
+  const lvMain = game ? major.filter(o => LEVEL(o.t)) : [];
+  if(lvMain.length >= 2 && lvMain.length < n) return splitHTML(lvMain, major.filter(o => !LEVEL(o.t))) + minorHTML(minor);
   const tile = o => {
     const pc = game ? pctChips(o.s) : '';
     return `<button type="button" class="tile t-${TONE(o.t)}" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span class="tx"><b>${esc(o.t)}</b>${pc || (o.s ? `<small>${esc(o.s)}</small>` : '')}</span></button>`;
   };
-  return (n ? `<div class="tiles c${cols}" style="--rows:${Math.ceil(n / cols)}">${major.map(tile).join('')}</div>` : '')
-    + (minor.length ? `<div class="minors${minor.length >= 4 ? ' stk' : ''}">${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · '))}</span></button>`).join('')}</div>` : '');
+  return (n ? `<div class="tiles c${cols}" style="--rows:${Math.ceil(n / cols)}">${major.map(tile).join('')}</div>` : '') + minorHTML(minor);
+}
+const minorHTML = minor => minor.length ? `<div class="minors${minor.length >= 4 ? ' stk' : ''}">${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · '))}</span></button>`).join('')}</div>` : '';
+// 세기: 3 가장 셈(빨강) · 2 보통(주황) · 1 약함(노랑). 세기가 없는 단추는 0
+const LEVEL = t => /^강하게|^풀스윙|^정면 승부|^스트라이크로/.test(t) ? 3 : /^보통 치기|^치기$/.test(t) ? 2 : /^맞히기|^유인구/.test(t) ? 1 : 0;
+// 설명의 첫 문장만 한 줄로 (단추 안에서 두 줄로 넘어가지 않게). 전체 설명은 단추 이름(aria-label)으로 읽음
+const firstSentence = s => String(s || '').split(/(?<=[.!?])\s/)[0];
+function splitHTML(main, side){
+  const lab = o => esc(o.s ? `${o.t}. ${o.s}` : o.t);
+  const big = o => {
+    const pc = pctChips(o.s);
+    return `<button type="button" class="tile lv${LEVEL(o.t)}" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th">${optIcon(o)}<b>${esc(o.t)}</b></span>${pc || (o.s ? `<small>${esc(firstSentence(o.s))}</small>` : '')}</button>`;
+  };
+  const sm = o => `<button type="button" class="tile sd" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th">${optIcon(o)}<b>${esc(o.t)}</b></span>${o.s ? `<small>${esc(firstSentence(o.s))}</small>` : ''}</button>`;
+  return `<div class="tiles split" style="--rows:${Math.max(main.length, side.length)}"><div class="tcol">${main.map(big).join('')}</div><div class="tcol">${side.map(sm).join('')}</div></div>`;
 }
 // 정해진 자리에 놓는 선택지(코스·높이·붙이기)
 function gridHTML(S){

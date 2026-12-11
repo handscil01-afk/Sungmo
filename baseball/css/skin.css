@@ -1287,3 +1287,33 @@ html.skin .endx{ margin:0; text-align:center; font-size:.78rem; font-weight:800;
 html.skin .crmore{ display:grid; gap:1px; padding:.55rem .8rem; border-radius:14px; border:3px solid #c89100; background:linear-gradient(180deg, #fff6d6, #ffe08a); color:#3a2a00; text-align:left; box-shadow:0 3px 0 #a07400; }
 html.skin .crmore b{ font-size:.95rem; font-weight:900; } html.skin .crmore small{ font-size:.7rem; font-weight:700; opacity:.85; }
 @media (orientation:landscape) and (max-height:520px){ html.skin .endg{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:3px; } html.skin .endb{ padding:3px 2px; border-radius:9px; } html.skin .endb small{ font-size:.56rem; } html.skin .endb b{ font-size:.78rem; } html.skin .lock.info.end .pstats, html.skin .sbr-h{ display:none; } html.skin .endx{ font-size:.7rem; } }
+
+/* ===== 경기 중 고르기: 왼쪽은 세기 단추(센 것부터), 오른쪽은 나머지 (skin.js splitHTML) =====
+   세기는 색으로: 3 빨강 · 2 주황 · 1 노랑. 나머지는 흰 바탕. 글은 한 줄, 넘치면 말줄임 */
+html.skin .sk-body.deck > .tiles.split{ display:grid; grid-template-columns:minmax(0, 1.12fr) minmax(0, 1fr); grid-auto-rows:auto; gap:8px; flex:1 1 auto !important; min-height:0 !important; max-height:25rem; margin-top:0; }
+html.skin .tcol{ display:flex; flex-direction:column; gap:7px; min-height:0; min-width:0; }
+html.skin .tiles.split .tile{ flex:1 1 0; min-height:3.6rem; display:flex; flex-direction:column; align-items:stretch; justify-content:center; gap:4px; padding:.5rem .7rem; border-radius:14px; border-width:2px; }
+html.skin .tiles.split .th{ display:flex; align-items:center; gap:7px; min-width:0; }
+html.skin .tiles.split .th b{ font-size:1.18rem; font-weight:900; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .tiles.split .th .pico, html.skin .tiles.split .th .ico{ width:1.7rem; height:1.7rem; flex:none; }
+html.skin .tiles.split small{ display:block; font-size:.84rem; font-weight:700; line-height:1.25; opacity:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .tiles.split .pct{ display:grid; gap:1px; }
+html.skin .tiles.split .pr{ grid-template-columns:minmax(0, 1fr) auto; gap:6px; font-size:.84rem; font-weight:700; }
+html.skin .tiles.split .pb{ display:none; }
+html.skin .tiles.split .pr b{ font-size:.9rem; color:inherit; }
+/* 세기 색 (위 밝게 → 아래 진하게) */
+html.skin .tiles.split .lv3{ --t1:#f4624a; --t2:#c92b22; --tb:#9c1d17; color:#fff; text-shadow:0 1px 1px rgba(90,10,5,.55); }
+html.skin .tiles.split .lv2{ --t1:#ffa555; --t2:#f07a20; --tb:#b9560c; color:#3d1800; text-shadow:none; }
+html.skin .tiles.split .lv1{ --t1:#ffe28e; --t2:#ffc53f; --tb:#c99214; color:#3d2700; text-shadow:none; }
+html.skin .tiles.split .lv3, html.skin .tiles.split .lv2, html.skin .tiles.split .lv1{
+  background:linear-gradient(180deg, var(--t1), var(--t2)); border-color:var(--tb); box-shadow:inset 0 2px 0 rgba(255,255,255,.35), 0 3px 0 var(--tb); }
+html.skin .tiles.split .lv2 .pico, html.skin .tiles.split .lv1 .pico{ filter:drop-shadow(0 1px 0 rgba(0,0,0,.25)); }
+/* 나머지 단추: 흰 바탕, 파란 테두리 */
+html.skin .tiles.split .sd{ background:linear-gradient(180deg, #fff, #eaf3ff); border-color:#7fb2ee; color:var(--c-ink); text-shadow:none; box-shadow:0 3px 0 #7fb2ee; }
+html.skin .tiles.split .sd small{ color:var(--c-ink2, #3a5a8c); }
+/* 화면이 작아 줄일 때도 글은 한 줄 그대로, 단추 높이만 줄임 */
+html.skin .sk-body.f1 .tiles.split .tile{ min-height:3.1rem; padding:.4rem .6rem; } html.skin .sk-body.f1 .tiles.split small{ display:block; }
+html.skin .sk-body.f2 .tiles.split .tile{ min-height:2.8rem; padding:.3rem .55rem; gap:2px; } html.skin .sk-body.f2 .tiles.split .th b{ font-size:1.05rem; }
+html.skin .sk-body.f2 .tiles.split .pr, html.skin .sk-body.f2 .tiles.split small{ font-size:.76rem; }
+html.skin .sk-body.f3 .tiles.split{ grid-template-columns:minmax(0, 1.12fr) minmax(0, 1fr); } html.skin .sk-body.f3 .tiles.split .pct{ display:grid; }
+html.skin .sk-body.f3 .tiles.split .sd small{ display:none; }
