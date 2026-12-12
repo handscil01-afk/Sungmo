@@ -155,7 +155,7 @@ html.skin .hero .kick{ display:inline-block; font-size:.74rem; font-weight:900; 
 
 /* 글 입력 · 방 코드 */
 html.skin .sk-form{ display:flex; gap:8px; }
-html.skin .sk-form input{ flex:1; min-width:0; font:inherit; font-size:1.05rem; padding:.65rem .9rem; border-radius:14px; border:3px solid var(--line); background:#fff; color:var(--ink); }
+html.skin .sk-form input{ flex:1; min-width:0; font:inherit; font-size:1.05rem; padding:.65rem .9rem; border-radius:14px; border:3px solid var(--line); background:#fff; color:#13295a; }
 html.skin .sk-form input:focus{ outline:none; border-color:#ff9a1a; }
 html.skin .code{ display:flex; justify-content:center; gap:10px; }
 html.skin .code span{ width:3.2rem; height:3.8rem; border-radius:14px; display:grid; place-items:center; font-size:1.8rem; font-weight:900; background:#fff; border:3px solid var(--line); color:var(--ink); }
@@ -834,8 +834,9 @@ html.skin .wz-jer b{ font-size:1.5rem; font-weight:900; line-height:1; font-fami
 html.skin .wz-sub{ margin:0; font-size:.64rem; font-weight:800; color:var(--ink2); text-align:center; }
 html.skin .wz-side{ display:grid; gap:6px; align-content:start; padding:8px; border-radius:14px; background:var(--pan); border:3px solid var(--line); box-shadow:inset 0 0 0 2px #fff, 0 3px 0 var(--line2); }
 html.skin .wz-in{ display:grid; gap:3px; } html.skin .wz-in span{ font-size:.72rem; font-weight:900; color:var(--ink2); padding-left:2px; }
-html.skin .wz-in input{ width:100%; min-width:0; box-sizing:border-box; padding:.45rem .6rem; border-radius:10px; border:2px solid #9cc8f5; font-size:1rem; font-weight:900; color:var(--ink); background:#fff; }
+html.skin .wz-in input{ width:100%; min-width:0; box-sizing:border-box; padding:.45rem .6rem; border-radius:10px; border:2px solid #9cc8f5; font-size:1rem; font-weight:900; color:#13295a; background:#fff; caret-color:#e2501a; }
 html.skin .wz-in input:focus{ outline:3px solid #ffb347; border-color:#e2501a; }
+html.skin .wz-in input::placeholder{ color:#8794ad; opacity:1; }
 html.skin .wz-num{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)) 1.3fr repeat(2, minmax(0, 1fr)); gap:3px; align-items:center; background:#c5ddf7; border-radius:12px; padding:3px; }
 html.skin .wz-num button{ border:0; border-radius:9px; background:#fff; min-height:2.1rem; padding:0; white-space:nowrap; font-size:.7rem; font-weight:900; color:var(--ink2); }
 html.skin .wz-num b{ text-align:center; font-size:1.2rem; font-weight:900; color:var(--ink); }
@@ -1413,3 +1414,14 @@ html.skin.sk-game .tiles.split .icw .pico{ width:2.35rem; height:2.35rem; }
 html.skin.sk-game .tiles.split.t1 .icw{ width:2.05rem; height:2.05rem; border-radius:10px; }
 html.skin.sk-game .tiles.split.t1 .icw .pico{ width:1.9rem; height:1.9rem; }
 html.skin.sk-game .tiles.split .tcol > .mn .pico{ width:1.6rem; height:1.6rem; filter:none; }
+/* 인물 자리 고정: 대화 상자·선택지 높이가 글 길이에 따라 바뀌어도 인물은 화면(.vn)에 붙어 같은 자리·같은 크기 */
+html.skin .vn-stage:not(.cg){ position:static; }
+html.skin .vn-stage:not(.cg) > .vn-them{ position:absolute; left:0; right:0; top:3.4rem; bottom:31%; height:auto; z-index:0; overflow:hidden; overflow:clip; }
+/* 경기 결과 글 칸 높이 고정: 글이 한 줄이든 세 줄이든(뜸 들이는 동안 짧아져도) 아래 조작판이 위아래로 움직이지 않음.
+   작은 줄 하나 + 결과 세 줄 자리. 더 길면 칸 안에서만 스크롤 */
+html.sk-game .sk-tick{ height:calc(.72rem * 1.35 + var(--fs-m) * 1.35 * 3 + 16px); min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }
+html.sk-game .sk-tick::-webkit-scrollbar{ display:none; }
+@media (orientation:portrait) and (max-height:700px){ html.sk-game .sk-tick{ height:calc(var(--fs-m) * 1.35 * 3 + 16px); } }
+/* 대화 글이 짧아도 상자 높이를 세 줄로 두어, 말마다 상자·선택지가 오르내리지 않게 */
+html.skin .vn-box .vn-txt{ min-height:4.5em; }
+@media (orientation:landscape) and (max-height:620px){ html.skin .vn-box .vn-txt{ min-height:3em; } }

@@ -686,7 +686,42 @@ const AB_LG = {
   jp:{ n:'일본 프로야구', lv:4, sal:1.6, min:20000, ad:35, teams:['나고야 썬더스', '삿포로 스노우베어스', '고베 오션즈', '센다이 이글윙스'] },
 };
 const AB_MON = ['4월', '5월', '6월', '7월', '8월', '9월'];
-const AB_FOCUS = [{ n:'실전 집중', s:'경기력이 오르고 적응도는 조금 오릅니다.', perf:4, ad:4 }, { n:'언어·문화 적응', s:'적응도가 크게 오르지만 이번 달 경기력은 조금 떨어집니다.', perf:-2, ad:14 }, { n:'몸 관리', s:'컨디션이 좋아지고 적응도가 조금 오릅니다.', perf:0, ad:6, cond:1 }];
+// 이번 달 계획: 경기력(perf)·적응도(ad)·컨디션(cond)·피로(fat)·다음 달 힘(boost)·훈련(grow)·인기(fame)·돈(money)을 서로 주고받음
+const AB_FOCUS = [
+  { n:'실전 집중', s:'경기력 크게 오름, 적응도 조금, 피로 쌓임', perf:4, ad:4, fat:10 },
+  { n:'언어·문화 적응', s:'적응도 크게 오름, 이번 달 경기력 조금 떨어짐', perf:-2, ad:14, fat:-4 },
+  { n:'몸 관리', s:'컨디션 좋아지고 피로가 풀림, 적응도 조금', perf:0, ad:5, cond:1, fat:-25 },
+  { n:'상대 전력 분석', s:'이번 달 조금, 다음 달 경기력 더 오름', perf:2, ad:3, boost:3, fat:2 },
+  { n:'현지 코치와 특훈', s:'능력치가 오름, 피로가 많이 쌓임', perf:1, ad:4, grow:6, fat:16 },
+  { n:'팬·언론 활동', s:'인기와 적응도 오르고 부수입, 경기력 조금 떨어짐', perf:-1, ad:9, fame:3, money:150, fat:6 },
+];
+// 이번 달 목표: 고른 계획과 따로, 한 달 기록으로 이루면 상금과 인기
+// 목표 숫자(n)는 한 달 경기 수(g)에 맞춰 정함
+const AB_GOAL = {
+  bat:[{ t:() => '타율 3할 넘기기', ok:s => s.ab && s.h / s.ab >= 0.3 }, { t:n => `홈런 ${n}개 치기`, n:g => Math.max(1, Math.round(g * 0.12)), ok:(s, n) => (s.hr || 0) >= n },
+    { t:n => `안타 ${n}개 치기`, n:g => Math.max(2, Math.round(g * 1.05)), ok:(s, n) => (s.h || 0) >= n }, { t:n => `타점 ${n}개 올리기`, n:g => Math.max(1, Math.round(g * 0.55)), ok:(s, n) => (s.rbi || 0) >= n }],
+  sp:[{ t:() => '평균자책점 3.50 아래', ok:s => s.out && s.r * 27 / s.out < 3.5 }, { t:n => `${n}승 거두기`, n:g => Math.max(1, Math.round(g / 9)), ok:(s, n) => (s.w || 0) >= n },
+    { t:n => `탈삼진 ${n}개`, n:g => Math.max(3, Math.round(g * 1.1)), ok:(s, n) => (s.k || 0) >= n }],
+  rp:[{ t:() => '평균자책점 3.00 아래', ok:s => s.out && s.r * 27 / s.out < 3 }, { t:n => `탈삼진 ${n}개`, n:g => Math.max(2, Math.round(g * 0.45)), ok:(s, n) => (s.k || 0) >= n },
+    { t:n => `세이브나 홀드 ${n}개`, n:g => Math.max(1, Math.round(g * 0.18)), ok:(s, n) => (s.sv || 0) + (s.hd || 0) >= n }],
+};
+// 자리: 타자는 벤치·플래툰·주전, 투수는 선발이거나 추격조·셋업·마무리
+const abSpot = (p, r, role) => !isPit(p) ? (r < 50 ? '벤치' : r < 60 ? '플래툰' : '주전') : role === '선발' ? '선발 로테이션' : role === '마무리' ? '마무리' : r >= 56 ? '셋업' : '추격조';
+function abGoalPick(L, p, role){
+  const k = !isPit(p) ? 'bat' : role === '선발' ? 'sp' : 'rp', list = AB_GOAL[k], i = Math.floor(rnd(L) * list.length), ab = C(L).ab;
+  const g = Math.max(1, Math.ceil((L.sched.length - L.day) / Math.max(1, 6 - (ab ? ab.month : 0))));
+  return { k, i, n: list[i].n ? list[i].n(g) : 0 };
+}
+const abGoalOf = gl => gl && AB_GOAL[gl.k] && AB_GOAL[gl.k][gl.i];
+const abGoalText = gl => { const G = abGoalOf(gl); return G ? G.t(gl.n) : ''; };
+// 현지 팀 성적: 시즌마다 팀 전력(tr)을 정하고 한 달씩 승패를 쌓음. 같은 지구 5팀 중 순위
+function abTeamMonth(L, ab, r, g){
+  if(ab.tr == null) ab.tr = 44 + Math.floor(rnd(L) * 14);
+  const pct = clamp(0.5 + (ab.tr - 50) * 0.012 + (r - 58) * 0.004 + gauss(L) * 0.05, 0.25, 0.75), gm = Math.max(1, g);
+  const w = Math.round(gm * pct); ab.tw = (ab.tw || 0) + w; ab.tl = (ab.tl || 0) + gm - w;
+  return { w, l: gm - w };
+}
+const abRank = ab => { const p = ab.tw / Math.max(1, ab.tw + ab.tl); return p >= 0.58 ? 1 : p >= 0.53 ? 2 : p >= 0.49 ? 3 : p >= 0.45 ? 4 : 5; };
 function abroadEligible(L){
   const c = C(L), p = myP(L), s = SG(L);
   if(c.where !== 'team' || c.retired || (s.abNo != null && L.season - s.abNo <= 2) || (p.seasons || 0) < 3 || p.age > 33) return false;
@@ -734,18 +769,33 @@ function abroadMonth(L, f){
   let n = 0;
   for(let i = 0; i < days && L.phase === 'season'; i++){ leagueAdvance(L, null); n++; }
   if(ab.month >= 5){ let g = 0; while(L.phase !== 'done' && g++ < 400) leagueAdvance(L, null); }
+  const fat0 = c.fatigue || 0;
   ab.adapt = clamp(ab.adapt + F.ad + Math.floor(rnd(L) * 4), 0, 100);
   if(F.cond) p.cond = Math.min(2, (p.cond || 0) + F.cond);
-  const r = (isPit(p) ? ratingPit(p) + 8 : ratingBat(p)) - A.lv + (ab.adapt - 50) / 8 + F.perf + (p.cond || 0) * 2 + (p.sk || []).length * 0.6 + (ab.boost || 0);
-  ab.boost = 0;
+  // 피로가 70을 넘으면 경기력이 떨어짐
+  const r = (isPit(p) ? ratingPit(p) + 8 : ratingBat(p)) - A.lv + (ab.adapt - 50) / 8 + F.perf + (p.cond || 0) * 2 + (p.sk || []).length * 0.6 + (ab.boost || 0) - (fat0 > 70 ? (fat0 - 70) / 6 : 0);
+  ab.boost = F.boost || 0;
   if(isPit(p) && p.role !== '선발') ab.role = r >= 64 ? '마무리' : '불펜'; else if(isPit(p)) ab.role = '선발';
   const st = abSim(L, p, Math.max(1, n), r, ab.role);
   ab.st = sumStats(ab.st, st);
-  c.money += Math.round(c.salary / 6);
-  const k = sgPick(L, statKeys(p)), gr = grow(L, k, Math.max(2, n * 0.35));
-  const out = [`${AB_MON[ab.month]} (${F.n}): ${abLine(p, st)}. 적응도 ${ab.adapt}.`, `월급 ${won(Math.round(c.salary / 6))}을 받았습니다.`, ...gr];
+  if(F.fat) addFatigue(c, F.fat);
+  const pay = Math.round(c.salary / 6);
+  c.money += pay + (F.money || 0);
+  if(F.fame) c.fame += F.fame;
+  const k = sgPick(L, statKeys(p)), gr = grow(L, k, Math.max(2, n * 0.35) + (F.grow || 0));
+  const tm = abTeamMonth(L, ab, r, n), spot = abSpot(p, r, ab.role); ab.spot = spot;
+  const out = [`${AB_MON[ab.month]} (${F.n}): ${abLine(p, st)}. 자리: ${spot}. 적응도 ${ab.adapt}.`,
+    `${ab.team} 이번 달 ${tm.w}승 ${tm.l}패, 시즌 ${ab.tw}승 ${ab.tl}패로 지구 ${abRank(ab)}위.`,
+    `월급 ${won(pay)}${F.money ? `, 부수입 ${won(F.money)}` : ''}을 받았습니다.${F.fame ? ` 인기 ${F.fame}.` : ''}`, ...gr];
+  // 이번 달 목표
+  const G = abGoalOf(ab.goal);
+  if(G){ const gt = abGoalText(ab.goal);
+    if(G.ok(st, ab.goal.n)){ c.money += 200; c.fame += 2; ab.goals = (ab.goals || 0) + 1; out.push(`이번 달 목표 "${gt}"를 이뤘습니다! 상금 ${won(200)}, 인기 2.`); }
+    else out.push(`이번 달 목표 "${gt}"는 아쉽게 놓쳤습니다.`); }
+  if((c.fatigue || 0) > 70) out.push(`피로가 ${c.fatigue}까지 쌓였습니다. 다음 달에는 몸 관리를 생각해 보세요.`);
   ab.month++;
-  if(rnd(L) < 0.55) sgQ(L, { t:'abev', id: sgPick(L, AB_EV.filter(e => !e.ok || e.ok(L, c, p, r)).map(e => e.id)), lv: ab.season * 10 + ab.month });
+  ab.goal = ab.month < 6 ? abGoalPick(L, p, ab.role) : null;
+  if(rnd(L) < 0.6) sgQ(L, { t:'abev', id: sgPick(L, AB_EV.filter(e => !e.ok || e.ok(L, c, p, r)).map(e => e.id)), lv: ab.season * 10 + ab.month });
   if(ab.month >= 6) out.push(...abroadSeasonEnd(L));
   return out;
 }
@@ -754,6 +804,14 @@ function abroadSeasonEnd(L){
   ab.tot = sumStats(ab.tot, s); (ab.hist ||= []).push({ n:ab.season, lg:A.n, team:ab.team, line:abLine(p, s) });
   const good = !isPit(p) ? (avgOf(s) >= 0.28 || (s.hr || 0) >= len * 0.15) : (s.out && s.r * 27 / s.out <= 3.6) || (s.sv || 0) >= len * 0.15 || (s.w || 0) >= len / 12;
   const out = [`${A.n} ${ab.season}번째 시즌이 끝났습니다. ${ab.team}: ${abLine(p, s)}.`];
+  // 현지 팀 가을 야구: 지구 1·2위면 포스트시즌, 이기면 우승
+  if(ab.tw != null){ const rk = abRank(ab); out.push(`${josa(ab.team, '은', '는')} ${ab.tw}승 ${ab.tl}패, 지구 ${rk}위로 시즌을 마쳤습니다.`);
+    if(rk <= 2){ const win = rnd(L) < (rk === 1 ? 0.32 : 0.18) + (ab.tr - 50) * 0.01;
+      if(win){ c.fame += 8; c.money += 500; (ab.rings ||= []).push(ab.season); out.push(`가을 야구에서 끝까지 이겼습니다! ${A.n} 우승! 인기 8, 우승 상금 ${won(500)}.`); sgLog(L, `${A.n} 우승`); }
+      else out.push(rk === 1 ? '지구 우승으로 가을 야구에 나갔지만 결승 문턱에서 멈췄습니다.' : '가을 야구에 나갔지만 첫 관문에서 멈췄습니다.'); }
+    else out.push('가을 야구에는 나가지 못했습니다.'); }
+  if(ab.goals) out.push(`이번 시즌 달마다 세운 목표를 ${ab.goals}번 이뤘습니다.`);
+  ab.tw = null; ab.tl = null; ab.tr = null; ab.goals = 0;
   if(good){ c.abWin = (c.abWin || 0) + 1; c.fame += 6; out.push(`현지 언론이 "${A.n} 성공 시대"라고 부릅니다! 인기 6.`); if(!hasSk(p, 'abroad')) out.push(giveSkill(L, 'abroad')); }
   else out.push('쉽지 않은 시즌이었습니다. 그래도 넓은 세계에서 많이 배웠습니다.');
   crLog(L, `${A.n} ${ab.season}번째 시즌: ${abLine(p, s)}.`);
@@ -1374,19 +1432,32 @@ function worldScreen(){
 function abroadHome(L){
   const c = C(L), p = myP(L), ab = c.ab, A = AB_LG[ab.lg];
   if(L.phase !== 'done' && ab.month >= 6){ let g = 0; while(L.phase !== 'done' && g++ < 400) leagueAdvance(L, null); saveLeague(); }
-  const note = [`${p.name}, ${p.age}세. ${A.n} ${ab.team}${isPit(p) ? ` ${ab.role || p.role}` : ''}. 적응도 ${ab.adapt}. 가진 돈 ${won(c.money)}. 컨디션 ${COND[p.cond || 0]}.`,
-    ab.season && ab.st.g ? `이번 시즌: ${abLine(p, ab.st)}.` : '', `우리 리그: ${L.season}시즌 ${L.phase === 'season' ? `${L.day + 1}일째, ${teamInfo(L.my).short} ${myRank(L).rank}위` : '끝'}.`, ...sgStatus(L)].filter(Boolean);
+  if(ab.season && L.phase !== 'done' && !ab.goal) ab.goal = abGoalPick(L, p, ab.role);
+  const note = [`${p.name}, ${p.age}세. ${A.n} ${ab.team}${ab.spot ? `, ${ab.spot}` : isPit(p) ? ` ${ab.role || p.role}` : ''}.`,
+    `적응도 ${ab.adapt}. 피로 ${c.fatigue || 0}. 컨디션 ${COND[p.cond || 0]}. 가진 돈 ${won(c.money)}.`,
+    ab.season && ab.tw + ab.tl ? `${ab.team}: ${ab.tw}승 ${ab.tl}패, 지구 ${abRank(ab)}위.` : '',
+    ab.season && ab.st.g ? `이번 시즌 내 기록: ${abLine(p, ab.st)}.` : '',
+    ab.goal && L.phase !== 'done' && ab.season ? `${AB_MON[ab.month]} 목표: ${abGoalText(ab.goal)} (이루면 상금 ${won(200)}, 인기 2).` : '',
+    `우리 리그: ${L.season}시즌 ${L.phase === 'season' ? `${L.day + 1}일째, ${teamInfo(L.my).short} ${myRank(L).rank}위` : '끝'}.`, ...sgStatus(L)].filter(Boolean);
   const common = [
     { n:5, t:'사람들에게 연락하기', act: v => go(peopleScreen, v) }, { n:6, t:'이야기와 사람들', act: v => go(sagaMenu, v) },
     { n:7, t:'내 가방', act: v => go(bagScreen, v) }, { n:8, t:'우리 리그 순위', act: v => go(standScreen, v) }, { n:9, t:'은퇴하기와 설정', act: v => go(careerSet, v) }];
-  if(L.phase !== 'done') return { q:`${ab.season}번째 시즌 ${AB_MON[ab.month]}입니다. 이번 달은 무엇에 집중할까요?`, note, back: v => go(homeScreen, v), opts:[
-    ...AB_FOCUS.map((F, i) => ({ n: i + 1, t:`${AB_MON[ab.month]}: ${F.n}`, s:F.s, act: v => { const out = abroadMonth(L, i); saveLeague(); go(careerHome, v, out); } })), ...common] };
+  if(L.phase !== 'done') return { q:`${ab.season}번째 시즌 ${AB_MON[ab.month]}입니다.`, note, back: v => go(homeScreen, v), opts:[
+    { n:1, t:`${AB_MON[ab.month]} 계획 세우기`, s:'이번 달에 무엇에 힘쓸지 고르면 한 달이 지나갑니다.', act: v => go(() => abroadPlan(L), v) }, ...common] };
   if(!ab.season) return { q:'출국을 앞두고 있습니다.', note, back: v => go(homeScreen, v), opts:[{ n:1, t:'출국하기 (새 시즌 시작)', act: v => careerNextSeason(v) }, ...common] };
   return { q:`${A.n} ${ab.season}번째 시즌이 끝났습니다. 다음 시즌은 어떻게 할까요?`, note, back: v => go(homeScreen, v), opts:[
     { n:1, t:'여기서 한 시즌 더 뛰기', s:'한 살 더 먹고 새 시즌을 시작합니다.', act: v => careerNextSeason(v) },
     { n:2, t:`${josa(teamInfo(L.my).name, '으로', '로')} 돌아가기`, s:'다음 시즌에 우리 팀 1군으로 돌아갑니다.', act: v => { SG(L).returning = true; careerNextSeason(v); } },
     { n:3, t:'은퇴하기', act: () => openDlg('은퇴하기', ['정말 은퇴할까요? 되돌릴 수 없습니다.'], [{ label:'은퇴하기', act: () => careerRetire('click') }, { label:'그만두기' }]) },
     ...common] };
+}
+// 이번 달 계획 고르기: 여섯 가지 중 하나. 피로가 높으면 몸 관리를 먼저 권함
+function abroadPlan(L){
+  const c = C(L), ab = c.ab, tired = (c.fatigue || 0) > 70;
+  const note = [`피로 ${c.fatigue || 0}${tired ? ' (높음: 70을 넘으면 경기력이 떨어집니다)' : ''}. 적응도 ${ab.adapt}.`, ab.goal ? `이번 달 목표: ${abGoalText(ab.goal)}.` : '', ab.boost ? `지난달 분석 덕분에 이번 달 경기력 +${ab.boost}.` : ''].filter(Boolean);
+  return { q:`${AB_MON[ab.month]}에는 무엇에 힘쓸까요?`, note, back: v => go(careerHome, v), opts:[
+    ...AB_FOCUS.map((F, i) => ({ n: i + 1, t:F.n, s:F.s, act: v => { const out = abroadMonth(L, i); saveLeague(); go(careerHome, v, out); } })),
+    { n:9, t:'돌아가기', act: v => go(careerHome, v) }] };
 }
 
 /* ---------- 원래 육성 흐름에 끼우기 ---------- */
@@ -1425,7 +1496,7 @@ function abroadHome(L){
     if(back) c.where = 'minor';
     const sum = L.phase === 'done' ? sgSummary(L) : []; s.burst = 0;   // 못 본 시즌 끝 이야기는 요약
     const r = next0(L); if(sum.length) r.out.unshift(...sum);
-    if(c.where === 'abroad'){ c.camp = 0; c.ab.season++; c.ab.month = 0; c.ab.st = {}; r.out.push(`${AB_LG[c.ab.lg].n} ${c.ab.team}에서 ${c.ab.season}번째 시즌을 시작합니다. 적응도 ${c.ab.adapt}.`); }
+    if(c.where === 'abroad'){ c.camp = 0; c.ab.season++; c.ab.month = 0; c.ab.st = {}; c.ab.tw = 0; c.ab.tl = 0; c.ab.tr = null; c.ab.goals = 0; c.ab.goal = abGoalPick(L, c.p, c.ab.role); r.out.push(`${AB_LG[c.ab.lg].n} ${c.ab.team}에서 ${c.ab.season}번째 시즌을 시작합니다. 적응도 ${c.ab.adapt}.`); }
     if(back){ delete s.returning; r.out.push(...abroadRejoin(L)); }
     return r;
   };
