@@ -477,6 +477,7 @@ voiceUI();
     LSRC = 'career'; const L = typeof LG === 'function' && LG(); if(!L) return;
     if(ff === 'post' || ff === 'mk'){ while(L.phase === 'season' && L.sched.length - L.day > 1) leagueAdvance(L, null); if(ff === 'mk'){ const o = Object.keys(L.teams).filter(k => k !== L.my); L.sched.push([{ a:o[0], h:o[1], mk:1 }]); leagueAdvance(L, null); } else while(L.phase === 'season') leagueAdvance(L, null); }
     if(ff === 'done') while(L.phase !== 'done') leagueAdvance(L, null);
+    if(ff === 'sp' && typeof spGive === 'function') spGive(L, 1, '시험용으로 받은 포인트');
     try { localStorage.removeItem('bb_game'); } catch(e){}
     saveLeague(); location.replace(location.href.replace(/[?&]ff=\w+/, ''));
   } catch(e){ console.error(e); } }, 300));
