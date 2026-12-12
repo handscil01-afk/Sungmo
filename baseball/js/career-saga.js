@@ -89,7 +89,16 @@ function giveSkill(L, id){
   return `특수 능력 「${k.n}」을 얻었습니다! ${k.d}`;
 }
 const skillText = p => (p.sk || []).map(id => (skillOf(id) || {}).n).filter(Boolean).join(', ') || '없음';
-const spGive = (L, n) => { SG(L).sp += n; return `능력 포인트 ${n} 얻음 (지금 ${SG(L).sp}).`; };
+// 능력 포인트: 받은 때와 까닭을 남겨, 이야기 단추의 빨간 점이 왜 떴는지 이야기 화면에서 보여 줌 (사용자 요청 12-12)
+const spFresh = L => (SG(L).spNew || []).some(x => !x.seen);
+const spGive = (L, n, why) => { const s = SG(L); s.sp += n; (s.spNew ||= []).push({ n, season:L.season, day:L.day + 1, why: why || '' }); if(s.spNew.length > 12) s.spNew.shift(); return `능력 포인트 ${n} 얻음 (지금 ${s.sp}).`; };
+// 새로 받은 포인트의 까닭: 따로 적은 것이 없으면 같은 날 지난 이야기 기록에서 찾음
+function spNewLines(L){
+  const s = SG(L), list = (s.spNew || []).filter(x => !x.seen); if(!list.length) return [];
+  const why = x => x.why || ((s.log || []).filter(l => l.season === x.season && l.day === x.day).pop() || {}).t || '이야기에서 고른 답';
+  const tot = list.reduce((a, x) => a + x.n, 0);
+  return [`새로 받은 능력 포인트 ${tot}점 (그래서 이야기에 알림 점이 떴습니다. 특수 능력 배우기나 능력치 올리기에 쓸 수 있습니다)`, ...list.slice(-4).reverse().map(x => `${x.season}시즌 ${x.day}일째 +${x.n}: ${why(x)}`)];
+}
 
 /* ---------- 시즌 목표 ---------- */
 const GOAL_STAT = {
@@ -167,7 +176,7 @@ function chalCheck(L, x){
     let ok = false; try { ok = !!ch.chk(L, c, p, x || {}, s); } catch(e){ ok = false; }
     if(!ok) return;
     s.done.push(ch.id); c.money = (c.money || 0) + 100;
-    out.push(`도전 과제 달성: ${ch.n}! ${spGive(L, ch.sp || 1)} 상금 ${won(100)}.`);
+    out.push(`도전 과제 달성: ${ch.n}! ${spGive(L, ch.sp || 1, `도전 과제 ${ch.n}`)} 상금 ${won(100)}.`);
     crLog(L, `도전 과제 달성: ${ch.n}.`);
   });
   return out;
@@ -661,7 +670,7 @@ function natPlay(L, k){
   s.medals.push({ season:n.season, name:n.name, m:end });
   out.push(`${n.name}, 대한민국 ${end === 'gold' ? '우승! 금메달입니다!' : end === 'silver' ? '준우승, 은메달입니다.' : end === 'semi' ? '4강에서 멈췄습니다.' : '조별 리그에서 탈락했습니다.'}`);
   const fame = { gold:10, silver:6, semi:4, group:2 }[end], sp = { gold:2, silver:1, semi:1, group:1 }[end];
-  c.fame += fame; out.push(`인기 ${fame} 올랐습니다.`, spGive(L, sp));
+  c.fame += fame; out.push(`인기 ${fame} 올랐습니다.`, spGive(L, sp, `국가대표 ${n.name} ${medal}`));
   if(end === 'gold'){ c.money += 500; out.push(`포상금 ${won(500)}.`, giveSkill(L, 'nation')); if(/아시안게임/.test(n.name) && !s.mil){ s.mil = true; out.push('병역 특례 혜택을 받았습니다! 군 복무 걱정 없이 야구에 전념할 수 있습니다.'); } }
   crLog(L, `${n.name} 국가대표: ${medal}.`); sgLog(L, `국가대표 ${n.name}: ${medal}`);
   s.nat = null;
@@ -1109,7 +1118,7 @@ function sgSeasonEnd(L){
   const g = s.goal;
   if(g && g.season === L.season && !g.paid && c.where !== 'abroad'){
     const r = goalProgress(L), T = GOAL_TIER[g.tier]; g.paid = true;
-    if(r && r.ok){ s.goalWins = (s.goalWins || 0) + 1; c.money += T.money; c.fame += T.fame; out.push(`시즌 목표 달성: ${g.text}! 상금 ${won(T.money)}, 인기 ${T.fame}.`, spGive(L, T.sp)); crLog(L, `${L.season}시즌 목표 달성: ${g.text}.`); }
+    if(r && r.ok){ s.goalWins = (s.goalWins || 0) + 1; c.money += T.money; c.fame += T.fame; out.push(`시즌 목표 달성: ${g.text}! 상금 ${won(T.money)}, 인기 ${T.fame}.`, spGive(L, T.sp, `시즌 목표 ${g.text}`)); crLog(L, `${L.season}시즌 목표 달성: ${g.text}.`); }
     else out.push(`시즌 목표(${g.text})는 이루지 못했습니다. ${r && g.k !== 'up' && g.k !== 'mg' ? `${r.now}/${g.target}.` : ''} 다음 시즌에 다시 도전합시다.`);
   }
   out.push(...chalCheck(L, {}));
@@ -1288,13 +1297,15 @@ function heroAct(id, kind, via){
 }
 
 /* ---------- 이야기 메뉴 ---------- */
-const sagaSub = L => { const s = SG(L); return `능력 포인트 ${s.sp}${s.lover ? `, 연인 ${HEROES[s.lover].n}` : ''}${s.goal && s.goal.season === L.season ? `, 시즌 목표 ${s.goal.text}` : ''}`; };
+const sagaSub = L => { const s = SG(L); return `${spFresh(L) ? '새 능력 포인트 받음, ' : ''}능력 포인트 ${s.sp}${s.lover ? `, 연인 ${HEROES[s.lover].n}` : ''}${s.goal && s.goal.season === L.season ? `, 시즌 목표 ${s.goal.text}` : ''}`; };
 function sagaMenu(){
   const L = CR(), c = C(L), p = myP(L), s = SG(L), learned = (p.sk || []).filter(id => !(skillOf(id) || {}).special).length;
   const fit = CHAL.filter(x => !(x.bat && isPit(p)) && !(x.pit && !isPit(p)));
-  return { kind:'sg-menu', title:'이야기와 사람들', q:'이야기와 사람들입니다.', note: sgStatus(L), back: v => go(careerHome, v), opts:[
-    { n:1, sgi:'skill', t:'특수 능력 배우기', s:`능력 포인트 ${s.sp}, 배운 능력 ${learned}/${SKILL_MAX}`, act: v => go(() => skillScreen(0), v) },
-    { n:2, sgi:'up', t:'능력치 올리기', s:'능력 포인트 1로 고른 능력치의 성장 점수 10을 얻습니다.', act: v => go(spTrainScreen, v) },
+  const fresh = spNewLines(L); (s.spNew || []).forEach(x => { x.seen = true; });   // 한 번 보면 알림 점은 꺼짐 (포인트는 그대로)
+  if(fresh.length) saveLeague();
+  return { kind:'sg-menu', title:'이야기와 사람들', q: fresh.length ? `이야기와 사람들입니다. ${fresh[0]}.` : '이야기와 사람들입니다.', spNew: fresh, note: [...fresh.slice(1).map(x => `${x}.`), ...sgStatus(L)], back: v => go(careerHome, v), opts:[
+    { n:1, sgi:'skill', hot: fresh.length > 0, t:'특수 능력 배우기', s:`능력 포인트 ${s.sp}, 배운 능력 ${learned}/${SKILL_MAX}`, act: v => go(() => skillScreen(0), v) },
+    { n:2, sgi:'up', hot: fresh.length > 0 && s.sp > 0, t:'능력치 올리기', s:'능력 포인트 1로 고른 능력치의 성장 점수 10을 얻습니다.', act: v => go(spTrainScreen, v) },
     { n:3, sgi:'goal', t:'시즌 목표', s: goalLine(L) || '아직 정하지 않았습니다.', act: v => go(goalScreen, v) },
     { n:4, sgi:'chal', t:'도전 과제', s:`${s.done.length}/${fit.length} 달성`, act: v => go(() => chalScreen(0), v) },
     { n:5, sgi:'people', t:'사람 만나기', s:`만난 사람 ${Object.keys(s.met).length}명${s.lover ? `, 연인 ${HEROES[s.lover].n}` : ''}`, act: v => go(peopleScreen, v) },

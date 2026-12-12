@@ -481,3 +481,25 @@ html.skin .pic.skp{ width:1.6em; height:1.6em; vertical-align:middle; filter:dro
 html.skin .mg-b .pic.skp{ width:2rem; height:2rem; } html.skin .mg-tell .pic.skp{ width:1.6rem; height:1.6rem; flex:none; }
 html.skin .sgc-m .pic.skp{ width:100%; height:100%; }
 html.skin .pic.dl-bi{ width:1.8rem; height:1.8rem; }
+
+/* ===== 2026-12-12: 이야기 알림 까닭 · 메달 칸 글씨 · 시상식 ===== */
+/* 새 능력 포인트를 받아 이야기 단추에 점이 떴을 때: 이야기 화면 맨 위에 까닭, 쓸 수 있는 칸에 '새 포인트' 표 */
+html.skin .sgm-new{ display:grid; gap:2px; padding:8px 12px; border-radius:14px; background:#fff4d0; border:2px solid #e0a800; color:#3a2a00; }
+html.skin .sgm-new b{ display:flex; align-items:center; gap:6px; font-size:.92rem; font-weight:900; }
+html.skin .sgm-new b .rdot{ position:static; flex:none; width:.7rem; height:.7rem; }
+html.skin .sgm-new small{ font-size:.76rem; font-weight:700; color:#5a4300; line-height:1.3; }
+html.skin .sgm-new small.hint{ color:#7a5c00; }
+html.skin .sgm-c.hot{ border-color:#e0a800; box-shadow:0 0 0 2px #ffd84d; }
+html.skin .sgm-tag{ margin-left:auto; flex:none; align-self:flex-start; font-style:normal; font-size:.64rem; font-weight:900; color:#fff; background:#ff2d4d; padding:1px 7px; border-radius:999px; white-space:nowrap; }
+/* 국가대표 기록의 금·은메달 칸: 밝은 바탕이면 글씨는 늘 진하게 (어두운 화면에서 흰 글씨가 안 보이던 것) */
+html.skin .sgw-sum .gold, html.skin .sgw-sum .silver{ color:#1f1a10; }
+html.skin .sgw-sum .gold small{ color:#7a5200; } html.skin .sgw-sum .silver small{ color:#4f5b70; }
+html.skin .sgw-sum .gold b{ color:#6a4300; } html.skin .sgw-sum .silver b{ color:#2b3546; }
+@media (prefers-color-scheme:dark){
+  html.skin.sk-menu .sgm-new{ background:rgba(245,196,67,.16); border-color:#b8901f; color:var(--cd-ink); }
+  html.skin.sk-menu .sgm-new small, html.skin.sk-menu .sgm-new small.hint{ color:#e8d9a8; }
+  html.skin.sk-menu .sgw-sum .gold{ background:rgba(255,194,26,.2); border-color:#b8901f; }
+  html.skin.sk-menu .sgw-sum .silver{ background:rgba(201,210,224,.16); border-color:#7f8aa0; }
+  html.skin.sk-menu .sgw-sum .gold b{ color:#ffd84d; } html.skin.sk-menu .sgw-sum .gold small{ color:#f1d58a; }
+  html.skin.sk-menu .sgw-sum .silver b{ color:#e6ebf3; } html.skin.sk-menu .sgw-sum .silver small{ color:#b9c3d4; }
+}

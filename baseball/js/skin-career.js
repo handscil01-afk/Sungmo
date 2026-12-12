@@ -97,7 +97,7 @@ function crHome(S){
     return `<nav class="crnav${lo ? ' n6' : ''}" aria-label="육성 메뉴"><span class="nv on" aria-hidden="true">${hubIco('home')}<b>라커룸</b></span>
     ${nv(train, 'nv', trainIco(isPit(p) ? 5 : 0), '훈련', !S.trained && c.hurt <= 0)}
     ${nv(visit, 'nv', '<span class="mapico" aria-hidden="true"></span>', '마을', !L2)}
-    ${nv(saga, 'nv', hubIco('saga'), '이야기', !!(sgs && sgs.sp > 0))}
+    ${nv(saga, 'nv', hubIco('saga'), '이야기', !!(sgs && typeof spFresh === 'function' && spFresh(L)))}
     ${lo ? `<button type="button" class="nv" data-sk="opt" data-n="${lo.n}" aria-label="${esc(lo.t)}">${lface}<b>${sgs && sgs.married ? '가족' : '연인'}</b>${fxDot(!!(sgs && sgs.date !== dayKey(L)))}</button>` : ''}
     ${nv(info, 'nv', crFace(crFaceOf(L, c, p), col, 'sm', L.my), '내 선수', false)}</nav>`; })()}`;
 }
@@ -511,9 +511,12 @@ function sgMenu(S){
   const L = crL(); if(!L || !L.career) return null;
   const list = (S.opts || []).filter(o => !o.hide && o.sgi), back = (S.opts || []).find(o => !o.hide && !o.sgi);
   const order = ['skill', 'up', 'goal', 'chal', 'people', 'log', 'world', 'family'], items = order.map(k => list.find(o => o.sgi === k)).filter(Boolean);
-  const st = (S.note || []).filter(l => !/^시즌 목표/.test(l)).slice(0, 3).map(l => `<p>${esc(l)}</p>`).join('');   // 시즌 목표 줄은 아래 카드에 이미 있어 빼서 길어도 넘치지 않게
-  return `${sgSay(S)}${st ? `<div class="sgm-st panel">${st}</div>` : ''}
-    <div class="sgm-g${items.length >= 8 ? ' many' : ''}">${items.map((o, i) => `<button type="button" class="sgm-c${i === items.length - 1 && items.length % 2 ? ' wide' : ''}" data-sk="opt" data-n="${o.n}">${sagaIco(o.sgi)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('')}</div>
+  const nw = S.spNew || [], skip = nw.length ? nw.length - 1 : 0;
+  // 새 능력 포인트를 받아 알림 점이 떴으면 맨 위에 까닭을 보여 줌 (사용자 요청 12-12). 그때는 상태 줄을 하나만
+  const fresh = nw.length ? `<div class="sgm-new" role="status"><b><i class="rdot" aria-hidden="true"></i>${esc(nw[0].replace(/\s*\(.*$/, ''))}</b>${nw.slice(1, 3).map(l => `<small>${esc(l)}</small>`).join('')}<small class="hint">특수 능력 배우기나 능력치 올리기에 쓸 수 있습니다.</small></div>` : '';
+  const st = (S.note || []).slice(skip).filter(l => !/^시즌 목표/.test(l)).slice(0, nw.length ? 1 : 3).map(l => `<p>${esc(l)}</p>`).join('');   // 시즌 목표 줄은 아래 카드에 이미 있어 빼서 길어도 넘치지 않게
+  return `${sgSay(S)}${fresh}${st ? `<div class="sgm-st panel">${st}</div>` : ''}
+    <div class="sgm-g${items.length >= 8 ? ' many' : ''}">${items.map((o, i) => `<button type="button" class="sgm-c${i === items.length - 1 && items.length % 2 ? ' wide' : ''}${o.hot ? ' hot' : ''}" data-sk="opt" data-n="${o.n}">${sagaIco(o.sgi)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span>${o.hot ? '<em class="sgm-tag">새 포인트</em>' : ''}</button>`).join('')}</div>
     ${back ? `<button type="button" class="pp-back" data-sk="opt" data-n="${back.n}">${skIco('back')}<b>${esc(back.t)}</b></button>` : ''}`;
 }
 function sgSkill(S){

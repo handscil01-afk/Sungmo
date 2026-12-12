@@ -460,3 +460,37 @@ voiceUI();
   else if(!SET.view) go(() => viewScreen(v => go(homeScreen, v)), 'init');
   else go(homeScreen, 'init');
 })();
+
+/* ---------- 시험용 (주소에 dbg=1이 있을 때만): dark=1 어두운 화면 강제, cscan=1 안 보이는 글씨 찾기 ---------- */
+(function devCheck(){
+  if(typeof location === 'undefined' || !/[?&]dbg=1/.test(location.search)) return;
+  const q = location.search;
+  if(/[?&]dark=1/.test(q)) window.addEventListener('load', () => {
+    let css = '';
+    for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; }
+      for(const r of rs) if(r.media && /prefers-color-scheme:\s*dark/.test(r.conditionText || r.media.mediaText)) for(const x of r.cssRules) css += x.cssText + '\n'; }
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  });
+  if(!/[?&]cscan=1/.test(q)) return;
+  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  function bgOf(el){ for(let e = el; e && e.nodeType === 1; e = e.parentElement){ const cs = getComputedStyle(e); if(cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null; const g = cs.backgroundImage.match(/rgba?\([^)]*\)|#[0-9a-f]{3,6}/i); if(g && /gradient/.test(cs.backgroundImage)) return rgb(g[0]); const c = rgb(cs.backgroundColor); if(c.length >= 3 && (c[3] ?? 1) > .5) return c; } return [255, 255, 255]; }
+  let box = null, t = 0;
+  function scan(){
+    const bad = [];
+    document.querySelectorAll('#app *, .sk-body *, body > *:not(script) *').forEach(el => {
+      if(el === box || (box && box.contains(el))) return;
+      const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if(!own) return;
+      const r = el.getBoundingClientRect(); if(!r.width || !r.height) return;
+      const cs = getComputedStyle(el); if(cs.visibility === 'hidden' || +cs.opacity < .2) return;
+      const bg = bgOf(el); if(!bg) return;
+      const k = ratio(rgb(cs.color), bg);
+      el.style.outline = k < 2.6 ? '2px dashed red' : '';
+      if(k < 2.6) bad.push(`${k.toFixed(1)} ${el.textContent.trim().slice(0, 14)}`);
+    });
+    if(!box){ box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;font:11px/1.3 sans-serif;background:#000;color:#ff0;padding:2px 4px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(box); }
+    box.textContent = `안 보이는 글씨 ${new Set(bad).size}: ${[...new Set(bad)].slice(0, 6).join(' | ')}`;
+  }
+  new MutationObserver(ms => { if(box && ms.every(m => box.contains(m.target))) return; clearTimeout(t); t = setTimeout(scan, 400); }).observe(document.documentElement, { subtree:true, childList:true });
+})();

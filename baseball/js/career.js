@@ -145,11 +145,20 @@ function careerHome(){
   // 선발 투수는 로테이션 차례가 아닌 날엔 경기를 지켜봄
   const offDay = first && g && isPit(p) && p.role === '선발' && T0().sp[T0().rot % T0().sp.length].id !== c.id;
   function T0(){ return L.teams[L.my]; }
+  // 내 경기가 없는 날(1군인데 우리 팀 경기가 없음, 포스트시즌의 2군): 2군 경기 대신 한 번에 넘기기
+  const postOut = L.phase === 'post' && (c.where !== 'team' || !(L.post && L.post.seeds.includes(L.my)));
+  const skip = done || saved ? null
+    : postOut ? (c.where !== 'team' ? { t:'포스트시즌 넘기기', s:'2군은 포스트시즌에 경기가 없습니다. 끝까지 한 번에 넘기고 결과만 봅니다.' } : { t:'포스트시즌 넘기기', s:'우리 팀은 포스트시즌에 나가지 못했습니다. 끝까지 한 번에 넘기고 결과만 봅니다.' })
+    : c.hurt > 0 ? null
+    : first && !g ? (L.phase === 'season' ? { t:'경기 없는 날 넘기기', s:'우리 팀은 오늘 경기가 없습니다. 다른 팀의 미뤄진 경기만 열립니다.' }
+      : { t:'우리 팀 경기까지 넘기기', s:'다른 팀 시리즈가 끝나 우리 팀 차례가 올 때까지 한 번에 넘깁니다.' })
+    : null;
   return { kind:'cr-home', top: careerTop(L), q: done ? '시즌이 끝났습니다. 다음 시즌을 시작할까요?' : '오늘은 무엇을 할까요?', back: v => go(homeScreen, v), note: careerStatus(L), trained, offDay, opts:[
     done ? { n:1, key:'play', t:'다음 시즌 시작', s:'한 살 더 먹고, 나이에 따라 능력치가 바뀝니다.', act: v => careerNextSeason(v) }
-      : { n:1, key:'play', t: saved ? '진행 중인 경기 이어하기' : c.hurt > 0 ? '쉬면서 회복하기' : offDay ? '오늘 경기 보기 (등판 차례 아님)' : first ? (g ? '오늘 1군 경기 하기' : '포스트시즌 결과 보기') : '퓨처스리그(2군) 경기 하기',
+      : skip ? { n:1, key:'play', t: skip.t, s: skip.s, act: v => careerSkipDays(v) }
+      : { n:1, key:'play', t: saved ? '진행 중인 경기 이어하기' : c.hurt > 0 ? '쉬면서 회복하기' : offDay ? '오늘 경기 보기 (등판 차례 아님)' : first ? '오늘 1군 경기 하기' : '퓨처스리그(2군) 경기 하기',
           s: saved ? situation(saved.G) : offDay ? '선발 로테이션 차례가 아니라 결과만 봅니다.' : c.hurt > 0 ? '' : '직접 하기 · 맡기고 결과 듣기 · 건너뛰기 가운데 고릅니다.',
-          act: v => saved ? resumeGame(v) : c.hurt > 0 ? careerRest(v) : offDay ? careerSimDay(v) : first && g ? go(() => careerGameChoice(false), v) : L.phase === 'season' ? go(() => careerGameChoice(true), v) : careerMinorDay(v) },
+          act: v => saved ? resumeGame(v) : c.hurt > 0 ? careerRest(v) : offDay ? careerSimDay(v) : first ? go(() => careerGameChoice(false), v) : go(() => careerGameChoice(true), v) },
     { n:2, key:'train', t: trained ? '오늘 훈련은 마쳤습니다' : '훈련하기', hide: done || c.hurt > 0, s:'경기 전에 하루 한 번 훈련합니다.', act: v => trained ? speak('오늘 훈련은 이미 했습니다.') : go(trainScreen, v) },
     { n:3, key:'visit', t:'어디 가기', s:`용품점, 내 가방, 팬 사인회, 특별 코치, ${c.hurt > 0 ? '재활 센터' : '마사지 숍'}. 가진 돈 ${won(c.money || 0)}`, act: v => go(visitScreen, v) },
     { n:4, key:'bag', t:'내 가방', s:`장비: ${equipText(L)}`, act: v => go(bagScreen, v) },
@@ -401,10 +410,45 @@ function careerMinorDay(via, listen){
     const all = leagueAdvance(L, null);
     const today = all.find(x => x.includes(teamName(L.my)));
     if(today) out.push(`오늘 1군 경기: ${today}.`);
-  } else {
-    out.push(...leagueAdvance(L, null).map(x => `포스트시즌: ${x}.`));
-  }
+  } else { careerSkipDays(via); return; }
   out.push(...careerAfterDay(L));
+  saveLeague(); go(careerHome, via, out);
+}
+// 내 경기가 없는 날을 한 번에 넘김: 정규 시즌 끝의 연기 경기 날(우리 팀 경기 없음), 우리 팀이 없는 포스트시즌.
+// 우리 팀이 포스트시즌에 나가면 우리 팀 경기 날에서 멈춤. 날마다 나오던 소식은 모아서 정리한 몇 줄로만 알려 줌
+const skipWhy = L => L.phase === 'season' ? 'season' : L.post && !L.post.seeds.includes(L.my) ? 'out' : C(L).where !== 'team' ? 'minor' : 'wait';
+function careerSkipDays(via){
+  const L = CR(), c = C(L), p = myP(L), why = skipWhy(L), mine = [];
+  const myRes = [];
+  let days = 0, sDays = 0;
+  leagueNews(L);   // 넘기기 전까지 쌓인 소식은 이미 들은 것으로
+  while(L.phase !== 'done' && days < 120){
+    const g = myGameToday(L);
+    if(g && c.where === 'team') break;   // 우리 팀 1군 경기 날: 여기서 멈추고 직접 함
+    if(L.phase === 'season' && c.where === 'minor' && days) break;   // 2군 선수는 정규 시즌이면 하루만
+    const inSeason = L.phase === 'season', res = leagueAdvance(L, null); if(!res.length) break;
+    days++; if(inSeason) sDays++;
+    const t = res.find(x => x.includes(teamName(L.my))); if(t) myRes.push(t);
+    addFatigue(c, -4 - 2 * (c.home || 0));
+    if(c.hurt > 0){ c.hurt--; if(!c.hurt){ heal(p, c); mine.push('부상에서 돌아왔습니다!'); } }
+    mine.push(...payDay(L));
+  }
+  if(typeof badgeCheck === 'function') badgeCheck(L);
+  // 소식 정리: 시리즈 결과·우승·시즌 끝 소식만, 그 밖의 경기 하나하나는 세지 않음
+  const news = leagueNews(L), keep = news.filter(x => /끝!|우승|정규 시즌 끝|신기록|대기록/.test(x));
+  const out = [];
+  if(why === 'season'){
+    out.push(`우리 팀 경기가 없는 날 ${sDays}일을 넘겼습니다. 다른 팀들이 비로 미뤄진 경기를 치렀습니다.`);
+    if(days > sDays) out.push(L.phase === 'done' ? (L.post.seeds.includes(L.my) ? '포스트시즌도 끝까지 넘겼습니다.' : '우리 팀은 포스트시즌에 나가지 못해 포스트시즌도 한 번에 넘겼습니다.') : `포스트시즌에서 우리 팀 차례를 기다리며 ${days - sDays}일을 더 넘겼습니다.`);
+  }
+  else if(why === 'out') out.push(L.phase === 'done' ? `우리 팀은 포스트시즌에 나가지 못해 ${L.season}시즌 포스트시즌을 한 번에 넘겼습니다.` : `포스트시즌 ${days}일을 넘겼습니다.`);
+  else if(why === 'minor') out.push(L.phase === 'done' ? `2군은 포스트시즌에 경기가 없어 ${L.season}시즌 포스트시즌을 한 번에 넘겼습니다.` : `포스트시즌 ${days}일을 넘겼습니다.`);
+  else out.push(L.phase === 'done' ? '포스트시즌이 끝났습니다.' : `우리 팀 다음 경기 전까지 ${days}일을 넘겼습니다.`);
+  out.push(...keep.slice(-6));
+  if(myRes.length && why !== 'season') out.push(`우리 팀 경기: ${myRes.join(', ')}.`);
+  const left = myGameToday(L);
+  if(L.phase !== 'done' && left && c.where === 'team') out.push(`이제 ${left.label || '오늘 경기'}입니다. 우리 팀 경기를 직접 할 수 있습니다.`);
+  out.push(...mine.filter(Boolean));
   saveLeague(); go(careerHome, via, out);
 }
 function careerRest(via){
