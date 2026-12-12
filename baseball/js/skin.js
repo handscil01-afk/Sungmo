@@ -366,7 +366,17 @@ function pctChips(s){
   return `<span class="pct">${out.map(([n, v], i) => `<span class="pr"><span class="pn">${esc(n)}</span><span class="pb"><i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i></span><b>${v}%</b></span>`).join('')}</span>`;
 }
 const TONE = t => /^강하게|풀스윙|정면 승부|스트라이크로/.test(t) ? 'r' : /^맞히기|유인구/.test(t) ? 'b' : /^지켜|고의|신청하지|받아들이/.test(t) ? 's' : /번트|도루|히트/.test(t) ? 'g' : 'o';
+// 간단 모드 수비: 구종(과 익힌 폼)을 단추 줄로 바로 고름 (한 번 누르면 바뀌고, 바꾸기 전까지 그대로 던짐)
 function optsHTML(S, game){
+  const spt = game && (S.opts || []).find(o => o.key === 'spt' && !o.hide);
+  if(!spt || typeof spPick !== 'function') return optsHTML0(S, game);
+  const c = spPick(), P = c.P, many = P.forms && P.forms.length > 1;
+  const pts = `<div class="pt-row" role="group" aria-label="구종">${P.pitches.map(x => `<button type="button" class="pt${c.t === x.t ? ' on' : ''}" data-sk="spt" data-t="${x.t}" aria-pressed="${c.t === x.t}"><b>${esc(PITCH[x.t].name)}</b><small><i class="g g-${grade(x.g)}">${grade(x.g)}</i>${expVel(P, x.t, 5, c.f)}km</small></button>`).join('')}</div>`;
+  const fms = many ? `<div class="seg sp-fm" role="group" aria-label="투구폼">${P.forms.map(x => `<button type="button" class="${c.f === x.f ? 'on' : ''}" data-sk="spf" data-f="${x.f}" aria-pressed="${c.f === x.f}" title="${esc(FORM[x.f].name)}, 익숙함 ${x.g}">${esc(FORM[x.f].short)}</button>`).join('')}</div>` : '';
+  const note = spt.note ? `<p class="sp-note">${esc(spt.note)}</p>` : '';
+  return `<div class="sp-strip">${pts}${fms}${note}</div>` + optsHTML0({ ...S, opts: S.opts.filter(o => o.key !== 'spt' && o.key !== 'spf') }, game);
+}
+function optsHTML0(S, game){
   const want = (S.opts || []).filter(o => !o.hide);
   const minor = game ? want.filter(o => o.key === 'status' || MINOR.test(o.t)) : [];
   const major = want.filter(o => !minor.includes(o));
@@ -411,11 +421,14 @@ function pitchDeck(S){
   const key = `${G.at}:${G.seq}:${G.pa}:${G.pitchNo}`;
   if(!SK.pc || SK.pc.key !== key){
     const last = F.lastSel && F.lastSel.k === 'pitch' && P.pitches.some(x => x.t === F.lastSel.t) ? F.lastSel.t : null;
-    SK.pc = { key, t: p.pt ? (SK.pc && SK.pc.keepT && P.pitches.some(x => x.t === SK.pc.keepT) ? SK.pc.keepT : last || P.pitches[0].t) : null, r:null, c:null, e:'edge', w:5 };
+    const keepF = SK.pc && SK.pc.keepF && (P.forms || []).some(x => x.f === SK.pc.keepF) ? SK.pc.keepF : null;
+    SK.pc = { key, t: p.pt ? (SK.pc && SK.pc.keepT && P.pitches.some(x => x.t === SK.pc.keepT) ? SK.pc.keepT : last || P.pitches[0].t) : null, r:null, c:null, e:'edge', w:5, f: manyForms(P) ? keepF || mainForm(P) : null };
   }
   const s = SK.pc;
   // 구종 카드
-  const pts = p.pt ? `<div class="pt-row">${P.pitches.map(x => `<button type="button" class="pt${s.t === x.t ? ' on' : ''}" data-sk="pt" data-t="${x.t}"><b>${esc(PITCH[x.t].name)}</b><small><i class="g g-${grade(x.g)}">${grade(x.g)}</i>${expVel(P, x.t, s.w)}km</small></button>`).join('')}</div>` : '';
+  const pts = p.pt ? `<div class="pt-row">${P.pitches.map(x => `<button type="button" class="pt${s.t === x.t ? ' on' : ''}" data-sk="pt" data-t="${x.t}"><b>${esc(PITCH[x.t].name)}</b><small><i class="g g-${grade(x.g)}">${grade(x.g)}</i>${expVel(P, x.t, s.w, s.f)}km</small></button>`).join('')}</div>` : '';
+  // 투구폼 (익힌 폼이 둘 이상일 때만)
+  const formSeg = manyForms(P) ? `<span class="seg-l">투구폼</span><div class="seg fm" role="group" aria-label="투구폼">${P.forms.map(x => `<button type="button" class="${s.f === x.f ? 'on' : ''}" data-sk="fm" data-f="${x.f}" title="${esc(FORM[x.f].name)}, 익숙함 ${x.g}">${esc(FORM[x.f].short)}</button>`).join('')}</div>` : '';
   // 스트라이크 존 (가운데 3×3 칸 = 존, 바깥 한 줄 = 빼는 공)
   let zone = '';
   if(p.loc !== 'none'){
@@ -453,13 +466,13 @@ function pitchDeck(S){
     ? `<span class="seg-l">붙이기</span><div class="seg" role="group" aria-label="붙이는 정도">${[['in', '안쪽'], ['edge', '구석'], ['out', '빼기']].map(([e, nm]) => `<button type="button" class="${s.e === e ? 'on' : ''}" data-sk="edge" data-e="${e}" title="${esc(EDGE[e].name)}">${nm}</button>`).join('')}</div>` : '';
   const ws = [3, 5, 8];
   const powUI = !p.pow ? '' : p.pow9
-    ? `<label class="pow9"><span>세기 <b>${s.w}</b> · ${esc(POWER[s.w].name)}${s.t ? ` · 약 ${expVel(P, s.t, s.w)}km` : ''}</span><input id="skPow" type="range" min="1" max="9" step="1" value="${s.w}"></label>`
-    : `<span class="seg-l">세기</span><div class="seg pw" role="group" aria-label="세기">${ws.map(w => `<button type="button" class="${s.w === w ? 'on' : ''}" data-sk="pw" data-w="${w}" title="${esc(POWER[w].name)}"><b>${({ 3:'살살', 5:'보통', 8:'전력' })[w]}</b>${s.t ? `<small>${expVel(P, s.t, w)}</small>` : ''}</button>`).join('')}</div>`;
+    ? `<label class="pow9"><span>세기 <b>${s.w}</b> · ${esc(POWER[s.w].name)}${s.t ? ` · 약 ${expVel(P, s.t, s.w, s.f)}km` : ''}</span><input id="skPow" type="range" min="1" max="9" step="1" value="${s.w}"></label>`
+    : `<span class="seg-l">세기</span><div class="seg pw" role="group" aria-label="세기">${ws.map(w => `<button type="button" class="${s.w === w ? 'on' : ''}" data-sk="pw" data-w="${w}" title="${esc(POWER[w].name)}"><b>${({ 3:'살살', 5:'보통', 8:'전력' })[w]}</b>${s.t ? `<small>${expVel(P, s.t, w, s.f)}</small>` : ''}</button>`).join('')}</div>`;
   const ready = (!p.pt || s.t) && (p.loc === 'none' || s.r != null);
-  const sum = [s.t ? PITCH[s.t].name : '', s.r != null ? (p.loc === 'full' ? ZONE_NAME[s.r][s.c] + (center ? '' : ' · ' + EDGE[s.e].name) : ['높게', '가운데 높이', '낮게'][s.r]) : (p.loc === 'none' ? '' : '코스를 고르세요'), p.pow ? POWER[s.w].name : ''].filter(Boolean).join(' · ');
+  const sum = [s.f ? FORM[s.f].name : '', s.t ? PITCH[s.t].name : '', s.r != null ? (p.loc === 'full' ? ZONE_NAME[s.r][s.c] + (center ? '' : ' · ' + EDGE[s.e].name) : ['높게', '가운데 높이', '낮게'][s.r]) : (p.loc === 'none' ? '' : '코스를 고르세요'), p.pow ? POWER[s.w].name : ''].filter(Boolean).join(' · ');
   const opt = n => (S.opts || []).find(o => !o.hide && String(o.n) === String(n));
   const util = [5, 6, 7, 8, 9, 0].map(opt).filter(Boolean);
-  return `<div class="pc">${pts}${zone}<div class="pc-side">${edgeSeg}${powUI}</div></div>
+  return `<div class="pc">${pts}${zone}<div class="pc-side">${formSeg}${edgeSeg}${powUI}</div></div>
     <button type="button" class="sk-go" data-sk="throw"${ready ? '' : ' disabled'}>${skIco('ball')}<span><b>던지기</b><small>${esc(sum)}</small></span></button>
     <div class="minors${util.length >= 4 ? ' stk' : ''}">${util.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: .*/, '작전').replace('포수 사인대로 던지기', '포수 사인').replace('수비 위치 바꾸기', '수비 위치').replace('지금 상황 확인', '상황').replace('지난 공 그대로', '지난 공'))}</span></button>`).join('')}</div>`;
 }
@@ -470,7 +483,8 @@ function pitchThrow(){
   if(p.loc === 'full' && s.r != null){ sel.r = s.r; sel.c = s.c; if(p.edge) sel.e = s.r === 1 && s.c === 1 ? 'in' : s.e; else if(s.r === 1 && s.c === 1) sel.e = 'in'; }
   if(p.loc === 'height' && s.r != null) sel.r = s.r;
   if(p.pow) sel.w = s.w;
-  SK.pc.keepT = s.t;
+  if(s.f) sel.f = s.f;
+  SK.pc.keepT = s.t; SK.pc.keepF = s.f;
   GS.sel = sel; stopAutoPlay(); submit('def', fillPitch(sel), 'click');
 }
 
@@ -499,7 +513,7 @@ function timingStart(n){
   if(!GS.pend.def && !needs(def) && !remote(def)) GS.pend.def = aiDefChoice(G);
   const D = GS.pend.def;
   if(!D || D.k !== 'pitch'){ GS.tm = null; choose(n, 'click'); return; }
-  const vel = expVel(curPitcher(G), D.t, D.w || 5), fast = PITCH[D.t].fast;
+  const vel = expVel(curPitcher(G), D.t, D.w || 5, D.f), fast = PITCH[D.t].fast;
   const T = clamp(0.5 + (158 - vel) * 0.022, 0.45, 1.25) * (fast ? 1 : 1.08), wind = 0.95;
   const st = $('#skStage');
   const ov = document.createElement('div'); ov.className = 'tmg'; ov.id = 'skTmg';
@@ -695,6 +709,8 @@ function skinClick(e){
   else if((a === 'vn' || a === 'vnall') && UI.S){ UI.S._vi = a === 'vnall' ? 1e9 : (UI.S._vi || 0) + 1; skinBody(); const o = $('#skBody .vn-opts:not(.wait) .vn-o'); const n = $('#skBody .vn-o.nx'); (n || o) && (n || o).focus({ preventScroll:true }); }
   else if(a === 'pg'){ SK.pgi = clamp(SK.pgi + Number(b.dataset.d), 0, (SK.pgn || 1) - 1); $('#skBody').querySelectorAll('.pg').forEach(paginate); }
   else if(a === 'pt' && SK.pc){ SK.pc.t = b.dataset.t; skinBody(); }
+  else if((a === 'spt' || a === 'spf') && typeof spSetPick === 'function'){ spSetPick(a === 'spt' ? { t:b.dataset.t } : { f:b.dataset.f }); rerender(); }
+  else if(a === 'fm' && SK.pc){ SK.pc.f = b.dataset.f; skinBody(); }
   else if(a === 'z' && SK.pc){
     const r = Number(b.dataset.r), c = b.dataset.c != null ? Number(b.dataset.c) : null, e2 = b.dataset.e;
     SK.pc.r = r; SK.pc.c = c;

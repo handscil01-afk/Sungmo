@@ -225,6 +225,8 @@ function onGuest(v){
   }
 }
 // 방장: 손님의 선택·작전 확인
+// 투구폼: 지금 투수가 익힌 폼만 (폼이 없는 투수는 늘 주 폼으로 던짐)
+const validForm = f => !!(f && FORM[f] && (curPitcher(G).forms || []).some(x => x.f === f));
 const VALID_PITCH = c => c && (c.k === 'ibb' || (c.k === 'pitch' && PITCH[c.t] && curPitcher(G).pitches.some(x => x.t === c.t)
   && [0, 1, 2].includes(c.r) && [0, 1, 2].includes(c.c) && ['in', 'edge', 'out'].includes(c.e) && Number.isInteger(c.w) && c.w >= 1 && c.w <= 9));
 const VALID_BAT = c => c && ['swing', 'power', 'contact', 'take', 'bunt', 'steal'].includes(c.k) && (c.s == null || (Number.isInteger(c.s) && c.s >= 1 && c.s <= 9)) && (c.aim == null || (Number.isInteger(c.aim.r) && Number.isInteger(c.aim.c) && c.aim.r >= 0 && c.aim.r <= 2 && c.aim.c >= 0 && c.aim.c <= 2)) && [null, 'fast', 'break'].includes(c.g ?? null) && (c.k !== 'steal' || stealCands(G).includes(c.from));
@@ -257,8 +259,16 @@ function onAct(v){
       if(c.k === 'hitrun' && !canSteal(G)) return;
       c = c.k === 'steal' ? { k:'steal', from:c.from } : { k:c.k };
     }
-    else if(G.mode === 'detail'){ if(role === 'def' ? !VALID_PITCH(c) : !VALID_BAT(c)) return; c = role === 'def' ? (c.k === 'ibb' ? { k:'ibb' } : { k:'pitch', t:c.t, r:c.r, c:c.c, e:c.e, w:c.w }) : { k:c.k, g:c.g ?? null, d: ['pull', 'oppo'].includes(c.d) ? c.d : null, from:c.from, s: c.s ?? null, aim: c.aim ? { r:c.aim.r, c:c.aim.c } : null, hr: !!c.hr && ['swing', 'power', 'contact'].includes(c.k) && G.bases[0] != null && G.bases[1] == null && canSteal(G) }; }
-    else if(!(role === 'def' ? ['attack', 'nibble', 'ibb'] : ['power', 'normal', 'contact', 'bunt', ...(G.unit === 'pitch' ? ['take'] : [])]).includes(c)) return;
+    else if(G.mode === 'detail'){ if(role === 'def' ? !VALID_PITCH(c) : !VALID_BAT(c)) return; c = role === 'def' ? (c.k === 'ibb' ? { k:'ibb' } : { k:'pitch', t:c.t, r:c.r, c:c.c, e:c.e, w:c.w, ...(validForm(c.f) ? { f:c.f } : {}) }) : { k:c.k, g:c.g ?? null, d: ['pull', 'oppo'].includes(c.d) ? c.d : null, from:c.from, s: c.s ?? null, aim: c.aim ? { r:c.aim.r, c:c.aim.c } : null, hr: !!c.hr && ['swing', 'power', 'contact'].includes(c.k) && G.bases[0] != null && G.bases[1] == null && canSteal(G) }; }
+    else if(role === 'def'){   // 간단 모드 수비: 'attack' 꼴이거나 'attack|구종|폼' 꼴. 던질 수 없는 구종·익히지 않은 폼은 받지 않음
+      const sd = parseSD(c);
+      if(typeof c !== 'string' || !['attack', 'nibble', 'ibb'].includes(sd.k)) return;
+      const [, t, f] = c.split('|');
+      if(t && (!sd.t || !curPitcher(G).pitches.some(x => x.t === sd.t))) return;
+      if(f && !validForm(f)) return;
+      c = sdText(sd.k, sd.t, sd.f);
+    }
+    else if(!['power', 'normal', 'contact', 'bunt', ...(G.unit === 'pitch' ? ['take'] : [])].includes(c)) return;
     GS.pend[role] = c;
     if(!tryResolve('auto')) netPushState(null);
     return;

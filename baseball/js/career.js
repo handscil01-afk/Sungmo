@@ -183,6 +183,11 @@ function trainScreen(){
   const L = CR(), p = myP(L), list = isPit(p) ? PIT_TRAIN : BAT_TRAIN, c = C(L);
   ensureGrowth(L, p);
   const opts = list.map(([k, t, nm], i) => ({ n: i + 1, key: k, stat: k, t, s:`${nm} ${p[k]}, 성장 점수 ${Math.round(c.pts[k] || 0)}/10${(p.pot[k] ?? 99) - p[k] <= 0 ? ', 한계에 닿음' : (p.pot[k] ?? 99) - p[k] < 5 ? ', 한계에 가까워 느림' : ''}`, act: v => doTrain(k, nm, v) }));
+  if(isPit(p)){   // 구종·투구폼 연습 (사용자 요청 12-11: 투수가 할 수 있는 게 더 있었으면)
+    ensureForms(p);
+    opts.push({ n:5, key:'ptc', t:'구종 연습', s:`가진 구종을 다듬거나 새 구종을 배웁니다. 지금 ${p.pitches.map(x => PITCH[x.t].name).join(', ')}.`, act: v => go(pitchTrainScreen, v) });
+    opts.push({ n:6, key:'frm', t:'투구폼 연습', s:`다른 팔 각도를 익혀 공마다 바꿔 던집니다. 지금 ${p.forms.map(x => FORM[x.f].name).join(', ')}.`, act: v => go(formTrainScreen, v) });
+  }
   opts.push({ n:9, key:'rest', t:'푹 쉬기', s:'컨디션이 좋아지고 피로가 풀립니다.', act: v => doTrain(null, null, v) });
   // 가방까지 가지 않고 훈련 칸에서 바로 먹기 (사용자 요청 12-11). 보약은 다음 훈련까지 한 번만
   if(typeof useGood === 'function'){
@@ -229,6 +234,98 @@ function trainDay(L, k, nm){
   else if((c.fatigue || 0) > 70) up.push('피로가 많이 쌓였습니다. 더 하면 부상 위험이 커집니다.');
   return [`${great ? '대성공! ' : ''}${nm} 훈련을 했습니다.${tonic ? ' 보약 덕분에 효과가 두 배!' : ''} 성장 점수 ${Math.round(c.pts[k] || 0)}/10, 피로 ${fatigueWord(c)}.`, ...up, ...tt];
 }
+/* ---------- 구종 · 투구폼 연습 (투수) ----------
+   훈련 이름은 'pt:SL'(구종) · 'fm:side'(투구폼). 점수는 c.pts에 같은 이름으로 쌓임.
+   구종: 가진 공은 점수 10마다 2 오름(85까지), 새 구종은 점수 15를 모으면 35로 익힘. 한 번에 PITCH_MAX개까지라 더 배우려면 하나를 버림(직구는 버릴 수 없음)
+   투구폼: 익힌 폼은 점수 10마다 익숙함 3 오름(90까지), 새 폼은 점수 15를 모으면 30으로 익힘. 목록 첫째가 주 투구폼(경기에서 기본으로 던지는 폼) */
+const SKILL_NEW = 15, PT_TOP = 85, FM_TOP = 90;
+const FORM_BY_SLOT = ['over', 'side', 'under'];   // 선수 꾸미기의 투구 폼(p.form 0·1·2)
+// 익힌 폼 목록이 없으면 선수 꾸미기로 정한 폼 하나를 익숙함 FORM_BASE로 (옛 저장도 같음)
+function ensureForms(p){ if(isPit(p) && !(p.forms && p.forms.length)) p.forms = [{ f: FORM_BY_SLOT[p.form] || 'over', g: FORM_BASE }]; return p.forms || []; }
+const skillName = k => k.startsWith('pt:') ? PITCH[k.slice(3)].name : FORM[k.slice(3)].name;
+// 연습 점수 더하기 (grow와 같은 나이·피로 배율). 돌려주는 값: 말할 글
+function growSkill(L, k, amt, quiet){
+  const c = C(L), p = myP(L), out = [], isPt = k.startsWith('pt:'), key = k.slice(3);
+  ensureForms(p);
+  const list = isPt ? p.pitches : p.forms, have = list.find(x => (isPt ? x.t : x.f) === key), top = isPt ? PT_TOP : FM_TOP;
+  if(have && have.g >= top){ c.pts[k] = 0; return quiet ? [] : [`${skillName(k)}${isPt ? '' : ' 폼'}은 더 다듬기 어려울 만큼 익혔습니다.`]; }
+  c.pts[k] = (c.pts[k] || 0) + amt * growMul(growAge(p)) * fatigueMul(c) * (c.coach === L.season ? 1.25 : 1);
+  if(!have){
+    if(c.pts[k] >= SKILL_NEW){
+      if(isPt && p.pitches.length >= PITCH_MAX){ c.pts[k] = SKILL_NEW; return [`${josa(skillName(k), '을', '를')} 던질 준비가 됐습니다. 구종은 ${PITCH_MAX}개까지라 하나를 버려야 익힐 수 있습니다.`]; }
+      c.pts[k] = 0;
+      if(isPt) p.pitches.push({ t:key, g:35 }); else p.forms.push({ f:key, g:30 });
+      crLog(L, `${p.name}, 새 ${isPt ? '구종' : '투구폼'} ${skillName(k)} 익힘.`);
+      out.push(isPt ? `새 구종 ${josa(skillName(k), '을', '를')} 익혔습니다! 아직 서툴러서 경기에서 자주 던지며 다듬어야 합니다.` : `새 투구폼 ${josa(skillName(k), '을', '를')} 익혔습니다! 경기에서 공마다 골라 던질 수 있습니다. 아직 익숙함이 낮아 제구가 흔들립니다.`);
+    }
+    return out;
+  }
+  while(c.pts[k] >= 10 && have.g < top){
+    c.pts[k] -= 10; have.g = Math.min(top, have.g + (isPt ? 2 : 3));
+    out.push(isPt ? `${PITCH[key].name}이 ${have.g}로 좋아졌습니다!` : `${FORM[key].name} 익숙함이 ${have.g}로 올랐습니다!`);
+  }
+  return out;
+}
+// 연습 하루 (trainDay와 같은 흐름: 신뢰·목표·대성공·보약·피로)
+function trainSkillDay(L, k){
+  const c = C(L), p = myP(L);
+  c.trained = `${L.season}-${L.phase}-${L.day}`;
+  const tt = typeof trustTrain === 'function' ? trustTrain(L, k) : [];
+  if(typeof dailyHook === 'function') tt.push(...dailyHook(L, 'train', k));
+  if(typeof badgeTrain === 'function') badgeTrain(L);
+  const great = rnd(L) < 0.15, tonic = !!c.tonic; c.tonic = false;
+  const tired = (c.fatigue || 0) > 70;
+  const amt = (4 + rnd(L) * 3) * (great ? 2 : 1) * (tonic ? 2 : 1) * (1 + (p.cond || 0) * 0.08);
+  const up = growSkill(L, k, amt);
+  addFatigue(c, 14);
+  if(rnd(L) < 0.2){ p.cond = Math.max(-2, p.cond - 1); up.push('연습이 힘들어 몸이 조금 무겁습니다.'); }
+  if(tired) up.push('너무 피곤해서 연습 효과가 크게 줄었습니다. 푹 쉬세요.');
+  const isPt = k.startsWith('pt:'), have = (isPt ? p.pitches : p.forms).some(x => (isPt ? x.t : x.f) === k.slice(3));
+  const goal = have ? 10 : SKILL_NEW;
+  return [`${great ? '대성공! ' : ''}${skillName(k)}${isPt ? '' : ' 폼'} 연습을 했습니다.${tonic ? ' 보약 덕분에 효과가 두 배!' : ''} ${have ? '연습' : '배우기'} 점수 ${Math.round(Math.min(goal, c.pts[k] || 0))}/${goal}, 피로 ${fatigueWord(c)}.`, ...up, ...tt];
+}
+function doSkillTrain(k, via){
+  const L = CR(), say = trainSkillDay(L, k);
+  saveLeague(); go(() => sceneScreen(k.startsWith('pt:') ? 'stf' : 'ctl', `${skillName(k)}${k.startsWith('pt:') ? '' : ' 폼'} 연습`), via, say);
+}
+function pitchTrainScreen(){
+  const L = CR(), p = myP(L), c = C(L);
+  const pts = k => Math.round(c.pts[k] || 0);
+  const opts = p.pitches.map((x, i) => ({ n: i + 1, t:`${PITCH[x.t].name} 다듬기`, s:`지금 ${x.g}(${gradeWord(x.g)}), 연습 점수 ${pts('pt:' + x.t)}/10${x.g >= PT_TOP ? ', 더 다듬기 어려움' : ''}.`, act: v => doSkillTrain('pt:' + x.t, v) }));
+  const left = Object.keys(PITCH).filter(t => !p.pitches.some(x => x.t === t));
+  left.forEach((t, i) => {
+    const ready = pts('pt:' + t) >= SKILL_NEW && p.pitches.length >= PITCH_MAX;
+    opts.push({ n: 11 + i, t:`새 구종: ${PITCH[t].name}`, s: ready ? `배울 준비가 됐습니다. 고르면 버릴 구종을 고릅니다.` : `배우기 점수 ${pts('pt:' + t)}/${SKILL_NEW}. ${PITCH_SAY(t)}`, act: v => ready ? go(() => dropPitchScreen(t), v) : doSkillTrain('pt:' + t, v) });
+  });
+  return { q:`어떤 구종을 연습할까요? 구종은 ${PITCH_MAX}개까지 가질 수 있습니다. 경기에서 많이 던진 구종도 조금씩 좋아집니다.`, back: v => go(trainScreen, v), opts };
+}
+function dropPitchScreen(t){
+  const L = CR(), p = myP(L), c = C(L);
+  return { q:`${josa(PITCH[t].name, '을', '를')} 익히려면 구종 하나를 버려야 합니다. 어떤 구종을 버릴까요? 버린 구종은 다시 배워야 합니다.`, back: v => go(pitchTrainScreen, v),
+    opts: p.pitches.filter(x => x.t !== 'FB').map((x, i) => ({ n: i + 1, t:`${PITCH[x.t].name} 버리기`, s:`지금 ${x.g}(${gradeWord(x.g)}).`, act: v => {
+      p.pitches = p.pitches.filter(y => y.t !== x.t); p.pitches.push({ t, g:35 }); c.pts['pt:' + t] = 0;
+      crLog(L, `${p.name}, ${PITCH[x.t].name} 대신 새 구종 ${PITCH[t].name} 익힘.`); saveLeague();
+      go(pitchTrainScreen, v, [`${josa(PITCH[x.t].name, '을', '를')} 버리고 새 구종 ${josa(PITCH[t].name, '을', '를')} 익혔습니다. 아직 서툴러서 다듬어야 합니다.`]);
+    } })) };
+}
+function formTrainScreen(){
+  const L = CR(), p = myP(L), c = C(L);
+  ensureForms(p);
+  const pts = k => Math.round(c.pts[k] || 0);
+  const opts = p.forms.map((x, i) => ({ n: i + 1, t:`${FORM[x.f].name} 다듬기${i === 0 ? ' (주 투구폼)' : ''}`, s:`익숙함 ${x.g}, 연습 점수 ${pts('fm:' + x.f)}/10. ${x.g < FORM_BASE ? `${FORM_BASE}이 될 때까지는 제구가 흔들립니다.` : '편하게 던질 수 있습니다.'}`, act: v => doSkillTrain('fm:' + x.f, v) }));
+  FORM_KEYS.filter(f => !p.forms.some(x => x.f === f)).forEach((f, i) => opts.push({ n: 5 + i, t:`새 투구폼: ${FORM[f].name}`, s:`배우기 점수 ${pts('fm:' + f)}/${SKILL_NEW}. ${FORM[f].desc}`, act: v => doSkillTrain('fm:' + f, v) }));
+  opts.push({ n:9, t:'주 투구폼 바꾸기', hide: p.forms.length < 2, s:'경기에서 기본으로 던지는 폼을 바꿉니다. 폼에 따라 구속이 달라집니다.', act: v => go(mainFormScreen, v) });
+  return { q:'어떤 투구폼을 연습할까요? 익힌 폼은 경기에서 공마다 골라 던질 수 있고, 경기에서 자주 던질수록 익숙해집니다.', back: v => go(trainScreen, v), opts };
+}
+function mainFormScreen(){
+  const L = CR(), p = myP(L), M = FORM[p.forms[0].f];
+  return { q:`주 투구폼을 어떤 폼으로 바꿀까요? 지금은 ${M.name}입니다.`, back: v => go(formTrainScreen, v),
+    opts: p.forms.slice(1).map((x, i) => { const d = FORM[x.f].dv - M.dv; return { n: i + 1, t: FORM[x.f].name, s:`익숙함 ${x.g}. 구속이 ${Math.abs(d)}킬로 ${d < 0 ? '떨어집니다' : '오릅니다'}.${x.g < FORM_BASE ? ' 아직 덜 익어서 제구가 흔들립니다.' : ''}`, act: v => {
+      p.forms = [x, ...p.forms.filter(y => y !== x)]; p.vel = clamp(p.vel + d, 120, 165); p.form = Math.max(0, FORM_BY_SLOT.indexOf(x.f === 'tq' ? 'over' : x.f));
+      crLog(L, `${p.name}, 주 투구폼을 ${FORM[x.f].name}으로 바꿈.`); saveLeague();
+      go(formTrainScreen, v, [`주 투구폼을 ${josa(FORM[x.f].name, '으로', '로')} 바꿨습니다. 구속 ${p.vel}킬로.`]);
+    } }; }) };
+}
 function doTrain(k, nm, via){
   const L = CR(), say = trainDay(L, k, nm);
   saveLeague(); go(() => sceneScreen(k || 'rest', k ? `${nm} 훈련` : '푹 쉬기'), via, say);
@@ -238,6 +335,7 @@ function doTrain(k, nm, via){
 // 1군 경기: 내 선수 차례만 직접 함
 function careerPlay(via){
   const L = CR(), g = myGameToday(L), c = C(L), p = myP(L); if(!g) return;
+  ensureForms(p);
   if(typeof wxRainDay === 'function' && wxRainDay(L, g, via)) return;   // 우천 취소 (weather.js)
   const opts = leagueGameOpts(L, g.a, g.h, ['cpu', 'cpu'], L.mode === 'simple' ? 'simple' : 'detail', 'pitch');
   // 선발 투수인데 오늘이 내 차례가 아니면 불펜에 대기 / 불펜 투수는 늘 대기
@@ -301,6 +399,10 @@ function careerGrowFromGame(L, G, minor){
     const dec = G.decision || {};
     out.push(`${minor ? '퓨처스리그 ' : ''}내 기록: ${ipText(s.out)}, ${s.h}피안타, ${s.r}실점, 볼넷 ${s.bb}, 탈삼진 ${s.k}${dec.w === c.id ? ', 승리' : dec.l === c.id ? ', 패전' : dec.s === c.id ? ', 세이브' : ''}.`);
     out.push(...grow(L, 'stf', s.k * 1.5 + s.out * 0.3), ...grow(L, 'ctl', Math.max(0, s.out * 0.5 - s.bb * 1.5)), ...grow(L, 'sta', s.out * 0.3));
+    // 경기에서 던진 구종·폼도 조금씩 익숙해짐 (공 20개에 연습 한 번의 1/5쯤)
+    const P2 = ln.pit;
+    Object.entries(P2.ptc || {}).forEach(([t, n]) => { if(PITCH[t] && p.pitches.some(x => x.t === t)) out.push(...growSkill(L, 'pt:' + t, n * 0.06, true)); });
+    Object.entries(P2.ftc || {}).forEach(([f, n]) => { if(FORM[f] && (p.forms || []).some(x => x.f === f)) out.push(...growSkill(L, 'fm:' + f, n * 0.08, true)); });
     if(!minor){
       const first = (cond, key, txt) => { if(cond && !c['first_' + key]){ c['first_' + key] = 1; crLog(L, `${p.name}, 1군 첫 ${txt}!`); out.push(`1군 첫 ${txt}을 기록했습니다!`); } };
       first(true, 'app', '등판'); first(dec.w === c.id, 'w', '승리'); first(dec.s === c.id, 'sv', '세이브'); first(s.k > 0, 'k', '탈삼진');
@@ -394,6 +496,7 @@ function bullpenWait(via, p, c, label){
 // 2군 경기를 직접: 내 차례만 직접 하고 나머지는 빠르게 (리그 기록에는 넣지 않음)
 function careerMinorPlay(via){
   const L = CR(), c = C(L), p = myP(L);
+  ensureForms(p);
   const { opp, o } = minorGameOpts(L, L.mode === 'simple' ? 'simple' : 'detail');
   G = newGame({ ...o, easy: SET.easy ?? 1 }); G.night = nightPick();
   G.focus = c.id; G.focusTeam = 0;
@@ -407,6 +510,7 @@ function careerMinorPlay(via){
 }
 function careerMinorDay(via, listen){
   const L = CR(), c = C(L), p = myP(L), out = [];
+  ensureForms(p);
   if(L.phase === 'season'){
     const { opp, o } = minorGameOpts(L, 'detail');
     const G2 = newGame(o); G2.focus = c.id; G2.focusTeam = 0; G2.career = { minor:true };   // 불펜 투수면 감독이 등판시킴 (ai.js focusRelief)
@@ -468,6 +572,7 @@ function careerRest(via){
 // 1군 경기를 컴퓨터가 진행하고 내 기록만 알려 줌
 function careerSimDay(via, listen){
   const L = CR(), g = myGameToday(L), c = C(L); if(!g) return;
+  ensureForms(myP(L));
   if(typeof wxRainDay === 'function' && wxRainDay(L, g, via)) return;   // 우천 취소 (weather.js)
   const G2 = newGame(leagueGameOpts(L, g.a, g.h, ['cpu', 'cpu'], listen ? 'detail' : 'manager', 'pitch'));
   G2.focus = c.id; G2.focusTeam = g.a === L.my ? 0 : 1;
@@ -523,6 +628,7 @@ function careerInfoScreen(){
   const list = isPit(p) ? PIT_TRAIN : BAT_TRAIN;
   say.push('성장 점수: ' + list.map(([k, , nm]) => `${nm} ${Math.round(c.pts[k] || 0)}/10`).join(', ') + '.');
   if(isPit(p)) say.push('구종: ' + (p.pitches || []).map(x => `${PITCH[x.t].name} ${x.g}`).join(', ') + '.');
+  if(isPit(p)) say.push('투구폼: ' + ensureForms(p).map((x, i) => `${FORM[x.f].name}${i === 0 ? '(주 폼)' : ''} 익숙함 ${x.g}`).join(', ') + '.');
   say.push(`통산(지난 시즌까지): ${careerText({ pit:isPit(p), cs:p.cs || {} })}.`);
   if((p.awards || []).length) say.push(`수상: ${p.awards.join(', ')}.`);
   return { kind:'cr-info', q:'내 선수 정보입니다.', say, back: v => go(careerHome, v), opts:[{ n:1, t:'돌아가기', act: v => go(careerHome, v) }, { n:2, key:'log', t:'업적과 경력', act: v => go(careerLogScreen, v) }, { n:3, key:'face', t:'얼굴 꾸미기', hide: !VIEW.gfx, act: v => go(() => careerLookScreen(careerInfoScreen), v) }] };
