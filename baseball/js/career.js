@@ -140,8 +140,8 @@ function careerHome(){
     if(UI.say && UI.say.length && !L.awHold){ L.awHold = UI.say.slice(); saveLeague(); }   // 넘기기 결과는 시상식이 끝난 뒤 라커룸에서 보여 줌
     return awardShowScreen(0);
   }
-  if(!c.retired && typeof bracketScreen === 'function' && L.phase === 'post' && L.post && c.postSeen !== L.season && !loadSaved()){ c.postSeen = L.season; saveLeague(); return bracketScreen(careerHome, true); }   // 포스트시즌 시작: 대진표
   if(!c.retired){ life(L); if(c.offer) return contractScreen(); if(c.event) return eventScreen(); if(c.camp > 0) return campScreen(); if(typeof allstarDue === 'function' && allstarDue(L) && !loadSaved()) return allstarScreen(); }
+  if(!c.retired && typeof bracketScreen === 'function' && L.phase === 'post' && L.post && c.postSeen !== L.season && !loadSaved()){ c.postSeen = L.season; saveLeague(); return bracketScreen(careerHome, true); }   // 포스트시즌 시작: 대진표
   if(c.retired) return { q:'은퇴한 선수입니다. 새 선수를 만들까요?', back: v => go(homeScreen, v), note: c.final || [], opts:[
     { n:1, t:'새 선수 만들기', act: v => go(careerNameScreen, v) }, { n:2, t:'감독으로 새 출발', s:'이 리그를 리그 모드로 옮겨, 선수 시절 팀의 감독이 되어 이어 갑니다.', act: v => becomeManager(v) }, { n:7, t:'업적과 경력', act: v => go(careerLogScreen, v) }, { n:8, t:'기록실과 명예의 전당', act: v => go(archiveScreen, v) }, { n:9, key:'cab', t:'트로피 진열장', hide: typeof cabinetOpen !== 'function', act: v => cabinetOpen(careerHome, v) }] };
   const saved = (() => { const s = loadSaved(); return s && s.G.career && s.G.career.day === L.day && s.G.career.phase === L.phase && s.G.career.season === L.season ? s : null; })();
