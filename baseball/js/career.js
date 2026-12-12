@@ -372,7 +372,7 @@ function bullpenWait(via, p, c, label){
   if(!isPit(p) || G.teams[G.focusTeam].pit[0].id === c.id) return false;
   runSteps(() => needs(batIdx(G)) || needs(1 - batIdx(G)) || G.over);
   if(G.over){ gameNext(via, { lines:[{ s:`${label} 불펜에서 대기하는 동안 경기가 끝났습니다.`, k:'i' }], fx:[], events:[] }); return true; }
-  gameNext(via, { lines:[{ s:`${label} 불펜에서 기다리다 ${G.inning}회${G.top ? '초' : '말'}에 감독의 부름을 받았습니다. 마운드에 오릅니다.`, k:'i' }, { s:`지금 ${situation(G)}`, k:'c' }], fx:[], events:[] });
+  gameNext(via, { lines:[{ s:`${label} 지금 ${situation(G)}`, k:'c' }, { s:`${G.inning}회${G.top ? '초' : '말'}, 감독이 불펜에서 기다리던 나를 불렀습니다. 마운드에 오릅니다.`, k:'i' }], fx:[], events:[] });
   return true;
 }
 // 2군 경기를 직접: 내 차례만 직접 하고 나머지는 빠르게 (리그 기록에는 넣지 않음)
