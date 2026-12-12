@@ -634,7 +634,7 @@ function postBr(S){
     <span class="pb-m">${tm(b.hi, b)}${sc(b)}${tm(b.lo, b, b.tbd)}</span></div>`).join('');
   const champ = L.phase === 'done' && L.champ ? `<span class="pb-ch">${emb(teamInfo(L.champ), 'sm')}<b>${esc(teamInfo(L.champ).short)} 우승</b></span>` : '';
   const opts = (S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="fo-b${o.key === 'close' ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${skIco(o.key === 'close' ? 'check' : 'next')}<span class="tx"><b>${esc(o.t)}</b></span></button>`).join('');
-  return `<div class="as pb-top" style="background-image:url(${skTint('bg-stage.jpg', teamInfo(L.my).color)})"><b class="as-ttl">${esc(S.start ? `${L.season} 포스트시즌 개막` : `${L.season} 포스트시즌`)}</b>${champ}</div>
+  return `<div class="as pb-top" style="background-image:url(${skTint('bg-stage.jpg', teamInfo(L.my).color)})"><b class="as-ttl">${esc(S.start ? `${L.season}시즌 포스트시즌 개막` : `${L.season}시즌 포스트시즌`)}</b>${champ}</div>
     <div class="mnote">${(S.note || []).map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="pb">${rows}</div><div class="fo-opts">${opts}</div>`;
 }
 

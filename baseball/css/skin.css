@@ -1442,3 +1442,6 @@ html.skin .pb-q{ flex:none; display:grid; place-items:center; width:1.6rem; heig
 html.skin .pb-s{ font-size:1.05rem; font-weight:900; color:#13295a; white-space:nowrap; } html.skin .pb-s i{ font-style:normal; margin:0 3px; color:#6b80a3; } html.skin .pb-s.vs{ font-size:.8rem; color:#6b80a3; }
 html.skin .k-post-br .fo-opts{ flex:0 0 auto !important; grid-template-columns:minmax(0, 1fr); max-height:none; } html.skin .k-post-br .fo-b{ min-height:3rem; justify-content:center; }
 html.skin .sk-body.f1 .pb-top{ min-height:3.4rem; }
+html.skin .pb{ grid-auto-rows:auto; align-content:start; background:none; border:0; padding:0; box-shadow:none; }
+html.skin .pb-r{ min-height:3.6rem; }
+html.skin .pb-s.vs{ width:auto; height:auto; background:none; border:0; box-shadow:none; }
