@@ -1135,7 +1135,7 @@ html.skin .vn-txt{ display:block; } html.skin .vn-note{ display:grid; }
 html.skin .vn-opts.wait{ grid-template-columns:minmax(0, 1fr) auto; } html.skin .vn-o.skip{ padding:.45rem 1rem; } html.skin .vn-o.skip b{ white-space:nowrap; } html.skin .vn-o.nx{ background:linear-gradient(180deg, #fff6b0, #ffd34d); border-color:#c28a00; box-shadow:0 3px 0 #a06f00; color:#4a2a00; }
 html.skin .vn-o.nx small{ color:#7a5200; } html.skin .vn-o.skip{ justify-content:center; text-align:center; background:rgba(230,238,250,.92); border-color:#8ea3c4; box-shadow:0 3px 0 #6c7fa3; color:#33496f; }
 @media (prefers-reduced-motion:reduce){ html.skin .vn-more{ animation:none; } html.skin .vn-stage > span{ transition:none; } }
-html.skin .vn-name{ position:absolute; left:14px; top:-15px; padding:3px 14px; border-radius:10px; font-size:.86rem; font-weight:900; color:#fff; background:var(--nc, #23417e);
+html.skin .vn-name{ position:absolute; left:14px; top:-15px; padding:3px 14px; border-radius:10px; font-size:.86rem; font-weight:900; color:var(--nf, #fff); background:var(--nc, #23417e);
   border:2.5px solid #fff; box-shadow:0 2px 0 rgba(0,0,0,.25); text-shadow:0 1px 0 rgba(0,0,0,.35); white-space:nowrap; max-width:calc(100% - 28px); overflow:hidden; text-overflow:ellipsis; }
 html.skin .vn-txt{ margin:0; font-size:1rem; font-weight:800; line-height:1.5; }
 html.skin .vn-note{ margin-top:6px; padding-top:6px; border-top:2px dashed #c5ddf7; display:grid; gap:2px; } html.skin .vn-note p{ margin:0; font-size:.78rem; font-weight:700; line-height:1.4; color:var(--ink2); }

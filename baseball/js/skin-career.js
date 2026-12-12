@@ -47,6 +47,8 @@ function crFace(i, color, cls = '', teamKey = null){
 }
 const crFaceOf = (L, c, p) => c.look || (c.face ?? faceOf(p.name));
 const crNumOf = (c, p) => c.num ?? numOf(p.name);
+// 색 바탕 위 글씨: 밝은 바탕(노랑 등)에는 진한 글씨, 어두운 바탕에는 흰 글씨
+function inkOn(col){ const m = /^#?([0-9a-f]{6})$/i.exec(String(col || '').trim()); if(!m) return '#fff'; const n = parseInt(m[1], 16), f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; const Y = .2126 * f(n >> 16 & 255) + .7152 * f(n >> 8 & 255) + .0722 * f(n & 255); return Y > .2 ? '#1b1b1b' : '#fff'; }
 // 능력치 막대 한 줄: 값, 등급, 성장 점수(작은 막대)
 function crStat(p, c, k){
   const v = p[k], pct = k === 'vel' ? clamp((v - 120) / 40, 0, 1) * 100 : clamp(v, 0, 100);
@@ -427,7 +429,7 @@ function crTalk(S){
   return `<div class="vn spk-${b.k}${still ? ' still' : ''}" style="background-image:url(${bgT})">
     <div class="vn-top">${crRes(L)}</div>
     <div class="vn-stage${cg ? ' cg' : ''}"><span class="vn-them">${cg ? `<span class="vn-cg"><img src="${cg}" alt=""></span>` : talkChar(S, L, col)}</span></div>
-    <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol}">${esc(name)}</b>` : ''}
+    <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol};--nf:${inkOn(nameCol)}">${esc(name)}</b>` : ''}
       <span class="vn-txt">${esc(b.t)}</span>${chipHTML}${notes ? `<span class="vn-note">${notes}</span>` : ''}
       ${end ? '' : `<span class="vn-more" aria-hidden="true">▼</span>`}</button>
     ${end ? `<div class="vn-opts${cols}">${opts}</div>` : `<div class="vn-opts wait"><button type="button" class="vn-o nx" data-sk="vn"><span class="tx"><b>다음</b><small>${vi + 1} / ${beats.length}</small></span><span class="chev">${skIco('next1')}</span></button><button type="button" class="vn-o skip" data-sk="vnall"><span class="tx"><b>건너뛰기</b></span></button></div>`}
