@@ -484,7 +484,7 @@ voiceUI();
   } catch(e){ console.error(e); } }, 300));
   // cine=win|up|wo|retire: 큰 장면 영상을 바로 띄워 봄 (자동 시험 브라우저에서도 보이게 __cine를 켬)
   const cn = (q.match(/[?&]cine=(\w+)/) || [])[1];
-  if(cn){ window.__cine = true; window.addEventListener('load', () => setTimeout(() => { if(typeof cinePlay === 'function') cinePlay(cn, '시험으로 띄운 장면'); }, 600)); }
+  if(cn){ window.__cine = true; window.__cineHold = /[?&]hold=1/.test(q); window.addEventListener('load', () => setTimeout(() => { if(typeof cinePlay === 'function') cinePlay(cn, '시험으로 띄운 장면'); }, 600)); }
   if(!/[?&]cscan=1/.test(q)) return;
   const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };

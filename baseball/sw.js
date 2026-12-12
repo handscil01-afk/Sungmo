@@ -33,7 +33,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // 앱 파일(css·js)도 새 파일을 먼저 받고, 안 되면 저장해 둔 파일을 씀 (화면과 버전이 어긋나지 않게)
-  if(url.origin === location.origin && /\/vid\/[^/]+\.mp4$/.test(url.pathname)) return;   // 영상은 기기가 알아서 받음(구간 요청이라 저장하지 않음)
+  if(url.origin === location.origin && /\/vid\/[^/]+\.(mp4|webm)$/.test(url.pathname)) return;   // 영상은 기기가 알아서 받음(구간 요청이라 저장하지 않음)
   if(url.origin === location.origin){
     e.respondWith(fetch(req).then(r => { if(r && r.ok){ const cp = r.clone(); caches.open(CACHE).then(c => c.put(req, cp)); } return r; })
       .catch(() => caches.match(req, { ignoreSearch:true })));
