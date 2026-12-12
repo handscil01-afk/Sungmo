@@ -629,13 +629,13 @@ function postBr(S){
   const st = { done:'끝', now:'진행 중', wait:'' };
   const tm = (k, b, tbd) => k ? `<span class="pb-t${b.win === k ? ' win' : b.win ? ' out' : ''}${k === L.my ? ' me' : ''}">${emb(teamInfo(k), 'sm')}<b>${esc(teamInfo(k).short)}</b><small>${L.final.indexOf(k) + 1}위</small></span>`
     : `<span class="pb-t tbd"><i class="pb-q" aria-hidden="true">?</i><b>${esc(tbd)}</b></span>`;
-  const sc = b => b.w && b.lo ? `<span class="pb-s">${b.w[b.hi] || 0}<i>:</i>${b.w[b.lo] || 0}</span>` : '<span class="pb-s vs">VS</span>';
+  const sc = b => b.w && b.lo ? `<span class="pb-s">${b.w[b.hi] || 0}<i>:</i>${b.w[b.lo] || 0}</span>` : '<span class="pb-s pb-vs">VS</span>';
   const rows = S.B.slice().reverse().map(b => `<div class="pb-r ${b.state}${b.hi === L.my || b.lo === L.my ? ' mine' : ''}"><span class="pb-h"><b>${esc(b.name)}</b><small>${esc(st[b.state] || `먼저 ${b.need}승`)}</small></span>
     <span class="pb-m">${tm(b.hi, b)}${sc(b)}${tm(b.lo, b, b.tbd)}</span></div>`).join('');
   const champ = L.phase === 'done' && L.champ ? `<span class="pb-ch">${emb(teamInfo(L.champ), 'sm')}<b>${esc(teamInfo(L.champ).short)} 우승</b></span>` : '';
   const opts = (S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="fo-b${o.key === 'close' ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${skIco(o.key === 'close' ? 'check' : 'next')}<span class="tx"><b>${esc(o.t)}</b></span></button>`).join('');
   return `<div class="as pb-top" style="background-image:url(${skTint('bg-stage.jpg', teamInfo(L.my).color)})"><b class="as-ttl">${esc(S.start ? `${L.season}시즌 포스트시즌 개막` : `${L.season}시즌 포스트시즌`)}</b>${champ}</div>
-    <div class="mnote">${(S.note || []).map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="pb">${rows}</div><div class="fo-opts">${opts}</div>`;
+    <div class="mnote">${(S.note || []).map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="pbk">${rows}</div><div class="fo-opts">${opts}</div>`;
 }
 
 /* ---------- 올스타 휴식기 (allstar.js) ---------- */
