@@ -1062,8 +1062,12 @@ function sgBuild(L, it){
   return null;
 }
 // 큐 맨 앞 장면을 화면으로 (없으면 null)
+// 하루를 가리키는 값 (포스트시즌은 L.day가 그대로라 시리즈·차전으로 셈)
+const scDayKey = L => `${L.season}-${L.phase}-${L.day}-${L.post && L.post.cur ? L.post.cur.round + L.post.cur.n : ''}`;
 function sgNext(L){
   const s = SG(L);
+  // 시즌 중에는 이야기 장면을 하루에 하나만 (여러 개가 몰아서 뜨지 않게, 사용자 요청 12-12). 시즌 끝은 BURST_MAX로 따로 셈
+  if(L.phase !== 'done' && s.scDay === scDayKey(L)) return null;
   for(let guard = 0; s.q.length && guard < 30; guard++){
     const it = s.q[0], sc = sgBuild(L, it);
     if(!sc){ s.q.shift(); continue; }
@@ -1079,7 +1083,7 @@ function sgScreen(L, it, sc){
   const S0 = { kind:'cr-talk', saga:true, title: sc.title, who: sc.who, whoName: sc.name, ini: sc.ini, iniCol: sc.col, heroine: it.t === 'hero' ? it.id : sc.heroine, full: sc.full, cg: sc.cg, cgSoft: sc.cgSoft, bg: sc.bg, text: sc.text, more: sc.more,
     q: `${sc.title ? `${sc.title}. ` : ''}${who}${sc.text} ${(sc.more || []).join(' ')}`.trim(),
     opts: sc.opts.map(([t, fn, sub], i) => ({ n: i + 1, t, s: sub, act: v => {
-      if(!sc.keep) s.q.shift();
+      if(!sc.keep){ s.q.shift(); if(L.phase !== 'done') s.scDay = scDayKey(L); }
       if(L.phase === 'done') s.burst = (s.burst || 0) + 1;   // 시즌 끝 장면은 한 번에 BURST_MAX개까지
       let say = [];
       try { say = fn(L, c, p) || []; } catch(e){ console.error(e); }
