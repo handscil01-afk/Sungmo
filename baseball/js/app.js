@@ -471,6 +471,15 @@ voiceUI();
       for(const r of rs) if(r.media && /prefers-color-scheme:\s*dark/.test(r.conditionText || r.media.mediaText)) for(const x of r.cssRules) css += x.cssText + '\n'; }
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
   });
+  // ff=post: 정규 시즌을 끝까지 넘김(우리 팀 경기 없는 연기 경기 날 하나를 붙임), ff=done: 포스트시즌까지 끝냄. 넘긴 뒤 ff를 뺀 주소로 다시 엶
+  const ff = (q.match(/[?&]ff=(\w+)/) || [])[1];
+  if(ff) window.addEventListener('load', () => setTimeout(() => { try {
+    LSRC = 'career'; const L = typeof LG === 'function' && LG(); if(!L) return;
+    if(ff === 'post' || ff === 'mk'){ while(L.phase === 'season' && L.sched.length - L.day > 1) leagueAdvance(L, null); if(ff === 'mk'){ const o = Object.keys(L.teams).filter(k => k !== L.my); L.sched.push([{ a:o[0], h:o[1], mk:1 }]); leagueAdvance(L, null); } else while(L.phase === 'season') leagueAdvance(L, null); }
+    if(ff === 'done') while(L.phase !== 'done') leagueAdvance(L, null);
+    try { localStorage.removeItem('bb_game'); } catch(e){}
+    saveLeague(); location.replace(location.href.replace(/[?&]ff=\w+/, ''));
+  } catch(e){ console.error(e); } }, 300));
   if(!/[?&]cscan=1/.test(q)) return;
   const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
