@@ -121,9 +121,9 @@ function careerStatus(L){
   if(c.where !== 'minor') out.push(isPit(p) ? `이번 시즌 1군: ${pitLine(p).replace(/^[^:]+: /, '')}` : `이번 시즌 1군: ${batLine(p).replace(/^[^:]+: /, '')}`);
   if(m.g) out.push(isPit(p) ? `퓨처스리그: ${m.g}경기 ${m.w || 0}승, ${ipText(m.out || 0)}, 평균자책점 ${m.out ? (Math.max(0, m.r - (m.ur || 0)) * 27 / m.out).toFixed(2) : '-'}.` : `퓨처스리그: ${m.g}경기 타율 ${avgText(m.ab ? m.h / m.ab : 0)}, 홈런 ${m.hr || 0}.`);
   life(L); out.push(`연봉 ${won(c.salary)}${c.contract ? ` (계약 ${Math.max(0, c.contract.until - L.season + 1)}시즌 남음)` : ''}, 가진 돈 ${won(c.money)}. 피로 ${fatigueWord(c)}. 장비: ${equipText(L)}.`);
-  if(L.phase === 'season') out.push(`${L.season}시즌 ${L.day + 1}일째. 팀은 ${myRank(L).rank}위, ${T.w}승 ${T.l}패.`);
-  else if(L.phase === 'post') out.push(seriesText(L));
-  else out.push(...awardLines(L));
+  if(L.phase === 'season') out.push(`${L.season}시즌 ${L.day + 1}일째. 팀은 ${myRank(L).rank}위, ${T.w}승 ${T.l}패, 남은 경기 ${myLeft(L)}경기.`);
+  else if(L.phase === 'post') out.push(`정규 시즌 최종 ${finalRank(L)}위. ${seriesText(L)}`);
+  else { if(L.final) out.push(`정규 시즌 최종 ${finalRank(L)}위.`); out.push(...awardLines(L)); }
   if(typeof dailyLines === 'function') out.push(...dailyLines(L));   // 오늘의 목표·출석·신문 (daily.js)
   return out;
 }
@@ -140,6 +140,7 @@ function careerHome(){
     if(UI.say && UI.say.length && !L.awHold){ L.awHold = UI.say.slice(); saveLeague(); }   // 넘기기 결과는 시상식이 끝난 뒤 라커룸에서 보여 줌
     return awardShowScreen(0);
   }
+  if(!c.retired && typeof bracketScreen === 'function' && L.phase === 'post' && L.post && c.postSeen !== L.season && !loadSaved()){ c.postSeen = L.season; saveLeague(); return bracketScreen(careerHome, true); }   // 포스트시즌 시작: 대진표
   if(!c.retired){ life(L); if(c.offer) return contractScreen(); if(c.event) return eventScreen(); if(c.camp > 0) return campScreen(); if(typeof allstarDue === 'function' && allstarDue(L) && !loadSaved()) return allstarScreen(); }
   if(c.retired) return { q:'은퇴한 선수입니다. 새 선수를 만들까요?', back: v => go(homeScreen, v), note: c.final || [], opts:[
     { n:1, t:'새 선수 만들기', act: v => go(careerNameScreen, v) }, { n:2, t:'감독으로 새 출발', s:'이 리그를 리그 모드로 옮겨, 선수 시절 팀의 감독이 되어 이어 갑니다.', act: v => becomeManager(v) }, { n:7, t:'업적과 경력', act: v => go(careerLogScreen, v) }, { n:8, t:'기록실과 명예의 전당', act: v => go(archiveScreen, v) }, { n:9, key:'cab', t:'트로피 진열장', hide: typeof cabinetOpen !== 'function', act: v => cabinetOpen(careerHome, v) }] };
@@ -248,7 +249,7 @@ function careerPlay(via){
   const r = flush(G);
   if(bullpenWait(via, p, c, `${G.career.label} 1군 경기.`)) return;
   const pre = isPit(p) ? '오늘은 내가 선발 투수입니다.' : `${G.teams[G.focusTeam].bat.findIndex(b => b.id === c.id) + 1}번 타자로 나갑니다.`;
-  gameNext(via, { lines:[{ s:`${G.career.label} 1군 경기. ${pre}`, k:'i' }, ...r.lines], fx: r.fx, events: r.events });
+  gameNext(via, { lines:[{ s:`${G.career.label} 1군 경기.${L.phase === 'post' ? ' ' + seriesText(L) : ''} ${pre}`, k:'i' }, ...r.lines], fx: r.fx, events: r.events });
 }
 // 경기 뒤: 내 기록으로 성장 점수, 업적, 인터뷰, 리그 하루 진행
 function careerAfterGame(G){

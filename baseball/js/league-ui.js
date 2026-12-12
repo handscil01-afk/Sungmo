@@ -29,14 +29,15 @@ function leagueStatus(L){
   out.push(`${L.season}시즌 리그, 내 팀 ${info.name}. 정규 시즌 ${r.rank}위, ${T.w}승 ${T.l}패${T.d ? ` ${T.d}무` : ''}, ${gbText(r.gb)}${T.last.length ? `, ${recentText(T)}, ${streakText(T)}` : ''}.`);
   if(L.phase === 'season'){
     const g = myGameToday(L);
-    out.push(`정규 시즌 ${L.day + 1}일째, 남은 경기 ${L.sched.length - L.day}경기.`);
+    out.push(`정규 시즌 ${L.day + 1}일째, 우리 팀 남은 경기 ${myLeft(L)}경기.`);
     if(g) out.push(`오늘 경기: ${teamName(g.a)} 대 ${teamName(g.h)}, ${g.h === L.my ? '홈' : '원정'} 경기, ${parkInfo(g.h).name}. 우리 선발 ${L.teams[L.my].sp[L.teams[L.my].rot % 5].name}, 상대 선발 ${(() => { const o = g.a === L.my ? g.h : g.a; return L.teams[o].sp[L.teams[o].rot % 5].name; })()}.${typeof h2hToday === 'function' && h2hToday(L) ? ` ${h2hToday(L).text}.` : ''}`);
   } else if(L.phase === 'post'){
-    out.push(seriesText(L));
+    out.push(`정규 시즌 최종 ${finalRank(L)}위.`, seriesText(L));
     const g = todayGames(L)[0];
     if(g) out.push(`다음 경기: ${g.label}, ${teamName(g.a)} 대 ${teamName(g.h)}${g.a === L.my || g.h === L.my ? ', 우리 팀 경기입니다' : ''}.`);
     if(!L.post.seeds.includes(L.my)) out.push('우리 팀은 포스트시즌에 나가지 못했습니다.');
   } else if(L.phase === 'done'){
+    if(L.final) out.push(`정규 시즌 최종 ${finalRank(L)}위.`);
     out.push(...awardLines(L));
   }
   if(typeof paperLine === 'function'){ const s = paperLine(L); if(s) out.push(s); }   // 주간 리그 신문 (paper.js)
@@ -61,6 +62,7 @@ function leagueHome(){
     opts:[{ n:1, t:'새 리그 만들기', act: v => { NEW.kind = 'league'; go(VIEW.gfx ? leagueSetupScreen : modeScreen, v); } }, { n:2, t:'백업 파일 불러오기', act: () => leagueImport() }] };
   if(typeof allstarDue === 'function' && allstarDue(L) && !isMineSaved(L)) return allstarScreen();   // 시즌 절반: 올스타 휴식기
   if(typeof awardShowDue === 'function' && awardShowDue(L)) return awardShowScreen(0);   // 시즌 끝: 시상식 (awards-show.js)
+  if(L.phase === 'post' && L.post && L.postSeen !== L.season && !isMineSaved(L)){ L.postSeen = L.season; saveLeague(); return bracketScreen(leagueHome, true); }   // 포스트시즌 시작: 대진표
   const g = myGameToday(L), saved = isMineSaved(L), done = L.phase === 'done';
   return { kind:'lg-home', q: done ? '시즌이 끝났습니다. FA 영입과 신인 드래프트는 구단 사무실에서 합니다. 다음 시즌을 시작할까요?' : '무엇을 할까요?', back: v => go(homeScreen, v), note: leagueStatus(L), opts:[
     done ? { n:1, key:'play', t:'다음 시즌 시작', s:'선수들이 한 살씩 나이를 먹고, 성장하거나 은퇴하며 신인이 들어옵니다.', act: v => { leagueNextSeason(L); saveLeague(); go(lhome(), v, leagueNews(L)); } }
@@ -207,11 +209,13 @@ function skipScreen(){
 function standScreen(){
   const L = LG();
   const say = standings(L).map(x => `${x.rank}위 ${teamName(x.T.key)}${x.T.key === L.my ? '(우리 팀)' : ''}: ${x.T.w}승 ${x.T.l}패${x.T.d ? ` ${x.T.d}무` : ''}, 승률 ${pctText(x.T)}, ${gbText(x.gb)}${x.T.last.length ? `, ${recentText(x.T)}, ${streakText(x.T)}` : ''}.`);
-  if(L.phase === 'season') say.push('5위까지 포스트시즌에 나갑니다.');
+  if(L.phase === 'season') say.push(`5위까지 포스트시즌에 나갑니다. 우리 팀 남은 경기 ${myLeft(L)}경기.`);
+  else if(L.final) say.unshift(`정규 시즌 최종 순위입니다. 우리 팀은 ${finalRank(L)}위입니다.`);
   // table: 화면 보며 하기에서 표로 보여 줌 (글은 say 그대로)
-  const table = [{ cols:['', '팀', '승', '패', '무', '승률', '차', '최근 10'], hiTeam: L.my, foot: L.phase === 'season' ? '5위까지 포스트시즌' : '',
+  const table = [{ cols:['', '팀', '승', '패', '무', '승률', '차', '최근 10'], hiTeam: L.my, foot: L.phase === 'season' ? `5위까지 포스트시즌 · 우리 팀 남은 ${myLeft(L)}경기` : L.final ? `정규 시즌 최종 순위 · 우리 팀 ${finalRank(L)}위` : '',
     rows: standings(L).map(x => { const r = x.T.last.slice(-10); return { team: x.T.key, cells:[x.rank, teamName(x.T.key), x.T.w, x.T.l, x.T.d || 0, pctText(x.T), x.gb === 0 ? '-' : x.gb, r.length ? `${r.filter(y => y === 'W').length}-${r.filter(y => y === 'L').length}` : '-'] }; }) }];
   return { q:'순위표입니다. 위 글을 한 줄씩 읽어 보세요.', say, table, back: v => go(lhome(), v), opts:[{ n:1, t:'돌아가기', act: v => go(lhome(), v) },
+    { n:3, key:'bracket', t:'포스트시즌 대진표', hide: !L.post, s:'단계마다 누가 붙고 누가 이겼는지 봅니다.', act: v => go(() => bracketScreen(standScreen), v) },
     { n:2, key:'h2h', t:'맞대결 전적', hide: typeof h2hScreen !== 'function', s:'우리 팀이 팀마다 몇 승 몇 패인지 봅니다.', act: v => go(() => h2hScreen(standScreen), v) }] };
 }
 const LEAD_MENU = [['avg', '타율'], ['hr', '홈런'], ['rbi', '타점'], ['h', '안타'], ['sb', '도루'], ['era', '평균자책점'], ['w', '승리'], ['svhd', '세이브와 홀드'], ['k', '탈삼진']];
@@ -320,4 +324,15 @@ function leagueImport(){
     rd.readAsText(f);
   };
   inp.click();
+}
+
+/* ---------- 포스트시즌 대진표 (start: 정규 시즌이 끝나고 처음 한 번 띄울 때) ---------- */
+function bracketScreen(back, start){
+  const L = LG(), B = postBracket(L), my = finalRank(L), inP = !!(L.post && L.post.seeds.includes(L.my));
+  const first = ['한국시리즈에 바로', '플레이오프에', '준플레이오프에', '와일드카드 결정전에', '와일드카드 결정전에'][my - 1];
+  const note = [`정규 시즌 최종 순위: ${teamName(L.my)} ${my}위.${inP ? ` ${first} ${L.phase === 'done' ? '나갔습니다' : '나갑니다'}.` : ' 포스트시즌에는 나가지 못했습니다.'}`];
+  if(L.phase === 'done' && L.champ) note.push(`${L.season}시즌 우승: ${teamName(L.champ)}${L.champ === L.my ? '. 우리 팀이 우승했습니다!' : '.'}`);
+  if(start) note.push('와일드카드 결정전은 4위가 1승을 안고 시작합니다. 이긴 팀이 한 단계씩 올라가 윗 순위 팀과 붙습니다.');
+  return { kind:'post-br', start, B, q: start ? `${L.season}시즌 포스트시즌이 시작됩니다!` : `${L.season}시즌 포스트시즌 대진표입니다.`, note, say: B.map(b => b.text),
+    back: v => go(back, v), opts:[{ n:1, key:'close', t: start ? '확인' : '돌아가기', act: v => go(back, v) }] };
 }

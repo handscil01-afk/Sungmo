@@ -75,10 +75,10 @@ function lgHomeSkin(S){
   if(L.phase === 'season'){
     const g = myGameToday(L);
     const sp = k => { const X = L.teams[k]; return X.sp[X.rot % 5].name; };
-    mid = g ? `<div class="lh-g"><span class="lh-gh">오늘 경기 · ${L.day + 1}일째 · 남은 ${L.sched.length - L.day}경기</span>
+    mid = g ? `<div class="lh-g"><span class="lh-gh">오늘 경기 · ${L.day + 1}일째 · 남은 ${myLeft(L)}경기</span>
         <div class="vs3"><span class="vs3-t">${emb(teamInfo(g.a), 'big')}<b>${esc(teamInfo(g.a).short)}</b><small>원정 · 선발 ${esc(sp(g.a))}</small></span><span class="vs-x">VS</span><span class="vs3-t">${emb(teamInfo(g.h), 'big')}<b>${esc(teamInfo(g.h).short)}</b><small>홈 · 선발 ${esc(sp(g.h))}</small></span></div>
         <span class="lh-park">${esc(parkInfo(g.h).name)}${typeof h2hToday === 'function' && h2hToday(L) ? ` · <b class="lh-h2h">${esc(h2hToday(L).text)}</b>` : ''}</span></div>`
-      : `<div class="lh-g"><span class="lh-gh">${L.day + 1}일째 · 남은 ${L.sched.length - L.day}경기</span><p class="lh-none">오늘은 우리 팀 경기가 없습니다.</p></div>`;
+      : `<div class="lh-g"><span class="lh-gh">${L.day + 1}일째 · 남은 ${myLeft(L)}경기</span><p class="lh-none">오늘은 우리 팀 경기가 없습니다.</p></div>`;
   } else if(L.phase === 'post'){
     const g = todayGames(L)[0];
     mid = `<div class="lh-g"><span class="lh-gh">포스트시즌</span>${g ? `<div class="vs3"><span class="vs3-t">${emb(teamInfo(g.a), 'big')}<b>${esc(teamInfo(g.a).short)}</b></span><span class="vs-x">VS</span><span class="vs3-t">${emb(teamInfo(g.h), 'big')}<b>${esc(teamInfo(g.h).short)}</b></span></div><span class="lh-park">${esc(g.label)}</span>` : ''}<p class="lh-none">${esc(seriesText(L))}</p></div>`;

@@ -1422,3 +1422,23 @@ html.sk-game .sk-tick::-webkit-scrollbar{ display:none; }
 /* 대화 글이 짧아도 상자 높이를 세 줄로 두어, 말마다 상자·선택지가 오르내리지 않게 */
 html.skin .vn-box .vn-txt{ min-height:4.5em; }
 @media (orientation:landscape) and (max-height:620px){ html.skin .vn-box .vn-txt{ min-height:3em; } }
+/* 포스트시즌 대진표: 한국시리즈가 맨 위, 지금 단계는 주황 테두리 */
+html.skin .pb-top{ min-height:5.5rem; flex:0 0 auto; }
+html.skin .pb-ch{ display:flex; align-items:center; gap:6px; padding:2px 10px; border-radius:999px; background:#ffd34d; color:#4a2a00; font-weight:900; font-size:.85rem; }
+html.skin .pb{ flex:1 1 auto; min-height:0; display:grid; grid-auto-rows:minmax(0, 1fr); gap:6px; overflow:hidden; max-height:24rem; }
+html.skin .pb-r{ display:grid; grid-template-columns:5.6rem minmax(0, 1fr); align-items:center; gap:6px; min-height:0; padding:6px 8px; border-radius:14px; background:rgba(255,255,255,.95); border:3px solid #9cb3d6; color:#13295a; }
+html.skin .pb-r.now{ border-color:#e2501a; box-shadow:0 0 0 3px rgba(226,80,26,.25); }
+html.skin .pb-r.done{ background:rgba(236,242,250,.95); }
+html.skin .pb-h{ display:grid; min-width:0; } html.skin .pb-h b{ font-size:.82rem; font-weight:900; line-height:1.2; } html.skin .pb-h small{ font-size:.7rem; font-weight:800; color:#41608f; }
+html.skin .pb-r.now .pb-h small{ color:#c2410c; }
+html.skin .pb-m{ display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); align-items:center; gap:6px; min-width:0; }
+html.skin .pb-t{ display:flex; align-items:center; gap:5px; min-width:0; } html.skin .pb-m > .pb-t:last-child{ flex-direction:row-reverse; text-align:right; }
+html.skin .pb-t b{ min-width:0; font-size:.9rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .pb-t small{ flex:none; font-size:.68rem; font-weight:800; color:#56698c; }
+html.skin .pb-t.out{ opacity:.5; } html.skin .pb-t.win b{ color:#b45309; }
+html.skin .pb-t.me b{ text-decoration:underline 3px #2f7de0; text-underline-offset:3px; }
+html.skin .pb-t.tbd b{ font-size:.74rem; color:#56698c; white-space:normal; line-height:1.2; }
+html.skin .pb-q{ flex:none; display:grid; place-items:center; width:1.6rem; height:1.6rem; border-radius:50%; border:2px dashed #9cb3d6; font-style:normal; font-weight:900; color:#6b80a3; }
+html.skin .pb-s{ font-size:1.05rem; font-weight:900; color:#13295a; white-space:nowrap; } html.skin .pb-s i{ font-style:normal; margin:0 3px; color:#6b80a3; } html.skin .pb-s.vs{ font-size:.8rem; color:#6b80a3; }
+html.skin .k-post-br .fo-opts{ flex:0 0 auto !important; grid-template-columns:minmax(0, 1fr); max-height:none; } html.skin .k-post-br .fo-b{ min-height:3rem; justify-content:center; }
+html.skin .sk-body.f1 .pb-top{ min-height:3.4rem; }

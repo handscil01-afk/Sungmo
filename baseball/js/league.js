@@ -238,6 +238,38 @@ function startPost(L){
   L.post.cur = newSeries('wc', L.final[3], L.final[4], 1);
   L.news.push(`정규 시즌 끝! 1위 ${teamName(L.final[0])}. 포스트시즌에는 ${L.post.seeds.map((k, i) => `${i + 1}위 ${teamName(k)}`).join(', ')}, 다섯 팀이 나갑니다.`);
 }
+// 우리 팀 남은 정규 시즌 경기 수 (L.sched는 날마다 경기 목록)
+const myLeft = L => (L.sched || []).slice(L.day).reduce((n, day) => n + (day || []).filter(g => g.a === L.my || g.h === L.my).length, 0);
+// 정규 시즌 최종 순위 (포스트시즌·시즌 끝에만)
+const finalRank = L => L.final ? L.final.indexOf(L.my) + 1 : 0;
+/* 포스트시즌 대진: 단계마다 맞붙는 두 팀, 시리즈 승수, 이긴 팀, 상태(done 끝 · now 진행 중 · wait 기다림) */
+const ROUND_ORDER = ['wc', 'semi', 'po', 'ks'];
+const ROUND_TBD = { semi:'와일드카드 승자', po:'준플레이오프 승자', ks:'플레이오프 승자' };
+function postBracket(L){
+  if(!L.post || !L.final) return [];
+  const s = L.final, P = L.post, res = P.res || {}, cur = P.cur, over = L.phase === 'done' || P.done;
+  const ci = cur ? ROUND_ORDER.indexOf(cur.round) : -1, fixed = { wc:s[3], semi:s[2], po:s[1], ks:s[0] };
+  let prev = s[4];
+  return ROUND_ORDER.map((r, i) => {
+    const R = ROUND[r], nx = ROUND_ORDER[i + 1];
+    let b;
+    if(res[r]) b = { hi:res[r].hi, lo:res[r].lo, w:res[r].w, win:res[r].win };
+    else if(!over && i === ci) b = { hi:cur.hi, lo:cur.lo, w:cur.w, win:null };
+    else {   // 예전 저장(결과를 따로 두지 않음): 시리즈 기록 글에서 이긴 팀을 찾음
+      const line = (over || i < ci) && (P.log || []).find(x => x.startsWith(`${R.name}: `));
+      const win = !line ? (!nx && over ? L.champ : null) : s.find(k => line.startsWith(`${R.name}: ${teamName(k)}`)) || null;
+      b = { hi:fixed[r], lo:prev, w:null, win };
+    }
+    prev = b.win || null;
+    const state = b.win ? 'done' : !over && i === ci ? 'now' : 'wait';
+    const lab = k => `${s.indexOf(k) + 1}위 ${teamName(k)}`;
+    const vs = `${lab(b.hi)} 대 ${b.lo ? lab(b.lo) : ROUND_TBD[r]}`;
+    const text = state === 'done' ? `${R.name}: ${vs}. ${josa(teamName(b.win), '이', '가')} 이겼습니다${b.w ? `, ${b.w[b.win]}승 ${b.w[b.win === b.hi ? b.lo : b.hi]}패` : ''}.`
+      : state === 'now' ? `${R.name}(지금 진행 중, 먼저 ${R.need}승): ${vs}. ${teamName(b.hi)} ${b.w[b.hi]}승, ${teamName(b.lo)} ${b.w[b.lo]}승.`
+      : `${R.name}(먼저 ${R.need}승): ${vs}.`;
+    return { round:r, name:R.name, need:R.need, hi:b.hi, lo:b.lo, w:b.w, win:b.win, tbd:ROUND_TBD[r], state, text };
+  });
+}
 const newSeries = (round, hi, lo, hiStart) => ({ round, hi, lo, w:{ [hi]: hiStart || 0, [lo]: 0 }, n:0, mvp:{} });
 function seriesGame(S){
   const R = ROUND[S.round], homeHi = (R.home[S.n] || 'H') === 'H';
@@ -259,6 +291,7 @@ function seriesResult(L, g, G){
   const done = [S.hi, S.lo].find(k => S.w[k] >= R.need);
   if(!done) return;
   const lose = done === S.hi ? S.lo : S.hi;
+  (L.post.res = L.post.res || {})[S.round] = { hi:S.hi, lo:S.lo, w:{ ...S.w }, win:done };   // 대진표용
   L.post.log.push(`${R.name}: ${josa(teamName(done), '이', '가')} ${S.w[done]}승 ${S.w[lose]}패로 이겼습니다.`);
   L.news.push(`${R.name} 끝! ${teamName(done)} 승리, ${S.w[done]}승 ${S.w[lose]}패.`);
   if(!R.next){ endSeason(L, done, S); return; }

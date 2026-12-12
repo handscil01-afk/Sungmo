@@ -79,7 +79,7 @@ function crHome(S){
   const c = L.career, p = myP(L), col = crColor(L), T = L.teams[L.my], r = myRank(L);
   const where = c.hurt > 0 ? `부상 · ${c.hurt}일 뒤 복귀` : c.where === 'minor' ? '퓨처스리그(2군)' : isPit(p) ? `1군 ${p.role}` : `1군 주전 ${T.bat.indexOf(p) + 1}번`;
   const play = crOpt(S, 'play'), train = crOpt(S, 'train'), visit = crOpt(S, 'visit'), bag = crOpt(S, 'bag'), info = crOpt(S, 'info');
-  const day = L.phase === 'season' ? `${L.season}시즌 ${L.day + 1}일째 · 팀 ${r.rank}위 (${T.w}승 ${T.l}패)` : L.phase === 'post' ? `${L.season}시즌 포스트시즌` : `${L.season}시즌 끝`;
+  const day = L.phase === 'season' ? `${L.season}시즌 ${L.day + 1}일째 · ${r.rank}위 ${T.w}승 ${T.l}패 · 남은 ${myLeft(L)}경기` : L.phase === 'post' ? `${L.season}시즌 포스트시즌 · 정규 시즌 ${finalRank(L)}위` : L.final ? `${L.season}시즌 끝 · 정규 시즌 ${finalRank(L)}위${L.champ === L.my ? ' · 우승' : ''}` : `${L.season}시즌 끝`;
   const L2 = L.career.visited === dayKey(L);
   return `${crRes(L)}
   <div class="lock" style="background-image:url(${skTint('bg-locker.jpg', crColor(L))})">
@@ -623,6 +623,21 @@ function foHome(S){
     </div><div class="fo-opts">${opts}</div>`;
 }
 
+/* ---------- 포스트시즌 대진표 (league-ui.js bracketScreen) ---------- */
+function postBr(S){
+  const L = typeof LG === 'function' ? LG() : null; if(!L || !S.B || !L.final) return null;
+  const st = { done:'끝', now:'진행 중', wait:'' };
+  const tm = (k, b, tbd) => k ? `<span class="pb-t${b.win === k ? ' win' : b.win ? ' out' : ''}${k === L.my ? ' me' : ''}">${emb(teamInfo(k), 'sm')}<b>${esc(teamInfo(k).short)}</b><small>${L.final.indexOf(k) + 1}위</small></span>`
+    : `<span class="pb-t tbd"><i class="pb-q" aria-hidden="true">?</i><b>${esc(tbd)}</b></span>`;
+  const sc = b => b.w && b.lo ? `<span class="pb-s">${b.w[b.hi] || 0}<i>:</i>${b.w[b.lo] || 0}</span>` : '<span class="pb-s vs">VS</span>';
+  const rows = S.B.slice().reverse().map(b => `<div class="pb-r ${b.state}${b.hi === L.my || b.lo === L.my ? ' mine' : ''}"><span class="pb-h"><b>${esc(b.name)}</b><small>${esc(st[b.state] || `먼저 ${b.need}승`)}</small></span>
+    <span class="pb-m">${tm(b.hi, b)}${sc(b)}${tm(b.lo, b, b.tbd)}</span></div>`).join('');
+  const champ = L.phase === 'done' && L.champ ? `<span class="pb-ch">${emb(teamInfo(L.champ), 'sm')}<b>${esc(teamInfo(L.champ).short)} 우승</b></span>` : '';
+  const opts = (S.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="fo-b${o.key === 'close' ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${skIco(o.key === 'close' ? 'check' : 'next')}<span class="tx"><b>${esc(o.t)}</b></span></button>`).join('');
+  return `<div class="as pb-top" style="background-image:url(${skTint('bg-stage.jpg', teamInfo(L.my).color)})"><b class="as-ttl">${esc(S.start ? `${L.season} 포스트시즌 개막` : `${L.season} 포스트시즌`)}</b>${champ}</div>
+    <div class="mnote">${(S.note || []).map(l => `<p>${esc(l)}</p>`).join('')}</div><div class="pb">${rows}</div><div class="fo-opts">${opts}</div>`;
+}
+
 /* ---------- 올스타 휴식기 (allstar.js) ---------- */
 function asHome(S){
   const L = typeof LG === 'function' ? LG() : null; if(!L) return null;
@@ -679,7 +694,7 @@ function setupSet(key, v){
   rerender();
 }
 
-const CAREER_SK = { 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'sg-fam':sgFam, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-rival':crRival, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick, 'cr-end':crEnd };
+const CAREER_SK = { 'post-br':postBr, 'setup':setupSkin, 'as-home':asHome, 'as-derby':asDerby, 'fo-home':foHome, 'cr-camp':crCamp, 'ct-home':ctHome, 'ct-num':ctNum, 'cr-talk':crTalk, 'cr-people':crPeople, 'sg-menu':sgMenu, 'sg-skill':sgSkill, 'sg-chal':sgChal, 'sg-log':sgLogView, 'sg-world':sgWorld, 'sg-fam':sgFam, 'cr-game':crGame, 'cr-log':crLogSkin, 'cr-home':crHome, 'cr-rival':crRival, 'cr-visit':crVisit, 'cr-shop':crShop, 'cr-bag':crBag, 'cr-train':crTrain, 'cr-info':crInfo, 'cr-face':crFacePick, 'cr-end':crEnd };
 function careerSkin(S){
   const f = S && S.kind && CAREER_SK[S.kind];
   if(!f) return null;
