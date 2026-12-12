@@ -269,6 +269,9 @@ html.skin .pc{ display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 1f
 html.skin .pc > .pt-row{ grid-area:pts; } html.skin .pc > .zone-box{ grid-area:zone; } html.skin .pc > .pc-side{ grid-area:side; }
 html.skin .pt-row{ display:flex; gap:5px; overflow-x:auto; scrollbar-width:none; }
 html.skin .pt-row::-webkit-scrollbar{ display:none; }
+html.skin .sp-strip{ display:grid; gap:5px; margin:0 0 8px; }   /* 간단 모드 수비: 구종·투구폼 줄 */
+html.skin .sp-strip .sp-fm button{ min-height:2.2rem; font-weight:800; }
+html.skin .sp-note{ margin:0 2px; font-size:.78rem; color:var(--ink2); }
 html.skin .pt{ flex:1 0 4.4rem; display:grid; justify-items:start; gap:1px; padding:.35rem .5rem; border-radius:12px; border:2px solid #9cc8f5; background:#fff; text-align:left; color:var(--ink); }
 html.skin .pt b{ font-size:.86rem; font-weight:900; white-space:nowrap; }
 html.skin .pt small{ display:flex; align-items:center; gap:4px; font-size:.68rem; color:var(--ink2); font-variant-numeric:tabular-nums; }

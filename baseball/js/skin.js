@@ -366,7 +366,17 @@ function pctChips(s){
   return `<span class="pct">${out.map(([n, v], i) => `<span class="pr"><span class="pn">${esc(n)}</span><span class="pb"><i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i></span><b>${v}%</b></span>`).join('')}</span>`;
 }
 const TONE = t => /^강하게|풀스윙|정면 승부|스트라이크로/.test(t) ? 'r' : /^맞히기|유인구/.test(t) ? 'b' : /^지켜|고의|신청하지|받아들이/.test(t) ? 's' : /번트|도루|히트/.test(t) ? 'g' : 'o';
+// 간단 모드 수비: 구종(과 익힌 폼)을 단추 줄로 바로 고름 (한 번 누르면 바뀌고, 바꾸기 전까지 그대로 던짐)
 function optsHTML(S, game){
+  const spt = game && (S.opts || []).find(o => o.key === 'spt' && !o.hide);
+  if(!spt || typeof spPick !== 'function') return optsHTML0(S, game);
+  const c = spPick(), P = c.P, many = P.forms && P.forms.length > 1;
+  const pts = `<div class="pt-row" role="group" aria-label="구종">${P.pitches.map(x => `<button type="button" class="pt${c.t === x.t ? ' on' : ''}" data-sk="spt" data-t="${x.t}" aria-pressed="${c.t === x.t}"><b>${esc(PITCH[x.t].name)}</b><small><i class="g g-${grade(x.g)}">${grade(x.g)}</i>${expVel(P, x.t, 5, c.f)}km</small></button>`).join('')}</div>`;
+  const fms = many ? `<div class="seg sp-fm" role="group" aria-label="투구폼">${P.forms.map(x => `<button type="button" class="${c.f === x.f ? 'on' : ''}" data-sk="spf" data-f="${x.f}" aria-pressed="${c.f === x.f}" title="${esc(FORM[x.f].name)}, 익숙함 ${x.g}">${esc(FORM[x.f].short)}</button>`).join('')}</div>` : '';
+  const note = spt.note ? `<p class="sp-note">${esc(spt.note)}</p>` : '';
+  return `<div class="sp-strip">${pts}${fms}${note}</div>` + optsHTML0({ ...S, opts: S.opts.filter(o => o.key !== 'spt' && o.key !== 'spf') }, game);
+}
+function optsHTML0(S, game){
   const want = (S.opts || []).filter(o => !o.hide);
   const minor = game ? want.filter(o => o.key === 'status' || MINOR.test(o.t)) : [];
   const major = want.filter(o => !minor.includes(o));
@@ -699,6 +709,7 @@ function skinClick(e){
   else if((a === 'vn' || a === 'vnall') && UI.S){ UI.S._vi = a === 'vnall' ? 1e9 : (UI.S._vi || 0) + 1; skinBody(); const o = $('#skBody .vn-opts:not(.wait) .vn-o'); const n = $('#skBody .vn-o.nx'); (n || o) && (n || o).focus({ preventScroll:true }); }
   else if(a === 'pg'){ SK.pgi = clamp(SK.pgi + Number(b.dataset.d), 0, (SK.pgn || 1) - 1); $('#skBody').querySelectorAll('.pg').forEach(paginate); }
   else if(a === 'pt' && SK.pc){ SK.pc.t = b.dataset.t; skinBody(); }
+  else if((a === 'spt' || a === 'spf') && typeof spSetPick === 'function'){ spSetPick(a === 'spt' ? { t:b.dataset.t } : { f:b.dataset.f }); rerender(); }
   else if(a === 'fm' && SK.pc){ SK.pc.f = b.dataset.f; skinBody(); }
   else if(a === 'z' && SK.pc){
     const r = Number(b.dataset.r), c = b.dataset.c != null ? Number(b.dataset.c) : null, e2 = b.dataset.e;

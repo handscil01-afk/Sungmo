@@ -555,6 +555,8 @@ function spPick(){
   GS.spt[key] = c;
   return { P, key, ...c };
 }
+// 화면 보며 하기의 구종·폼 줄에서 바로 바꿈
+const spSetPick = o => { const c = spPick(); GS.spt[c.key] = { ...GS.spt[c.key], ...o }; };
 const spSend = (k, v) => { const c = spPick(); submit('def', k === 'ibb' ? 'ibb' : sdText(k, c.t, c.f), v); };
 // 고른 공이 이번에 어떤지 한 줄로: 같은 공 세 번째, 빠른 공 다음 느린 공, 바뀐 팔 각도
 function spPickNote(c, m){
@@ -563,13 +565,13 @@ function spPickNote(c, m){
 }
 function spTypeOpt(n){
   const c = spPick(), g = gradeOf(c.P, c.t), m = spMods(G, c.P, curBatter(G), c.t, c.f);
-  return { n, t:`구종: ${PITCH[c.t].name}`, s:`${gradeWord(g)}, 약 ${expVel(c.P, c.t, 5, c.f)}킬로.${spPickNote(c, m)} 고르면 다른 구종으로 바꿉니다.`, act: v => go(spTypeScreen, v) };
+  return { n, key:'spt', note: spPickNote(c, m).trim(), t:`구종: ${PITCH[c.t].name}`, s:`${gradeWord(g)}, 약 ${expVel(c.P, c.t, 5, c.f)}킬로.${spPickNote(c, m)} 고르면 다른 구종으로 바꿉니다.`, act: v => go(spTypeScreen, v) };
 }
 function spFormOpt(n){
   const c = spPick(), fs = c.P.forms || [];
   if(fs.length < 2) return { n, t:'투구폼', hide:true, act: () => {} };
   const x = fs.find(y => y.f === c.f);
-  return { n, t:`투구폼: ${FORM[c.f].name}`, s:`익숙함 ${x.g}. 고르면 다른 투구폼으로 바꿉니다. 공마다 폼을 바꾸면 타자 타이밍을 뺏기 쉽습니다.`, act: v => go(spFormScreen, v) };
+  return { n, key:'spf', t:`투구폼: ${FORM[c.f].name}`, s:`익숙함 ${x.g}. 고르면 다른 투구폼으로 바꿉니다. 공마다 폼을 바꾸면 타자 타이밍을 뺏기 쉽습니다.`, act: v => go(spFormScreen, v) };
 }
 function spTypeScreen(){
   const c = spPick();
