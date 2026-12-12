@@ -259,6 +259,8 @@ function retireScene(i){
   const L = CR(), c = C(L), list = c.endSc || [];
   if(!list.length || i >= list.length) return retireCard();
   const d = list[i], last = i === list.length - 1, tot = list.length;
+  // 은퇴식을 시작할 때(다시 보기 포함) 은퇴식 영상(cine.js). 같은 화면을 다시 그릴 때는 되풀이하지 않음
+  if(i === 0 && typeof cineSoon === 'function' && Date.now() - (retireScene.at || 0) > 20000){ const p = myP(L) || c.p; if(cineSoon('retire', `${p ? p.name + ', ' : ''}고마웠습니다`)) retireScene.at = Date.now(); }
   const S0 = talkScene({ ...d, title:`${d.title} (${i + 1}/${tot})`, retire:true, opts:[
     { n:1, t: last ? '선수 생활 카드 보기' : '다음 장면', s: last ? '' : `${i + 1} / ${tot}`, act: v => go(() => retireScene(i + 1), v) },
     { n:2, t:'건너뛰고 선수 생활 카드 보기', hide: last, act: v => go(retireCard, v) }] });

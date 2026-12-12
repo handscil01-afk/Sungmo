@@ -230,6 +230,7 @@ function settingsScreen(backTo, tab){
     theme: { t:`화면 색: ${THEMES[SET.theme]}`, hide: VIEW.gfx, act: ch(() => { SET.theme = cycle(Object.keys(THEMES), SET.theme); }, () => `화면 색 ${THEMES[SET.theme]}`) },
     fsBtn: { t: FS.on() ? '전체화면 끄기' : '전체화면 켜기', hide: isStandalone(), s: FS.supported() ? '' : '이 기기에서는 홈 화면에 설치하면 넓게 쓸 수 있습니다.', act: () => FS.toggle() },
     autoFS: { t:`자동 전체화면: ${onOff(SET.autoFS)}`, hide: isStandalone(), s:'켜면 화면을 처음 누를 때 전체화면으로 바뀝니다.', act: ch(() => { SET.autoFS = !SET.autoFS; FS.userExit = false; }, () => `자동 전체화면 ${onOff(SET.autoFS)}`) },
+    cine: { t:`큰 장면 영상: ${onOff(SET.cine !== false)}`, hide: !VIEW.gfx, s:'우승, 처음 1군 승격, 끝내기, 은퇴식 때 3초 영상을 보여 줍니다. 기기의 동작 줄이기가 켜져 있으면 멈춘 그림만 보여 줍니다.', act: ch(() => { SET.cine = SET.cine === false; }, () => `큰 장면 영상 ${onOff(SET.cine !== false)}`) },
     install: { t:'홈 화면에 설치하기', hide: !canInstall(), act: () => doInstall() },
     snd: { t:`효과음: ${sndName()}`, s:'야구장 소리(피칭, 타격, 스트라이크, 안타, 홈런, 공수교대 등) · 간단한 소리 · 끄기 순서로 바뀝니다.', act: ch(() => { if(!SET.snd){ SET.snd = true; SET.sndKind = 'rec'; } else if(SET.sndKind !== 'synth') SET.sndKind = 'synth'; else SET.snd = false; crowdSync(); }, () => `효과음 ${sndName()}`) },
     cast: { t:`중계 음성: ${castName()}${SET.deliver === 'text' ? ' (결과 전달이 글만이라 쉬는 중)' : ''}`, s:'캐스터 목소리로 경기를 중계하고, 해설위원이 맞장구와 한마디를 합니다. 끔 → 캐스터만 → 해설 가끔 → 해설 자주 순서로 바뀝니다.',
@@ -250,7 +251,7 @@ function settingsScreen(backTo, tab){
     '경기':[I.easy, I.picks, I.fine, I.timing, I.pickThrow, I.throwSec, I.watch],
     '규칙':[I.rev, I.mercy, I.weather, I.dice],
     '소리':[I.snd, I.crowd, I.cast, I.castStyle, I.castCount, I.duck, I.rate, I.vib, I.test],
-    '화면':[I.view, I.fs, I.lowvis, I.night, I.theme, I.fsBtn, I.autoFS, I.install],
+    '화면':[I.view, I.fs, I.lowvis, I.night, I.cine, I.theme, I.fsBtn, I.autoFS, I.install],
     '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.vibInfo],
     '기타':[I.center, I.chat, I.away, I.del, I.help],
   };
@@ -481,6 +482,9 @@ voiceUI();
     try { localStorage.removeItem('bb_game'); } catch(e){}
     saveLeague(); location.replace(location.href.replace(/[?&]ff=\w+/, ''));
   } catch(e){ console.error(e); } }, 300));
+  // cine=win|up|wo|retire: 큰 장면 영상을 바로 띄워 봄 (자동 시험 브라우저에서도 보이게 __cine를 켬)
+  const cn = (q.match(/[?&]cine=(\w+)/) || [])[1];
+  if(cn){ window.__cine = true; window.addEventListener('load', () => setTimeout(() => { if(typeof cinePlay === 'function') cinePlay(cn, '시험으로 띄운 장면'); }, 600)); }
   if(!/[?&]cscan=1/.test(q)) return;
   const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
   const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };

@@ -34,6 +34,8 @@ function awardShowScreen(i = 0, back){
   const steps = awardSteps(L), N = steps.length, st = steps[Math.min(i, N - 1)], last = i >= N - 1;
   const end = (v, skip) => { const held = !back && L.awHold ? L.awHold : []; if(!back){ L.awShow = L.season; delete L.awHold; saveLeague(); } go(back || lhome(), v, [skip ? '시상식을 건너뛰었습니다.' : '시상식을 마쳤습니다.', ...held]); };
   let q, note = [];
+  // 우리 팀 우승: 시상식 첫 장면에서 우승 영상(cine.js)을 한 번 보여 줌
+  if(i === 0 && !back && st.team && st.team === L.my && L.cineWin !== L.season && typeof cineSoon === 'function' && cineSoon('win', `${teamInfo(st.team).name} ${st.label}`)){ L.cineWin = L.season; saveLeague(); }
   if(st.team){
     const rank = (L.final || []).indexOf(st.team) + 1;
     q = `${L.season}시즌 시상식입니다. ${st.label}: ${teamInfo(st.team).name}!`;

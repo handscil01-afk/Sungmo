@@ -86,5 +86,9 @@ function cutinCheck(evs, pre, lines, A){
   if(!showOn() || typeof G === 'undefined' || !G) return;
   if(typeof lookLoad === 'function') lookLoad();
   const c = cutinInfo(G, evs || [], lines);
-  if(c) cutinShow(c, A);
+  if(!c) return;
+  // 내 팀(육성은 내 선수의 팀)의 끝내기 승리면 컷인 뒤에 끝내기 영상(cine.js)
+  const ti = G.teams[0].key === c.team ? 0 : 1;
+  const mine = c.kind === 'wo' && typeof cinePlay === 'function' && typeof ownTeam === 'function' && ownTeam(ti) && (G.focusTeam != null || !G.ctrl.every(x => x === 'cpu'));
+  cutinShow(c, A, mine ? () => cinePlay('wo', `${c.p ? c.p.name + ', ' : ''}${c.sub}`) : undefined);
 }

@@ -135,6 +135,7 @@ function careerHome(){
     note:['내 선수 한 명을 만들어 신인으로 입단합니다. 2군에서 훈련하며 실력을 키워 1군 주전이 되고, 타이틀과 우승, 명예의 전당을 노립니다.', '1군 경기에서는 내 선수의 타석(투수라면 내 선수가 던지는 동안)만 직접 하고, 나머지는 빠르게 진행합니다.'],
     opts:[{ n:1, t:'새 선수 만들기', act: v => go(careerNameScreen, v) }] };
   const c = C(L), p = myP(L), done = L.phase === 'done', g = myGameToday(L);
+  if(c.cineUp){ delete c.cineUp; saveLeague(); if(!c.retired && typeof cineSoon === 'function') cineSoon('up', `${p.name}, 처음으로 1군 무대에 섭니다`); }
   if(typeof awardShowDue === 'function' && awardShowDue(L)){   // 시즌 끝: 시상식 (awards-show.js)
     if(UI.say && UI.say.length && !L.awHold){ L.awHold = UI.say.slice(); saveLeague(); }   // 넘기기 결과는 시상식이 끝난 뒤 라커룸에서 보여 줌
     return awardShowScreen(0);
@@ -355,6 +356,8 @@ function promote(L){
     T.bench[T.bench.indexOf(bw)] = old;
   }
   c.where = 'team'; delete c.p;
+  if(!c.upEver && !(c.ach || []).some(a => /1군에 올라왔습니다/.test(a.text))) c.cineUp = 1;   // 처음 1군 승격: 라커룸에 돌아오면 영상(cine.js)
+  c.upEver = 1;
   crLog(L, `${p.name}, 1군에 올라왔습니다!`);
   return ['축하합니다! 실력을 인정받아 1군에 올라갑니다. 이제 1군 경기에 나갑니다.'];
 }
