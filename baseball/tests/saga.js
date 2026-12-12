@@ -77,7 +77,7 @@ function run(pit, seed){
     if(c.where === 'abroad'){
       const S = careerHome();
       if(L.phase === 'done' && C(L).ab.season >= 1){ abroadSeasons = C(L).ab.season; const o = S.opts.find(x => x.n === (abroadSeasons >= 2 ? 2 : 1)); o.act('key'); if(abroadSeasons >= 2){ returned = true; if(c.where !== 'team') fail(`${who}: 해외에서 돌아왔는데 1군이 아님 (${c.where})`); else if(!allPlayers(L.teams[L.my]).includes(myP(L))) fail(`${who}: 돌아왔는데 1군 명단에 없음`); if(size(L.teams[L.my]) !== s0) fail(`${who}: 귀국 뒤 명단 크기가 바뀜`); } season++; continue; }
-      const o = S.opts[Math.floor(rndk() * 3)]; o.act('key');
+      if(L.phase !== 'done' && C(L).ab.season){ const P = abroadPlan(L); P.opts[Math.floor(rndk() * 6)].act('key'); } else S.opts[0].act('key');
       if(rndk() < 0.3) meetSomeone(L);
       continue;
     }
@@ -478,7 +478,8 @@ function marriedSetup(id, seed, pit){
       if(c.where === 'abroad'){
         const S = careerHome();
         if(L.phase === 'done' && C(L).ab.season >= 1){ const o = S.opts.find(x => x.n === (C(L).ab.season >= 2 && rndk() < 0.5 ? 2 : 1)) || S.opts[0]; o.act('key'); if(L.phase === 'done' && C(L).where === 'abroad' && C(L).ab.season >= 1 && !S.opts.length) fail(tag + ': 해외 시즌 끝 선택지 없음'); season++; continue; }
-        const live = S.opts.filter(x => !x.hide); live[Math.floor(rndk() * Math.min(3, live.length))].act('key'); continue;
+        if(L.phase !== 'done' && C(L).ab.season){ abroadPlan(L).opts[Math.floor(rndk() * 6)].act('key'); continue; }
+        const live = S.opts.filter(x => !x.hide); live[0].act('key'); continue;
       }
       const r = playDay(L);
       if(r === 'retire'){ retired = true; break; }

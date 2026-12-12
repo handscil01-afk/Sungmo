@@ -208,7 +208,7 @@ function tableHTML(tabs){
     out.push(`<tr class="pg-r hd">${t.cols.map((c, i) => `<th class="c${i}">${esc(c)}</th>`).join('')}</tr>`);
     t.rows.forEach(r => {
       const T = r.team && typeof teamInfo === 'function' ? teamInfo(r.team) : null;
-      out.push(`<tr class="pg-r${T && r.team === t.hiTeam ? ' mine' : ''}">${r.cells.map((c, i) => `<td class="c${i}">${i === 1 && T ? emb(T, 'sm') : ''}${esc(c)}</td>`).join('')}</tr>`);
+      out.push(`<tr class="pg-r${r.me || (T && r.team === t.hiTeam) ? ' mine' : ''}">${r.cells.map((c, i) => `<td class="c${i}">${i === 1 && T ? emb(T, 'sm') : ''}${esc(c)}</td>`).join('')}</tr>`);
     });
     if(t.foot) out.push(`<tr class="pg-r ft"><td colspan="${t.cols.length}">${esc(t.foot)}</td></tr>`);
   });

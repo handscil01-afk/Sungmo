@@ -224,10 +224,32 @@ function leadersScreen(stat){
   else if(stat) say = list(stat);
   if(stat && !say.length) say = ['아직 기록이 없습니다. 타율은 규정 타석, 평균자책점은 규정 이닝을 채운 선수만 나옵니다.'];
   const tv = (st, v) => st === 'avg' ? v.toFixed(3).replace(/^0/, '') : statVal(st, v);
-  const tab = (st, title) => ({ title, cols:['', '선수', '팀', title || '기록'], hiTeam: L.my, rows: leaders(L, st, 10).map((x, i) => ({ team: x.T.key, cells:[i + 1, x.p.name, teamName(x.T.key), tv(st, x.v)] })) });
+  // 육성: 내 선수 줄을 따로 표시. 10위 안이면 그 줄을 강조, 밖이거나 규정 미달이면 맨 아래에 한 줄 더
+  const tab = (st, title) => {
+    const top = leaders(L, st, 10), me = leadMe(L, st);
+    const rows = top.map((x, i) => ({ team: x.T.key, me: !!me && x.p.id === me.p.id, cells:[i + 1, x.p.name, teamName(x.T.key), tv(st, x.v)] }));
+    if(me && me.rank == null || me && me.rank > 10) rows.push({ team: me.T.key, me: true, cells:[me.rank || '-', me.p.name, teamName(me.T.key), tv(st, me.v)] });
+    return { title, cols:['', '선수', '팀', title || '기록'], hiTeam: me ? null : L.my, rows, foot: me && me.why ? `${me.p.name}: ${me.why}` : '' };
+  };
+  if(stat){ const me = leadMe(L, stat === 'svhd' ? 'sv' : stat); if(me && (me.rank == null || me.rank > 10)) say.push(`내 선수 ${me.p.name}: ${me.rank ? `${me.rank}위 ` : ''}${statVal(stat === 'svhd' ? 'sv' : stat, me.v)}${me.why ? `, ${me.why}` : ''}.`); }
   const table = !stat ? null : stat === 'svhd' ? [tab('sv', '세이브'), tab('hd', '홀드')] : [tab(stat, (LEAD_MENU.find(x => x[0] === stat) || [, ''])[1])];
   return { table, tabs: stat, q: stat ? `${(LEAD_MENU.find(x => x[0] === stat) || [, ''])[1]} 순위입니다. 다른 기록을 고르세요.` : '어떤 기록 순위를 볼까요?', say, back: v => go(lhome(), v),
     opts: LEAD_MENU.map(([k, t], i) => ({ n: i + 1, key:k, t, act: v => go(() => leadersScreen(k), v) })) };
+}
+// 육성 모드에서 1군 내 선수의 순위 자리. 순위표에 없으면 rank null과 까닭(why)
+function leadMe(L, st){
+  const c = L && L.career; if(!c || c.where === 'minor' || c.where === 'abroad' || typeof findPlayer !== 'function') return null;
+  const f = findPlayer(L, c.id); if(!f || !f.p) return null;
+  const p = f.p, s = p.ss || {}, pit = !!p.vel;
+  if(['avg', 'hr', 'rbi', 'h', 'sb'].includes(st) === pit) return null;
+  const i = leaders(L, st, 9999).findIndex(x => x.p.id === p.id);
+  const games = Math.max(1, ...Object.values(L.teams).map(T => T.w + T.l + T.d));
+  let v = null, why = '';
+  if(i >= 0) v = leaders(L, st, 9999)[i].v;
+  else if(st === 'era'){ if(!s.out) return null; v = eraOf(s); why = `규정 이닝 미달(${ipText(s.out)} 던짐, 순위에 들려면 ${games}이닝)`; }
+  else if(st === 'avg'){ if(!s.ab) return null; v = avgOf(s); why = `규정 타석 미달(${s.pa || 0}타석, 순위에 들려면 ${Math.ceil(games * 3.1)}타석)`; }
+  else return null;
+  return { p, T: f.T, v, rank: i >= 0 ? i + 1 : null, why };
 }
 function batLine(p){ const s = p.ss || {}; return `${p.name}(${POS[p.pos] || p.role}, ${p.age}세${p.rookie ? ', 신인' : ''}): 타율 ${avgText(avgOf(s))}, 홈런 ${s.hr || 0}, 타점 ${s.rbi || 0}, 안타 ${s.h || 0}, 도루 ${s.sb || 0}, ${s.pa || 0}타석.`; }
 function pitLine(p){ const s = p.ss || {}; return `${p.role} ${p.name}(${p.age}세${p.rookie ? ', 신인' : ''}): ${s.w || 0}승 ${s.l || 0}패${s.sv ? ` ${s.sv}세이브` : ''}${s.hd ? ` ${s.hd}홀드` : ''}, 평균자책점 ${s.out ? eraOf(s).toFixed(2) : '-'}, ${ipText(s.out || 0)}, 탈삼진 ${s.k || 0}.`; }
