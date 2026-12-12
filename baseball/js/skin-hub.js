@@ -33,7 +33,7 @@ const HUB_ICO = {
   go:['s', '<path d="M9.5 5.5 16 12l-6.5 6.5"/>'],
 };
 // 그림 아이콘 시트(칸 수: 가로, 세로). 단추 아이콘은 그림이 있으면 그림, 없으면 아래 선 그림
-const PIC_SHEET = { 'icons-ui':[4, 4], 'icons-life':[4, 4], 'icons-saga':[3, 3], awards:[4, 2], trophies:[4, 2], 'icons-menu':[3, 3], 'icons-op':[4, 4], items:[5, 4], 'cr-props2':[4, 2], badges:[6, 4] };
+const PIC_SHEET = { 'icons-ui':[4, 4], 'icons-play':[4, 3], 'icons-life':[4, 4], 'icons-saga':[3, 3], awards:[4, 2], trophies:[4, 2], 'icons-menu':[3, 3], 'icons-op':[4, 4], items:[5, 4], 'cr-props2':[4, 2], badges:[6, 4] };
 const sheetPic = (sheet, i, cls = '') => { const [c, r] = PIC_SHEET[sheet];
   return `<span class="pic ${cls}" style="background-image:url(img/${sheet}.png);background-size:${c * 100}% ${r * 100}%;background-position:${c > 1 ? (i % c) * 100 / (c - 1) : 0}% ${r > 1 ? Math.floor(i / c) * 100 / (r - 1) : 0}%" aria-hidden="true"></span>`; };
 // 단추 이름표 → 그림 (icons-ui.png는 GPT로 그린 전용 아이콘, 나머지는 있는 그림 가운데 가장 가까운 것)
@@ -42,8 +42,17 @@ const HUB_PIC = {
   home:['icons-ui', 0], saga:['icons-ui', 7], champ:['trophies', 0], career:['icons-saga', 1], rec:['awards', 7], hof:['icons-ui', 4],
   retired:['icons-saga', 7], feats:['awards', 3], me:['icons-op', 11], play:['icons-menu', 6], sim:['icons-op', 15], skip:['icons-op', 9], sched:['icons-life', 11],
   chat:['icons-life', 12], again:['icons-op', 14], paper:['icons-ui', 14], wear:['icons-ui', 0], unwear:['icons-ui', 8], repair:['icons-ui', 9], enh:['icons-ui', 10],
+  office:['icons-op', 12], list:['icons-op', 11], score:['icons-op', 11], exit:['icons-op', 8], go:['icons-play', 11],
   use:['items', 16], shop:['icons-ui', 11], buy:['icons-ui', 12], buyeq:['icons-ui', 13], mine:['icons-life', 10], pitch:['icons-ui', 15], watch:['icons-op', 15], skipday:['icons-life', 11],
 };
+// 글자로 고르는 그림: 메뉴 카드처럼 이름표가 없는 단추는 단추 글로 그림을 찾음 (선 아이콘보다 먼저)
+const TXT_PIC = [
+  [/^간단 모드|^타석 한 번/, 'icons-play', 0], [/^정밀 모드|코스/, 'icons-play', 6], [/^감독 모드/, 'icons-play', 7], [/^공 하나씩|^새 경기|^지금 경기 이어/, 'icons-play', 11],
+  [/팀 바꾸기|센터 팀|트레이드|드래프트|FA/, 'icons-op', 12], [/지난번 설정/, 'icons-play', 10], [/게임 방법|키 안내|도움/, 'icons-saga', 5], [/난이도/, 'icons-life', 6],
+  [/판정 과정|주사위|^아무 팀/, 'icons-life', 15], [/지우기|나가기|은퇴/, 'icons-op', 8], [/일정|지난 결과|포스트시즌/, 'icons-life', 11],
+  [/집 구하기|^숙소|아파트|단독 주택|침대|운동 기구|커피 머신|화분|놀이방/, 'icons-saga', 8], [/트로피 진열장/, 'icons-ui', 5], [/^설정|더 보기/, 'icons-ui', 6],
+];
+const txtPic = (t, cls = 'gico') => { const m = TXT_PIC.find(([re]) => re.test(t || '')); return m ? sheetPic(m[1], m[2], cls) : ''; };
 const hubIco = k => { const pc = HUB_PIC[k]; if(pc) return sheetPic(pc[0], pc[1], 'gico');
   const g = HUB_ICO[k] || HUB_ICO.go; return `<span class="gico g-${g[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${g[1]}</svg></span>`; };
 // 같은 크기·같은 모양 아이콘 단추 묶음 (cols칸)

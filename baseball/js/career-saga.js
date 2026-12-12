@@ -978,7 +978,7 @@ function familyScreen(){
     items.length ? `지난 가족 이야기: ${items.map(x => `${x.season}시즌 ${x.t}`).join(', ')}.` : '아직 가족 이야기가 없습니다.'];
   return { kind:'sg-fam', title:'가족', sg:{ spouse:{ id:s.married, n:h.n, job:h.job, years:Math.max(1, L.season - f.at) }, kids, next:famNext(L, f), items }, q:`가족 소식입니다. ${note.join(' ')}`, note, back: v => go(sagaMenu, v), opts:[
     { n:1, t:`${josa(h.n, '과', '와')} 만나기`, s: bondNote(L, s.married), act: v => go(() => heroMeet(s.married), v) },
-    { n:2, t:'집 꾸미기', s:`들여놓은 것 ${(s.home || []).length}/${HOME_ITEMS.length}`, act: v => go(() => homeScreen(), v) },
+    { n:2, t:'집 꾸미기', s:`들여놓은 것 ${(s.home || []).length}/${HOME_ITEMS.length}`, act: v => go(() => decorScreen(), v) },
     { n:9, t:'돌아가기', act: v => go(sagaMenu, v) }] };
 }
 
@@ -1228,7 +1228,7 @@ function heroMeet(id, face, date){
     { n:4, t:'마음을 고백하기', hide: !(a >= 70 && !s.lover && !s.married && canConfess(L, id)), s:'연인이 되면 특별한 효과가 생깁니다.', act: v => heroAct(id, 'love', v) },
     { n:5, t:`청혼하기 (반지 ${won(1500)})`, hide: !(s.lover === id && !s.married && a >= 95), s: wedWait(L) ? `연인이 된 지 30일이 지나야 합니다. ${wedWait(L)}일 남았습니다.` : '평생을 함께할 사람에게.', act: v => wedWait(L) ? stay(`연인이 된 지 30일이 지나야 청혼할 수 있습니다. ${wedWait(L)}일 남았습니다.`) : heroAct(id, 'wed', v) },
     { n:7, t:'가족 나들이 (' + won(outCost(L)) + ')', hide: far || s.married !== id, s: lock || '하루 함께 놀러 갑니다. 피로가 크게 풀리고 애정이 쌓입니다.', act: v => done ? stay(lock) : famOuting(v) },
-    { n:8, t:'집 꾸미기', hide: far || s.married !== id, s:`들여놓은 것 ${(s.home || []).length}/${HOME_ITEMS.length}. 사면 계속 효과가 있습니다.`, act: v => go(() => homeScreen(null, id), v) },
+    { n:8, t:'집 꾸미기', hide: far || s.married !== id, s:`들여놓은 것 ${(s.home || []).length}/${HOME_ITEMS.length}. 사면 계속 효과가 있습니다.`, act: v => go(() => decorScreen(null, id), v) },
     { n:10, t:'둘만의 이야기', hide: !((s.bseen || {})[id] || []).length, s:`애정 단계에서 열린 이야기 ${((s.bseen || {})[id] || []).length}개`, act: v => go(() => bondStories(id), v) },
     { n:6, t:'추억 앨범', hide: !((s.cg || {})[id] || []).length, s:`함께한 장면 ${((s.cg || {})[id] || []).length}장`, act: v => go(() => heroAlbum(id, 0), v) },
     { n:9, t:'돌아가기', act: v => go(HM_HOME ? careerHome : peopleScreen, v) }] };
@@ -1508,17 +1508,17 @@ function homeDay(L){
   if(homeHas(L, 'shelf') && rnd(L) < 0.04){ c.fame++; out.push('이웃이 트로피 진열장을 구경하러 왔습니다. 인기 1.'); }
   return out;
 }
-function homeScreen(msg, from){
+function decorScreen(msg, from){   // 이름이 app.js의 첫 화면(homeScreen)과 겹치면 첫 화면으로 나가 버리므로 다른 이름
   const L = CR(), c = life(L), s = SG(L), have = homeOf(L), kid = !!kidOf(L);
   const back = v => go(from ? () => heroMeet(from) : familyScreen, v);
-  return { title:'집 꾸미기', q:`신혼집을 꾸밉니다. 가진 돈 ${won(c.money)}. 한 번 사면 계속 효과가 있습니다.`, say: msg,
+  return { title:'집 꾸미기', skTitle:'집 꾸미기', q:`신혼집을 꾸밉니다. 가진 돈 ${won(c.money)}. 한 번 사면 계속 효과가 있습니다.`, say: msg,
     note:[`들여놓은 것: ${have.length ? have.map(id => HOME_ITEMS.find(x => x.id === id).n).join(', ') : '아직 없음'}.`], back, opts:[
     ...HOME_ITEMS.map((x, i) => ({ n: i + 1, t: have.includes(x.id) ? `${x.n} (있음)` : `${x.n} (${won(x.cost)})`, s: x.kid && !kid ? `아이가 생기면 들일 수 있습니다. ${x.s}` : x.s, act: v => {
       if(have.includes(x.id)){ stay(`${x.n}은 이미 있습니다.`); return; }
       if(x.kid && !kid){ stay('아이가 생기면 들일 수 있습니다.'); return; }
       if(c.money < x.cost){ stay('돈이 모자랍니다.'); return; }
       c.money -= x.cost; have.push(x.id); sgLog(L, `집에 ${x.n} 들임`);
-      saveLeague(); go(() => homeScreen(null, from), v, [`${josa(x.n, '을', '를')} 들였습니다. ${x.s}`, `${HEROES[s.married].n}: "${['집이 훨씬 좋아졌어요!', '이거 오래 갖고 싶었어요.', '우리 집 같아졌네요.'][have.length % 3]}"`]); } })),
+      saveLeague(); go(() => decorScreen(null, from), v, [`${josa(x.n, '을', '를')} 들였습니다. ${x.s}`, `${HEROES[s.married].n}: "${['집이 훨씬 좋아졌어요!', '이거 오래 갖고 싶었어요.', '우리 집 같아졌네요.'][have.length % 3]}"`]); } })),
     { n:9, t:'돌아가기', act: back }] };
 }
 const OUTINGS = [

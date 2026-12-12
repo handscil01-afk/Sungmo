@@ -47,7 +47,7 @@ function dlHomeSkin(S){
     <div class="dl-goals panel"><div class="dl-h"><b>오늘의 목표</b><small>${esc(head)}${c.dailyAll ? ` · 모두 이룬 날 ${c.dailyAll}일` : ''}</small></div>${goals}</div>
     <div class="dl-card panel"><div class="dl-h"><b>출석 도장</b><small>누적 ${a.total}일 · ${a.streak}일 연속${a.best > 1 ? ` · 최고 ${a.best}일` : ''}</small></div>
       <div class="dl-ss">${cells}</div><div class="dl-ms">${ms}</div></div>
-    <div class="hb c${stamp ? 2 : 1} act">${stamp ? `<button type="button" class="hb-b pri" data-sk="opt" data-n="${stamp.n}">${DL_ICO.replace('<svg', '<svg class="dl-bi"')}<b>출석 도장 찍기</b></button>` : ''}${back ? `<button type="button" class="hb-b" data-sk="opt" data-n="${back.n}">${hubIco('back')}<b>라커룸</b></button>` : ''}</div>`;
+    <div class="hb c${stamp ? 2 : 1} act">${stamp ? `<button type="button" class="hb-b pri" data-sk="opt" data-n="${stamp.n}">${typeof sheetPic === 'function' ? sheetPic('icons-op', 10, 'gico dl-bi') : DL_ICO.replace('<svg', '<svg class="dl-bi"')}<b>출석 도장 찍기</b></button>` : ''}${back ? `<button type="button" class="hb-b" data-sk="opt" data-n="${back.n}">${hubIco('back')}<b>라커룸</b></button>` : ''}</div>`;
 }
 
 /* ---------- 주간 리그 신문 (pp-show) ---------- */

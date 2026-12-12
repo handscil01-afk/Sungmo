@@ -259,7 +259,7 @@ function vacation(via){
 const HOMES = [['숙소', 0], ['작은 아파트', 2000], ['넓은 아파트', 6000], ['단독 주택', 15000]];
 function homeScreen2(){
   const L = CR(), c = life(L), cur = c.home || 0;
-  return { q:`집을 정합니다. 지금 ${HOMES[cur][0]}. 가진 돈 ${won(c.money)}. 좋은 집일수록 날마다 피로가 더 풀립니다.`, back: v => go(visitScreen, v), opts: HOMES.map(([name, cost], i) => ({ n: i + 1, t: `${name}${i === cur ? ' (지금)' : ''}${cost ? ` ${won(cost)}` : ''}`, s: `날마다 피로 ${4 + i * 2} 회복.${i < cur ? ' 지금보다 낮은 집으로 옮기면 돈은 돌려받지 못합니다.' : ''}`, act: () => {
+  return { skTitle:'집 구하기', q:`집을 정합니다. 지금 ${HOMES[cur][0]}. 가진 돈 ${won(c.money)}. 좋은 집일수록 날마다 피로가 더 풀립니다.`, back: v => go(visitScreen, v), opts: HOMES.map(([name, cost], i) => ({ n: i + 1, t: `${name}${i === cur ? ' (지금)' : ''}${cost ? ` ${won(cost)}` : ''}`, s: `날마다 피로 ${4 + i * 2} 회복.${i < cur ? ' 지금보다 낮은 집으로 옮기면 돈은 돌려받지 못합니다.' : ''}`, act: () => {
     if(i === cur){ stay('이미 살고 있는 집입니다.'); return; }
     if(i > cur && c.money < cost){ stay('돈이 모자랍니다.'); return; }
     if(i > cur) c.money -= cost; c.home = i; saveLeague(); stay(`${name}(으)로 옮겼습니다. 가진 돈 ${won(c.money)}.`); } })) };

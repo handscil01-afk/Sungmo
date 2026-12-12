@@ -59,7 +59,9 @@ const opIco = i => `<span class="pico opi" style="background-position:${(i % 4) 
 const lifeIco = (i, cls = '') => `<span class="lico ${cls}" style="background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%" aria-hidden="true"></span>`;
 const OP_I = { inDn:0, inMid:1, inUp:2, ofDn:3, ofMid:4, ofUp:5, fast:6, curve:7, nope:8, auto:9, check:10, star:11, swap:12, sub:13, pswap:14, look:15 };
 const LIFE_I = { money:0, fame:1, good:2, bad:3, tired:4, hurt:5, sp:6, love:7, gear:8, rest:9, practice:10, skip:11, msg:12, gift:13, date:14, dice:15 };
-const skIco = (k, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[k] || ''}</svg>`;
+// 뜻이 있는 아이콘은 그림(시트)으로. 뒤로·닫기·화살표 같은 화면 이동 표시만 선 아이콘
+const SK_PIC = { ball:['icons-ui', 15], swing:['icons-play', 0], bunt:['icons-play', 4], run:['icons-play', 5], take:['icons-play', 3], target:['icons-play', 6], check:['icons-op', 10], chat:['icons-life', 12], list:['icons-op', 11], repeat:['icons-play', 10], info:['icons-op', 15], next:['icons-op', 9], plus:['icons-op', 13], play:['icons-play', 11], star:['icons-life', 6] };
+const skIco = (k, cls = '') => SK_PIC[k] && typeof sheetPic === 'function' ? sheetPic(SK_PIC[k][0], SK_PIC[k][1], `ico skp ${cls}`) : `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[k] || ''}</svg>`;
 const grade = v => v >= 80 ? 'A' : v >= 65 ? 'B' : v >= 45 ? 'C' : v >= 32 ? 'D' : 'E';
 // 팀 엠블럼: img/emblems.png(5칸 × 2줄, TEAMS 순서). 없는 팀이면 팀 색 동그라미에 첫 글자
 function emb(T, cls = ''){
@@ -629,7 +631,8 @@ function menuOpts(S){
     const g = uiGlyph(o.t), mi = menuIcon(o.t), it = itemIcon(o.t);
     const ico = mi >= 0 ? `<span class="mico" style="background-position:${(mi % 3) * 50}% ${Math.floor(mi / 3) * 50}%" aria-hidden="true"></span>`
       : it >= 0 ? `<span class="iico" style="background-position:${(it % 5) * 25}% ${Math.floor(it / 5) * 100 / 3}%" aria-hidden="true"></span>`
-      : g ? `<span class="gico g-${g[0]}" aria-hidden="true">${g[1]}</span>` : typeof hubIco === 'function' ? hubIco(menuKey(o.t)) : '';   // 맞는 그림이 없어도 모든 단추에 아이콘
+      : (typeof txtPic === 'function' && txtPic(o.t)) || (typeof HUB_PIC !== 'undefined' && menuKey(o.t) !== 'go' && HUB_PIC[menuKey(o.t)] ? hubIco(menuKey(o.t)) : '')
+      || (g ? `<span class="gico g-${g[0]}" aria-hidden="true">${g[1]}</span>` : typeof hubIco === 'function' ? hubIco(menuKey(o.t)) : '');   // 맞는 그림이 없어도 모든 단추에 아이콘
     return `<button type="button" class="card${S.hero ? ' hero-c m' + o.n : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri cont' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
   });
   if(S.hero){ const i = want.findIndex(o => /이어하기/.test(o.t)); if(i > 0) cards.unshift(cards.splice(i, 1)[0]); }   // 이어 하기는 맨 앞 큰 단추
