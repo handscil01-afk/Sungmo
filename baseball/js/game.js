@@ -295,6 +295,7 @@ const picks = () => ({ pt:true, loc:'full', edge:true, pow:true, bat:'full', gue
 // 고를 차례인 다음 항목으로 가고, 다 골랐으면 고르지 않은 항목을 컴퓨터가 채워서 던짐
 function pitchNext(v){
   const p = picks(), s = GS.sel || { k:'pitch' };
+  if(manyForms(curPitcher(G)) && !s.f) return go(formScreen, v);
   if(p.loc === 'full' && s.r == null) return go(locScreen, v);
   if(p.loc === 'height' && s.r == null) return go(heightScreen, v);
   const center = s.r === 1 && s.c === 1;
@@ -304,6 +305,8 @@ function pitchNext(v){
 }
 function fillPitch(s){
   const a = aiPitch(G, 'fill'), o = { k:'pitch', t: s.t || a.t, r: s.r ?? a.r, c: s.c ?? a.c, e: s.e || a.e, w: s.w || 5 };
+  const P = curPitcher(G);
+  if(manyForms(P)) o.f = s.f && P.forms.some(x => x.f === s.f) ? s.f : mainForm(P);
   if(s.r != null && s.c == null && o.r === 1 && o.c === 1 && o.e !== 'in') o.c = Math.random() < 0.5 ? 0 : 2;   // 높낮이만 골랐을 때
   if(o.r === 1 && o.c === 1) o.e = 'in';
   return o;
@@ -311,6 +314,7 @@ function fillPitch(s){
 // 지금까지 고른 것을 말로 (질문 앞머리)
 function selDesc(s){
   const a = [];
+  if(s.f && FORM[s.f] && manyForms(curPitcher(G))) a.push(FORM[s.f].name);
   if(s.t) a.push(PITCH[s.t].name);
   if(s.r != null && s.c != null) a.push(ZONE_NAME[s.r][s.c] + (s.e && !(s.r === 1 && s.c === 1) ? ', ' + EDGE[s.e].name : ''));
   else if(s.r != null) a.push(['높게', '가운데 높이로', '낮게'][s.r]);
@@ -345,6 +349,17 @@ function defMain(){
   opts.push({ n:9, t:'더 보기', s:'점수판, 선수 정보, 맡기기, 설정', act: v => go(moreScreen, v) });
   return { board:true, kind:'pitch', side:'def', q:`${whoLabel(ti)}수비. 타자 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떤 공을 던질까요?`, opts };
 }
+// 투구폼 고르기 (익힌 폼이 둘 이상인 투수만): 지난 공의 폼이 1번
+const manyForms = P => !!(P && P.forms && P.forms.length > 1);
+function formScreen(){
+  const P = curPitcher(G), T = fieldTeam(G), s = GS.sel || { k:'pitch' };
+  const lastF = G.prev && G.prev.f && P.forms.some(x => x.f === G.prev.f) ? G.prev.f : mainForm(P);
+  const fs = [P.forms.find(x => x.f === lastF), ...P.forms.filter(x => x.f !== lastF)];
+  const opts = fs.map((x, i) => ({ n: i + 1, t: FORM[x.f].name + (i === 0 ? (G.prev && G.prev.f ? ' (지난 공과 같은 폼)' : ' (주 투구폼)') : ''),
+    s:`익숙함 ${x.g}${s.t ? `, ${PITCH[s.t].name} 약 ${expVel(P, s.t, 5, x.f)}킬로` : ''}. ${FORM[x.f].desc}${i > 0 && G.prev && G.prev.f ? ' 지난 공과 팔 각도가 달라 타자 타이밍을 뺏기 쉽습니다.' : ''}`,
+    act: v => { GS.sel = { ...s, f:x.f }; pitchNext(v); } }));
+  return { board:true, sub:true, q:`${selDesc(s)}어떤 투구폼으로 던질까요?`, opts, back: v => go(defMain, v) };
+}
 // 코스 번호: 전화기식(1 2 3이 위) · 컴퓨터 숫자판식(7 8 9가 위)
 const zoneNum = (r, c) => SET.pad === 'pc' ? (2 - r) * 3 + c + 1 : r * 3 + c + 1;
 function locScreen(){
@@ -375,7 +390,7 @@ function powScreen(){
   const sub = { 8:'구위가 좋아지지만 제구가 흔들리고 힘이 빨리 빠집니다.', 5:'평소대로 던집니다.', 3:'제구가 좋아지지만 공이 가벼워집니다.', 9:'가장 빠르고 구위가 좋지만 제구가 가장 흔들리고 힘이 많이 듭니다.', 1:'가장 느리게 던집니다. 제구가 아주 좋고 힘이 거의 들지 않지만 공이 가벼워 타이밍을 뺏을 때 씁니다.' };
   // 9단계: 번호가 곧 세기(1 가장 느림 ~ 9 최대 전력, 5 보통). 아니면 옛 3단계(1 전력 · 2 보통 · 3 힘 빼고)
   const ws = p.pow9 ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [8, 5, 3];
-  const opts = ws.map((w, i) => ({ n: p.pow9 ? w : i + 1, t: s.t ? `${POWER[w].name}, 약 ${expVel(P, s.t, w)}킬로` : POWER[w].name, s: sub[w] || (w > 5 ? '보통보다 세게 던집니다.' : '보통보다 약하게 던집니다.'), act: v => { GS.sel = { ...GS.sel, w }; pitchNext(v); } }));
+  const opts = ws.map((w, i) => ({ n: p.pow9 ? w : i + 1, t: s.t ? `${POWER[w].name}, 약 ${expVel(P, s.t, w, s.f)}킬로` : POWER[w].name, s: sub[w] || (w > 5 ? '보통보다 세게 던집니다.' : '보통보다 약하게 던집니다.'), act: v => { GS.sel = { ...GS.sel, w }; pitchNext(v); } }));
   return { board:true, sub:true, q:`${selDesc(s)}얼마나 세게 던질까요?`, opts,
     back: v => go(p.loc === 'full' ? (s.r === 1 && s.c === 1 || !p.edge ? locScreen : edgeScreen) : p.loc === 'height' ? heightScreen : defMain, v) };
 }
@@ -526,25 +541,66 @@ function aimScreen(){
 
 /* ---------- 간단 모드 ---------- */
 const pct = (rows, ks) => rows.filter(r => ks.includes(r.k)).reduce((a, r) => a + r.to - r.from + 1, 0);
-const simpleOdds = (D, O) => { const t = simpleTable(D, O, parkOf(G).hr, ezOn(G)); return `안타 이상 ${pct(t, ['S1', 'S2', 'S3', 'HR'])}%, 홈런 ${pct(t, ['HR'])}%, 삼진 ${pct(t, ['K'])}%`; };
+const simpleOdds = (D, O, m) => { const t = simpleTable(D, O, parkOf(G).hr, ezOn(G), m); return `안타 이상 ${pct(t, ['S1', 'S2', 'S3', 'HR'])}%, 홈런 ${pct(t, ['HR'])}%, 삼진 ${pct(t, ['K'])}%`; };
 // '공 하나씩'일 때 선택지 설명: 공이 존에 들어갈 확률, 휘둘렀을 때 헛스윙·파울·인플레이 확률
 const spZone = D => `스트라이크 존에 들어갈 확률 ${SP_ZONE[D]}%`;
 const spSwing = O => { const a0 = SP_SWING.in[O], a = [Math.round(a0[0] * EZ(G, [1, 0.8, 0.62])), a0[1]]; return `존에 들어온 공을 치면 헛스윙 ${a[0]}%, 파울 ${a[1]}%, 인플레이 ${100 - a[0] - a[1]}%`; };
+// 간단 모드 수비에서 고른 구종·투구폼: 투수마다 기억해 두고, 바꾸기 전까지 그대로 던짐
+function spPick(){
+  const ti = 1 - batIdx(G), P = curPitcher(G), key = `${ti}|${P.name}`;
+  GS.spt = GS.spt || {};
+  let c = GS.spt[key] || {};
+  if(!P.pitches.some(x => x.t === c.t)) c = { ...c, t: P.pitches[0].t };
+  if(!(P.forms || []).some(x => x.f === c.f)) c = { ...c, f: P.forms ? mainForm(P) : null };
+  GS.spt[key] = c;
+  return { P, key, ...c };
+}
+const spSend = (k, v) => { const c = spPick(); submit('def', k === 'ibb' ? 'ibb' : sdText(k, c.t, c.f), v); };
+// 고른 공이 이번에 어떤지 한 줄로: 같은 공 세 번째, 빠른 공 다음 느린 공, 바뀐 팔 각도
+function spPickNote(c, m){
+  if(m.rep >= 3) return ` ${josa(PITCH[c.t].name, '을', '를')} 두 번 이어 던졌습니다. 또 던지면 타자 눈에 익습니다.`;
+  return m.notes.length ? ' ' + m.notes.join(' ') : '';
+}
+function spTypeOpt(n){
+  const c = spPick(), g = gradeOf(c.P, c.t), m = spMods(G, c.P, curBatter(G), c.t, c.f);
+  return { n, t:`구종: ${PITCH[c.t].name}`, s:`${gradeWord(g)}, 약 ${expVel(c.P, c.t, 5, c.f)}킬로.${spPickNote(c, m)} 고르면 다른 구종으로 바꿉니다.`, act: v => go(spTypeScreen, v) };
+}
+function spFormOpt(n){
+  const c = spPick(), fs = c.P.forms || [];
+  if(fs.length < 2) return { n, t:'투구폼', hide:true, act: () => {} };
+  const x = fs.find(y => y.f === c.f);
+  return { n, t:`투구폼: ${FORM[c.f].name}`, s:`익숙함 ${x.g}. 고르면 다른 투구폼으로 바꿉니다. 공마다 폼을 바꾸면 타자 타이밍을 뺏기 쉽습니다.`, act: v => go(spFormScreen, v) };
+}
+function spTypeScreen(){
+  const c = spPick();
+  return { board:true, sub:true, q:`어떤 구종을 던질까요? 지금은 ${PITCH[c.t].name}입니다.`, back: v => go(defMain, v),
+    opts: c.P.pitches.map((x, i) => ({ n: i + 1, t: PITCH[x.t].name, s:`${gradeWord(x.g)}, 약 ${expVel(c.P, x.t, 5, c.f)}킬로. ${PITCH_SAY(x.t)}`, act: v => { GS.spt[c.key] = { ...GS.spt[c.key], t:x.t }; go(defMain, v, [`${josa(PITCH[x.t].name, '을', '를')} 던집니다.`]); } })) };
+}
+function spFormScreen(){
+  const c = spPick();
+  return { board:true, sub:true, q:`어떤 투구폼으로 던질까요? 지금은 ${FORM[c.f].name}입니다.`, back: v => go(defMain, v),
+    opts: c.P.forms.map((x, i) => ({ n: i + 1, t: FORM[x.f].name, s:`익숙함 ${x.g}${i === 0 ? ', 주 투구폼' : ''}. ${FORM[x.f].desc}`, act: v => { GS.spt[c.key] = { ...GS.spt[c.key], f:x.f }; go(defMain, v, [`${josa(FORM[x.f].name, '으로', '로')} 던집니다.`]); } })) };
+}
 function simpleDef(){
-  const ti = 1 - batIdx(G), B = curBatter(G);
+  const ti = 1 - batIdx(G), B = curBatter(G), c = spPick(), m = spMods(G, c.P, B, c.t, c.f);
   if(G.unit === 'pitch') return { board:true, q:`${whoLabel(ti)}수비. 타자 ${batTeam(G).bi + 1}번 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떤 공을 던질까요?`, opts:[
-    { n:1, t:'스트라이크로 승부', s: spZone('attack') + '. 볼넷은 줄지만 맞기 쉽습니다.', act: v => submit('def', 'attack', v) },
-    { n:2, t:'유인구', s: spZone('nibble') + '. 속으면 헛스윙, 참으면 볼입니다.', act: v => submit('def', 'nibble', v) },
-    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => submit('def', 'ibb', v) },
+    { n:1, t:'스트라이크로 승부', s: `${josa(PITCH[c.t].name, '이', '가')} 스트라이크 존에 들어갈 확률 ${spZoneN('attack', m)}%. 볼넷은 줄지만 맞기 쉽습니다.`, act: v => spSend('attack', v) },
+    { n:2, t:'유인구', s: `${josa(PITCH[c.t].name, '이', '가')} 스트라이크 존에 들어갈 확률 ${spZoneN('nibble', m)}%. 속으면 헛스윙, 참으면 볼입니다.`, act: v => spSend('nibble', v) },
+    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => spSend('ibb', v) },
     pickOpt(4),
+    spTypeOpt(5),
+    spFormOpt(6),
     { n:8, t:'맡기기', s:'이번 공은 컴퓨터가 골라 줍니다.', act: v => submit('def', aiSPDef(G), v) },
     { n:9, t:'더 보기', s:'점수판, 맡기기, 설정', act: v => go(moreScreen, v) },
   ] };
+  const odds = k => simpleOdds(k, 'normal', m);
   return { board:true, q:`${whoLabel(ti)}수비. 타자 ${batTeam(G).bi + 1}번 ${B.name}. 어떻게 승부할까요?`, opts:[
-    { n:1, t:'정면 승부', s:'볼넷이 줄고 안타가 조금 늘어납니다. ' + simpleOdds('attack', 'normal'), act: v => submit('def', 'attack', v) },
-    { n:2, t:'유인구 승부', s:'삼진이 늘지만 볼넷도 늘어납니다. ' + simpleOdds('nibble', 'normal'), act: v => submit('def', 'nibble', v) },
-    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => submit('def', 'ibb', v) },
+    { n:1, t:'정면 승부', s:`${josa(PITCH[c.t].name, '으로', '로')} 정면 승부합니다. 볼넷이 줄고 안타가 조금 늘어납니다. ` + odds('attack'), act: v => spSend('attack', v) },
+    { n:2, t:'유인구 승부', s:`${josa(PITCH[c.t].name, '으로', '로')} 유인구 승부합니다. 삼진이 늘지만 볼넷도 늘어납니다. ` + odds('nibble'), act: v => spSend('nibble', v) },
+    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => spSend('ibb', v) },
     pickOpt(4),
+    spTypeOpt(5),
+    spFormOpt(6),
     { n:8, t:'맡기기', s:'이번 타석은 컴퓨터가 골라 줍니다.', act: v => submit('def', aiSimpleDef(G), v) },
     { n:9, t:'더 보기', s:'점수판, 맡기기, 설정', act: v => go(moreScreen, v) },
   ] };

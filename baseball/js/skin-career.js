@@ -67,7 +67,7 @@ function crRes(L){
 const crOpt = (S, key) => (S.opts || []).find(o => !o.hide && o.key === key);
 const crBtn = (o, cls, inner) => o ? `<button type="button" class="${cls}" data-sk="opt" data-n="${o.n}">${inner}</button>` : '';
 const trainIco = i => `<span class="tico" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100}%" aria-hidden="true"></span>`;
-const TRAIN_IDX = { con:0, pow:1, eye:2, spd:3, def:4, vel:5, ctl:6, stf:7, sta:8, rest:9 };
+const TRAIN_IDX = { con:0, pow:1, eye:2, spd:3, def:4, vel:5, ctl:6, stf:7, sta:8, rest:9, ptc:7, frm:6 };
 const itemIco = i => `<span class="iico" style="background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100 / 3}%" aria-hidden="true"></span>`;
 // 장비 그림: 새 장비(ico2)는 img/items2.png가 들어오면 그 그림, 아직 없으면 비슷한 옛 장비 그림
 const gearIco = it => it && it.ico2 != null && typeof NEW_OK === 'object' && NEW_OK.items2 ? `<span class="iico i2" style="background-position:${(it.ico2 % 5) * 25}% ${Math.floor(it.ico2 / 5) * 100 / 3}%" aria-hidden="true"></span>` : itemIco(gearIdx(it));
@@ -227,7 +227,7 @@ function crTrain(S){
   const tiles = (S.opts || []).filter(o => !o.hide && o.key !== 'good').map(o => {
     const k = o.stat || o.key, pts = o.stat ? clamp((c.pts && c.pts[k]) || 0, 0, 10) * 10 : 0;
     const lim = o.stat && p.pot && (p.pot[k] ?? 99) - p[k] <= 0;
-    return `<button type="button" class="trt${o.key === 'rest' ? ' rest' : ''}" data-sk="opt" data-n="${o.n}">${trainIco(TRAIN_IDX[k] ?? 9)}<b>${esc(o.t)}</b>${o.stat ? `<span class="tv">${esc(ABIL_NAME[k])} <em>${p[k]}</em>${lim ? ' <i class="cs-l">MAX</i>' : ''}</span><span class="tp"><i style="width:${pts}%"></i></span>` : `<span class="tv">피로 풀기</span>`}</button>`;
+    return `<button type="button" class="trt${o.key === 'rest' ? ' rest' : ''}" data-sk="opt" data-n="${o.n}">${trainIco(TRAIN_IDX[k] ?? 9)}<b>${esc(o.t)}</b>${o.stat ? `<span class="tv">${esc(ABIL_NAME[k])} <em>${p[k]}</em>${lim ? ' <i class="cs-l">MAX</i>' : ''}</span><span class="tp"><i style="width:${pts}%"></i></span>` : `<span class="tv">${o.key === 'rest' ? '피로 풀기' : o.key === 'ptc' ? '구종 다듬기 · 새 구종' : o.key === 'frm' ? '팔 각도 익히기' : ''}</span>`}</button>`;
   }).join('');
   // 가진 보약·에너지 음료: 훈련 칸에서 바로 먹기
   const goods = (S.opts || []).filter(o => !o.hide && o.key === 'good');

@@ -42,7 +42,8 @@ function aiPitch(G, order){
   const w = s === 2 && rnd(G) < 0.45 ? wpick(G, [[7, 0.25], [8, 0.55], [9, 0.2]]) : f > 0.5 && rnd(G) < 0.35 ? wpick(G, [[2, 0.2], [3, 0.5], [4, 0.3]])
     : wpick(G, [[1, 0.02], [2, 0.03], [3, 0.08], [4, 0.1], [5, 0.45], [6, 0.1], [7, 0.07], [8, 0.12], [9, 0.03]]);
   G.prevTypes = [t, ...(G.prevTypes || [])].slice(0, 2);
-  return { k:'pitch', t, r, c, e, w };
+  const fm = aiSimpleForm(G);
+  return fm ? { k:'pitch', t, r, c, e, w, f: fm } : { k:'pitch', t, r, c, e, w };
 }
 
 /* ---------- 정밀 모드: 타격 ---------- */
@@ -95,11 +96,28 @@ function aiSimpleOff(G){
   if(G.outs === 0 && (bs[0] != null || bs[1] != null) && bs[2] == null && lateGame(G) && closeGame(G) && rnd(G) < 0.2) return 'bunt';
   return wpick(G, [['power', 0.3], ['normal', 0.45], ['contact', 0.25]]);
 }
-function aiSimpleDef(G){
+function aiSimpleDefK(G){
   const bs = G.bases;
   if(bs[0] == null && (bs[1] != null || bs[2] != null) && G.outs < 2 && lateGame(G) && closeGame(G) && rnd(G) < 0.12) return 'ibb';
   return rnd(G) < 0.4 ? 'nibble' : 'attack';
 }
+const aiSimpleDef = G => aiSimpleWith(G, aiSimpleDefK(G));
+// 간단 모드에서 컴퓨터가 구종(과 익힌 폼)을 붙임: 직구가 기본, 2스트라이크면 변화구, 같은 공 세 번은 피함
+function aiSimpleType(G){
+  const P = curPitcher(G), b = G.balls, s = G.strikes, pv = G.prev;
+  const fbW = b >= 2 && s < 2 ? 0.6 : s === 2 ? 0.35 : 0.5, others = P.pitches.filter(y => y.t !== 'FB').reduce((a, y) => a + y.g, 0) || 1;
+  return wpick(G, P.pitches.map(x => {
+    let w = x.t === 'FB' ? fbW : (1 - fbW) * x.g / others;
+    if(pv && pv.t === x.t && (pv.rep || 1) >= 2) w *= 0.2;
+    return [x.t, w];
+  }));
+}
+function aiSimpleForm(G){
+  const P = curPitcher(G), fs = (P.forms || []).filter(x => x.g >= 45);
+  if(fs.length < 2) return null;
+  return rnd(G) < 0.7 ? fs[0].f : pickOne(G, fs.slice(1)).f;
+}
+const aiSimpleWith = (G, k) => k === 'ibb' ? k : sdText(k, aiSimpleType(G), aiSimpleForm(G));
 
 /* ---------- 육성: 내가 불펜 투수면 감독이 나를 씀 ----------
    2군: 6회 시작(늦어도 7회)에 반드시 등판 · 1군: 7회부터 이닝 시작마다 접전(4점 차 이내)이면 30%, 선발이 지치면 35% (1군 경기의 60%쯤 등판).
@@ -205,9 +223,10 @@ const aiOffChoice = G => G.mode === 'manager' ? aiOrderOff(G) : spUnit(G) ? aiSP
 const playStep = (G, D, O) => G.mode === 'manager' ? playManager(G, D, O) : spUnit(G) ? playSimplePitch(G, D, O) : G.mode === 'simple' ? playSimple(G, D, O) : playPitch(G, D, O);
 
 /* ---------- 간단 모드 '공 하나씩' ---------- */
-function aiSPDef(G){
+function aiSPDef(G){ return aiSimpleWith(G, aiSPDefK(G)); }
+function aiSPDefK(G){
   const b = G.balls, s = G.strikes;
-  if(b === 0 && s === 0 && aiSimpleDef(G) === 'ibb') return 'ibb';
+  if(b === 0 && s === 0 && aiSimpleDefK(G) === 'ibb') return 'ibb';
   if(b === 3) return rnd(G) < 0.85 ? 'attack' : 'nibble';
   if(s === 2 && b < 2) return rnd(G) < 0.6 ? 'nibble' : 'attack';
   return rnd(G) < 0.55 ? 'attack' : 'nibble';

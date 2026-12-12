@@ -152,6 +152,7 @@ function drawPerson(kind, x, foot, team, pose, flip, row = 0){
   person(x, foot - (kind === 'catcher' ? 14 : 20), team, pose, flip);
 }
 // 투수 폼: 선수 꾸미기로 정한 폼(P.form)이 있으면 그것, 없으면 투수마다 정해짐 (오버핸드 60%, 사이드암 25%, 언더핸드 15%). 그림 줄 번호
+const FORM_SLOT = { over:0, tq:0, side:1, under:2 };   // 투구폼(data.js FORM) → 그림 줄 번호 (스리쿼터는 오버핸드 그림)
 function armSlot(P){ if(P.form != null) return P.form; let h = 7; for(const c of String(P.name) + P.id) h = (h * 31 + c.charCodeAt(0)) | 0; const v = Math.abs(h) % 20; return v < 12 ? 0 : v < 17 ? 1 : 2; }
 // 화면 배치: 그림 파일 배경과 코드로 그린 배경의 자리가 다름
 const LAY_IMG = { pitcher:[128, 110], batR:[76, 214], batL:[180, 214], catcher:[128, 244], zone:[128, 160, 12, 11], release:[[121, 77], [114, 85], [118, 97]] };
@@ -205,7 +206,7 @@ const BREAK = { FB:[0, -3], SI:[-5, 4], CT:[4, 1], SL:[9, 3], CU:[2, 14], CH:[-2
 function drawPitchScene(G, A){
   bgPitch();
   const L = lay(), P = curPitcher(G), B = curBatter(G), F = fieldTeam(G), T = batTeam(G);
-  const hand = (A && A.hand) || B.hand, left = hand === 'L', pl = P.hand === 'L', slot = armSlot(P);
+  const hand = (A && A.hand) || B.hand, left = hand === 'L', pl = P.hand === 'L', slot = A && A.f && FORM_SLOT[A.f] != null ? FORM_SLOT[A.f] : armSlot(P);   // 이 공을 던진 투구폼이 있으면 그 폼으로 그림
   const ph = A ? A.ph : 'idle';   // idle·windup·flight·result
   const pPose = ph === 'windup' ? (A.t0 < 0.5 ? 'lift' : 'throw') : ph === 'flight' ? (A.t0 < 0.15 ? 'throw' : 'follow') : ph === 'result' ? 'follow' : 'set';
   drawPerson('pitcher', L.pitcher[0], L.pitcher[1], F.color, pPose, pl, slot);
