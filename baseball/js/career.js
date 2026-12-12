@@ -233,7 +233,8 @@ function careerPlay(via){
   saveLeague();
   GS.opts = null; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null; UI.logG = null;
   const r = flush(G);
-  const pre = isPit(p) ? (G.teams[G.focusTeam].pit[0].id === c.id ? '오늘은 내가 선발 투수입니다.' : '불펜에서 대기합니다. 감독이 부르면 마운드에 오릅니다.') : `${G.teams[G.focusTeam].bat.findIndex(b => b.id === c.id) + 1}번 타자로 나갑니다.`;
+  if(bullpenWait(via, p, c, `${G.career.label} 1군 경기.`)) return;
+  const pre = isPit(p) ? '오늘은 내가 선발 투수입니다.' : `${G.teams[G.focusTeam].bat.findIndex(b => b.id === c.id) + 1}번 타자로 나갑니다.`;
   gameNext(via, { lines:[{ s:`${G.career.label} 1군 경기. ${pre}`, k:'i' }, ...r.lines], fx: r.fx, events: r.events });
 }
 // 경기 뒤: 내 기록으로 성장 점수, 업적, 인터뷰, 리그 하루 진행
@@ -365,6 +366,15 @@ function simMine(G2, id){
   flush(G2);
   return mine.length > 10 ? [...mine.slice(0, 10), `그 밖에 ${mine.length - 10}타석.`] : mine;
 }
+// 불펜·마무리 투수: 감독이 부를 때까지 경기를 조용히 진행함(처음부터 해설하지 않음).
+// 등판하지 못하고 경기가 끝나면 끝난 결과만, 등판하면 지금 상황부터 알려 줌. 선발이거나 타자면 false
+function bullpenWait(via, p, c, label){
+  if(!isPit(p) || G.teams[G.focusTeam].pit[0].id === c.id) return false;
+  runSteps(() => needs(batIdx(G)) || needs(1 - batIdx(G)) || G.over);
+  if(G.over){ gameNext(via, { lines:[{ s:`${label} 불펜에서 대기하는 동안 경기가 끝났습니다.`, k:'i' }], fx:[], events:[] }); return true; }
+  gameNext(via, { lines:[{ s:`${label} 불펜에서 기다리다 ${G.inning}회${G.top ? '초' : '말'}에 감독의 부름을 받았습니다. 마운드에 오릅니다.`, k:'i' }, { s:`지금 ${situation(G)}`, k:'c' }], fx:[], events:[] });
+  return true;
+}
 // 2군 경기를 직접: 내 차례만 직접 하고 나머지는 빠르게 (리그 기록에는 넣지 않음)
 function careerMinorPlay(via){
   const L = CR(), c = C(L), p = myP(L);
@@ -375,7 +385,8 @@ function careerMinorPlay(via){
   saveLeague();
   GS.opts = null; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null; UI.logG = null;
   const r = flush(G);
-  const pre = isPit(p) ? (G.teams[0].pit[0].id === c.id ? '오늘은 내가 선발 투수입니다.' : '불펜에서 대기합니다. 감독이 부르면 마운드에 오릅니다.') : `${G.teams[0].bat.findIndex(b => b.id === c.id) + 1}번 타자로 나갑니다.`;
+  if(bullpenWait(via, p, c, `${G.career.label}.`)) return;
+  const pre = isPit(p) ? '오늘은 내가 선발 투수입니다.' : `${G.teams[0].bat.findIndex(b => b.id === c.id) + 1}번 타자로 나갑니다.`;
   gameNext(via, { lines:[{ s:`${G.career.label}. ${pre}`, k:'i' }, ...r.lines], fx: r.fx, events: r.events });
 }
 function careerMinorDay(via, listen){

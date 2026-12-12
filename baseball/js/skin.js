@@ -631,7 +631,7 @@ function menuOpts(S){
     const g = uiGlyph(o.t), mi = menuIcon(o.t), it = itemIcon(o.t);
     const ico = mi >= 0 ? `<span class="mico" style="background-position:${(mi % 3) * 50}% ${Math.floor(mi / 3) * 50}%" aria-hidden="true"></span>`
       : it >= 0 ? `<span class="iico" style="background-position:${(it % 5) * 25}% ${Math.floor(it / 5) * 100 / 3}%" aria-hidden="true"></span>`
-      : (typeof txtPic === 'function' && txtPic(o.t)) || (typeof HUB_PIC !== 'undefined' && menuKey(o.t) !== 'go' && HUB_PIC[menuKey(o.t)] ? hubIco(menuKey(o.t)) : '')
+      : (typeof txtPic === 'function' && txtPic(o.t, S.hero ? 'mico' : 'gico')) || (typeof HUB_PIC !== 'undefined' && menuKey(o.t) !== 'go' && HUB_PIC[menuKey(o.t)] ? hubIco(menuKey(o.t)) : '')
       || (g ? `<span class="gico g-${g[0]}" aria-hidden="true">${g[1]}</span>` : typeof hubIco === 'function' ? hubIco(menuKey(o.t)) : '');   // 맞는 그림이 없어도 모든 단추에 아이콘
     return `<button type="button" class="card${S.hero ? ' hero-c m' + o.n : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri cont' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
   });

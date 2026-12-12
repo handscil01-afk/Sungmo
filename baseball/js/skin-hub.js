@@ -50,7 +50,7 @@ const TXT_PIC = [
   [/^간단 모드|^타석 한 번/, 'icons-play', 0], [/^정밀 모드|코스/, 'icons-play', 6], [/^감독 모드/, 'icons-play', 7], [/^공 하나씩|^새 경기|^지금 경기 이어/, 'icons-play', 11],
   [/팀 바꾸기|센터 팀|트레이드|드래프트|FA/, 'icons-op', 12], [/지난번 설정/, 'icons-play', 10], [/게임 방법|키 안내|도움/, 'icons-saga', 5], [/난이도/, 'icons-life', 6],
   [/판정 과정|주사위|^아무 팀/, 'icons-life', 15], [/지우기|나가기|은퇴/, 'icons-op', 8], [/일정|지난 결과|포스트시즌/, 'icons-life', 11],
-  [/집 구하기|^숙소|아파트|단독 주택|침대|운동 기구|커피 머신|화분|놀이방/, 'icons-saga', 8], [/트로피 진열장/, 'icons-ui', 5], [/^설정|더 보기/, 'icons-ui', 6],
+  [/집 구하기|^숙소|아파트|단독 주택|침대|운동 기구|커피 머신|화분|놀이방/, 'icons-saga', 8], [/트로피 진열장/, 'icons-ui', 5], [/^설정|더 보기/, 'icons-ui', 6], [/^미니게임/, 'icons-play', 2],
 ];
 const txtPic = (t, cls = 'gico') => { const m = TXT_PIC.find(([re]) => re.test(t || '')); return m ? sheetPic(m[1], m[2], cls) : ''; };
 const hubIco = k => { const pc = HUB_PIC[k]; if(pc) return sheetPic(pc[0], pc[1], 'gico');
