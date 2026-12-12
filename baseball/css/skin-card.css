@@ -503,3 +503,6 @@ html.skin .sgw-sum .gold b{ color:#6a4300; } html.skin .sgw-sum .silver b{ color
   html.skin.sk-menu .sgw-sum .gold b{ color:#ffd84d; } html.skin.sk-menu .sgw-sum .gold small{ color:#f1d58a; }
   html.skin.sk-menu .sgw-sum .silver b{ color:#e6ebf3; } html.skin.sk-menu .sgw-sum .silver small{ color:#b9c3d4; }
 }
+/* 2026-12-12 b: 흰 카드 위 등번호와 노란 등급 글씨가 안 보이던 것 */
+html.skin .pc-num{ color:#0b2a66; -webkit-text-stroke:0; border-bottom:3px solid var(--tc); line-height:1.1; padding:0 2px; }
+html.skin .g.g-C{ color:#2e2000; } html.skin .g.g-B{ background:#e0600c; }

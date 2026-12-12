@@ -32,7 +32,7 @@ function awStat(L, who){
 function awardShowScreen(i = 0, back){
   const L = LG(); if(!L) return lhome()();
   const steps = awardSteps(L), N = steps.length, st = steps[Math.min(i, N - 1)], last = i >= N - 1;
-  const end = (v, skip) => { if(!back){ L.awShow = L.season; saveLeague(); } go(back || lhome(), v, [skip ? '시상식을 건너뛰었습니다.' : '시상식을 마쳤습니다.']); };
+  const end = (v, skip) => { const held = !back && L.awHold ? L.awHold : []; if(!back){ L.awShow = L.season; delete L.awHold; saveLeague(); } go(back || lhome(), v, [skip ? '시상식을 건너뛰었습니다.' : '시상식을 마쳤습니다.', ...held]); };
   let q, note = [];
   if(st.team){
     const rank = (L.final || []).indexOf(st.team) + 1;
