@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<script>/* 카카오톡·라인 같은 앱 안 브라우저로 열면 바로 기기의 기본 브라우저로 다시 엶 (홈 화면 설치·저장된 정보가 한 브라우저에 모이게) */
+(function(){var u=navigator.userAgent,h=location.href,ios=/iPhone|iPad|iPod/i.test(u);
+if(/KAKAOTALK/i.test(u)){location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(h);setTimeout(function(){location.href=ios?'kakaoweb://closeBrowser':'kakaotalk://inappbrowser/close';},1500);}
+else if(/ Line\//i.test(u)&&!/openExternalBrowser=1/.test(h)){location.href=h+(h.indexOf('?')<0?'?':'&')+'openExternalBrowser=1';}
+else if(/Android/i.test(u)&&/NAVER\(inapp|Instagram|FBAN|FBAV|everytimeApp|BAND\//i.test(u)){location.href='intent://'+h.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end';}
+})();</script>
+<script>/* 밝기 설정을 처음 그릴 때 먼저 적용 */
+(function(){try{var t=localStorage.getItem('bell-theme');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e2a21">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="흔들면 울리는 종">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>흔들면 울리는 종</title>
+<meta name="claude:search" content="휴대폰을 손종처럼 세로로 들고 흔들면 진짜 핸드벨 소리가 나는 웹 앱입니다. 휴대폰을 내리면 추가 종 위쪽을, 올리면 종 아래쪽을 때리도록 추의 움직임을 계산합니다. 짙은 초록 바탕에 금색 종 그림이 있고, 종을 눌러서 울릴 수도 있습니다. 크리스마스 산타 종, 연말 파티용 방울 앱.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f5efe2;--bg2:#fffaf0;--ink:#1f2a24;--mute:#4f5c55;--card:rgba(15,42,33,.07);--line:rgba(15,42,33,.18);--gold:#c98f22;--goldInk:#2a1d05;--red:#b8392f;--redSh:#7d241d;--ring:#b07a12}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#0e2a21;--bg2:#143829;--ink:#f6efe0;--mute:#c9d6cc;--card:rgba(0,0,0,.24);--line:rgba(255,255,255,.18);--gold:#e0ad47;--red:#c9473d;--redSh:#8e2b24;--ring:#e0ad47}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0e2a21;--bg2:#143829;--ink:#f6efe0;--mute:#c9d6cc;--card:rgba(0,0,0,.24);--line:rgba(255,255,255,.18);--gold:#e0ad47;--red:#c9473d;--redSh:#8e2b24;--ring:#e0ad47}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:radial-gradient(120% 70% at 50% 35%,var(--bg2),var(--bg) 70%);color:var(--ink);font:17px/1.5 "Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;word-break:keep-all}
+main{max-width:560px;margin:0 auto;padding:max(10px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px;min-height:100%}
+header{display:flex;align-items:center;gap:6px}
+h1{flex:1;font:700 clamp(26px,7vw,38px)/1.1 "Gowun Batang",serif;margin:0}
+.ib{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:var(--card)}
+.ib svg{width:26px;height:26px}
+#hint{color:var(--mute);margin:0;font-size:19px;text-align:center;min-height:1.5em}
+#stage{position:relative;flex:1;min-height:250px;display:grid;place-items:center;touch-action:manipulation;cursor:pointer}
+#bell{width:min(74vw,46vh,360px);height:auto;overflow:visible}
+#wob{transform-origin:150px 40px}
+.ring{fill:none;stroke:var(--ring);stroke-width:4;opacity:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:focus-visible,#stage:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#go{background:var(--red);color:#fff;font-size:24px;font-weight:700;border-radius:18px;min-height:64px;padding:10px 20px;width:100%;box-shadow:0 5px 0 var(--redSh)}
+#go:active{transform:translateY(3px);box-shadow:0 2px 0 var(--redSh)}
+.lab{font-size:16px;color:var(--mute);margin:0 0 6px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seg button{background:var(--card);border:2px solid var(--line);border-radius:14px;min-height:52px;font-size:19px}
+.seg button[aria-pressed=true]{background:var(--gold);color:var(--goldInk);border-color:var(--gold);font-weight:700}
+.note{background:var(--card);border-radius:14px;padding:10px 14px;font-size:16px;color:var(--mute);margin:0}
+.note b{color:var(--ink)}
+#warn{background:rgba(184,57,47,.18);color:var(--ink)}
+.banner{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:16px;padding:10px 12px}
+.banner img{width:44px;height:44px;border-radius:10px;flex:none}
+.banner b{display:block;font-size:16px}
+.banner p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.chip{border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px;background:var(--card);border:1px solid var(--line)}
+.chip.pri{background:var(--gold);color:var(--goldInk);border-color:var(--gold);font-weight:700}
+.hidden{display:none!important}
+.dim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.sheet{background:var(--bg2);color:var(--ink);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));max-height:88%;overflow-y:auto}
+.sheet h3{margin:0 0 10px;font-size:20px}
+.sheet p{color:var(--mute);margin:0 0 8px}
+.sheet ol{margin:8px 0 0 20px;padding:0;line-height:1.9}
+.kbd{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.tabs button{min-height:44px;border-radius:12px;background:var(--card)}
+.tabs button[aria-selected=true]{background:var(--gold);color:var(--goldInk);font-weight:700}
+.sbtn{display:block;width:100%;min-height:50px;border-radius:14px;background:var(--card);border:1px solid var(--line);margin-top:10px;font-size:17px}
+.sbtn.pri{background:var(--gold);color:var(--goldInk);border-color:var(--gold);font-weight:700}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0}
+.srow small{display:block;color:var(--mute);font-size:14px}
+.srow input{width:26px;height:26px;accent-color:var(--gold)}
+.toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-90px);transition:transform .25s;background:#222;color:#fff;border-radius:12px;padding:10px 16px;z-index:40;max-width:90vw}
+.toast.show{transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>흔들면 울리는 종</h1>
+    <button class="ib" id="hFS" type="button" aria-label="전체화면"></button>
+    <button class="ib" id="hSet" type="button" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </header>
+  <div class="banner hidden" id="banner">
+    <img src="icon-192.png" alt="">
+    <div>
+      <b>홈 화면에 설치하면 더 편해요</b>
+      <p>아이콘으로 바로 열리고, 주소창 없이 크게 보여요.</p>
+      <div class="btns">
+        <button class="chip pri" id="bInst" type="button">설치하기</button>
+        <button class="chip" id="bFs" type="button">전체화면</button>
+        <button class="chip" id="bLater" type="button">다음에</button>
+      </div>
+    </div>
+  </div>
+  <p id="hint">시작하기를 누른 뒤, 휴대폰을 세로로 들고 위아래로 흔들어 보세요.</p>
+  <div id="stage" aria-label="종. 눌러도 울립니다" role="button" tabindex="0">
+    <svg id="bell" viewBox="0 0 300 300" aria-hidden="true">
+      <defs>
+        <linearGradient id="gb" x1="0" x2="1">
+          <stop offset="0" stop-color="#8a5d17"/><stop offset=".35" stop-color="#f2c96a"/><stop offset=".55" stop-color="#e0ad47"/><stop offset="1" stop-color="#7a4f10"/>
+        </linearGradient>
+        <linearGradient id="gh" x1="0" x2="1">
+          <stop offset="0" stop-color="#5a2a1a"/><stop offset=".5" stop-color="#9b4a2c"/><stop offset="1" stop-color="#4a2014"/>
+        </linearGradient>
+      </defs>
+      <g id="wob">
+        <rect x="136" y="0" width="28" height="82" rx="12" fill="url(#gh)"/>
+        <rect x="128" y="74" width="44" height="14" rx="6" fill="#6b3a1c"/>
+        <path d="M150 86 C98 86 86 128 82 178 C78 226 58 254 30 272 C24 276 26 284 34 284 L266 284 C274 284 276 276 270 272 C242 254 222 226 218 178 C214 128 202 86 150 86Z" fill="url(#gb)"/>
+        <path d="M52 268 L248 268 C238 260 232 254 228 248 L72 248 C68 254 62 260 52 268Z" fill="#000" opacity=".18"/>
+        <path d="M110 120 C102 150 100 190 96 220" stroke="#fff6d8" stroke-width="7" stroke-linecap="round" fill="none" opacity=".45"/>
+        <line id="rod" x1="150" y1="96" x2="150" y2="180" stroke="#3d2a10" stroke-width="5" stroke-linecap="round" opacity=".55"/>
+        <circle id="clap" cx="150" cy="180" r="17" fill="#5b3d12" stroke="#2c1c06" stroke-width="3"/>
+        <ellipse id="rTop" class="ring" cx="150" cy="104" rx="30" ry="12"/>
+        <ellipse id="rBot" class="ring" cx="150" cy="276" rx="80" ry="16"/>
+      </g>
+    </svg>
+  </div>
+  <p class="note hidden" id="warn"></p>
+  <button id="go" type="button">시작하기</button>
+  <div>
+    <p class="lab">얼마나 흔들어야 울릴까요?</p>
+    <div class="seg" id="sens">
+      <button type="button" data-v="0">살짝</button>
+      <button type="button" data-v="1">보통</button>
+      <button type="button" data-v="2">세게</button>
+    </div>
+  </div>
+  <p class="note"><b>소리가 안 나면</b> 볼륨을 올리고, 아이폰은 무음 모드를 꺼 주세요. 자세한 방법은 설정 → 도움말에 있어요.</p>
+</main>
+<div id="sheetRoot"></div>
+<div class="toast" id="toast" role="status"></div>
+
+<script id="physics">
+/* 추(클래퍼) 물리: x는 종 축 방향으로 추가 종에 대해 떨어진 거리(m), +가 종 위쪽.
+   종(휴대폰)이 위쪽으로 a(m/s²) 가속하면 추는 관성 때문에 상대적으로 -a 만큼 가속한다.
+   용수철과 감쇠는 추가 가운데로 돌아오려는 힘이고, ±L 에 종 벽이 있다. */
+var BellPhysics=(function(){
+  var w0=2*Math.PI*1.6;
+  var P={k:w0*w0,c:2*0.22*w0,L:0.028,e:0.3,vmin:0.14,gap:0.06};
+  function make(){return {x:0,v:0,tTop:-9,tBot:-9}}
+  function step(s,a,dt,t,gain,onHit,vmin){
+    if(vmin==null)vmin=P.vmin;
+    var n=Math.max(1,Math.ceil(dt/0.002)),h=dt/n;
+    for(var i=0;i<n;i++){
+      var acc=-gain*a-P.k*s.x-P.c*s.v;
+      s.v+=acc*h;s.x+=s.v*h;
+      var tt=t+(i+1)*h;
+      if(s.x>P.L){
+        if(s.v>vmin&&tt-s.tTop>P.gap){s.tTop=tt;onHit&&onHit('top',s.v,tt)}
+        s.x=P.L;if(s.v>0)s.v=-P.e*s.v;
+      }else if(s.x<-P.L){
+        if(-s.v>vmin&&tt-s.tBot>P.gap){s.tBot=tt;onHit&&onHit('bottom',-s.v,tt)}
+        s.x=-P.L;if(s.v<0)s.v=-P.e*s.v;
+      }
+    }
+  }
+  /* 기기 센서 값에서 "위쪽 방향" 가속도를 뽑는다.
+     중력 방향(저역 통과)을 기준으로 삼으므로, 브라우저마다 부호가 반대여도 결과는 같다. */
+  function makeAxis(){return {g:null}}
+  function upAccel(ax,lin,incl,dt){
+    if(!incl)return 0;
+    var k=Math.min(1,dt/0.6);
+    if(!ax.g)ax.g=[incl[0],incl[1],incl[2]];
+    else for(var i=0;i<3;i++)ax.g[i]+=(incl[i]-ax.g[i])*k;
+    var g=ax.g,m=Math.hypot(g[0],g[1],g[2])||1;
+    var l=lin||[incl[0]-g[0],incl[1]-g[1],incl[2]-g[2]];
+    var a=(l[0]*g[0]+l[1]*g[1]+l[2]*g[2])/m;
+    var dz=lin?0.35:0.7;
+    if(Math.abs(a)<dz)return 0;
+    return a-Math.sign(a)*dz;
+  }
+  return {P:P,make:make,step:step,makeAxis:makeAxis,upAccel:upAccel};
+})();
+if(typeof module!=='undefined')module.exports=BellPhysics;
+</script>
+
+<script>
+{
+/* 다른 곳에 게시되어 head 태그가 body로 들어간 경우 head로 옮김 */
+document.querySelectorAll('body meta, body link[rel]').forEach(n=>document.head.appendChild(n));
+const $=id=>document.getElementById(id);
+const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone===true;
+let inFrame=false;try{inFrame=window.self!==window.top}catch(e){inFrame=true}
+
+/* ---------- 저장된 설정 ---------- */
+const UIKEY='bell-ui-v1',ui={sens:1,autoFS:true,installDismissed:false};
+try{const u=JSON.parse(localStorage.getItem(UIKEY));if(u)Object.assign(ui,u)}catch(e){}
+const saveUI=()=>{try{localStorage.setItem(UIKEY,JSON.stringify(ui))}catch(e){}};
+const SENS=[{g:1.6,v:.1},{g:1,v:.35},{g:.55,v:.75}];
+
+let toastT=0;
+function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),3500)}
+
+const st=BellPhysics.make(),axis=BellPhysics.makeAxis(),L=BellPhysics.P.L;
+let ctx=null,comp=null,started=false,lastMotion=0,lastT=0,motionCount=0,voices=[],wake=null;
+
+/* ---------- 소리: 금속 손종 합성 ---------- */
+const BASE=1175; /* 레(D6) 부근 */
+const TONE={
+  bottom:{f:BASE,parts:[[1,1,3.2],[2.0,.18,1.4],[2.76,.22,1.2],[3.01,.42,1.9],[4.1,.13,.8],[5.43,.09,.55],[6.8,.05,.4]],click:.35,cut:7000},
+  top:{f:BASE*1.035,parts:[[1,.55,2.4],[2.0,.22,1.2],[2.76,.32,1.0],[3.01,.5,1.5],[4.1,.24,.7],[5.43,.16,.5],[6.8,.1,.35]],click:.55,cut:9500}
+};
+function initAudio(){
+  if(ctx)return;
+  const AC=window.AudioContext||window.webkitAudioContext;
+  ctx=new AC({latencyHint:'interactive'});
+  comp=ctx.createDynamicsCompressor();
+  comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.25;
+  const master=ctx.createGain();master.gain.value=.9;
+  comp.connect(master);master.connect(ctx.destination);
+}
+let noiseBuf=null;
+function noise(){
+  if(noiseBuf)return noiseBuf;
+  const n=Math.floor(ctx.sampleRate*.04);noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);
+  const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  return noiseBuf;
+}
+function ring(kind,vol){
+  if(!ctx)return;
+  const t=ctx.currentTime+.005,T=TONE[kind];
+  const out=ctx.createGain();out.gain.value=vol*.32;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2500+T.cut*vol;
+  out.connect(lp);lp.connect(comp);
+  let end=0;
+  for(const [r,amp,dec] of T.parts){
+    for(const det of [1,1.0018]){
+      const o=ctx.createOscillator(),g=ctx.createGain();
+      o.frequency.value=T.f*r*det*(1+(Math.random()-.5)*.0012);
+      const a=amp*(det===1?.62:.38),d=dec*(.85+vol*.3);
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(a,t+.0015);
+      g.gain.exponentialRampToValueAtTime(a*.35,t+.06);
+      g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05);
+      end=Math.max(end,d);
+    }
+  }
+  const s=ctx.createBufferSource();s.buffer=noise();
+  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=T.f*4.2;bp.Q.value=1.2;
+  const ng=ctx.createGain();ng.gain.value=T.click*vol;
+  s.connect(bp);bp.connect(ng);ng.connect(out);s.start(t);
+  voices.push({out,until:t+end});
+  const now=ctx.currentTime;voices=voices.filter(x=>x.until>now);
+  if(voices.length>14){const old=voices.shift();try{old.out.gain.setTargetAtTime(0,now,.03)}catch(e){}}
+}
+
+/* ---------- 종 그림 ---------- */
+const clap=$('clap'),rod=$('rod'),wob=$('wob'),rTop=$('rTop'),rBot=$('rBot');
+const Y0=180,SPAN=74,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let wobble=0,flashT=0,flashB=0;
+function hit(kind,speed){
+  const vol=Math.min(1,Math.max(.12,Math.pow((speed-SENS[ui.sens].v)/1.1+.15,.8)));
+  ring(kind,vol);
+  if(!calm)wobble+=(kind==='top'?-1:1)*(3+vol*6);
+  if(kind==='top')flashT=1;else flashB=1;
+}
+function draw(){
+  const y=Y0-st.x/L*SPAN;
+  clap.setAttribute('cy',y.toFixed(1));rod.setAttribute('y2',y.toFixed(1));
+  wob.style.transform='rotate('+wobble.toFixed(2)+'deg)';
+  wobble*=-.72;if(Math.abs(wobble)<.05)wobble=0;
+  rTop.style.opacity=flashT;rTop.setAttribute('rx',30+(1-flashT)*30);
+  rBot.style.opacity=flashB;rBot.setAttribute('rx',80+(1-flashB)*40);
+  flashT=Math.max(0,flashT-.08);flashB=Math.max(0,flashB-.08);
+}
+let lastFrame=0;
+function frame(now){
+  const t=now/1000,dt=Math.min(.05,t-(lastFrame||t));lastFrame=t;
+  if(t-lastMotion>.25&&dt>0)BellPhysics.step(st,0,dt,t,1,hit,.1);
+  draw();requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ---------- 센서 ---------- */
+function onMotion(e){
+  const A=e.acceleration,G=e.accelerationIncludingGravity;
+  if(!G||G.x==null)return;
+  const now=performance.now()/1000;
+  const dt=lastT?Math.min(.05,Math.max(.004,now-lastT)):(e.interval>1?e.interval/1000:e.interval||.016);
+  lastT=now;lastMotion=now;motionCount++;
+  const lin=A&&A.x!=null?[A.x,A.y,A.z]:null;
+  const a=BellPhysics.upAccel(axis,lin,[G.x,G.y,G.z],dt);
+  BellPhysics.step(st,a,dt,now,SENS[ui.sens].g,hit,SENS[ui.sens].v);
+}
+
+/* 아이폰 무음 스위치 우회: 소리 없는 오디오를 함께 틀어 미디어 재생으로 인식시킴 */
+let silent=null;
+function silentAudio(){
+  try{
+    if(navigator.audioSession)navigator.audioSession.type='playback';
+    if(silent){silent.play().catch(()=>{});return}
+    const sr=8000,n=sr/2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+    const w=(o,s)=>{for(let i=0;i<s.length;i++)v.setUint8(o+i,s.charCodeAt(i))};
+    w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);
+    v.setUint32(24,sr,true);v.setUint32(28,sr*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+    silent=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));
+    silent.loop=true;silent.setAttribute('playsinline','');
+    silent.play().catch(()=>{});
+  }catch(e){}
+}
+async function keepAwake(){
+  try{if('wakeLock' in navigator&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){wake=null}
+}
+function warn(msg){const w=$('warn');w.textContent=msg;w.classList.toggle('hidden',!msg)}
+
+let motionOn=false,asking=false;
+async function start(){
+  /* 아이폰은 누른 순간에 바로 물어야 하므로 기다리기(await) 전에 권한 요청과 소리 켜기를 함께 시작 */
+  let permP=null;
+  if(!motionOn&&!asking&&window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
+    try{permP=DeviceMotionEvent.requestPermission()}catch(e){permP=Promise.resolve('denied')}
+  }
+  initAudio();silentAudio();
+  const res=ctx.resume().catch(()=>{});
+  if(!started){started=true;ring('bottom',.5);keepAwake();
+    $('go').textContent='소리 다시 켜기';
+    $('hint').textContent='휴대폰을 세로로 들고 위아래로 흔들어 보세요.';}
+  if(motionOn||asking){await res;return}
+  asking=true;let ok=true;
+  if(permP){try{ok=(await permP)==='granted'}catch(e){ok=false}}
+  asking=false;
+  if(ok&&window.DeviceMotionEvent){motionOn=true;window.addEventListener('devicemotion',onMotion)}
+  setTimeout(()=>{
+    if(motionCount<5)warn(ok?'이 기기(또는 이 화면)에서는 흔들림을 읽을 수 없어요. 종을 눌러서 울려 주세요.':'휴대폰 움직임 사용을 허락하지 않아서 흔들기가 꺼져 있어요. 소리 다시 켜기를 눌러 다시 허용하거나, 페이지를 새로 열어 주세요. 그동안은 종을 눌러서 울릴 수 있어요.');
+    else warn('');
+  },1800);
+}
+$('go').addEventListener('click',()=>{const was=started;start();if(was)toast('소리를 다시 켰어요')});
+
+function tapBell(e){
+  if(ctx&&ctx.state!=='running')ctx.resume().catch(()=>{});
+  const r=$('bell').getBoundingClientRect();
+  const y=e&&e.clientY!=null?(e.clientY-r.top)/r.height:.8;
+  st.v=y<.55?2.2:-2.2;
+}
+/* 누르는 순간 추를 움직이고, 처음 누를 때는 클릭(사용자 동작)으로 소리·센서를 켬 */
+$('stage').addEventListener('pointerdown',tapBell);
+$('stage').addEventListener('click',()=>{if(!started||!motionOn)start()});
+$('stage').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();if(!started)start();tapBell(null)}});
+
+const segs=[...document.querySelectorAll('#sens button')];
+const showSens=()=>segs.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.v===ui.sens)));
+segs.forEach(b=>b.addEventListener('click',()=>{ui.sens=+b.dataset.v;saveUI();showSens()}));
+showSens();
+
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&started){keepAwake();if(ctx)ctx.resume().catch(()=>{});if(silent)silent.play().catch(()=>{})}
+});
+
+/* ---------- 홈 화면 설치 · 전체화면 ---------- */
+const SVG=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+d+'"/></svg>';
+const ICON={fsOn:SVG('M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5'),fsOff:SVG('M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5')};
+const FS={
+  userExit:false,
+  supported(){const d=document.documentElement;return !!(d.requestFullscreen||d.webkitRequestFullscreen)&&!isStandalone()&&!inFrame},
+  on(){return !!(document.fullscreenElement||document.webkitFullscreenElement)},
+  enter(){const d=document.documentElement;try{const r=d.requestFullscreen?d.requestFullscreen({navigationUI:'hide'}):(d.webkitRequestFullscreen&&d.webkitRequestFullscreen());if(r&&r.catch)r.catch(()=>{})}catch(e){}},
+  exit(){try{const r=document.exitFullscreen?document.exitFullscreen():(document.webkitExitFullscreen&&document.webkitExitFullscreen());if(r&&r.catch)r.catch(()=>{})}catch(e){}},
+  toggle(){if(!FS.supported()){installSheet();return}if(FS.on()){FS.userExit=true;FS.exit()}else{FS.userExit=false;FS.enter()}}
+};
+let installEvt=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;paintInstall()});
+window.addEventListener('appinstalled',()=>{installEvt=null;ui.installDismissed=true;saveUI();paintInstall();toast('홈 화면에 설치했어요')});
+function paintInstall(){
+  const sa=isStandalone();
+  $('banner').classList.toggle('hidden',sa||inFrame||ui.installDismissed);
+  $('bFs').classList.toggle('hidden',!FS.supported());
+  const h=$('hFS');h.classList.toggle('hidden',sa);
+  h.innerHTML=FS.on()?ICON.fsOff:ICON.fsOn;
+  h.setAttribute('aria-label',FS.on()?'전체화면 끝내기':'전체화면');
+}
+function openSheet(html){
+  const dim=document.createElement('div');dim.className='dim';
+  dim.innerHTML='<div class="sheet" role="dialog" aria-modal="true">'+html+'</div>';
+  dim.addEventListener('click',e=>{if(e.target===dim||e.target.closest('[data-close]'))dim.remove()});
+  $('sheetRoot').appendChild(dim);
+  const f=dim.querySelector('button');if(f)f.focus();
+  return dim.firstChild;
+}
+function doInstall(){
+  const ev=installEvt;installEvt=null;
+  try{ev.prompt();ev.userChoice.then(r=>{if(r&&r.outcome==='accepted'){ui.installDismissed=true;saveUI()}paintInstall()}).catch(()=>{})}catch(e){installSheet()}
+}
+function installSheet(){
+  if(isStandalone()){toast('이미 홈 화면 앱으로 열려 있어요');return}
+  if(installEvt){doInstall();return}
+  const ua=navigator.userAgent;
+  const ios=/iPhone|iPad|iPod/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  const samsung=/SamsungBrowser/i.test(ua),inapp=/KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|Line\//i.test(ua);
+  const mobile=/Android|Mobi/i.test(ua)||ios;
+  const kbd=t=>'<span class="kbd">'+t+'</span>';
+  let how;
+  if(inFrame)how='<p>지금 화면에서는 설치할 수 없어요. 휴대폰 크롬이나 사파리에서 아래 주소로 열어 주세요.</p><p><b>handscil01-afk.github.io/Sungmo/bell/</b></p>';
+  else if(inapp)how='<ol><li>'+kbd('⋮')+' 메뉴를 누르세요</li><li><b>다른 브라우저로 열기</b>(크롬·사파리)를 누르세요</li><li>열린 화면에서 다시 <b>설치하기</b>를 누르세요</li></ol>';
+  else if(ios)how='<ol><li>사파리의 '+kbd('공유 ⬆')+' 단추를 누르세요</li><li>메뉴를 올려 <b>홈 화면에 추가</b>를 누르세요</li><li>오른쪽 위 <b>추가</b>를 누르세요</li></ol>';
+  else if(samsung)how='<ol><li>아래 '+kbd('≡')+' 메뉴를 누르세요</li><li><b>현재 페이지 추가</b> → <b>홈 화면</b>을 누르세요</li></ol>';
+  else if(mobile)how='<ol><li>오른쪽 위 '+kbd('⋮')+' 메뉴를 누르세요</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 누르세요</li><li>뜨는 창에서 <b>설치</b>를 누르세요</li></ol>';
+  else how='<ol><li>크롬·엣지 주소창 오른쪽의 '+kbd('설치 ⊕')+' 아이콘을 누르세요</li><li>없으면 '+kbd('⋮')+' 메뉴 → <b>앱 설치</b>를 누르세요</li></ol>';
+  openSheet('<h3>홈 화면에 설치하기</h3><p>설치하면 아이콘으로 바로 열리고, 주소창 없이 크게 보여요. 한 번 연 뒤에는 인터넷이 약한 곳에서도 열려요.</p>'+how+'<button class="sbtn pri" type="button" data-close>알겠어요</button>');
+}
+function settingsSheet(tab){
+  tab=tab||'help';
+  const TABS=[['help','도움말'],['look','화면'],['app','설치']];
+  const theme=(()=>{try{return localStorage.getItem('bell-theme')||'auto'}catch(e){return 'auto'}})();
+  let body='';
+  if(tab==='help')body='<p><b>쓰는 법</b> 시작하기를 누르고, 휴대폰을 종 손잡이처럼 세로로 들고 위아래로 흔들어요. 내리면 추가 종 위쪽을, 올리면 아래쪽을 때려요. 종을 손가락으로 눌러도 울려요.</p>'+
+    '<p><b>소리가 안 나면</b> 휴대폰 볼륨을 올려요. 아이폰은 옆면 무음 스위치(또는 동작 버튼의 무음 모드)를 꺼 주세요. 그래도 안 나면 소리 다시 켜기를 눌러요.</p>'+
+    '<p><b>흔들어도 안 울리면</b> 아이폰에서 움직임 사용을 물을 때 허용을 눌러야 해요. 흔들기 단계를 살짝으로 바꿔 보세요.</p>';
+  else if(tab==='look'){
+    body='<p class="lab">밝기</p><div class="seg" id="thm">'+[['auto','자동'],['light','밝게'],['dark','어둡게']].map(([v,t])=>'<button type="button" data-t="'+v+'" aria-pressed="'+(theme===v)+'">'+t+'</button>').join('')+'</div>';
+    if(FS.supported())body+='<div class="srow"><span>자동 전체화면<small>화면을 처음 누르면 주소창 없이 전체화면으로 바꿔요</small></span><input type="checkbox" id="stFs"'+(ui.autoFS?' checked':'')+'></div><button class="sbtn" type="button" data-a="fs">'+(FS.on()?'전체화면 끝내기':'전체화면 켜기')+'</button>';
+  }else body=isStandalone()?'<p>홈 화면 앱으로 열려 있어요.</p>':'<p>홈 화면에 설치하면 아이콘으로 바로 열 수 있어요.</p><button class="sbtn" type="button" data-a="inst">홈 화면에 설치하기</button>';
+  const sh=openSheet('<h3>설정</h3><div class="tabs" role="tablist">'+TABS.map(([k,t])=>'<button type="button" role="tab" data-tab="'+k+'" aria-selected="'+(k===tab)+'">'+t+'</button>').join('')+'</div><div role="tabpanel">'+body+'</div><button class="sbtn pri" type="button" data-close>닫기</button>');
+  const sw=sh.querySelector('#stFs');if(sw)sw.addEventListener('change',()=>{ui.autoFS=sw.checked;saveUI()});
+  sh.addEventListener('click',e=>{
+    const tb=e.target.closest('[data-tab]');if(tb){sh.parentNode.remove();settingsSheet(tb.dataset.tab);return}
+    const th=e.target.closest('[data-t]');
+    if(th){const v=th.dataset.t;try{v==='auto'?localStorage.removeItem('bell-theme'):localStorage.setItem('bell-theme',v)}catch(x){}
+      v==='auto'?document.documentElement.removeAttribute('data-theme'):document.documentElement.setAttribute('data-theme',v);
+      sh.querySelectorAll('[data-t]').forEach(b=>b.setAttribute('aria-pressed',String(b===th)));paintTheme();return}
+    const b=e.target.closest('[data-a]');if(!b)return;
+    sh.parentNode.remove();
+    if(b.dataset.a==='fs')FS.toggle();else installSheet();
+  });
+}
+function paintTheme(){
+  const dark=getComputedStyle(document.documentElement).colorScheme.indexOf('dark')>=0;
+  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#0e2a21':'#f5efe2';
+}
+$('hFS').addEventListener('click',FS.toggle);
+$('hSet').addEventListener('click',()=>settingsSheet());
+$('bInst').addEventListener('click',installSheet);
+$('bFs').addEventListener('click',FS.toggle);
+$('bLater').addEventListener('click',()=>{ui.installDismissed=true;saveUI();paintInstall();toast('설정 → 설치에서 언제든 설치할 수 있어요')});
+/* 자동 전체화면: 화면을 처음 누를 때 (버튼으로 직접 끈 뒤에는 다시 켜지 않음) */
+document.addEventListener('click',e=>{
+  if(!ui.autoFS||FS.userExit||FS.on()||!FS.supported())return;
+  if(e.target.closest&&e.target.closest('#hFS, #hSet, #banner, .dim'))return;
+  FS.enter();
+},true);
+document.addEventListener('fullscreenchange',paintInstall);
+document.addEventListener('webkitfullscreenchange',paintInstall);
+matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',paintTheme);
+if('serviceWorker' in navigator&&location.protocol==='https:'&&!inFrame){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+paintInstall();paintTheme();
+}
+</script>
+</body>
+</html>
