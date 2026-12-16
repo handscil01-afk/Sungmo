@@ -137,6 +137,15 @@ button:focus-visible,#stage:focus-visible{outline:3px solid var(--gold);outline-
 <div id="sheetRoot"></div>
 <div class="toast" id="toast" role="status"></div>
 
+<script>/* 문제가 생기면 화면에 알려 줌(무엇이 안 되는지 알 수 있게) */
+var errMsg='';
+function report(e){
+  try{errMsg=(e&&(e.message||e.reason&&e.reason.message||e.reason))||String(e);
+    var w=document.getElementById('warn');if(w){w.textContent='문제가 생겼어요. 이 글을 캡처해서 보내 주세요: '+errMsg;w.classList.remove('hidden')}}catch(x){}
+}
+window.addEventListener('error',function(e){report(e.error||e)});
+window.addEventListener('unhandledrejection',function(e){report(e.reason||e)});
+</script>
 <script id="physics">
 /* 추(클래퍼) 물리: x는 종 축 방향으로 추가 종에 대해 떨어진 거리(m), +가 종 위쪽.
    종(휴대폰)이 위쪽으로 a(m/s²) 가속하면 추는 관성 때문에 상대적으로 -a 만큼 가속한다.
@@ -281,7 +290,7 @@ let dry=null,wet=null,verb=null;
 function initAudio(){
   if(ctx)return;
   const AC=window.AudioContext||window.webkitAudioContext;
-  ctx=new AC({latencyHint:'interactive'});
+  try{ctx=new AC({latencyHint:'interactive'})}catch(e){ctx=new AC()}
   /* 여러 번 겹쳐도 깨지지 않게 마지막에만 살짝 눌러 줌(세기 차이는 그대로 둠) */
   comp=ctx.createDynamicsCompressor();
   comp.threshold.value=-4;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=.001;comp.release.value=.15;
@@ -384,17 +393,21 @@ async function start(){
   if(!motionOn&&!asking&&window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function'){
     try{permP=DeviceMotionEvent.requestPermission()}catch(e){permP=Promise.resolve('denied')}
   }
-  initAudio();silentAudio();
-  const res=ctx.resume().catch(()=>{});
-  if(!started){started=true;ring('bottom',.45);keepAwake();
-    $('go').textContent='소리 다시 켜기';
-    $('hint').textContent='휴대폰을 세로로 들고 위아래로 흔들어 보세요.';}
+  const first=!started;
+  /* 화면 글자부터 바꿔 둠: 뒤에서 무엇이 실패해도 누른 것이 보이게 */
+  if(first){started=true;$('go').textContent='소리 다시 켜기';$('hint').textContent='휴대폰을 세로로 들고 위아래로 흔들어 보세요.'}
+  try{initAudio()}catch(e){report(e)}
+  try{silentAudio()}catch(e){}
+  let res=Promise.resolve();
+  try{const r=ctx&&ctx.resume&&ctx.resume();if(r&&r.then)res=r.catch(()=>{})}catch(e){}
+  if(first){try{ring('bottom',.45)}catch(e){report(e)}keepAwake()}
   if(motionOn||asking){await res;return}
   asking=true;let ok=true;
   if(permP){try{ok=(await permP)==='granted'}catch(e){ok=false}}
   asking=false;
   if(ok&&window.DeviceMotionEvent){motionOn=true;window.addEventListener('devicemotion',onMotion)}
   setTimeout(()=>{
+    if(errMsg)return;
     if(motionCount<5)warn(ok?'이 기기(또는 이 화면)에서는 흔들림을 읽을 수 없어요. 종을 눌러서 울려 주세요.':'휴대폰 움직임 사용을 허락하지 않아서 흔들기가 꺼져 있어요. 소리 다시 켜기를 눌러 다시 허용하거나, 페이지를 새로 열어 주세요. 그동안은 종을 눌러서 울릴 수 있어요.');
     else warn('');
   },1800);
