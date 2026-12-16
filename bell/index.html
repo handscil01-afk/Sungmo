@@ -279,9 +279,9 @@ let ctx=null,comp=null,started=false,lastMotion=0,lastT=0,motionCount=0,voices=[
 /* ---------- 소리: 미리 만들어 둔 손종 소리(세기 6단계 × 위·아래)를 세기에 맞게 틀기 ---------- */
 const SR=44100,DUR=5,LAYERS=[.1,.25,.42,.6,.8,1];
 const pcm={top:[],bottom:[]},bufs={top:[],bottom:[]};
-let roomPcm=null;
+let roomTried=false;
 (function make(i){ /* 화면이 멈추지 않게 한 조각씩 만듦 */
-  if(i>=LAYERS.length*2){roomPcm=BellSynth.room(SR,1.8);return}
+  if(i>=LAYERS.length*2)return;
   const kind=i%2?'top':'bottom',k=i>>1;
   pcm[kind][k]=BellSynth.render(LAYERS[k],kind,SR,DUR);
   setTimeout(()=>make(i+1),0);
@@ -306,9 +306,14 @@ function bufFor(kind,k){
   return bufs[kind][k]=b;
 }
 function setRoom(){
-  if(!verb||verb.buffer||!roomPcm)return;
-  const b=ctx.createBuffer(2,roomPcm[0].length,SR);b.getChannelData(0).set(roomPcm[0]);b.getChannelData(1).set(roomPcm[1]);
-  verb.normalize=true;verb.buffer=b;
+  /* 울림 효과는 휴대폰 소리 장치의 샘플레이트(44100·48000 등)와 같아야 하므로 그 값으로 만듦 */
+  if(!verb||verb.buffer||roomTried)return;
+  roomTried=true;
+  try{
+    const sr=ctx.sampleRate,rp=BellSynth.room(sr,1.8);
+    const b=ctx.createBuffer(2,rp[0].length,sr);b.getChannelData(0).set(rp[0]);b.getChannelData(1).set(rp[1]);
+    verb.normalize=true;verb.buffer=b;
+  }catch(e){try{wet.disconnect()}catch(x){}}
 }
 function ring(kind,vel){
   if(!ctx)return;
