@@ -181,6 +181,72 @@ var BellPhysics=(function(){
 if(typeof module!=='undefined')module.exports=BellPhysics;
 </script>
 
+<script id="synth">
+/* 손종 소리 합성: 실제 손종의 진동 모드(배음)를 하나씩 더하는 방식.
+   - 각 모드는 아주 조금 다른 두 진동(쌍)으로 이루어져 '우웅' 하는 맥놀이가 생김
+   - 세게 칠수록 높은 모드와 '쨍' 하는 타격음이 많아져 더 밝아짐
+   - 높은 모드는 빨리 사라지고 기본음은 길게 남음
+   - 위쪽(어깨)을 치면 기본음은 줄고 높은 모드가 많아짐 */
+var BellSynth=(function(){
+  var F1=1046.5; /* 도(C6) */
+  /* [기본음 대비 배수, 세기, 울리는 시간(초, -60dB까지), 맥놀이(Hz)] */
+  var MODES=[[1,1,5.5,.9],[2.42,.10,1.9,1.7],[2.99,.55,2.9,1.3],[4.12,.14,1.1,2.1],[5.27,.34,1.25,2.6],[6.55,.08,.8,3],[8.12,.2,.62,3.4],[11.3,.12,.36,4],[14.9,.06,.22,5]];
+  var CLICK=[[3150,.9,.05],[4420,.7,.035],[5230,1,.03],[6870,.6,.022],[7810,.8,.018],[9120,.5,.014],[10450,.45,.011],[12300,.35,.009],[13900,.25,.007]];
+  function seed(s){return function(){s=(s*1664525+1013904223)>>>0;return s/4294967296}}
+  function render(vel,pos,sr,dur){
+    var n=Math.floor(sr*dur),out=new Float32Array(n),top=pos==='top';
+    var bright=1.1+7.5*vel+(top?.8:0);
+    var rnd=seed(top?7:3);
+    var atk=Math.max(1,Math.floor(sr*(0.0025-0.0018*vel)));
+    for(var m=0;m<MODES.length;m++){
+      var r=MODES[m][0],a=MODES[m][1],T=MODES[m][2],beat=MODES[m][3];
+      var f=F1*r;if(f>sr*0.45)continue;
+      var w=Math.exp(-(r-1)/bright);
+      if(top)a*=(m===0?.65:m===2?.95:1.25);
+      a*=w;
+      /* 세게 치면 높은 모드는 조금 더 빨리 사라짐 */
+      var Tm=T*(m>3?(1-0.25*vel):1);
+      for(var d=0;d<2;d++){
+        var ff=f+(d?beat:0),aa=a*(d?.42:.58),ph=rnd()*6.283;
+        var c=Math.cos(6.283185307*ff/sr),s=Math.sin(6.283185307*ff/sr);
+        var x=Math.cos(ph),y=Math.sin(ph),dec=Math.exp(-6.91/(Tm*sr)),env=aa;
+        var len=Math.min(n,Math.floor(Tm*sr*1.15));
+        for(var i=0;i<len;i++){
+          var g=i<atk?(0.5-0.5*Math.cos(Math.PI*i/atk)):1;
+          out[i]+=y*env*g;
+          var nx=x*c-y*s;y=x*s+y*c;x=nx;env*=dec;
+          if((i&1023)===0){var k=1/Math.hypot(x,y);x*=k;y*=k}
+        }
+      }
+    }
+    /* 금속끼리 부딪치는 순간의 '쨍' 소리 */
+    var ca=0.22*Math.pow(vel,1.6)*(top?1.4:1);
+    for(var j=0;j<CLICK.length;j++){
+      var cf=CLICK[j][0]*(1+(rnd()-.5)*.04);if(cf>sr*0.45)continue;
+      var cT=CLICK[j][2]*(0.7+0.6*vel),cA=ca*CLICK[j][1],cd=Math.exp(-6.91/(cT*sr)),ce=cA,p=rnd()*6.283,cl=Math.floor(cT*sr*1.2);
+      for(var q=0;q<cl&&q<n;q++){out[q]+=Math.sin(p+6.283185307*cf*q/sr)*ce;ce*=cd}
+    }
+    var nb=Math.floor(sr*0.004),na=0.12*Math.pow(vel,2),nr=seed(11),prev=0;
+    for(var z=0;z<nb;z++){var wn=nr()*2-1,hp=wn-prev;prev=wn;out[z]+=hp*na*Math.exp(-z/(sr*0.0008))}
+    /* 끝부분을 부드럽게 0으로 */
+    var fade=Math.floor(sr*0.05);for(var e=0;e<fade;e++)out[n-1-e]*=e/fade;
+    return out;
+  }
+  /* 방 울림(잔향): 짧게 사라지는 잡음으로 만든 두 채널 응답 */
+  function room(sr,dur){
+    var n=Math.floor(sr*dur),L=new Float32Array(n),R=new Float32Array(n),r=seed(5),lp1=0,lp2=0,pre=Math.floor(sr*.012);
+    for(var i=pre;i<n;i++){
+      var t=(i-pre)/sr,env=Math.exp(-t*4.2),cut=0.55-0.4*Math.min(1,t/dur);
+      lp1+=(r()*2-1-lp1)*cut;lp2+=(r()*2-1-lp2)*cut;
+      L[i]=lp1*env;R[i]=lp2*env;
+    }
+    return [L,R];
+  }
+  return {render:render,room:room,F1:F1};
+})();
+if(typeof module!=='undefined')module.exports=BellSynth;
+</script>
+
 <script>
 {
 /* 다른 곳에 게시되어 head 태그가 body로 들어간 경우 head로 옮김 */
@@ -201,55 +267,54 @@ function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');cle
 const st=BellPhysics.make(),axis=BellPhysics.makeAxis(),L=BellPhysics.P.L;
 let ctx=null,comp=null,started=false,lastMotion=0,lastT=0,motionCount=0,voices=[],wake=null;
 
-/* ---------- 소리: 금속 손종 합성 ---------- */
-const BASE=1175; /* 레(D6) 부근 */
-const TONE={
-  bottom:{f:BASE,parts:[[1,1,3.2],[2.0,.18,1.4],[2.76,.22,1.2],[3.01,.42,1.9],[4.1,.13,.8],[5.43,.09,.55],[6.8,.05,.4]],click:.35,cut:7000},
-  top:{f:BASE*1.035,parts:[[1,.55,2.4],[2.0,.22,1.2],[2.76,.32,1.0],[3.01,.5,1.5],[4.1,.24,.7],[5.43,.16,.5],[6.8,.1,.35]],click:.55,cut:9500}
-};
+/* ---------- 소리: 미리 만들어 둔 손종 소리(세기 6단계 × 위·아래)를 세기에 맞게 틀기 ---------- */
+const SR=44100,DUR=5,LAYERS=[.1,.25,.42,.6,.8,1];
+const pcm={top:[],bottom:[]},bufs={top:[],bottom:[]};
+let roomPcm=null;
+(function make(i){ /* 화면이 멈추지 않게 한 조각씩 만듦 */
+  if(i>=LAYERS.length*2){roomPcm=BellSynth.room(SR,1.8);return}
+  const kind=i%2?'top':'bottom',k=i>>1;
+  pcm[kind][k]=BellSynth.render(LAYERS[k],kind,SR,DUR);
+  setTimeout(()=>make(i+1),0);
+})(0);
+let dry=null,wet=null,verb=null;
 function initAudio(){
   if(ctx)return;
   const AC=window.AudioContext||window.webkitAudioContext;
   ctx=new AC({latencyHint:'interactive'});
+  /* 여러 번 겹쳐도 깨지지 않게 마지막에만 살짝 눌러 줌(세기 차이는 그대로 둠) */
   comp=ctx.createDynamicsCompressor();
-  comp.threshold.value=-14;comp.knee.value=10;comp.ratio.value=6;comp.attack.value=.002;comp.release.value=.25;
-  const master=ctx.createGain();master.gain.value=.9;
-  comp.connect(master);master.connect(ctx.destination);
+  comp.threshold.value=-4;comp.knee.value=0;comp.ratio.value=20;comp.attack.value=.001;comp.release.value=.15;
+  comp.connect(ctx.destination);
+  dry=ctx.createGain();dry.gain.value=1;dry.connect(comp);
+  wet=ctx.createGain();wet.gain.value=.28;
+  verb=ctx.createConvolver();wet.connect(verb);verb.connect(comp);
 }
-let noiseBuf=null;
-function noise(){
-  if(noiseBuf)return noiseBuf;
-  const n=Math.floor(ctx.sampleRate*.04);noiseBuf=ctx.createBuffer(1,n,ctx.sampleRate);
-  const d=noiseBuf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
-  return noiseBuf;
+function bufFor(kind,k){
+  if(bufs[kind][k])return bufs[kind][k];
+  const d=pcm[kind][k];if(!d)return null;
+  const b=ctx.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);
+  return bufs[kind][k]=b;
 }
-function ring(kind,vol){
+function setRoom(){
+  if(!verb||verb.buffer||!roomPcm)return;
+  const b=ctx.createBuffer(2,roomPcm[0].length,SR);b.getChannelData(0).set(roomPcm[0]);b.getChannelData(1).set(roomPcm[1]);
+  verb.normalize=true;verb.buffer=b;
+}
+function ring(kind,vel){
   if(!ctx)return;
-  const t=ctx.currentTime+.005,T=TONE[kind];
-  const out=ctx.createGain();out.gain.value=vol*.32;
-  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2500+T.cut*vol;
-  out.connect(lp);lp.connect(comp);
-  let end=0;
-  for(const [r,amp,dec] of T.parts){
-    for(const det of [1,1.0018]){
-      const o=ctx.createOscillator(),g=ctx.createGain();
-      o.frequency.value=T.f*r*det*(1+(Math.random()-.5)*.0012);
-      const a=amp*(det===1?.62:.38),d=dec*(.85+vol*.3);
-      g.gain.setValueAtTime(0,t);
-      g.gain.linearRampToValueAtTime(a,t+.0015);
-      g.gain.exponentialRampToValueAtTime(a*.35,t+.06);
-      g.gain.exponentialRampToValueAtTime(.0001,t+d);
-      o.connect(g);g.connect(out);o.start(t);o.stop(t+d+.05);
-      end=Math.max(end,d);
-    }
-  }
-  const s=ctx.createBufferSource();s.buffer=noise();
-  const bp=ctx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=T.f*4.2;bp.Q.value=1.2;
-  const ng=ctx.createGain();ng.gain.value=T.click*vol;
-  s.connect(bp);bp.connect(ng);ng.connect(out);s.start(t);
-  voices.push({out,until:t+end});
+  setRoom();
+  let k=LAYERS.findIndex(x=>x>=vel-.06);if(k<0)k=LAYERS.length-1;
+  let b=bufFor(kind,k);
+  for(let j=k;!b&&j>=0;j--)b=bufFor(kind,j);
+  if(!b)return;
+  const t=ctx.currentTime+.003,src=ctx.createBufferSource(),g=ctx.createGain();
+  src.buffer=b;src.playbackRate.value=1+(Math.random()-.5)*.003;
+  g.gain.value=.42*(.08+.92*Math.pow(vel,1.5)); /* 살살 ≈ -22dB, 세게 = 최대 */
+  src.connect(g);g.connect(dry);g.connect(wet);src.start(t);
+  voices.push({g,src,until:t+DUR});
   const now=ctx.currentTime;voices=voices.filter(x=>x.until>now);
-  if(voices.length>14){const old=voices.shift();try{old.out.gain.setTargetAtTime(0,now,.03)}catch(e){}}
+  if(voices.length>16){const old=voices.shift();try{old.g.gain.setTargetAtTime(0,now,.04);old.src.stop(now+.3)}catch(e){}}
 }
 
 /* ---------- 종 그림 ---------- */
@@ -257,10 +322,11 @@ const clap=$('clap'),rod=$('rod'),wob=$('wob'),rTop=$('rTop'),rBot=$('rBot');
 const Y0=180,SPAN=74,calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let wobble=0,flashT=0,flashB=0;
 function hit(kind,speed){
-  const vol=Math.min(1,Math.max(.12,Math.pow((speed-SENS[ui.sens].v)/1.1+.15,.8)));
-  ring(kind,vol);
-  if(!calm)wobble+=(kind==='top'?-1:1)*(3+vol*6);
-  if(kind==='top')flashT=1;else flashB=1;
+  /* 추가 부딪친 속도 → 세기(0~1). 살살 흔들면 작고 어둡게, 세게 흔들면 크고 밝게 */
+  const vel=Math.max(.06,Math.pow(Math.min(1,Math.max(0,(speed-SENS[ui.sens].v*.8)/2.2)),.85));
+  ring(kind,vel);
+  if(!calm)wobble+=(kind==='top'?-1:1)*(1.5+vel*9);
+  if(kind==='top')flashT=Math.max(flashT,.3+vel*.7);else flashB=Math.max(flashB,.3+vel*.7);
 }
 function draw(){
   const y=Y0-st.x/L*SPAN;
@@ -320,7 +386,7 @@ async function start(){
   }
   initAudio();silentAudio();
   const res=ctx.resume().catch(()=>{});
-  if(!started){started=true;ring('bottom',.5);keepAwake();
+  if(!started){started=true;ring('bottom',.45);keepAwake();
     $('go').textContent='소리 다시 켜기';
     $('hint').textContent='휴대폰을 세로로 들고 위아래로 흔들어 보세요.';}
   if(motionOn||asking){await res;return}
