@@ -12,7 +12,7 @@ const ls = {
    RULES_VER: 경기 계산·화면 정의가 바뀌어 두 기기가 서로 맞지 않게 되는 때 올림. 온라인 방(cfg.ver)과 상태(ver)에 실어 보내고, 다르면 들어가지 못하게 막음.
    migrate(kind, obj): 저장해 둔 설정·경기·리그를 불러올 때 거치는 자리. 새 칸은 더하기만 하고, 없는 칸의 기본값은 MIGRATIONS에 단계(to)로 적음.
    단계를 적용했을 때만 obj.mv(저장 형식 번호)를 남김. */
-const RULES_VER = 1;
+const RULES_VER = 2;   // 2: 팀과 경기 설정을 대기실에서 정함 (손님 팀이 비어 있는 방이 생김)
 const MIGRATIONS = { set:[{ to:2, run: S => { if(S.throwSec === 6) S.throwSec = 0; } }], game:[], league:[] };   // set 2: 송구 선택 시간 기본값을 제한 없음으로 (예전 기본 6초로 저장된 기기도 한 번 바꿈)   // 예: game:[{ to:2, run: G => { G.inningLog ||= []; } }]
 function migrate(kind, obj){
   if(!obj || typeof obj !== 'object') return obj;

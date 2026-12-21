@@ -29,21 +29,20 @@ const PORT = 8769, URL0 = `http://localhost:${PORT}/baseball/?emu=1`;
   const say = async (p, t) => { await p.fill('#cmd', t); await p.press('#cmd', 'Enter'); };
   const shot = async (p, n) => { if(shots) await p.screenshot({ path: path.join(shots, n + '.png') }); };
 
-  // 방장: 온라인 대전 → 방 만들기 → 이름 → 모드 → 팀 → 공격 순서 → 1이닝
+  // 방장: 온라인 대전 → 방 만들기 → 이름 → 바로 대기실 (경기 방식·이닝은 대기실의 경기 설정에서 바꿈)
   const host = await mk('방장', URL0);
   await host.keyboard.press('3'); await host.keyboard.press('1');
   await waitQ(host, /이름을/); await say(host, '센터장');
-  await waitQ(host, /어떤 방식/);
-  for(const k of [...({ simple:['1', '1'], detail:['2', '4'], manager:['3'] }[mode]), '1', '1', '1', process.argv[4] || '1']) await host.keyboard.press(k);
   await waitQ(host, /방 코드는/);
+  await host.evaluate(async ([m, inn]) => { await netSetCfg({ ...NET.cfg, mode:m, unit:'pa', innings:inn, hostSide:0 }); go(lobbyScreen, 'key'); }, [mode, Number(process.argv[4] || 1)]);
   const code = await host.evaluate(() => NET.code);
   console.log('방 코드', code);
   await shot(host, 'on-host-lobby');
 
-  // 규칙 버전이 다른 기기(util.js의 RULES_VER를 2로 바꿔 받음)는 들어갈 수 없고, 새로 고침 안내를 받아야 함
+  // 규칙 버전이 다른 기기(util.js의 RULES_VER를 999로 바꿔 받음)는 들어갈 수 없고, 새로 고침 안내를 받아야 함
   {
     const vctx = await browser.newContext({ viewport:{ width:390, height:844 } });
-    await vctx.route('**/js/util.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace('const RULES_VER = 1;', 'const RULES_VER = 2;') }); });
+    await vctx.route('**/js/util.js', async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/const RULES_VER = \d+;/, 'const RULES_VER = 999;') }); });
     const vp = await vctx.newPage();
     vp.on('pageerror', e => errors.push(`버전 다른 손님: ${e.message}`));
     await vp.goto(`${URL0}&room=${code}`); await vp.waitForSelector('#q');
@@ -60,6 +59,10 @@ const PORT = 8769, URL0 = `http://localhost:${PORT}/baseball/?emu=1`;
   // 손님: 초대 링크로 열기 → 이름 → 들어가기
   const guest = await mk('손님', `${URL0}&room=${code}`);
   await waitQ(guest, /이름을/); await say(guest, '선생님');
+  // 손님은 들어오자마자 자기 팀을 고름 (방장 팀은 목록에 없음)
+  await waitQ(guest, /내 팀을 고르세요/);
+  if(await guest.evaluate(() => UI.S.opts.some(o => o.t.startsWith(teamInfo(NET.cfg.hostTeam).name)))) errors.push('손님 팀 목록에 방장 팀이 있음');
+  await guest.keyboard.press('1');
   await waitQ(guest, /시작하기를 기다립니다/);
   await waitQ(host, /들어왔습니다/);
   await shot(guest, 'on-guest-lobby');

@@ -17,6 +17,8 @@ function rkSumLine(){
 const rkPendLine = () => { const n = rkQ().length; return n ? [`서버에 아직 올리지 못한 경기가 ${n}개 있습니다. 연결되면 올립니다.`] : []; };
 const rkHistLine = m => `${rkDate(m.at)}, ${m.on}님과: ${rkTeam(m.mt)} ${m.ms} 대 ${m.os} ${rkTeam(m.ot)}, ${rkRes(m) === '무' ? '무승부' : rkRes(m) === '승' ? '승리' : '패배'}.`;
 const rkVsLine = v => `${v.n}님: ${rkWLD(v)}.`;
+// 돌아갈 곳: 온라인 대전 화면(기본) · 대기실 · 경기 끝 화면 (online.js·game.js가 RK.ret에 적어 둠)
+const rkBack = () => { const r = RK.ret; return { act: v => go(r && NET.on && (r.fn === lobbyScreen || (G && G.over)) ? r.fn : onlineHome, v), t: r ? r.t : '온라인 대전으로 돌아가기' }; };
 
 /* ---------- 내 전적 ---------- */
 function rankMeScreen(){
@@ -24,14 +26,14 @@ function rankMeScreen(){
   const tab = RK.tab === 'vs' ? 'vs' : 'recent', h = rkHist(), vs = rkVsList();
   const list = tab === 'recent' ? (h.length ? h.map(rkHistLine) : ['아직 끝까지 마친 온라인 경기가 없습니다.'])
     : (vs.length ? vs.map(rkVsLine) : ['아직 겨뤄 본 상대가 없습니다.']);
-  const back = v => go(onlineHome, v);
+  const B = rkBack(), back = B.act;
   return { kind:'rk-me', q:`내 전적입니다. ${josa(tab === 'recent' ? '최근 경기' : '상대별 전적', '을', '를')} 위 글에서 한 줄씩 읽어 보세요.`,
     say:[rkSumLine(), ...rkPendLine(), tab === 'recent' ? '최근 경기.' : '상대별 전적.', ...list], back, opts:[
       { n:1, key:'recent', t:'최근 경기', s:'끝까지 마친 온라인 경기 50개까지', act: v => { RK.tab = 'recent'; go(rankMeScreen, v); } },
       { n:2, key:'vs', t:'상대별 전적', s:'만난 사람마다 몇 승 몇 패인지', act: v => { RK.tab = 'vs'; go(rankMeScreen, v); } },
       { n:3, key:'top', t:'순위표', s:'점수가 높은 20명', act: v => go(rankTopScreen, v) },
       { n:4, key:'reload', t:'새로 고침', s:'서버에서 다시 불러오고, 못 올린 경기를 올립니다.', act: () => { RK.polls = 0; rankSync(); rkLoadMe(true); speak('다시 불러옵니다.'); } },
-      { n:9, key:'back', t:'온라인 대전으로 돌아가기', act: back },
+      { n:9, key:'back', t:B.t, act: back },
     ] };
 }
 
@@ -47,11 +49,11 @@ function rankTopScreen(){
     say = T.list.map((p, i) => `${i + 1}위 ${p.name}${p.uid === uid ? '(나)' : ''}: ${p.r}점, ${rkWLD(p)}.`);
     if(!T.list.some(p => p.uid === uid)) say.push(RK.me ? `내 순위: ${RK.rank ? RK.rank + '위' : '20위 밖'}, ${RK.me.r}점, ${rkWLD(RK.me)}.` : '나는 아직 순위표에 없습니다.');
   }
-  const back = v => go(onlineHome, v);
+  const B = rkBack(), back = B.act;
   return { kind:'rk-top', q:'순위표입니다. 온라인 대전 점수가 높은 20명입니다. 처음 점수는 1000점이고, 이기면 오르고 지면 내립니다.', say, back, opts:[
     { n:1, key:'reload', t:'새로 고침', act: () => { rkLoadTop(true); speak('순위표를 다시 불러옵니다.'); } },
     { n:2, key:'me', t:'내 전적', act: v => go(rankMeScreen, v) },
-    { n:9, key:'back', t:'온라인 대전으로 돌아가기', act: back },
+    { n:9, key:'back', t:B.t, act: back },
   ] };
 }
 

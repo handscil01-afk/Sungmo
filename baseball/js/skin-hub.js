@@ -162,7 +162,7 @@ function finalCardHTML(){
 function endDeckHTML(S){
   if(S.kind === 'hl' && typeof hlDeckHTML === 'function') return hlDeckHTML(S);   // 명장면 다시 보기 (highlights.js)
   const want = (S.opts || []).filter(o => !o.hide);
-  const ico = t => /명장면/.test(t) ? 'rec' : /다시|한 판 더/.test(t) ? 'again' : /점수판/.test(t) ? 'score' : /기록 전체/.test(t) ? 'list' : /채팅/.test(t) ? 'chat' : /나가기/.test(t) ? 'exit' : /상황/.test(t) ? 'list' : /처음/.test(t) ? 'home' : /육성|리그|올스타/.test(t) ? 'home' : 'go';
+  const ico = t => /명장면/.test(t) ? 'rec' : /순위표/.test(t) ? 'stand' : /대기실/.test(t) ? 'home' : /다시|한 판 더/.test(t) ? 'again' : /점수판/.test(t) ? 'score' : /기록 전체/.test(t) ? 'list' : /채팅/.test(t) ? 'chat' : /나가기/.test(t) ? 'exit' : /상황/.test(t) ? 'list' : /처음/.test(t) ? 'home' : /육성|리그|올스타/.test(t) ? 'home' : 'go';
   const main = want.filter(o => o.key !== 'status');
   return `${lineScoreHTML()}<div class="hb c${main.length <= 3 ? main.length : main.length === 4 ? 2 : 3} end">${main.map(o => `<button type="button" class="hb-b${o.n === 1 ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(ico(o.t))}<b>${esc(o.t.replace('같은 설정으로 다시 하기', '다시 하기').replace(' 돌아가기', '').replace('으로 돌아가기', ''))}</b></button>`).join('')}</div>`;
 }

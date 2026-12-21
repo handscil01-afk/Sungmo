@@ -14,7 +14,7 @@ function homeScreen(){
     opts:[
       { n:1, t:'혼자 하기', s:'컴퓨터 팀과 대결합니다.', act: v => { NEW.kind = '1p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
       { n:2, t:'둘이 하기', s:'한 기기를 번갈아 쓰며 대결합니다.', act: v => { NEW.kind = '2p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
-      { n:3, t:'온라인 대전', s:'각자 휴대폰으로 만나 대결하고, 채팅과 음성 대화를 합니다.', act: v => go(onlineHome, v) },
+      { n:3, t:'온라인 대전', s:'각자 휴대폰으로 만나 대결합니다. 채팅, 음성 대화, 순위표가 있습니다.', act: v => go(onlineHome, v) },
       { n:4, t:'리그', s: peekL('league') ? `${teamInfo(peekL('league').my).name}, ${peekL('league').season}시즌` : '10개 팀 정규 시즌과 포스트시즌, 기록과 시상식', act: v => go(leagueHome, v) },
       { n:5, t:'선수 육성', s: (() => { const L = peekL('career'); return L && L.career && !L.career.retired ? `${(L.career.p || findPlayer(L, L.career.id)?.p || {}).name}, ${L.season}시즌` : '내 선수 한 명을 키워 명예의 전당까지'; })(), act: v => go(careerHome, v) },
       { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
@@ -398,6 +398,12 @@ const HELP = {
     '음성이 연결되지 않으면(일부 휴대폰 데이터망) 와이파이로 바꾸거나 채팅을 써 주세요.',
     '연결이 끊기면 같은 기기에서 다시 열고 온라인 대전의 방 다시 들어가기를 누르면 이어 합니다. 경기는 방장 기기가 계산하므로, 방장이 나가면 경기가 멈춥니다.',
   ],
+  '온라인 대전 팀 고르기와 순위표': [
+    '방을 만들면 바로 대기실로 갑니다. 방장과 손님은 대기실에서 각자 내 팀을 고릅니다. 상대가 먼저 고른 팀은 고를 수 없습니다.',
+    '방장은 대기실의 경기 설정 바꾸기에서 경기 방식, 이닝, 공격 순서를 경기 시작 전까지 언제든 바꿀 수 있습니다. 바꾼 설정은 상대 기기에도 바로 보입니다. 경기가 끝나면 대기실로를 골라 팀과 설정을 바꾼 뒤 다시 할 수 있습니다.',
+    '순위표: 온라인 대전을 끝까지 하면 점수가 오르내립니다. 처음 점수는 1000점이고, 점수가 높은 20명이 순위표에 나옵니다. 순위표는 온라인 대전 화면, 대기실, 경기 끝 화면에서 열 수 있습니다.',
+    '내 전적: 통산 성적, 최근 경기, 만난 사람마다 몇 승 몇 패인지를 봅니다. 온라인 대전 화면이나 순위표에서 엽니다.',
+  ],
   '감독 모드': [
     '감독 모드에서는 선수들이 공 하나하나를 알아서 던지고 칩니다. 감독은 경기 전 준비와 작전만 맡습니다.',
     '경기 전: 타순을 바꾸거나 추천 타순을 쓰고, 벤치 선수를 넣고, 선발 투수를 고른 뒤 준비 완료를 누릅니다. 내 팀 선수는 능력치가 숫자로 보입니다.',
@@ -459,7 +465,9 @@ voiceUI();
 // 초대 링크(?room=1234)로 열면 바로 그 방에 들어감
 (function(){
   const room = new URLSearchParams(location.search).get('room');
-  if(room && /^[0-9]{4}$/.test(room)) go(() => nameScreen(() => startJoin(room, 'click')), 'init', [`방 ${spaced(room)}에 초대받았습니다.`]);
+  // 처음 쓰는 기기는 화면 방식부터 고름 (고르지 않으면 소리와 글로 하기로 시작해 버림)
+  const join = via => go(() => nameScreen(() => startJoin(room, 'click')), via, [`방 ${spaced(room)}에 초대받았습니다.`]);
+  if(room && /^[0-9]{4}$/.test(room)){ if(SET.view) join('init'); else go(() => viewScreen(v => join(v)), 'init', [`방 ${spaced(room)}에 초대받았습니다. 먼저 화면 방식을 골라 주세요.`]); }
   else if(!SET.view) go(() => viewScreen(v => go(homeScreen, v)), 'init');
   else go(homeScreen, 'init');
 })();

@@ -130,7 +130,7 @@ function netListen(){
     NET.subs.push(R.onValue(F.ref(NET.code + '/state'), s => { const v = s.val(); if(v) onState(v); }, () => {}));
     NET.subs.push(R.onValue(F.ref(NET.code + '/host'), s => { const v = s.val(); if(!v) onRoomClosed(); else NET.peer = v; }, () => {}));
     NET.subs.push(R.onValue(F.ref(NET.code + '/guest'), s => { const v = s.val(); if(NET.on && (!v || v.uid !== F.uid)) onKicked(); }, () => {}));
-    NET.subs.push(R.onValue(F.ref(NET.code + '/cfg'), s => { const v = s.val(); if(v){ NET.cfg = v; NET.side = 1 - v.hostSide; if(typeof onCfg === 'function') onCfg(); } }, () => {}));
+    NET.subs.push(R.onValue(F.ref(NET.code + '/cfg'), s => { const v = s.val(); if(v){ const prev = NET.cfg; NET.cfg = v; NET.side = 1 - v.hostSide; if(typeof onCfg === 'function') onCfg(prev); } }, () => {}));
   }
 }
 async function netLeave(){
@@ -184,7 +184,7 @@ function netSig(t, d){
   const F = FB, { R } = F;
   R.push(F.ref(NET.code + '/sig/' + peerRole()), d === undefined ? { t, at:F.TS } : { t, d: JSON.stringify(d), at:F.TS }).catch(() => {});
 }
-async function netSetCfg(cfg){ const F = FB; cfg = { ...cfg, ver: RULES_VER }; NET.cfg = cfg; await F.R.set(F.ref(NET.code + '/cfg'), cfg); }
+async function netSetCfg(cfg){ const F = FB; cfg = { ...cfg, ver: RULES_VER }; NET.cfg = cfg; if(NET.role === 'host'){ NET.side = cfg.hostSide; netSave(); } await F.R.set(F.ref(NET.code + '/cfg'), cfg); }   // 방장은 대기실에서 공격 순서를 바꿀 수 있어 내 쪽(side)도 함께 바꿈
 async function netKick(){ const F = FB; await F.R.remove(F.ref(NET.code + '/guest')).catch(() => {}); }
 
 /* ---------- 받기 ---------- */

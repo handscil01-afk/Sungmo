@@ -730,14 +730,19 @@ function endScreen(){
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
   ] };
-  if(NET.on) return { board:true, q: NET.role === 'host' ? '경기가 끝났습니다. 한 판 더 할까요?' : '경기가 끝났습니다. 방장이 한 판 더를 고르면 새 경기가 시작됩니다.', note: VIEW.a11y && typeof rankEndNote === 'function' ? rankEndNote() : undefined, opts:[
+  if(NET.on){
+    if(typeof RK !== 'undefined') RK.ret = { fn: endScreen, t:'경기 끝 화면으로 돌아가기' };
+    return { board:true, q: NET.role === 'host' ? '경기가 끝났습니다. 한 판 더 할까요?' : '경기가 끝났습니다. 방장이 한 판 더를 고르면 새 경기가 시작됩니다.', note: VIEW.a11y && typeof rankEndNote === 'function' ? rankEndNote() : undefined, opts:[
     { n:1, t:'한 판 더', hide: NET.role !== 'host', s:'같은 팀으로 새 경기를 시작합니다. 선수 능력치와 날씨는 새로 정해집니다.', act: v => netStartGame(v) },
+    { n:6, t:'순위표', hide: typeof rankTopScreen !== 'function', s:'온라인 대전 점수가 높은 20명과 내 전적', act: v => go(rankTopScreen, v) },
+    { n:7, t:'대기실로', s: NET.role === 'host' ? '팀과 경기 설정을 바꾼 뒤 다시 시작합니다.' : '내 팀을 바꿀 수 있습니다.', act: v => { G = null; go(lobbyScreen, v); } },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'채팅과 음성 대화', act: v => go(talkScreen, v) },
     { n:5, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
     { n:9, t:'방에서 나가기', act: () => leaveRoomAsk() },
   ] };
+  }
   return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'같은 설정으로 다시 하기', s:'선수 능력치와 날씨는 새로 정해집니다.', act: v => startGame({ ...o, seed: (Date.now() >>> 0) }, v) },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },

@@ -7,17 +7,18 @@
 /* ---------- 온라인 첫 화면 ---------- */
 function onlineHome(){
   const sv = ls.get('bb_net', null);
+  RK.ret = null;   // 순위표·내 전적에서 돌아갈 곳: 여기서 들어가면 온라인 대전 화면
   return { q:'온라인 대전입니다. 무엇을 할까요?', back: v => go(homeScreen, v),
     note:[`내 이름: ${SET.name || '아직 없음'}. 음성 대화 방식: ${SET.vmode === 'ptt' ? '무전기' : '통화'}.`, ...(typeof rankHomeNote === 'function' ? rankHomeNote() : [])],
     opts:[
-      { n:1, t:'방 만들기', s:'방을 만들고 방 코드를 상대에게 알려 줍니다.', act: v => needName(v, () => { NEW.kind = 'online'; go(VIEW.gfx ? matchSetupScreen : modeScreen, 'click'); }) },
+      { n:1, t:'방 만들기', s:'방을 만들고 방 코드를 상대에게 알려 줍니다. 팀과 경기 방식은 방 안에서 고릅니다.', act: v => needName(v, () => createRoomFlow('click')) },
       { n:2, t:'방 코드로 들어가기', s:'상대에게 받은 숫자 네 자리를 누릅니다.', act: v => needName(v, () => { UI.codeBuf = ''; go(codeScreen, 'click'); }) },
-      { n:3, t:`내 이름: ${SET.name || '없음'}`, s:'상대에게 보이는 이름입니다.', act: v => go(() => nameScreen(() => go(onlineHome, 'click')), v) },
-      { n:4, t:`음성 대화 방식: ${SET.vmode === 'ptt' ? '무전기 (누르는 동안 말하기)' : '통화 (계속 켜 두기)'}`, s:'목소리는 기기끼리 직접 오가서 서버 한도를 쓰지 않습니다.',
-        act: () => { SET.vmode = SET.vmode === 'ptt' ? 'call' : 'ptt'; saveSet(); applyMic(); voiceUI(); stay(`음성 대화 방식 ${SET.vmode === 'ptt' ? '무전기' : '통화'}`); } },
+      { n:3, t:'순위표', hide: typeof rankTopScreen !== 'function', s:'온라인 대전 점수가 높은 20명', act: v => go(rankTopScreen, v) },
+      { n:4, t:'내 전적', hide: typeof rankMeScreen !== 'function', s:'통산 성적, 최근 경기, 상대별 전적', act: v => go(rankMeScreen, v) },
       { n:5, t:'방 다시 들어가기', hide: !sv, s: sv ? `방 코드 ${spaced(sv.code)}, ${sv.role === 'host' ? '내가 만든 방' : '손님으로 들어갔던 방'}` : '', act: v => resumeOnline(v) },
-      { n:6, t:'내 전적', hide: typeof rankMeScreen !== 'function', s:'통산 성적, 최근 경기, 상대별 전적', act: v => go(rankMeScreen, v) },
-      { n:7, t:'순위표', hide: typeof rankTopScreen !== 'function', s:'온라인 대전 점수가 높은 20명', act: v => go(rankTopScreen, v) },
+      { n:6, t:`내 이름: ${SET.name || '없음'}`, s:'상대에게 보이는 이름입니다.', act: v => go(() => nameScreen(() => go(onlineHome, 'click')), v) },
+      { n:7, t:`음성 대화 방식: ${SET.vmode === 'ptt' ? '무전기 (누르는 동안 말하기)' : '통화 (계속 켜 두기)'}`, s:'목소리는 기기끼리 직접 오가서 서버 한도를 쓰지 않습니다.',
+        act: () => { SET.vmode = SET.vmode === 'ptt' ? 'call' : 'ptt'; saveSet(); applyMic(); voiceUI(); stay(`음성 대화 방식 ${SET.vmode === 'ptt' ? '무전기' : '통화'}`); } },
     ] };
 }
 function needName(via, next){ if(SET.name) next(); else go(() => nameScreen(next), via); }
@@ -40,16 +41,29 @@ function codeScreen(){
     back: v => { if(UI.codeBuf){ UI.codeBuf = UI.codeBuf.slice(0, -1); rerender(); speak(`지웠습니다. 지금까지 ${UI.codeBuf ? spaced(UI.codeBuf) : '없음'}`); } else go(onlineHome, v); } };
 }
 
-/* ---------- 방 만들기 · 들어가기 ---------- */
-function roomCfgFromNew(){
-  return { mode: NEW.mode, unit: NEW.unit, innings: NEW.innings, hostTeam: NEW.a, guestTeam: NEW.b, hostSide: NEW.first === 1 ? 0 : 1 };
+/* ---------- 방 만들기 · 들어가기 ----------
+   방은 바로 만들고, 팀과 경기 설정은 대기실에서 정함: 방장은 자기 팀과 경기 방식·이닝·공격 순서를, 손님은 자기 팀을 고름.
+   상대가 고른 팀은 고를 수 없음. 방장이 마지막으로 정한 설정(팀 빼고 손님 팀은 비움)은 이 기기에 남겨 다음 방에 씀 */
+const ROOM_INN = [1, 3, 5, 7, 9];
+function roomCfgDefault(){
+  const x = ls.get('bb_oncfg', null) || {};
+  const mode = MODE_NAME[x.mode] ? x.mode : 'simple', unit = x.unit === 'pa' ? 'pa' : 'pitch';
+  const hostTeam = TEAMS.some(t => t.key === x.hostTeam) ? x.hostTeam : TEAMS[Math.floor(Math.random() * TEAMS.length)].key;
+  return { mode, unit, innings: ROOM_INN.includes(x.innings) ? x.innings : 3, hostTeam, guestTeam: null, hostSide: x.hostSide === 1 ? 1 : 0 };
+}
+function roomCfgSave(c){ ls.set('bb_oncfg', { mode:c.mode, unit:c.unit, innings:c.innings, hostTeam:c.hostTeam, hostSide:c.hostSide }); }
+// 방장: 대기실에서 경기 설정을 바꿈 (경기 중에는 바꾸지 않음)
+function roomCfgSet(patch, msg){
+  if(NET.role !== 'host' || !NET.cfg || (G && !G.over)) return;
+  const c = { ...NET.cfg, ...patch };
+  netSetCfg(c).then(() => { roomCfgSave(c); stay(msg); }).catch(e => stay(netErr(e)));
 }
 async function createRoomFlow(via){
   go(() => ({ q:'방을 만드는 중입니다…', opts:[] }), via);
   try{
-    await netCreate(roomCfgFromNew());
+    await netCreate(roomCfgDefault());
     G = null;
-    go(lobbyScreen, 'click', [`방을 만들었습니다. 방 코드는 ${spaced(NET.code)}입니다.`]);
+    go(lobbyScreen, 'click', [`방을 만들었습니다. 방 코드는 ${spaced(NET.code)}입니다. 내 팀과 경기 방식은 아래에서 바꿀 수 있습니다.`]);
   }catch(e){ go(onlineHome, 'click', [netErr(e)]); }
 }
 async function startJoin(code, via){
@@ -60,6 +74,7 @@ async function startJoin(code, via){
     if(err && NET.verBad){ UI.codeBuf = ''; go(() => versionScreen(err), 'click'); return; }
     if(err){ UI.codeBuf = ''; go(codeScreen, 'click', [err]); return; }
     G = null;
+    if(!NET.cfg.guestTeam){ go(guestTeamScreen, 'click', [`${NET.peer.name}님의 방에 들어왔습니다. 먼저 내 팀을 고르세요.`]); return; }
     go(lobbyScreen, 'click', [`${NET.peer.name}님의 방에 들어왔습니다.`]);
   }catch(e){ UI.codeBuf = ''; go(codeScreen, 'click', [netErr(e)]); }
 }
@@ -95,22 +110,49 @@ function cfgSummary(){
   const order = s => s === 0 ? '먼저 공격' : '나중에 공격';
   return [`${MODE_NAME[c.mode] || '정밀 모드'}${c.mode === 'simple' ? (c.unit === 'pitch' ? '(공 하나씩)' : '(타석 한 번에)') : ''}, ${c.innings}이닝 경기입니다.`,
     `${hostName}: ${teamLabel(c.hostTeam)}, ${order(c.hostSide)}.`,
-    `${guestName}: ${teamLabel(c.guestTeam)}, ${order(1 - c.hostSide)}.`,
-    `경기장: ${parkInfo(c.hostSide === 1 ? c.hostTeam : c.guestTeam).name}.`];
+    c.guestTeam ? `${guestName}: ${teamLabel(c.guestTeam)}, ${order(1 - c.hostSide)}.` : `${guestName}: 아직 팀을 고르지 않았습니다. ${order(1 - c.hostSide)}.`,
+    ...(c.hostSide === 1 || c.guestTeam ? [`경기장: ${parkInfo(c.hostSide === 1 ? c.hostTeam : c.guestTeam).name}.`] : [])];
 }
 function lobbyScreen(){
-  const host = NET.role === 'host', peer = NET.peer;
-  const q = host ? (peer ? `${peer.name}님이 들어왔습니다. 경기를 시작할까요?` : `방 코드는 ${spaced(NET.code)}입니다. 상대에게 알려 주고, 들어오기를 기다립니다.`)
-                 : `${peer ? peer.name + '님' : '방장'}이 경기를 시작하기를 기다립니다.`;
+  const host = NET.role === 'host', peer = NET.peer, c = NET.cfg || {};
+  const myTeam = host ? c.hostTeam : c.guestTeam;
+  const q = host ? (peer ? (c.guestTeam ? `${peer.name}님이 들어왔습니다. 경기를 시작할까요?` : `${peer.name}님이 들어왔습니다. ${peer.name}님이 팀을 고르면 시작할 수 있습니다.`) : `방 코드는 ${spaced(NET.code)}입니다. 상대에게 알려 주고, 들어오기를 기다립니다.`)
+                 : !c.guestTeam ? '내 팀을 골라 주세요. 방장은 팀을 고른 뒤에 경기를 시작할 수 있습니다.' : `${peer ? peer.name + '님' : '방장'}이 경기를 시작하기를 기다립니다.`;
+  RK.ret = { fn: lobbyScreen, t:'대기실로 돌아가기' };
   return { q, note: [...cfgSummary(), ...(typeof rankVsNote === 'function' ? rankVsNote() : [])], opts:[
-    { n:1, t:'경기 시작', hide: !host || !peer, act: v => netStartGame(v) },
+    { n:1, t:'경기 시작', hide: !host || !peer || !c.guestTeam, act: v => netStartGame(v) },
+    { n:6, t: myTeam ? `내 팀: ${teamInfo(myTeam).name}` : '내 팀 고르기', s: '상대가 고른 팀 말고 하고 싶은 팀을 고릅니다.', act: v => go(host ? hostTeamScreen : guestTeamScreen, v) },
+    { n:7, t:'경기 설정 바꾸기', hide: !host, s:`${MODE_NAME[c.mode] || ''}, ${c.innings}이닝, ${c.hostSide === 0 ? '내가 먼저 공격' : '내가 나중에 공격'}`, act: v => go(roomCfgScreen, v) },
     { n:2, t:'방 코드 다시 듣기', act: v => note([`방 코드는 ${spaced(NET.code)}입니다.`], v) },
     { n:3, t:'초대 링크 보내기', hide: !host, s:'카카오톡이나 문자로 링크를 보내면, 받은 사람은 이름만 적고 바로 들어옵니다.', act: v => shareRoom(v) },
     { n:4, t:'채팅과 음성 대화', s: voiceLabel(), act: v => go(talkScreen, v) },
-    { n:6, t:'내 팀 바꾸기', hide: host || !NET.cfg, s: NET.cfg ? `지금: ${teamInfo(NET.cfg.guestTeam).name}. 방장이 정한 팀 말고 하고 싶은 팀을 고릅니다.` : '', act: v => go(guestTeamScreen, v) },
+    { n:8, t:'순위표', hide: typeof rankTopScreen !== 'function', s:'온라인 대전 점수가 높은 20명과 내 전적', act: v => go(rankTopScreen, v) },
     { n:5, t:'상대 내보내기', hide: !host || !peer, act: () => openDlg('상대 내보내기', [`${peer.name}님을 방에서 내보낼까요?`], [{ label:'내보내기', act: () => netKick() }, { label:'그만두기' }]) },
     { n:9, t: host ? '방 닫기' : '방에서 나가기', act: () => leaveRoomAsk() },
   ] };
+}
+// 방장: 경기 방식·이닝·공격 순서 (값을 고를 때마다 다음 값으로, 상대 기기 대기실에도 바로 보임)
+function roomCfgScreen(){
+  const c = NET.cfg || {}, mi = Math.max(0, SETUP_MODES.findIndex(m => m[0] === c.mode && (m[0] !== 'simple' || m[1] === c.unit)));
+  const back = v => go(lobbyScreen, v);
+  return { q:'경기 설정입니다. 고를 때마다 다음 값으로 바뀌고, 상대 기기에도 바로 보입니다.', back, opts:[
+    { n:1, t:`경기 방식: ${SETUP_MODES[mi][2]}`, act: () => { const x = SETUP_MODES[(mi + 1) % SETUP_MODES.length]; roomCfgSet({ mode:x[0], unit:x[1] || c.unit }, `경기 방식 ${x[2]}`); } },
+    { n:2, t:`이닝: ${c.innings}이닝`, act: () => { const n = ROOM_INN[(ROOM_INN.indexOf(c.innings) + 1) % ROOM_INN.length]; roomCfgSet({ innings:n }, `${n}이닝`); } },
+    { n:3, t:`공격 순서: ${c.hostSide === 0 ? '내가 먼저 공격 (원정)' : '내가 나중에 공격 (홈)'}`, act: () => roomCfgSet({ hostSide: 1 - c.hostSide }, c.hostSide === 0 ? '내가 나중에 공격' : '내가 먼저 공격') },
+    { n:9, t:'대기실로 돌아가기', act: back },
+  ] };
+}
+// 방장: 내 팀 고르기 (손님이 고른 팀은 뺌)
+function hostTeamScreen(){
+  const c = NET.cfg || {}, list = TEAMS.filter(t => t.key !== c.guestTeam);
+  return { q:'내 팀을 고르세요.', note: c.guestTeam ? [`${NET.peer ? NET.peer.name : '손님'}님 팀: ${teamInfo(c.guestTeam).name}. 같은 팀은 고를 수 없습니다.`] : [], back: v => go(lobbyScreen, v),
+    opts: list.map((t, i) => ({ n: i + 1, t: t.name + (t.key === c.hostTeam ? ' (지금 팀)' : ''), s:`${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}`,
+      act: v => {
+        if(t.key === c.hostTeam){ go(lobbyScreen, v, ['지금 팀 그대로입니다.']); return; }
+        if(t.key === (NET.cfg || {}).guestTeam){ go(hostTeamScreen, v, ['상대가 방금 고른 팀입니다. 다른 팀을 고르세요.']); return; }
+        const nc = { ...NET.cfg, hostTeam: t.key };
+        netSetCfg(nc).then(() => { roomCfgSave(nc); go(lobbyScreen, v, [`고른 팀: ${t.name}.`]); }).catch(e => go(lobbyScreen, v, [netErr(e)]));
+      } })) };
 }
 // 손님: 하고 싶은 팀 고르기 → 방장 기기에 보내고, 방장 기기가 확인해 경기 설정(cfg)을 바꾸면 대기실에 바로 보임
 function guestTeamScreen(){
@@ -129,7 +171,7 @@ async function shareRoom(via){
 function leaveRoomAsk(){
   const host = NET.role === 'host';
   openDlg(host ? '방 닫기' : '방에서 나가기', [host ? '방을 닫으면 상대도 나가게 됩니다. 닫을까요?' : '방에서 나갈까요? 경기 중이면 경기가 멈춥니다.'], [
-    { label: host ? '닫기' : '나가기', act: async () => { await netLeave(); G = null; go(homeScreen, 'click', [host ? '방을 닫았습니다.' : '방에서 나왔습니다.']); } },
+    { label: host ? '닫기' : '나가기', act: async () => { await netLeave(); G = null; go(onlineHome, 'click', [host ? '방을 닫았습니다.' : '방에서 나왔습니다.']); } },
     { label:'그만두기' }]);
 }
 // 방장: 경기 시작 (한 판 더도 같음)
@@ -221,6 +263,8 @@ function onGuest(v){
     const n = NET.peer.name; NET.peer = null; NET.peerOn = false;
     if(VC.pc || VC.peerOn){ VC.peerOn = false; closePC(); voiceUI(); }
     netNotice(`${n}님이 방에서 나갔습니다.`);
+    // 다음에 들어오는 사람이 자기 팀을 고르게 손님 팀을 비움 (경기 중에는 그대로)
+    if(NET.cfg && NET.cfg.guestTeam && (!G || G.over)) netSetCfg({ ...NET.cfg, guestTeam:null }).catch(() => {});
     if(UI.make === lobbyScreen) rerender();
   }
 }
@@ -331,7 +375,19 @@ function onState(st){
 }
 function onRoomClosed(){ if(!NET.on) return; netLeave(); G = null; go(homeScreen, 'auto', ['방장이 방을 닫았습니다.']); }
 function onKicked(){ if(!NET.on) return; netLeave(); G = null; go(homeScreen, 'auto', ['방에서 나오게 되었습니다.']); }
-function onCfg(){ if(UI.make === lobbyScreen) rerender(); }
+function onCfg(prev){
+  const c = NET.cfg;
+  if(NET.role === 'guest' && prev && c && (!G || G.over)){
+    const said = [];
+    if(prev.hostTeam !== c.hostTeam) said.push(`방장 팀 ${teamInfo(c.hostTeam).name}`);
+    if(prev.mode !== c.mode || prev.unit !== c.unit) said.push(`경기 방식 ${MODE_NAME[c.mode] || ''}`);
+    if(prev.innings !== c.innings) said.push(`${c.innings}이닝`);
+    if(prev.hostSide !== c.hostSide) said.push(c.hostSide === 0 ? '내가 나중에 공격' : '내가 먼저 공격');
+    if(prev.guestTeam !== c.guestTeam && c.guestTeam) said.push(`내 팀 ${teamInfo(c.guestTeam).name}`);
+    if(said.length) netNotice(`방장이 설정을 바꿨습니다: ${said.join(', ')}.`);
+  }
+  if(UI.make === lobbyScreen || UI.make === guestTeamScreen || UI.make === hostTeamScreen || UI.make === roomCfgScreen) rerender();
+}
 /* 방장: 손님 기기가 끊긴 채 SET.awaySec초(기본 60, 0이면 끔)가 지나면 그 차례를 컴퓨터가 대신 고름.
    손님이 돌아오면(접속 표시가 on) 바로 멈추고 다시 사람이 고름. 대신 고른 값은 컴퓨터 판단 함수가 만든 것이라 손님 선택과 같은 길(GS.pend → tryResolve)로 처리함.
    손님 기기에서 방장이 사라진 경우는 계산을 방장이 하므로 대신할 수 없음(waitScreen에서 안내만).  돌려주는 값: 대신 골랐으면 true */
