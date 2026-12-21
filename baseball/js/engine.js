@@ -190,6 +190,7 @@ function rosterTeam(G, R){
   pit.forEach(p => { delete p.ss; delete p.cs; }); bat.concat(bench).forEach(p => { delete p.ss; delete p.cs; });
   const T = { key: R.key, name: info.name, short: info.short, style: info.style, color: info.color,
     bat, bench, pit, pi:0, bi:0, align:{ inf:1, of:1 }, R:[], H:0, E:0, BB:0, guess:null, lastSel:null, gone:[], rev:2 };
+  if(R.grown) T.grown = R.grown;   // 온라인 대전의 키운 팀 (net-team.js)
   T.def = teamDef(T);
   return T;
 }
@@ -212,7 +213,7 @@ function newGame(o){
   // 컴퓨터 난이도: 쉬움이면 컴퓨터 팀 능력치를 조금 낮추고, 어려움이면 조금 높임
   const cpuBias = [-6, 0, 5][G.diff] || 0;
   // 리그 경기는 리그의 선수 명단(rosters)을 그대로 씀
-  G.teams = [0, 1].map(i => o.rosters ? rosterTeam(G, o.rosters[i]) : makeTeam(G, o.teams[i], G.ctrl[i] === 'cpu' && G.ctrl[1 - i] !== 'cpu' ? cpuBias : 0));
+  G.teams = [0, 1].map(i => o.rosters && o.rosters[i] ? rosterTeam(G, o.rosters[i]) : makeTeam(G, o.teams[i], G.ctrl[i] === 'cpu' && G.ctrl[1 - i] !== 'cpu' ? cpuBias : 0));   // 온라인 키운 팀은 한쪽만 명단일 수 있음
   G.leader = -1;
   if(o.rev != null) G.teams.forEach(T => { T.rev = o.rev; });   // 비디오 판독 기회 (설정)
   // 홈 팀 구장: 담장·잔디·바람이 결과를 바꿈

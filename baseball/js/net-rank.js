@@ -23,6 +23,7 @@ function rkPid(){
 // 엘로 점수: 기대 승률과 실제 결과의 차이 × 32 (반올림)
 const rkElo = (me, op, s) => Math.round(RK_K * (s - 1 / (1 + Math.pow(10, (op - me) / 400))));
 const rkWLD = x => x ? `${x.w || 0}승 ${x.l || 0}패${x.d ? ` ${x.d}무` : ''}` : '';
+const rkGrownGame = () => !!(G && G.teams && G.teams.some(T => T.grown) && !(typeof RK_GROWN !== 'undefined' && RK_GROWN));
 const rkGames = x => x ? (x.w || 0) + (x.l || 0) + (x.d || 0) : 0;
 
 /* ---------- 이 기기의 기록 ---------- */
@@ -89,6 +90,7 @@ const RKDB = {
 /* ---------- 경기가 끝났을 때 (online.js netNext가 부름) ---------- */
 function rankOnOver(){
   if(!NET.on || !G || !G.over || !NET.peer || !NET.peer.uid || !NET.code || G.at == null) return;
+  if(rkGrownGame()) return;   // 키운 팀 경기는 전적·순위표에 넣지 않음 (net-team.js RK_GROWN)
   const id = `${NET.code}/${G.at}`;
   if(RK.seen[id]) return;
   RK.seen[id] = 1;

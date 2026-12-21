@@ -69,13 +69,14 @@ function rankVsNote(){
 function rankEndNote(){
   const p = NET.peer; if(!NET.on || !G || !G.over || !p || !p.uid) return [];
   const v = rkVsOf(p.uid), d = RK.done[`${NET.code}/${G.at}`];
-  return [`${p.name}님과의 상대 전적: ${rkGames(v) ? rkWLD(v) : '없음'}.`, d ? rkDoneText(d) : '전적을 서버에 올리는 중입니다.'];
+  return [`${p.name}님과의 상대 전적: ${rkGames(v) ? rkWLD(v) : '없음'}.`, rkGrownGame() ? '키운 팀 경기라 전적과 순위표 점수에는 들어가지 않습니다.' : d ? rkDoneText(d) : '전적을 서버에 올리는 중입니다.'];
 }
 // 경기 끝 점수 카드 아래 한 줄 (skin-hub.js finalCardHTML, 화면 보며 하기)
 function rankFinTag(){
   const p = typeof NET !== 'undefined' && NET.on ? NET.peer : null;
   if(!p || !p.uid || !G || !G.over) return '';
   const v = rkVsOf(p.uid), d = RK.done[`${NET.code}/${G.at}`];
+  if(rkGrownGame()) return `<span class="fin-rk">키운 팀 경기 · 순위표 점수에 들어가지 않음</span>`;
   return `<span class="fin-rk">상대 전적 <b>${esc(rkGames(v) ? rkWLD(v) : '없음')}</b>${d ? ` · <b>${d.r}</b>점 <em class="${d.dr >= 0 ? 'up' : 'dn'}">${d.dr >= 0 ? '+' : ''}${d.dr}</em>` : ''}</span>`;
 }
 // 온라인 대전 첫 화면에 붙이는 한 줄
