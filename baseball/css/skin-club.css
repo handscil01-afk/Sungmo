@@ -232,3 +232,7 @@ html.skin .cl-fx.fx-s.fx-pitch .clc-fig, html.skin .cl-fx.fx-ss.fx-pitch .clc-fi
 html.skin .cl-fx.fx-s.fx-bat .clc-fig, html.skin .cl-fx.fx-ss.fx-bat .clc-fig{ animation:fxBat calc(var(--d) * .7) cubic-bezier(.3,.8,.4,1) both, fxSil var(--d) linear both; }
 @keyframes fxSil{ 0%, 50%{ filter:brightness(0) drop-shadow(0 0 3px var(--gc)); } 56%, 100%{ filter:drop-shadow(0 0 18px var(--gc)); } }
 @media (prefers-reduced-motion: reduce){ html.skin .cl-fx{ display:none; } }
+/* 움직이는 그림(img/fx/*.gif)이 있으면: 뽑기 장면은 그림이 장면 전체를 맡고(검은 바탕 그대로), 강화는 빛만 카드 위에 겹침 */
+html.skin .cl-fx .cl-gif{ mix-blend-mode:normal; object-fit:contain; z-index:1; }
+html.skin .cl-fx:has(.cl-gif) .clc-fig, html.skin .cl-fx:has(.cl-gif) .fx-ball, html.skin .cl-fx:has(.cl-gif) .fx-trail, html.skin .cl-fx:has(.cl-gif) .fx-ground{ display:none; }
+html.skin .cl-fx .fx-ltr, html.skin .cl-fx .fx-name, html.skin .cl-fx .fx-skip{ z-index:3; }
