@@ -6,10 +6,13 @@
    - 손님 명단은 손님 → 방장 선택 통로(act)로 나눠 보냄(한 조각 2000자 제한, 서버 규칙은 그대로). 방장 기기가 모아서 값 범위를 확인한 뒤 cfg.gr에 넣음
    - 경기 시작 때 명단이 있는 팀은 그 명단으로(engine.js rosterTeam), 없는 팀은 보통 팀으로 만듦. 키운 팀은 T.grown이 붙음
    - 커스텀 방(cfg.grown)에서 한 경기는 일반 순위표가 아니라 커스텀 순위표에 들어감(net-rank.js rkCustomGame, 서버 players_c) */
-const GROWN_NAME = { league:'리그에서 키운 팀', career:'선수 육성 팀' };
+const GROWN_NAME = { league:'리그에서 키운 팀', career:'선수 육성 팀', club:'내 구단' };
+// 내 구단은 상대 기기에 팀 자료가 없어서 방장 쪽은 'club1', 손님 쪽은 'club2'로 보내고, 팀 이름·색(info)을 명단에 함께 실음
+const CLUB_NET_KEY = host => host ? 'club1' : 'club2';
 // 이 기기에서 고를 수 있는 키운 팀
-function grownSources(){
+function grownSources(host){
   const out = [];
+  if(typeof CLUB !== 'undefined' && CLUB) out.push({ src:'club', key: CLUB_NET_KEY(host), name: CLUB.name, s:`KBO 선수 카드로 꾸린 구단, ${CLUB.w}승 ${CLUB.l}패` });
   if(typeof peekL !== 'function') return out;
   for(const src of ['league', 'career']){
     let L = null; try{ L = peekL(src); }catch(e){}
@@ -19,7 +22,8 @@ function grownSources(){
   }
   return out;
 }
-function grownRoster(src){
+function grownRoster(src, host){
+  if(src === 'club'){ const r = typeof clubRoster === 'function' ? clubRoster(CLUB_NET_KEY(host)) : null; return r ? rosterClean(r.R) : null; }
   let L = null; try{ L = peekL(src); }catch(e){}
   if(!L || !L.teams || !L.teams[L.my]) return null;
   return rosterClean({ ...gameRoster(L, L.my), key: L.my, grown: src });
@@ -46,16 +50,30 @@ function playerClean(p, pit){
   return q;
 }
 function rosterClean(R){
-  if(!R || !TEAMS.some(t => t.key === R.key) || !Array.isArray(R.bat) || R.bat.length !== 9 || !Array.isArray(R.pit) || !R.pit.length) return null;
+  const club = !!R && R.grown === 'club' && ['club1', 'club2'].includes(R.key);
+  if(!R || !(club || TEAMS.some(t => t.key === R.key)) || !Array.isArray(R.bat) || R.bat.length !== 9 || !Array.isArray(R.pit) || !R.pit.length) return null;
   const bat = R.bat.map(p => playerClean(p, false)), bench = (Array.isArray(R.bench) ? R.bench : []).slice(0, 8).map(p => playerClean(p, false)), pit = R.pit.slice(0, 12).map(p => playerClean(p, true));
   if([...bat, ...bench, ...pit].some(p => !p)) return null;
-  return { key: R.key, grown: R.grown === 'career' ? 'career' : 'league', bat, bench, pit };
+  if(!club) return { key: R.key, grown: R.grown === 'career' ? 'career' : 'league', bat, bench, pit };
+  // 내 구단: 카드가 있는 선수인지, 능력치가 그 카드 등급의 최고값을 넘지 않는지 확인 (club.js CARD · GR_CAP)
+  if(typeof CARD === 'undefined') return null;
+  for(const p of [...bat, ...bench, ...pit]){
+    const c = CARD[p.id]; if(!c || (c.kind === 'p') !== (p.pos === 'P')) return null;
+    const cap = GR_CAP[c.gr]; p.name = c.name;
+    ['con', 'pow', 'eye', 'spd', 'def', 'ctl', 'stf'].forEach(k => { if(p[k] != null) p[k] = Math.min(p[k], cap); });
+    if(c.kind === 'p'){ p.vel = Math.min(p.vel, c.vel + 3); p.sta = Math.min(p.sta, Math.max(c.sta, 60)); }
+  }
+  const I = R.info || {}, color = /^#[0-9a-fA-F]{6}$/.test(I.color || '') ? I.color : '#94a3b8';
+  const info = { key: R.key, name: String(I.name || '구단').slice(0, 14), short: String(I.short || I.name || '구단').slice(0, 6), style:'balance', color };
+  if(typeof TEAM_EXTRA !== 'undefined') TEAM_EXTRA[R.key] = info;   // 이 기기에서도 팀 이름·색을 쓰게
+  return { key: R.key, grown:'club', info, bat, bench, pit };
 }
 const rosterOf = s => { try{ return s ? rosterClean(JSON.parse(s)) : null; }catch(e){ return null; } };
 // 대기실 글에 붙이는 팀 이름: "서울 블루웨일즈 (리그에서 키운 팀)"
 function cfgTeamName(c, host){
-  const key = host ? c.hostTeam : c.guestTeam, R = rosterOf(host ? c.hr : c.gr);
-  return key ? `${teamInfo(key).name}${R ? ` (${GROWN_NAME[R.grown]})` : ''}` : '';
+  const R = rosterOf(host ? c.hr : c.gr), key = host ? c.hostTeam : c.guestTeam;   // 명단을 먼저 읽어야 내 구단 이름이 등록됨
+  const nm = key ? teamInfo(key).name : '';
+  return key ? `${nm}${R && !(R.grown === 'club' && nm === GROWN_NAME.club) ? ` (${GROWN_NAME[R.grown]})` : ''}` : '';
 }
 
 /* ---------- 손님: 명단을 조각으로 보내기 · 방장: 모으기 ---------- */
@@ -86,12 +104,12 @@ function onRosterPart(a){
 function grownOpts(host, other){
   const c = NET.cfg || {};
   if(!c.grown) return [];
-  return grownSources().map((g, i) => {
+  return grownSources(host).map((g, i) => {
     const same = g.key === other, cur = (host ? c.hostTeam : c.guestTeam) === g.key && rosterOf(host ? c.hr : c.gr);
     return { n: 11 + i, key: 'grown-' + g.src, t: `${GROWN_NAME[g.src]}: ${g.name}${cur ? ' (지금 팀)' : ''}`, s: same ? '상대가 같은 팀을 골라 고를 수 없습니다.' : `${g.s}. 키운 선수 능력치 그대로 나갑니다.`,
       act: v => {
         if(same){ stay('상대가 같은 팀을 골라 고를 수 없습니다.'); return; }
-        const R = grownRoster(g.src); if(!R){ stay('키운 팀을 불러오지 못했습니다.'); return; }
+        const R = grownRoster(g.src, host); if(!R){ stay('키운 팀을 불러오지 못했습니다.'); return; }
         if(host){
           const nc = { ...NET.cfg, hostTeam: R.key, hr: JSON.stringify(R) };
           netSetCfg(nc).then(() => { roomCfgSave({ ...nc, hostTeam: nc.hostTeam }); go(lobbyScreen, v, [`고른 팀: ${cfgTeamName(nc, true)}.`]); }).catch(e => go(lobbyScreen, v, [netErr(e)]));

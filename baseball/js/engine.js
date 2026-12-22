@@ -183,7 +183,7 @@ function makeCenterTeam(G){
 // 리그 명단으로 경기용 팀 만들기: R = { key, bat:[9], bench:[], pit:[오늘 선발, 쉬는 날이 아닌 불펜…] }
 const freshBat = () => ({ pa:0, ab:0, h:0, hr:0, rbi:0, bb:0, k:0, r:0, sb:0 });
 function rosterTeam(G, R){
-  const info = teamInfo(R.key), copy = p => JSON.parse(JSON.stringify(p));
+  const info = R.info || teamInfo(R.key), copy = p => JSON.parse(JSON.stringify(p));
   const bat = R.bat.map(p => ({ ...copy(p), seen:false, st: freshBat() }));
   const bench = R.bench.map(p => ({ ...copy(p), seen:false, st: freshBat() }));
   const pit = R.pit.map((p, i) => ({ ...copy(p), starter: i === 0 ? true : p.starter, n:0, load:0, used: i === 0, warned:0, st:{ out:0, h:0, r:0, bb:0, k:0, hr:0 } }));

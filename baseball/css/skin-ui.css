@@ -64,8 +64,9 @@ html.skin .cards.home .card.m4{ background:linear-gradient(180deg, #ffb04d, #e27
 html.skin .cards.home .card.m5{ background:linear-gradient(180deg, #ff8aa8, #e0356a 60%); border-color:#8c1d45; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #8c1d45; }
 html.skin .cards.home .card.m6{ background:linear-gradient(180deg, #8fb0d6, #4a6c99 60%); border-color:#2c4468; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #2c4468; }
 html.skin .cards.home .card.m10{ background:linear-gradient(180deg, #8ee26a, #3ea82a 60%); border-color:#216612; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #216612; }
+html.skin .cards.home .card.m11{ background:linear-gradient(180deg, #ffd84d, #e0a000 60%); border-color:#8a5a00; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #8a5a00; }
 html.skin .cards.home .card.m8, html.skin .cards.home .card.m9{ background:linear-gradient(180deg, #8aa4cf, #4f6a9e 60%); border-color:#2c4468; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #2c4468; }
-html.skin .cards.home .card.m1 b, html.skin .cards.home .card.m2 b, html.skin .cards.home .card.m3 b, html.skin .cards.home .card.m4 b, html.skin .cards.home .card.m5 b, html.skin .cards.home .card.m6 b, html.skin .cards.home .card.m10 b, html.skin .cards.home .card.m8 b, html.skin .cards.home .card.m9 b{ font-size:1.08rem; text-shadow:0 2px 0 rgba(0,0,0,.35); }
+html.skin .cards.home .card.m1 b, html.skin .cards.home .card.m2 b, html.skin .cards.home .card.m3 b, html.skin .cards.home .card.m4 b, html.skin .cards.home .card.m5 b, html.skin .cards.home .card.m6 b, html.skin .cards.home .card.m10 b, html.skin .cards.home .card.m11 b, html.skin .cards.home .card.m8 b, html.skin .cards.home .card.m9 b{ font-size:1.08rem; text-shadow:0 2px 0 rgba(0,0,0,.35); }
 
 /* ---- 육성 라커룸: 재화 줄·오늘 할 일·아래 메뉴 ---- */
 html.skin .crres{ gap:8px; padding:6px 10px; border-radius:999px; border-width:2px; background:linear-gradient(180deg, #1d4f9e, #0f3372); box-shadow:0 3px 0 var(--line2), inset 0 1px 0 rgba(255,255,255,.3); }

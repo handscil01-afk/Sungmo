@@ -96,7 +96,9 @@ const centerInfo = () => CENTER ? { key:'center', name: CENTER.name, short: CENT
 const parkInfo = key => key === 'center' ? parkInfo((CENTER && CENTER.park) || 'star') : ({ key, ...PARK_BASE, ...(PARKS[key] || PARKS.star) });
 // 올스타전 두 팀 (리그의 앞 다섯 팀이 드림, 뒤 다섯 팀이 나눔)
 const ALLSTAR_TEAMS = { dream:{ key:'dream', name:'드림 올스타', short:'드림', style:'balance', color:'#3b82f6' }, nanum:{ key:'nanum', name:'나눔 올스타', short:'나눔', style:'balance', color:'#ef4444' } };
-const teamInfo = key => key === 'center' ? centerInfo() : ALLSTAR_TEAMS[key] || TEAMS.find(t => t.key === key) || TEAMS[0];
+// 이 기기에만 있는 팀(내 구단 'club', 온라인 커스텀 대전의 상대 구단 'club1'·'club2')은 club.js·net-team.js가 여기 넣음
+const TEAM_EXTRA = {};
+const teamInfo = key => key === 'center' ? centerInfo() : TEAM_EXTRA[key] || ALLSTAR_TEAMS[key] || TEAMS.find(t => t.key === key) || TEAMS[0];
 
 const POS = { P:'투수', C:'포수', '1B':'1루수', '2B':'2루수', '3B':'3루수', SS:'유격수', LF:'좌익수', CF:'중견수', RF:'우익수', DH:'지명타자' };
 // 타순별 수비 위치 (1번 중견수 … 9번 유격수)

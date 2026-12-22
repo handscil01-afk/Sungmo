@@ -1,0 +1,65 @@
+/* 화면 보며 하기: 내 구단 · 선수 뽑기 (js/skin-club.js) */
+html.skin .cl-head{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:16px; }
+html.skin .cl-head .emb{ flex:none; }
+html.skin .cl-hd{ flex:1; min-width:0; display:grid; }
+html.skin .cl-hd b{ font-size:1.05rem; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-hd small{ font-size:.72rem; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-coin{ flex:none; display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; background:linear-gradient(180deg, #fff1b8, #ffd34d); border:2px solid #c89100; color:#4a2a00; }
+html.skin .cl-coin i{ font-style:normal; display:grid; place-items:center; width:1.2rem; height:1.2rem; border-radius:50%; background:#f4a900; color:#fff; font-size:.7rem; font-weight:900; }
+html.skin .cl-coin b{ font-size:1rem; font-weight:900; font-variant-numeric:tabular-nums; }
+html.skin .cl-coin small{ font-size:.62rem; font-weight:800; }
+html.skin .cl-note{ margin:0 4px; display:grid; gap:2px; }
+html.skin .cl-note p{ margin:0; font-size:.76rem; font-weight:800; color:#fff; text-shadow:0 1px 0 #0b3a8c; line-height:1.35; }
+html.skin .cl-act{ margin-top:auto; }
+html.skin .cl-act .hb-b{ min-height:3.1rem; grid-auto-flow:column; justify-content:center; gap:6px; }
+html.skin .cl-act .hb-b b{ font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+
+/* 카드 */
+html.skin .clc{ --gc:#94a3b8; perspective:600px; min-width:0; }
+html.skin .clc-in{ position:relative; display:grid; gap:1px; padding:7px 8px 8px; border-radius:12px; color:#fff; text-align:left; overflow:hidden;
+  background:linear-gradient(160deg, color-mix(in srgb, var(--gc) 85%, #fff), color-mix(in srgb, var(--gc) 55%, #0b1f4d)); border:2px solid color-mix(in srgb, var(--gc) 60%, #000); box-shadow:0 3px 0 rgba(0,0,0,.25); }
+html.skin .clc.g-L .clc-in{ box-shadow:0 0 0 2px #fff4c2, 0 0 14px 2px rgba(251,191,36,.8); }
+html.skin .clc.g-E .clc-in{ box-shadow:0 0 10px 1px rgba(192,132,252,.7); }
+html.skin .clc-gr{ justify-self:start; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,.28); font-size:.6rem; font-weight:900; letter-spacing:.02em; }
+html.skin .clc-top{ display:flex; align-items:baseline; gap:6px; }
+html.skin .clc-ovr{ font-size:1.5rem; font-weight:900; line-height:1; text-shadow:0 2px 0 rgba(0,0,0,.25); font-variant-numeric:tabular-nums; }
+html.skin .clc-pos{ font-size:.72rem; font-weight:900; opacity:.95; }
+html.skin .clc-nm{ font-size:.95rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 0 rgba(0,0,0,.3); }
+html.skin .clc-tm{ font-size:.64rem; font-weight:800; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .clc-st{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; margin-top:4px; }
+html.skin .clc-st span{ display:grid; justify-items:center; padding:2px 0; border-radius:7px; background:rgba(0,0,0,.22); }
+html.skin .clc-st i{ font-style:normal; font-size:.56rem; font-weight:800; opacity:.9; }
+html.skin .clc-st b{ font-size:.82rem; font-weight:900; font-variant-numeric:tabular-nums; }
+html.skin .clc-dup{ position:absolute; right:6px; top:6px; font-style:normal; padding:1px 6px; border-radius:999px; background:#fff; color:#1d3f7a; font-size:.56rem; font-weight:900; }
+html.skin .clc-dup.pity{ top:auto; bottom:6px; background:#ffd84d; color:#4a2a00; }
+html.skin .clc.big{ width:min(240px, 70vw); justify-self:center; }
+html.skin .clc.big .clc-in{ padding:12px 14px 14px; border-radius:18px; }
+html.skin .clc.big .clc-ovr{ font-size:2.6rem; }
+html.skin .clc.big .clc-nm{ font-size:1.35rem; }
+html.skin .clc.big .clc-st b{ font-size:1.05rem; }
+html.skin .clc.flip .clc-in{ animation:clFlip .55s ease-out both; animation-delay:var(--fd); }
+@keyframes clFlip{ 0%{ transform:rotateY(90deg) scale(.9); filter:brightness(2); } 60%{ transform:rotateY(-8deg) scale(1.03); } 100%{ transform:none; filter:none; } }
+@media (prefers-reduced-motion: reduce){ html.skin .clc.flip .clc-in{ animation:none; } }
+
+/* 뽑기 결과 */
+html.skin .cl-rev{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:5px; }
+html.skin .cl-rev.one{ grid-template-columns:1fr; padding:6px 0; }
+html.skin .cl-rev:not(.one) .clc-in{ padding:5px 5px 6px; }
+html.skin .cl-rev:not(.one) .clc-ovr{ font-size:1.1rem; }
+html.skin .cl-rev:not(.one) .clc-nm{ font-size:.74rem; }
+html.skin .cl-one{ display:grid; padding:4px 0; }
+@media (max-width:420px){ html.skin .cl-rev:not(.one){ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+
+/* 팩 고르기 */
+html.skin .cl-odds{ display:flex; gap:3px; height:2.2rem; }
+html.skin .cl-odds span{ display:grid; place-items:center; align-content:center; min-width:0; border-radius:8px; background:var(--gc); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.35); overflow:hidden; }
+html.skin .cl-odds b{ font-size:.6rem; font-weight:900; white-space:nowrap; }
+html.skin .cl-odds i{ font-style:normal; font-size:.72rem; font-weight:900; }
+html.skin .cl-packs{ display:grid; gap:7px; }
+html.skin .cl-pack{ display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:10px; padding:10px 12px; border-radius:16px; background:var(--pan); border:2px solid var(--line); color:var(--ink); text-align:left; font:inherit; cursor:pointer; }
+html.skin .cl-pack .cl-pk-art{ display:grid; place-items:center; width:2.6rem; height:3.2rem; border-radius:10px; background:linear-gradient(160deg, #6aa2ff, #1d4fb0); color:#fff; font-size:1.1rem; font-weight:900; border:2px solid #0c3f99; }
+html.skin .cl-pack.p-ten .cl-pk-art{ background:linear-gradient(160deg, #e9b6ff, #8b3fd1); border-color:#5b1f94; }
+html.skin .cl-pack.p-pos .cl-pk-art{ background:linear-gradient(160deg, #ffe08a, #e09a00); border-color:#9a6400; }
+html.skin .cl-pack .tx{ display:grid; min-width:0; } html.skin .cl-pack .tx b{ font-size:.98rem; font-weight:900; } html.skin .cl-pack .tx small{ font-size:.72rem; font-weight:800; color:var(--ink2); }
+html.skin .cl-pack strong{ font-size:1.05rem; font-weight:900; color:#b06d00; font-variant-numeric:tabular-nums; white-space:nowrap; } html.skin .cl-pack strong i{ font-style:normal; font-size:.64rem; margin-left:2px; }

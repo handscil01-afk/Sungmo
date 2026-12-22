@@ -208,7 +208,7 @@ function mgResSkin(S){
   const again = op('again'), list = op('list'), out = op('out');
   const newRec = r.isNew && !r.first;
   const conf = newRec ? `<span class="mg-conf" aria-hidden="true">${Array.from({ length:16 }, (_, i) => `<i style="--cx:${(i * 37) % 100}%;--cd:${(i % 5) * 0.18}s;--cc:${['#ffd84d', '#ff6b8a', '#5bd7ff', '#7be39a'][i % 4]}"></i>`).join('')}</span>` : '';
-  const lines = mgSummary(r).filter(Boolean);
+  const lines = [...mgSummary(r), r.coin || ''].filter(Boolean);
   return `<div class="mg-res panel${newRec ? ' new' : ''}">${conf}${newRec ? ban3('record', 'mg-rb') : ''}
       <div class="mg-rh">${mgThumb(r.g, 'sm')}<span><small>${esc(g.name)}${r.mode === 'pick' ? ' · 고르기' : ''}</small><b class="mg-big">${r.score}<i>점</i></b></span></div>
       <p class="mg-rp">${esc(newRec ? `이전 최고 ${r.prev}점` : r.first ? '첫 기록!' : `최고 기록 ${r.best}점`)}</p>

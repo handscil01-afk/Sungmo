@@ -109,7 +109,7 @@ function cfgSummary(){
   const hostName = NET.role === 'host' ? me : peer, guestName = NET.role === 'host' ? (NET.peer ? peer : '손님') : me;
   const order = s => s === 0 ? '먼저 공격' : '나중에 공격';
   return [`${MODE_NAME[c.mode] || '정밀 모드'}${c.mode === 'simple' ? (c.unit === 'pitch' ? '(공 하나씩)' : '(타석 한 번에)') : ''}, ${c.innings}이닝 경기입니다.`,
-    c.grown ? '커스텀 대전입니다. 팀 고르기에서 리그나 선수 육성에서 키운 팀을 고를 수 있고, 결과는 커스텀 순위표에 들어갑니다.' : '일반 대전입니다. 보통 팀끼리 하고, 결과는 일반 순위표에 들어갑니다.',
+    c.grown ? '커스텀 대전입니다. 팀 고르기에서 리그나 선수 육성에서 키운 팀, 내 구단을 고를 수 있고, 결과는 커스텀 순위표에 들어갑니다.' : '일반 대전입니다. 보통 팀끼리 하고, 결과는 일반 순위표에 들어갑니다.',
     `${hostName}: ${c.grown && c.hr ? cfgTeamName(c, true) : teamLabel(c.hostTeam)}, ${order(c.hostSide)}.`,
     c.guestTeam ? `${guestName}: ${c.grown && c.gr ? cfgTeamName(c, false) : teamLabel(c.guestTeam)}, ${order(1 - c.hostSide)}.` : `${guestName}: 아직 팀을 고르지 않았습니다. ${order(1 - c.hostSide)}.`,
     ...(c.hostSide === 1 || c.guestTeam ? [`경기장: ${parkInfo(c.hostSide === 1 ? c.hostTeam : c.guestTeam).name}.`] : [])];
@@ -140,7 +140,7 @@ function roomCfgScreen(){
     { n:1, t:`경기 방식: ${SETUP_MODES[mi][2]}`, act: () => { const x = SETUP_MODES[(mi + 1) % SETUP_MODES.length]; roomCfgSet({ mode:x[0], unit:x[1] || c.unit }, `경기 방식 ${x[2]}`); } },
     { n:2, t:`이닝: ${c.innings}이닝`, act: () => { const n = ROOM_INN[(ROOM_INN.indexOf(c.innings) + 1) % ROOM_INN.length]; roomCfgSet({ innings:n }, `${n}이닝`); } },
     { n:3, t:`공격 순서: ${c.hostSide === 0 ? '내가 먼저 공격 (원정)' : '내가 나중에 공격 (홈)'}`, act: () => roomCfgSet({ hostSide: 1 - c.hostSide }, c.hostSide === 0 ? '내가 나중에 공격' : '내가 먼저 공격') },
-    { n:4, t:`대전 종류: ${c.grown ? '커스텀 (키운 팀 가능)' : '일반 (보통 팀끼리)'}`, s:'커스텀으로 하면 두 사람이 리그나 선수 육성에서 키운 팀을 고를 수 있고, 경기 결과는 커스텀 순위표에 들어갑니다. 일반은 일반 순위표에 들어갑니다.',
+    { n:4, t:`대전 종류: ${c.grown ? '커스텀 (키운 팀 가능)' : '일반 (보통 팀끼리)'}`, s:'커스텀으로 하면 두 사람이 리그나 선수 육성에서 키운 팀, 내 구단을 고를 수 있고, 경기 결과는 커스텀 순위표에 들어갑니다. 일반은 일반 순위표에 들어갑니다.',
       act: () => roomCfgSet(c.grown ? { grown:false, hr:null, gr:null } : { grown:true }, c.grown ? '대전 종류 일반. 고른 키운 팀은 보통 팀으로 바뀝니다. 결과는 일반 순위표에 들어갑니다.' : '대전 종류 커스텀. 키운 팀을 고를 수 있고, 결과는 커스텀 순위표에 들어갑니다.') },
     { n:9, t:'대기실로 돌아가기', act: back },
   ] };
@@ -201,7 +201,7 @@ function netNext(via, res, lines){
     rerender(); if(lines.length) speak(lines.map(l => l.s || l).join(' ')); return;
   }
   NET.key = key;
-  if(G.over){ GS.auto = null; if(typeof rankOnOver === 'function') rankOnOver(); go(endScreen, via, lines); return; }
+  if(G.over){ GS.auto = null; if(typeof rankOnOver === 'function') rankOnOver(); if(!G.coinDone && typeof clubOnGameEnd === 'function'){ G.coinDone = true; lines.push(...clubOnGameEnd(G)); } go(endScreen, via, lines); return; }
   if(G.pendingThrow){   // 던질 곳은 수비하는 팀의 기기에서 고름
     if(1 - batIdx(G) === NET.side && !NET.sent){ go(throwScreen, via, lines); return; }
     go(waitScreen, via, lines); return;

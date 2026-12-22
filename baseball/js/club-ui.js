@@ -1,0 +1,331 @@
+'use strict';
+/* ===================== 내 구단 화면 (club.js 계산을 씀) =====================
+   모든 화면은 "질문 + 번호 선택지"라 두 화면 방식에서 같은 정의를 씀. 화면 보며 하기 그림은 skin-club.js (kind 'cl-…')
+   뽑기 결과는 등급별 효과음·진동 뒤에 카드 내용을 글로 보여 주고 읽어 줌 */
+const CU = { res:null, pack:null, pos:null, page:0, filter:'all', pick:null, sw:null };
+const PER_PAGE = 8;
+
+/* ---------- 소리·진동 ---------- */
+const GR_VIB = { N:[40], R:[50, 60, 50], E:[60, 60, 60, 60, 200], L:[300, 100, 300, 100, 500] };
+function clubFx(gr){
+  if(SET.vib && navigator.vibrate) try{ navigator.vibrate(GR_VIB[gr] || GR_VIB.N); }catch(e){}
+  if(!SET.snd || typeof audio !== 'function') return;
+  const c = audio(); if(!c) return;
+  if(c.state === 'suspended') c.resume().catch(() => {});
+  const t = c.currentTime + 0.05;
+  try{
+    if(gr === 'L'){ SOUNDS.hr(c, t); SOUNDS.end(c, t + 1.2); }
+    else if(gr === 'E'){ SOUNDS.xbh(c, t); SOUNDS.score(c, t + 0.5); }
+    else if(gr === 'R') SOUNDS.xbh(c, t);
+    else SOUNDS.safe(c, t);
+  }catch(e){}
+}
+const topGrade = list => list.reduce((g, x) => GR_ORDER.indexOf(x.gr) > GR_ORDER.indexOf(g) ? x.gr : g, 'N');
+const statusText = id => { const s = stOf(id); return [(s.inj > 0 ? `부상 ${s.inj}경기` : ''), (s.sus > 0 ? `출장 정지 ${s.sus}경기` : ''), (s.form && s.form.n > 0 ? (s.form.d > 0 ? `깜짝 활약 ${s.form.n}경기` : `슬럼프 ${s.form.n}경기`) : '')].filter(Boolean).join(', '); };
+
+/* ---------- 구단 첫 화면 ---------- */
+function clubOpen(via){ go(CLUB ? clubHomeScreen : clubIntroScreen, via); }
+function clubIntroScreen(){
+  return { kind:'cl-intro', q:'내 구단을 만들까요?', back: v => go(homeScreen, v),
+    note:['2026 KBO 선수 카드를 코인으로 뽑아 내 구단을 꾸립니다. 선수 사진은 넣지 않습니다.', `처음 만들면 코인 ${COIN_RULE.start}개와 일반 카드 18장으로 채운 기본 명단을 받습니다.`,
+      '코인은 경기를 해서만 얻습니다. 진짜 돈으로 사거나 팔 수 없습니다.'],
+    opts:[{ n:1, t:'구단 만들기', act: v => { coinState(); clubNew(); go(clubHomeScreen, v, ['구단을 만들었습니다. 처음 명단은 일반 카드 18장입니다. 선수 뽑기에서 더 좋은 선수를 뽑아 보세요.']); } },
+      { n:2, t:'코인 얻는 방법', act: v => note(coinHowLines(), v) },
+      { n:9, t:'처음 화면으로', act: v => go(homeScreen, v) }] };
+}
+const coinHowLines = () => [`온라인 대전에서 이기면 ${COIN_RULE.onlineWin}코인, 지거나 비기면 ${COIN_RULE.onlineOther}코인.`, `혼자 하기에서 이기면 ${COIN_RULE.soloWin}코인 (하루 ${COIN_RULE.soloMax}번까지).`,
+  `미니게임을 끝까지 하면 ${COIN_RULE.mini}코인 (하루 ${COIN_RULE.miniMax}번까지).`, `하루 처음 들어오면 ${COIN_RULE.daily}코인.`];
+function clubHomeScreen(){
+  if(!CLUB) return clubIntroScreen();
+  const daily = coinDaily(), C = CLUB, mk = C.market && C.market.list.length, nn = C.news.length, pd = (C.pendDup || []).length;
+  const note = [daily, pd ? `같은 카드 ${pd}장을 어떻게 할지 아직 정하지 않았습니다.` : '', nn ? `구단 소식 ${nn}건이 답을 기다립니다.` : '', mk ? '이적시장이 열려 있습니다. 다음 경기 전까지 열려 있습니다.' : `이적시장은 ${Math.max(0, (C.nextMarket || MARKET_EVERY) - C.games)}경기 뒤에 열립니다.`].filter(Boolean);
+  return { kind:'cl-home', q:`${C.name}. 가진 코인 ${coins()}개. 무엇을 할까요?`, note, back: v => go(homeScreen, v), opts:[
+    { n:1, key:'draw', t:'선수 뽑기', s:`기본 팩 ${PACKS.one.price}코인, 묶음 팩 ${PACKS.ten.price}코인, 포지션 팩 ${PACKS.pos.price}코인. 확률을 보고 뽑습니다.`, act: v => go(drawScreen, v) },
+    { n:10, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, s:'강화 재료로 둘지 코인으로 바꿀지 고릅니다.', act: v => go(dupScreen, v) },
+    { n:2, key:'line', t:'편성', s:`타순 9명, 후보 4명, 투수 5명을 정합니다.`, act: v => go(lineupScreen, v) },
+    { n:3, key:'cards', t:`내 카드 (${Object.keys(C.cards).length}장)`, s:'카드를 보고 강화하거나 팝니다.', act: v => { CU.page = 0; go(cardsScreen, v); } },
+    { n:4, key:'play', t:'경기 하기', s:`컴퓨터 팀과 겨룹니다. 지금까지 ${C.w}승 ${C.l}패${C.d ? ` ${C.d}무` : ''}.`, act: v => go(clubPlayScreen, v) },
+    { n:5, key:'market', t:'이적시장', hide: !mk, s:`선수 ${mk}명이 나와 있습니다.`, act: v => go(marketScreen, v) },
+    { n:6, key:'news', t: nn ? `구단 소식 (답할 것 ${nn}건)` : '구단 소식', s: nn ? '고를 일이 있는 소식부터 봅니다.' : '최근 일어난 일을 봅니다.', act: v => go(newsScreen, v) },
+    { n:7, key:'name', t:'구단 이름과 색', s:`${C.name}, ${clubColorName(C.color)}`, act: v => go(clubNameScreen, v) },
+    { n:8, key:'more', t:'코인 기록과 백업', s:'코인 얻는 방법, 최근 코인 기록, 백업 파일', act: v => go(clubMoreScreen, v) },
+    { n:9, key:'back', t:'처음 화면으로', act: v => go(homeScreen, v) },
+  ] };
+}
+
+/* ---------- 뽑기 ---------- */
+function drawScreen(){
+  return { kind:'cl-draw', q:`선수 뽑기입니다. ${oddsText()} 레전드는 ${pityLeft()}장 안에 꼭 나옵니다. 가진 코인 ${coins()}개.`, back: v => go(clubHomeScreen, v),
+    note:['같은 카드가 나오면 강화 재료로 두거나 코인으로 바꿉니다.', '레전드 보장은 어느 팩이든 뽑은 카드 수를 함께 셉니다.'],
+    opts:[
+      { n:1, key:'one', t:`${PACKS.one.name}: ${PACKS.one.price}코인`, s: PACKS.one.desc, act: v => doPack('one', null, v) },
+      { n:2, key:'ten', t:`${PACKS.ten.name}: ${PACKS.ten.price}코인`, s: PACKS.ten.desc, act: v => doPack('ten', null, v) },
+      { n:3, key:'pos', t:`${PACKS.pos.name}: ${PACKS.pos.price}코인`, s:'포지션을 고른 뒤 그 포지션 카드 1장을 받습니다. 확률은 같습니다.', act: v => go(posPackScreen, v) },
+      { n:9, key:'back', t:'돌아가기', act: v => go(clubHomeScreen, v) },
+    ] };
+}
+function posPackScreen(){
+  return { kind:'cl-pos', q:`어느 포지션 카드를 뽑을까요? ${PACKS.pos.price}코인입니다.`, back: v => go(drawScreen, v),
+    opts:[...PACK_POS.map(([k, t], i) => ({ n: i + 1, t, act: v => doPack('pos', k, v) })), { n:9, t:'돌아가기', act: v => go(drawScreen, v) }] };
+}
+function doPack(kind, pos, via){
+  const r = openPack(kind, pos);
+  if(r.err){ stay(r.err); return; }
+  CU.res = r; CU.pack = kind; CU.pos = pos;
+  const d = r.cards.filter(x => x.dup).map(x => x.id);
+  if(d.length){ CLUB.pendDup = [...(CLUB.pendDup || []), ...d]; clubSave(); }
+  clubFx(topGrade(r.cards));
+  go(revealScreen, via, revealLines(r.cards));
+}
+function revealLines(list){
+  if(list.length === 1){
+    const x = list[0], c = CARD[x.id];
+    return [`${grName(c.gr)}${c.gr === 'L' ? '!' : ''} ${cardLabel(c, false)}.${x.pity ? ' 레전드 보장으로 나왔습니다.' : ''}`, `${cardStatText(c, (CLUB.cards[x.id] || {}).lv || 0)}.`, cardRecord(c), x.dup ? '이미 가진 카드입니다. 강화 재료로 둘지 코인으로 바꿀지 정해 주세요.' : '새 카드입니다.'].filter(Boolean);
+  }
+  const s = list.slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr));
+  const cnt = GR_ORDER.slice().reverse().map(g => [g, list.filter(x => x.gr === g).length]).filter(x => x[1]).map(([g, n]) => `${GRADE[g].name} ${n}장`).join(', ');
+  return [`카드 ${list.length}장: ${cnt}.`, ...s.map(x => `${grName(x.gr)}: ${cardLabel(CARD[x.id], false)}${x.dup ? ', 이미 가진 카드' : ''}${x.pity ? ', 레전드 보장' : ''}.`)];
+}
+function revealScreen(){
+  const r = CU.res || { cards:[] }, pd = (CLUB.pendDup || []).length, P = PACKS[CU.pack] || PACKS.one;
+  return { kind:'cl-reveal', cards: r.cards, q: pd ? '뽑기 결과입니다. 같은 카드를 먼저 정해 주세요.' : '뽑기 결과입니다. 무엇을 할까요?', back: pd ? null : v => go(drawScreen, v), opts:[
+    { n:1, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, act: v => go(dupScreen, v) },
+    { n:2, key:'again', t:`한 번 더: ${P.name} ${P.price}코인`, hide: !!pd, s:`가진 코인 ${coins()}개`, act: v => doPack(CU.pack, CU.pos, v) },
+    { n:3, key:'line', t:'편성하러 가기', hide: !!pd, act: v => go(lineupScreen, v) },
+    { n:4, key:'back', t:'뽑기 화면으로', hide: !!pd, act: v => go(drawScreen, v) },
+  ] };
+}
+// 같은 카드: 한 장씩 묻기 (돌아가기 없이 꼭 고름)
+function dupScreen(){
+  const list = CLUB.pendDup || [];
+  if(!list.length) return clubHomeScreen();
+  const id = list[0], c = CARD[id], o = CLUB.cards[id] || {}, done = (t, v) => { CLUB.pendDup = (CLUB.pendDup || []).slice(1); clubSave(); go(CLUB.pendDup.length ? dupScreen : CU.res ? revealScreen : clubHomeScreen, v, [t]); };
+  const all = (keep, v) => { const n = list.length; list.forEach(x => { if(!CARD[x]) return; if(keep && CLUB.cards[x]) dupKeep(x); else dupCoin(x); }); CLUB.pendDup = []; clubSave(); go(CU.res ? revealScreen : clubHomeScreen, v, [keep ? `같은 카드 ${n}장을 강화 재료로 두었습니다.` : `같은 카드 ${n}장을 코인으로 바꿨습니다. 가진 코인 ${coins()}개.`]); };
+  if(!c) return (CLUB.pendDup = list.slice(1), clubSave(), dupScreen());
+  return { kind:'cl-dup', card: id, q:`같은 카드가 나왔습니다: ${cardLabel(c)}. 어떻게 할까요?${list.length > 1 ? ` 남은 같은 카드 ${list.length}장.` : ''}`, opts:[
+    { n:1, t:'강화 재료로 두기', hide: !CLUB.cards[id], s:`이 카드를 강화할 때 씁니다. 지금 재료 ${o.mat || 0}개, 강화 ${o.lv || 0}단계.`, act: v => { dupKeep(id); done(`${c.name} 카드를 강화 재료로 두었습니다.`, v); } },
+    { n:2, t:`코인으로 바꾸기: ${GRADE[c.gr].dupe}코인`, act: v => { dupCoin(id); done(`${GRADE[c.gr].dupe}코인을 받았습니다. 가진 코인 ${coins()}개.`, v); } },
+    { n:3, t:'남은 같은 카드 모두 강화 재료로', hide: list.length < 2, act: v => all(true, v) },
+    { n:4, t:'남은 같은 카드 모두 코인으로', hide: list.length < 2, s:`모두 ${list.reduce((s, x) => s + (CARD[x] ? GRADE[CARD[x].gr].dupe : 0), 0)}코인`, act: v => all(false, v) },
+  ] };
+}
+
+/* ---------- 편성 ---------- */
+const slotLine = (id, pos) => { const c = CARD[id]; if(!c) return '비어 있음'; const st = statusText(id), off = pos && pos !== 'DH' && !canPlay(c, pos); return `${c.name} (${grName(c.gr)}, 종합 ${cardOvr(c, (CLUB.cards[id] || {}).lv)})${off ? ', 낯선 자리' : ''}${st ? `, ${st}` : ''}`; };
+const PIT_SLOT = ['선발', '마무리', '불펜 1', '불펜 2', '불펜 3'];
+function lineupScreen(){
+  const C = CLUB;
+  return { kind:'cl-line', list:true, q:'편성입니다. 바꿀 자리를 고르세요.', back: v => go(clubHomeScreen, v),
+    note:['낯선 자리에 세우면 수비가 떨어집니다. 다치거나 출장 정지인 선수는 경기 때 후보가 대신 나갑니다.'],
+    opts:[
+      ...C.bat.map((b, i) => ({ n: i + 1, key:'b' + i, t:`${i + 1}번 ${POS_KO(b.pos)}: ${CARD[b.id] ? CARD[b.id].name : '비어 있음'}`, s: slotLine(b.id, b.pos), act: v => { CU.pick = { k:'b', i }; CU.page = 0; go(clubPickScreen, v); } })),
+      ...C.bench.map((id, i) => ({ n: 11 + i, key:'k' + i, t:`후보 ${i + 1}: ${CARD[id] ? CARD[id].name : '비어 있음'}`, s: CARD[id] ? `${POS_KO(CARD[id].pos)}, ${slotLine(id)}` : '', act: v => { CU.pick = { k:'k', i }; CU.page = 0; go(clubPickScreen, v); } })),
+      ...C.pit.map((id, i) => ({ n: 21 + i, key:'p' + i, t:`${PIT_SLOT[i]}: ${CARD[id] ? CARD[id].name : '비어 있음'}`, s: CARD[id] ? `${CARD[id].starter ? '선발형' : '불펜형'}, ${slotLine(id)}` : '', act: v => { CU.pick = { k:'p', i }; CU.page = 0; go(clubPickScreen, v); } })),
+      { n:31, key:'order', t:'타순 바꾸기', s:'두 타순을 차례로 골라 자리를 맞바꿉니다. 수비 자리도 함께 옮겨 갑니다.', act: v => { CU.sw = null; go(orderScreen, v); } },
+      { n:32, key:'auto', t:'자동으로 채우기', s:'가진 카드 가운데 자리마다 종합 점수가 높은 선수로 채웁니다.', act: v => { clubAutoFill(); go(lineupScreen, v, ['자리마다 가장 좋은 선수로 채웠습니다.']); } },
+      { n:0, key:'back', t:'돌아가기', act: v => go(clubHomeScreen, v) },
+    ] };
+}
+// 자리에 넣을 카드 고르기 (쪽마다 8장)
+function pickCands(){
+  const P = CU.pick, C = CLUB, own = Object.keys(C.cards).filter(id => CARD[id]);
+  if(P.k === 'p'){ const cur = C.pit[P.i]; return own.filter(id => CARD[id].kind === 'p' && id !== cur).sort((a, b) => (P.i === 0 ? (CARD[b].starter - CARD[a].starter) : (CARD[a].starter - CARD[b].starter)) || cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv)); }
+  const pos = P.k === 'b' ? C.bat[P.i].pos : null, cur = P.k === 'b' ? C.bat[P.i].id : C.bench[P.i];
+  return own.filter(id => CARD[id].kind === 'b' && id !== cur).sort((a, b) => (pos ? canPlay(CARD[b], pos) - canPlay(CARD[a], pos) : 0) || cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv));
+}
+const whereIs = id => { const C = CLUB, bi = C.bat.findIndex(b => b.id === id); if(bi >= 0) return `지금 ${bi + 1}번 타자`; const k = C.bench.indexOf(id); if(k >= 0) return `지금 후보 ${k + 1}`; const p = C.pit.indexOf(id); if(p >= 0) return `지금 ${PIT_SLOT[p]}`; return ''; };
+function clubPickScreen(){
+  const P = CU.pick, C = CLUB, list = pickCands(), pages = Math.max(1, Math.ceil(list.length / PER_PAGE)), pg = Math.min(CU.page, pages - 1), show = list.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
+  const pos = P.k === 'b' ? C.bat[P.i].pos : null, what = P.k === 'b' ? `${P.i + 1}번 ${POS_KO(pos)}` : P.k === 'k' ? `후보 ${P.i + 1}` : PIT_SLOT[P.i];
+  return { kind:'cl-pick', list:true, q:`${what} 자리에 넣을 선수를 고르세요.${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''}`, back: v => go(lineupScreen, v),
+    say: list.length ? [] : ['넣을 수 있는 다른 카드가 없습니다. 선수 뽑기나 이적시장에서 선수를 데려오세요.'],
+    opts:[
+      ...show.map((id, i) => { const c = CARD[id], w = whereIs(id), off = pos && pos !== 'DH' && !canPlay(c, pos);
+        return { n: i + 1, t:`${c.name}: ${grName(c.gr)}, 종합 ${cardOvr(c, C.cards[id].lv)}`, s:`${c.fic ? '가상 유망주' : c.team} ${POS_KO(c.pos)}${(c.alt || []).length ? `(${c.alt.map(POS_KO).join('·')}도 봄)` : ''}${off ? ', 낯선 자리라 수비가 떨어짐' : ''}${w ? `, ${w}` : ''}${statusText(id) ? `, ${statusText(id)}` : ''}`,
+          act: v => { const t = clubPut(P, id); go(lineupScreen, v, [t]); } }; }),
+      { n:9, t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.page = pg + 1; go(clubPickScreen, v); } },
+      { n:10, t:'앞 쪽', hide: pg <= 0, act: v => { CU.page = pg - 1; go(clubPickScreen, v); } },
+      { n:0, t:'돌아가기', act: v => go(lineupScreen, v) },
+    ] };
+}
+// 자리에 카드 넣기: 이미 명단에 있던 카드면 서로 자리를 바꿈
+function clubPut(P, id){
+  const C = CLUB, c = CARD[id];
+  const loc = (() => { const bi = C.bat.findIndex(b => b.id === id); if(bi >= 0) return ['b', bi]; const k = C.bench.indexOf(id); if(k >= 0) return ['k', k]; const p = C.pit.indexOf(id); if(p >= 0) return ['p', p]; return null; })();
+  const get = (k, i) => k === 'b' ? C.bat[i].id : k === 'k' ? C.bench[i] : C.pit[i];
+  const set = (k, i, x) => { if(k === 'b') C.bat[i].id = x; else if(k === 'k') C.bench[i] = x; else C.pit[i] = x; };
+  const old = get(P.k, P.i);
+  set(P.k, P.i, id);
+  if(loc) set(loc[0], loc[1], old);
+  clubSave();
+  const what = P.k === 'b' ? `${P.i + 1}번 ${POS_KO(C.bat[P.i].pos)}` : P.k === 'k' ? `후보 ${P.i + 1}` : PIT_SLOT[P.i];
+  return `${what}: ${c.name}.${loc && CARD[old] ? ` ${CARD[old].name} 선수와 자리를 바꿨습니다.` : CARD[old] ? ` ${CARD[old].name} 선수는 명단에서 빠졌습니다.` : ''}`;
+}
+function orderScreen(){
+  const C = CLUB, a = CU.sw;
+  return { kind:'cl-order', list:true, q: a == null ? '타순 바꾸기. 먼저 옮길 타순을 고르세요.' : `${a + 1}번 ${CARD[C.bat[a].id].name} 선수와 바꿀 타순을 고르세요.`, back: v => go(lineupScreen, v),
+    opts:[...C.bat.map((b, i) => ({ n: i + 1, t:`${i + 1}번 ${POS_KO(b.pos)}: ${CARD[b.id] ? CARD[b.id].name : ''}`, hide: i === a,
+      act: v => { if(a == null){ CU.sw = i; go(orderScreen, v); return; } const t = C.bat[a]; C.bat[a] = C.bat[i]; C.bat[i] = t; CU.sw = null; clubSave(); go(lineupScreen, v, [`${a + 1}번과 ${i + 1}번 타순을 바꿨습니다.`]); } })),
+      { n:0, t: a == null ? '돌아가기' : '다시 고르기', act: v => { if(a == null) go(lineupScreen, v); else { CU.sw = null; go(orderScreen, v); } } }] };
+}
+// 자동으로 채우기: 수비 자리마다 그 자리를 볼 수 있는 가장 좋은 카드, 다음 후보, 투수는 선발형 1명 + 나머지
+function clubAutoFill(){
+  const C = CLUB, own = Object.keys(C.cards).filter(id => CARD[id]), ov = id => cardOvr(CARD[id], C.cards[id].lv) - (outNow(id) ? 30 : 0), used = new Set();
+  const bats = own.filter(id => CARD[id].kind === 'b').sort((a, b) => ov(b) - ov(a));
+  ['C', 'SS', '2B', 'CF', '3B', 'RF', 'LF', '1B', 'DH'].forEach(pos => {
+    const i = C.bat.findIndex(b => b.pos === pos); if(i < 0) return;
+    const id = bats.find(x => !used.has(x) && canPlay(CARD[x], pos)) || bats.find(x => !used.has(x));
+    if(id){ C.bat[i].id = id; used.add(id); }
+  });
+  C.bench = C.bench.map(old => { const id = bats.find(x => !used.has(x)); if(id){ used.add(id); return id; } return used.has(old) ? null : old; }).filter((x, i, a) => x || true);
+  const pits = own.filter(id => CARD[id].kind === 'p').sort((a, b) => ov(b) - ov(a));
+  const sp = pits.find(x => CARD[x].starter) || pits[0];
+  const rest = pits.filter(x => x !== sp);
+  const rp = [...rest.filter(x => !CARD[x].starter), ...rest.filter(x => CARD[x].starter)].slice(0, 4);
+  C.pit = [sp, ...rp].filter(Boolean);
+  while(C.pit.length < 5 && C.pit.length < pits.length) C.pit.push(pits.find(x => !C.pit.includes(x)));
+  C.bench = C.bench.filter(Boolean);
+  clubSave();
+}
+
+/* ---------- 내 카드 ---------- */
+function cardsScreen(){
+  const C = CLUB, f = CU.filter, own = Object.keys(C.cards).filter(id => CARD[id] && (f === 'all' || CARD[id].kind === f))
+    .sort((a, b) => GR_ORDER.indexOf(CARD[b].gr) - GR_ORDER.indexOf(CARD[a].gr) || cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv));
+  const pages = Math.max(1, Math.ceil(own.length / PER_PAGE)), pg = Math.min(CU.page, pages - 1), show = own.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
+  const FN = { all:'전체', b:'타자', p:'투수' };
+  return { kind:'cl-cards', list:true, q:`내 카드 ${own.length}장 (${FN[f]}).${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''} 카드를 고르면 자세히 봅니다.`, back: v => go(clubHomeScreen, v),
+    opts:[
+      ...show.map((id, i) => { const c = CARD[id], o = C.cards[id];
+        return { n: i + 1, t:`${c.name}: ${grName(c.gr)}, 종합 ${cardOvr(c, o.lv)}`, s:`${c.fic ? '가상 유망주' : c.team} ${POS_KO(c.pos)}, 강화 ${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}${inRoster(id) ? ', 명단' : ''}${statusText(id) ? `, ${statusText(id)}` : ''}`, act: v => { CU.card = id; go(cardScreen, v); } }; }),
+      { n:9, t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.page = pg + 1; go(cardsScreen, v); } },
+      { n:10, t:'앞 쪽', hide: pg <= 0, act: v => { CU.page = pg - 1; go(cardsScreen, v); } },
+      { n:11, t:`보기: ${FN[f]}`, s:'전체, 타자, 투수 차례로 바뀝니다.', act: v => { CU.filter = f === 'all' ? 'b' : f === 'b' ? 'p' : 'all'; CU.page = 0; go(cardsScreen, v, [`${FN[CU.filter]} 카드를 봅니다.`]); } },
+      { n:0, t:'돌아가기', act: v => go(clubHomeScreen, v) },
+    ] };
+}
+function cardScreen(){
+  const id = CU.card, c = CARD[id], o = CLUB.cards[id];
+  if(!c || !o) return cardsScreen();
+  const ct = o.ct != null ? `계약 ${o.ct}경기 남음.` : '', st = statusText(id);
+  return { kind:'cl-card', card:id, q:`${cardLabel(c)}. 강화 ${o.lv}단계${o.mat ? `, 강화 재료 ${o.mat}개` : ''}.`, back: v => go(cardsScreen, v),
+    say:[`${cardStatText(c, o.lv)}. 종합 ${cardOvr(c, o.lv)}.`, cardRecord(c), [ct, inRoster(id) ? whereIs(id) + '.' : '명단에 없음.', st ? `${st}.` : ''].filter(Boolean).join(' '), c.fic ? '실제 선수가 아닌 가상 유망주 카드입니다.' : ''].filter(Boolean),
+    opts:[
+      { n:1, key:'upm', t:'강화하기: 재료 1개', hide: !o.mat || o.lv >= UP_MAX, s:`같은 카드 재료를 써서 ${o.lv + 1}단계로 올립니다. 등급 최고값 ${GR_CAP[c.gr]}까지 오릅니다.`, act: v => go(cardScreen, v, [upgrade(id, 'mat')]) },
+      { n:2, key:'upc', t:`강화하기: ${upCost(id)}코인`, hide: o.lv >= UP_MAX, s:`가진 코인 ${coins()}개. 단계가 오를수록 값이 오릅니다.`, act: v => go(cardScreen, v, [upgrade(id, 'coin')]) },
+      { n:3, key:'sell', t:`팔기: ${sellPrice(id)}코인`, hide: inRoster(id), s:'카드를 내보내고 코인을 받습니다. 되돌릴 수 없습니다.', act: () => openDlg('카드 팔기', [`${cardLabel(c)} 카드를 ${sellPrice(id)}코인에 팔까요? 되돌릴 수 없습니다.`], [{ label:'팔기', act: () => go(cardsScreen, 'click', [sellCard(id)]) }, { label:'그만두기' }]) },
+      { n:0, key:'back', t:'돌아가기', act: v => go(cardsScreen, v) },
+    ] };
+}
+
+/* ---------- 경기 하기 ---------- */
+const CL_MODES = [['simple', 'pitch', '간단 모드 (공 하나씩)'], ['simple', 'pa', '간단 모드 (타석 한 번에)'], ['detail', null, '정밀 모드'], ['manager', null, '감독 모드']];
+function clubPlayScreen(){
+  const C = CLUB, p = C.play || (C.play = { mode:'simple', unit:'pitch', inn:3, diff:1, first:1 });
+  const mi = Math.max(0, CL_MODES.findIndex(m => m[0] === p.mode && (!m[1] || m[1] === p.unit))), opp = p.opp ? teamInfo(p.opp).name : '아무 팀이나';
+  const r = clubRoster(), save = () => clubSave();
+  return { kind:'cl-play', list:true, q:'내 구단으로 컴퓨터 팀과 경기합니다. 설정을 고른 뒤 경기 시작을 누르세요.', back: v => go(clubHomeScreen, v),
+    note: r && r.notes.length ? r.notes : undefined, opts:[
+      { n:1, key:'go', t:'경기 시작', s:`${CL_MODES[mi][2]}, ${p.inn}이닝, 상대 ${opp}`, act: v => clubStartGame(v) },
+      { n:2, t:`상대 팀: ${opp}`, s:'고를 때마다 바뀝니다.', act: () => { const k = [null, ...TEAMS.map(t => t.key)], i = k.indexOf(p.opp || null); p.opp = k[(i + 1) % k.length]; save(); stay(`상대 팀: ${p.opp ? teamInfo(p.opp).name : '아무 팀이나'}`); } },
+      { n:3, t:`경기 방식: ${CL_MODES[mi][2]}`, act: () => { const m = CL_MODES[(mi + 1) % CL_MODES.length]; p.mode = m[0]; if(m[1]) p.unit = m[1]; save(); stay(`경기 방식: ${m[2]}`); } },
+      { n:4, t:`이닝: ${p.inn}회`, act: () => { const k = [1, 3, 5, 7, 9]; p.inn = k[(k.indexOf(p.inn) + 1) % k.length]; save(); stay(`이닝: ${p.inn}회`); } },
+      { n:5, t:`공격 순서: ${p.first === 1 ? '먼저 (원정)' : '나중 (홈)'}`, act: () => { p.first = p.first === 1 ? 2 : 1; save(); stay(`공격 순서: ${p.first === 1 ? '먼저' : '나중'}`); } },
+      { n:6, t:`컴퓨터 수준: ${['쉬움', '보통', '어려움'][p.diff]}`, act: () => { p.diff = (p.diff + 1) % 3; save(); stay(`컴퓨터 수준: ${['쉬움', '보통', '어려움'][p.diff]}`); } },
+      { n:9, t:'돌아가기', act: v => go(clubHomeScreen, v) },
+    ] };
+}
+function clubStartGame(via){
+  const C = CLUB, p = C.play, r = clubRoster('club'); if(!r) return;
+  const opp = p.opp || TEAMS[Math.floor(Math.random() * TEAMS.length)].key, me = p.first === 1 ? 0 : 1;
+  const teams = me === 0 ? ['club', opp] : [opp, 'club'], ctrl = me === 0 ? ['human', 'cpu'] : ['cpu', 'human'], rosters = me === 0 ? [r.R, null] : [null, r.R];
+  startGame({ mode: p.mode, unit: p.unit, innings: p.inn, teams, ctrl, who:['', ''], diff: p.diff, easy: SET.easy ?? 1, rev: SET.rev ?? 2, rosters, club:{ side: me }, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 }, via);
+}
+// 경기가 끝나면 (game.js·online.js가 부름): 코인과 내 구단 기록. 돌려주는 값: 안내 줄 [{ s, k }]
+function clubOnGameEnd(G){
+  const out = [], line = s => s && out.push({ s, k:'i' });
+  try{
+    if(NET.on){
+      const my = NET.side; if(my !== 0 && my !== 1) return out;
+      const a = runsOf(G.teams[my]), b = runsOf(G.teams[1 - my]), res = a > b ? 'W' : a < b ? 'L' : 'D';
+      const id = `${NET.code}/${G.at}`, first = !(coinState().seen || []).includes(id);   // 같은 경기는 한 번만
+      line(coinOnline(id, res));
+      if(first && G.teams[my].grown === 'club' && CLUB) clubAfterGame(res).forEach(line);
+      return out;
+    }
+    if(G.league || G.career || G.allstar) return out;
+    const hi = G.ctrl.indexOf('human');
+    if(hi < 0 || G.ctrl.filter(x => x === 'human').length !== 1) return out;
+    const a = runsOf(G.teams[hi]), b = runsOf(G.teams[1 - hi]), res = a > b ? 'W' : a < b ? 'L' : 'D';
+    if(res === 'W') line(coinSolo());
+    if(G.club && CLUB) clubAfterGame(res).forEach(line);
+  }catch(e){ console.warn('코인·구단 기록 실패', e); }
+  return out;
+}
+
+/* ---------- 이적시장 · 소식 ---------- */
+function marketScreen(){
+  const M = CLUB.market;
+  if(!M || !M.list.length) return { kind:'cl-market', q:'지금은 이적시장이 닫혀 있습니다.', back: v => go(clubHomeScreen, v), opts:[{ n:1, t:'돌아가기', act: v => go(clubHomeScreen, v) }] };
+  return { kind:'cl-market', list:true, q:`이적시장입니다. 데려올 선수를 고르세요. 가진 코인 ${coins()}개. 다음 경기를 하면 닫힙니다.`, back: v => go(clubHomeScreen, v),
+    opts:[...M.list.map((id, i) => { const c = CARD[id];
+      return { n: i + 1, t:`${c.name}: ${grName(c.gr)}, ${GRADE[c.gr].buy}코인`, s:`${cardLabel(c, false)}. ${cardStatText(c)}. ${cardRecord(c)}`,
+        act: () => openDlg('선수 데려오기', [`${cardLabel(c)} 선수를 ${GRADE[c.gr].buy}코인에 데려올까요? 가진 코인 ${coins()}개.`], [{ label:'데려오기', act: () => go(marketScreen, 'click', [marketBuy(id)]) }, { label:'그만두기' }]) }; }),
+      { n:9, t:'돌아가기', act: v => go(clubHomeScreen, v) }] };
+}
+function newsScreen(){
+  const C = CLUB;
+  if(C.news.length){
+    const n = C.news[0], c = CARD[n.id];
+    const yes = n.k === 'contract' ? `재계약하기: ${n.cost}코인` : n.k === 'leave' ? `붙잡기: ${n.keep}코인` : '트레이드 받아들이기';
+    const no = n.k === 'contract' ? '내보내기' : n.k === 'leave' ? `보내기: 이적료 ${n.gain}코인 받음` : '거절하기';
+    return { kind:'cl-news', q:`${newsText(n)} 어떻게 할까요?${C.news.length > 1 ? ` 답할 소식 ${C.news.length}건 가운데 첫째입니다.` : ''}`, back: v => go(clubHomeScreen, v),
+      say: c ? [`${cardLabel(c)}: ${cardStatText(c, (C.cards[n.id] || {}).lv || 0)}.`, ...(n.k === 'trade' && CARD[n.inId] ? [`${cardLabel(CARD[n.inId])}: ${cardStatText(CARD[n.inId])}. ${cardRecord(CARD[n.inId])}`] : [])] : [],
+      opts:[{ n:1, t: yes, act: v => go(newsScreen, v, [newsAnswer(0, true)]) }, { n:2, t: no, act: v => go(newsScreen, v, [newsAnswer(0, false)]) }, { n:9, t:'나중에 정하기', act: v => go(clubHomeScreen, v) }] };
+  }
+  return { kind:'cl-log', q:'구단 소식입니다. 최근 일부터 보여 줍니다.', say: C.log.length ? C.log.slice(0, 20) : ['아직 소식이 없습니다.'], back: v => go(clubHomeScreen, v), opts:[{ n:1, t:'돌아가기', act: v => go(clubHomeScreen, v) }] };
+}
+
+/* ---------- 이름과 색 · 코인 기록 · 백업 ---------- */
+function clubNameScreen(){
+  const C = CLUB;
+  return { kind:'cl-name', q:'구단 이름과 색을 정합니다. 고르면 바로 바뀝니다.', back: v => go(clubHomeScreen, v), opts:[
+    { n:1, t:`구단 이름: ${C.name}`, s:'명령 칸에 새 이름을 적습니다.', act: v => go(() => textScreen('구단 이름', C.name, 14, t => { if(t){ C.name = t; clubSave(); } }, clubNameScreen), v) },
+    { n:2, t:`줄인 이름: ${C.short}`, s:'점수판과 중계에서 부르는 짧은 이름입니다.', act: v => go(() => textScreen('줄인 이름', C.short, 6, t => { if(t){ C.short = t; clubSave(); } }, clubNameScreen), v) },
+    { n:3, t:`구단 색: ${clubColorName(C.color)}`, s:'유니폼과 점수판 색입니다. 고를 때마다 바뀝니다.', act: () => { const i = CLUB_COLORS.findIndex(x => x[1] === C.color); C.color = CLUB_COLORS[(i + 1) % CLUB_COLORS.length][1]; clubSave(); stay(`구단 색 ${clubColorName(C.color)}`); } },
+    { n:9, t:'돌아가기', act: v => go(clubHomeScreen, v) },
+  ] };
+}
+function clubMoreScreen(){
+  const log = coinState().log || [];
+  return { kind:'cl-more', q:`코인 기록과 백업입니다. 가진 코인 ${coins()}개.`, back: v => go(clubHomeScreen, v),
+    say:[...coinHowLines(), ...log.slice(0, 10).map(x => `${new Date(x.at).toLocaleDateString('ko-KR')} ${x.t}: ${x.d > 0 ? '+' : ''}${x.d}코인`)], opts:[
+    { n:1, t:'백업 파일 내려받기', s:'구단과 코인을 파일로 저장합니다. 기기를 바꿀 때 씁니다.', act: v => clubExport(v) },
+    { n:2, t:'백업 파일 불러오기', s:'지금 구단과 코인 대신 파일의 것을 씁니다.', act: () => clubImport() },
+    { n:3, t:'구단 지우기', act: () => openDlg('구단 지우기', ['내 구단과 카드를 모두 지울까요? 코인은 남습니다. 되돌릴 수 없으니 먼저 백업해 두세요.'], [{ label:'지우기', act: () => { ls.del(CLUB_KEY); CLUB = null; if(typeof TEAM_EXTRA !== 'undefined') delete TEAM_EXTRA.club; go(clubIntroScreen, 'click', ['구단을 지웠습니다.']); } }, { label:'그만두기' }]) },
+    { n:9, t:'돌아가기', act: v => go(clubHomeScreen, v) },
+  ] };
+}
+function clubExport(via){
+  try{
+    const blob = new Blob([JSON.stringify(clubExportData())], { type:'application/json' }), a = document.createElement('a'), d = new Date();
+    a.href = URL.createObjectURL(blob); a.download = `손잡다야구-내구단-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    note(['백업 파일을 내려받았습니다.'], via);
+  }catch(e){ note(['백업 파일을 만들지 못했습니다.'], via); }
+}
+function clubImport(){
+  const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,application/json';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if(!f) return;
+    const rd = new FileReader();
+    rd.onload = () => {
+      let d = null; try{ d = JSON.parse(rd.result); }catch(e){}
+      if(!d || d.kind !== 'bb-club'){ openDlg('불러오기', ['손잡다 야구 내 구단 백업 파일이 아닙니다.']); return; }
+      openDlg('백업 불러오기', [`${(d.club || {}).name || '내 구단'} 백업을 불러올까요? 지금 구단과 코인은 바뀝니다.`], [
+        { label:'불러오기', act: () => { if(clubImportData(d)) go(clubHomeScreen, 'click', ['백업을 불러왔습니다.']); else openDlg('불러오기', ['백업 파일을 읽지 못했습니다.']); } }, { label:'그만두기' }]);
+    };
+    rd.readAsText(f);
+  };
+  inp.click();
+}

@@ -30,7 +30,8 @@ function loadSaved(){ const s = ls.get('bb_game', null); if(s && s.G) migrate('g
 const nightPick = () => SET.night === 'night' || (SET.night !== 'day' && ((h => h >= 18 || h < 6)(new Date().getHours())));
 function startGame(opts, via){
   G = newGame(opts);
-  if(opts.custom) G.custom = true;   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
+  if(opts.custom) G.custom = true;
+  if(opts.club) G.club = { side: opts.club.side, done:false };   // 내 구단 경기 (club-ui.js)   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
   G.night = nightPick();
   GS.opts = opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
   UI.logG = null;
@@ -121,6 +122,7 @@ function gameNext(via, res){
     if(G.league && !G.league.done){ G.league.done = true; lines.push(...visible(leagueAfterMine(G))); }
     if(G.career && !G.career.done){ G.career.done = true; lines.push(...visible(careerAfterGame(G))); }
     if(G.allstar && !G.allstar.done){ G.allstar.done = true; lines.push(...allstarAfterGame(G)); }
+    if(!G.coinDone && typeof clubOnGameEnd === 'function'){ G.coinDone = true; lines.push(...clubOnGameEnd(G)); }   // 코인 · 내 구단 기록 (club-ui.js)
     ls.del('bb_game'); go(endScreen, via, lines); return;
   }
   if(G.pre){ const ti = [0, 1].find(t => !G.pre.ready[t] && needs(t)); go(() => pregameScreen(ti), via, lines); return; }
@@ -721,6 +723,13 @@ function endScreen(){
   ] };
   if(G.allstar) return { board:true, q:'올스타전이 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'올스타 휴식기로 돌아가기', act: v => { LSRC = G.allstar.src || 'league'; G = null; go(allstarScreen, v); } },
+    { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
+    { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
+    { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
+  ] };
+  if(G.club) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
+    { n:1, t:'내 구단으로', act: v => { G = null; go(clubHomeScreen, v); } },
+    { n:6, t:'같은 설정으로 한 판 더', s:'명단은 지금 편성대로 다시 짭니다.', act: v => { G = null; clubStartGame(v); } },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
