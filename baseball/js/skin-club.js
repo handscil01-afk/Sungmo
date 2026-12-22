@@ -53,7 +53,7 @@ function clDrawSkin(S){
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
 const FX_T = { R:'a', E:'s', L:'ss' };
 // 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
-const FX_VID = { a:[3.75, 2.35], s:[6.75, 4.6], ss:[9.58, 7.95] };
+const FX_VID = { a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] };
 function clFxVid(k){ return k === 'pitch' && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine); }
 function clFxDur(c, t){ return clFxVid(c.kind === 'p' ? 'pitch' : 'bat') ? FX_VID[t][0] : FX_DUR[t]; }
 // 영상이 실제로 돌기 시작하면 글자·번쩍임 시간을 맞춰 풀어 줌. 2.5초 안에 못 틀면 영상을 빼고 그림 장면으로

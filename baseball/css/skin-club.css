@@ -245,7 +245,7 @@ html.skin .cl-fx.fx-vid:not(.go), html.skin .cl-fx.fx-vid:not(.go) *, html.skin 
 html.skin .cl-fx.fx-vid{ background:radial-gradient(120% 80% at 50% 55%, color-mix(in srgb, var(--gc) 30%, #061024), #02050d 75%); }
 html.skin .cl-fx.fx-vid::before{ display:none; }
 html.skin .cl-fx.fx-vid .fx-rays{ animation:fxRaysV calc(var(--d) - var(--hit)) linear both var(--hit); }
-@keyframes fxRaysV{ 0%{ opacity:0; rotate:0deg; } 20%{ opacity:.55; } 100%{ opacity:.35; rotate:30deg; } }
+@keyframes fxRaysV{ 0%{ opacity:0; rotate:0deg; } 20%{ opacity:.35; } 100%{ opacity:.22; rotate:30deg; } }
 html.skin .cl-fx.fx-vid .fx-ltr{ top:max(4%, calc(50% - max(28.1vw, 18vh) - 7.4rem)); animation:fxLtr .5s cubic-bezier(.2,1.6,.5,1) both var(--hit); }
 html.skin .cl-fx.fx-vid .fx-name{ bottom:max(4%, calc(50% - max(28.1vw, 18vh) - 3.4rem)); animation:fxLtr .4s ease-out both calc(var(--hit) + .35s); }
 html.skin .cl-fx.fx-vid.fx-ss::after{ z-index:2; animation:fxGoldV calc(var(--d) - var(--hit)) linear both var(--hit); }
