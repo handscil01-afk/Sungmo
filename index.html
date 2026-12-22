@@ -1,0 +1,755 @@
+<!DOCTYPE html><html lang="ko" class="skin gl-img"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>손잡다 야구 선수 카드 시안</title><meta name="claude:search" content="야구 게임의 선수 카드 디자인 시안입니다. 내 카드 화면은 카드가 격자로 쭉 깔리고, 카드를 누르면 크게 커지면서 능력치와 2026 기록, 구종, 계약을 보여 줍니다.">
+<style>body{margin:0;padding:16px;background:#0b3a8c;font-family:system-ui,'Malgun Gothic',sans-serif;color:#fff;max-width:760px}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 14px;font-size:13px;opacity:.9}h2{font-size:15px;margin:22px 0 8px}
+.ld-tabs{display:grid;gap:4px;margin-bottom:8px}.ld-tabs span{display:grid;place-items:center;min-height:38px;border-radius:12px;background:rgba(255,255,255,.12);font-weight:800;font-size:.85rem}.ld-tabs span.on{background:#fff;color:#0b3a8c}
+.cl-pg{margin-top:8px}.pv-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:600px){.pv-two{grid-template-columns:1fr}}.cl-tb{display:inline-grid}.cl-nav{color:#fff;font-size:24px}.pv-gr{grid-template-columns:repeat(6,minmax(0,1fr))}.pv-fx{position:relative;height:440px;border-radius:16px;overflow:hidden;background:#02050d}html.skin .pv-fx .cl-fx{position:absolute}.pv-gift{padding:16px 0;border-radius:16px;background:url(bg-draw.webp) center/cover}.pv-packs{display:grid;gap:7px;max-width:460px;margin-top:10px;--pan:#fff;--line:#dde;--ink:#123;--ink2:#567}.pv-open{padding:10px 16px;border-radius:999px;border:0;font-weight:900;background:#ffd84d;margin-bottom:8px}html.skin .pv-fx .cl-open{position:absolute}.pv-line{max-width:430px;height:720px;display:flex;flex-direction:column;padding:8px;border-radius:16px;background:url(bg-club.webp) center/cover}.pv-fxb{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.pv-fxb button{padding:8px 12px;border-radius:999px;border:0;font-weight:900;background:#ffd84d}.pv-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.pv-btns span{display:grid;place-items:center;min-height:44px;border-radius:12px;background:#ffd84d;color:#3a2600;font-weight:900}
+/* 화면 보며 하기: 내 구단 · 선수 뽑기 (js/skin-club.js) */
+html.skin .cl-head{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:16px; }
+html.skin .cl-head .emb{ flex:none; }
+html.skin .cl-hd{ flex:1; min-width:0; display:grid; }
+html.skin .cl-hd b{ font-size:1.05rem; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-hd small{ font-size:.72rem; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-coin{ flex:none; display:inline-flex; align-items:center; gap:4px; padding:4px 10px; border-radius:999px; background:linear-gradient(180deg, #fff1b8, #ffd34d); border:2px solid #c89100; color:#4a2a00; }
+html.skin .cl-coin i{ font-style:normal; display:grid; place-items:center; width:1.2rem; height:1.2rem; border-radius:50%; background:#f4a900; color:#fff; font-size:.7rem; font-weight:900; }
+html.skin .cl-coin b{ font-size:1rem; font-weight:900; font-variant-numeric:tabular-nums; }
+html.skin .cl-coin small{ font-size:.62rem; font-weight:800; }
+html.skin .cl-note{ margin:0 4px; display:grid; gap:2px; }
+html.skin .cl-note p{ margin:0; font-size:.76rem; font-weight:800; color:#fff; text-shadow:0 1px 0 #0b3a8c; line-height:1.35; }
+html.skin .cl-act{ margin-top:auto; }
+html.skin .cl-act .hb-b{ min-height:3.1rem; grid-auto-flow:column; justify-content:center; gap:6px; }
+html.skin .cl-act .hb-b b{ font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+
+/* 카드: 뒤에 빛나는 큰 등급 판(SS·S·A·B·C), 앞에 선수 그림, 아래 능력치 막대. 등급 색(--gc)은 판·테두리·빛에만 입힘 */
+html.skin .clc{ --gc:#0f9fa8; perspective:700px; min-width:0; }
+html.skin .clc-in{ position:relative; display:grid; gap:0; padding:6px; border-radius:14px; color:#fff; overflow:hidden; isolation:isolate;
+  background:radial-gradient(90% 60% at 50% 30%, color-mix(in srgb, var(--gc) 40%, #0d1424), #070b16 80%); border:3px solid var(--gc);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.1), 0 0 10px 0 color-mix(in srgb, var(--gc) 55%, transparent), 0 3px 0 rgba(0,0,0,.35); }
+html.skin .clc-stage{ position:relative; aspect-ratio:1/1.08; }
+/* 등급 판: 반투명 색 판 + 밝은 테두리 + 펠트 글자 */
+html.skin .clc-plate{ position:absolute; left:8%; right:8%; top:3%; bottom:6%; display:grid; place-items:center; align-content:center; border-radius:6px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 55%, transparent), color-mix(in srgb, var(--gc) 25%, transparent));
+  border:2px solid color-mix(in srgb, var(--gc) 50%, #fff); box-shadow:0 0 14px 2px color-mix(in srgb, var(--gc) 70%, transparent), inset 0 0 18px color-mix(in srgb, var(--gc) 60%, transparent); }
+html.skin .clc-plate::after{ content:''; position:absolute; left:10%; right:10%; bottom:7%; height:18%; border-radius:3px;
+  background:repeating-linear-gradient(180deg, rgba(255,255,255,.55) 0 2px, transparent 2px 6px); opacity:.45; }
+html.skin .clc-ltr{ font-family:'Arial Black', 'Arial', sans-serif; font-size:4.2rem; line-height:.9; font-weight:900; letter-spacing:-.06em; color:var(--gc);
+  -webkit-text-stroke:4px #fff; paint-order:stroke fill; text-shadow:0 0 0 #fff, 0 4px 0 rgba(0,0,0,.35); transform:translateY(-12%); }
+html.skin .clc-plate small{ position:absolute; left:8%; bottom:28%; font-size:.6rem; font-weight:900; color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.5); }
+html.skin .clc-fig{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); height:94%; width:auto; max-width:100%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(0 0 6px color-mix(in srgb, var(--gc) 60%, transparent)); z-index:1; }
+html.skin .clc-ovr{ position:absolute; left:4%; top:4%; z-index:2; display:grid; justify-items:center; padding:2px 6px; border-radius:8px; background:rgba(0,0,0,.55); border:1px solid color-mix(in srgb, var(--gc) 60%, #fff); }
+html.skin .clc-ovr b{ font-size:1.05rem; font-weight:900; line-height:1; font-variant-numeric:tabular-nums; } html.skin .clc-ovr i{ font-style:normal; font-size:.5rem; font-weight:800; opacity:.85; }
+html.skin .clc-tr{ position:absolute; right:4%; top:4%; z-index:2; display:grid; justify-items:end; gap:3px; }
+html.skin .clc-team{ padding:2px 7px; border-radius:6px; background:var(--tm); color:#fff; font-size:.66rem; font-weight:900; letter-spacing:.02em; white-space:nowrap; border:1.5px solid rgba(255,255,255,.85); box-shadow:0 2px 0 rgba(0,0,0,.35); }
+html.skin .clc-lv{ padding:1px 6px; border-radius:999px; background:#22c55e; font-size:.62rem; font-weight:900; }
+html.skin .clc.mini .clc-team{ padding:1px 4px; font-size:.5rem; border-width:1px; }
+html.skin .clc.big .clc-team{ font-size:.85rem; padding:3px 9px; }
+html.skin .clc-id{ position:relative; z-index:2; display:grid; margin-top:-6px; padding:4px 6px; border-radius:8px; background:linear-gradient(90deg, color-mix(in srgb, var(--gc) 75%, #000), transparent); }
+html.skin .clc-nm{ font-size:.95rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 0 rgba(0,0,0,.5); }
+html.skin .clc-tm{ font-size:.6rem; font-weight:800; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .clc-bars{ display:grid; gap:3px; margin-top:5px; padding:6px 8px; border-radius:6px; background:color-mix(in srgb, var(--gc) 45%, #0b1020); border:1px solid color-mix(in srgb, var(--gc) 60%, #fff); }
+html.skin .clb{ display:grid; grid-template-columns:3em minmax(0, 1fr) 1.8em; align-items:center; gap:5px; }
+html.skin .clb i{ font-style:normal; font-size:.6rem; font-weight:800; white-space:nowrap; }
+html.skin .clb em{ height:.45rem; border-radius:2px; background:rgba(0,0,0,.4); overflow:hidden; }
+html.skin .clb u{ display:block; height:100%; background:linear-gradient(90deg, rgba(255,255,255,.8), #fff); }
+html.skin .clb b{ font-size:.72rem; font-weight:900; text-align:right; font-variant-numeric:tabular-nums; }
+/* SS: 금빛 판과 금속 글자, 반짝임 */
+html.skin .clc.l-SS .clc-in{ border-color:#f5c542; background:radial-gradient(90% 60% at 50% 30%, #5a3d00, #140d02 80%); box-shadow:0 0 0 2px #fff3c4, 0 0 18px 4px rgba(245,197,66,.7); }
+html.skin .clc.l-SS .clc-plate{ background:linear-gradient(160deg, rgba(255,226,130,.55), rgba(150,100,0,.35)); border:3px solid #ffd765; box-shadow:0 0 20px 6px rgba(255,200,60,.75), inset 0 0 24px rgba(255,220,120,.6); }
+html.skin .clc.l-SS .clc-ltr{ color:transparent; -webkit-text-stroke:2px #fff3c4; background:linear-gradient(180deg, #fff8dc 0%, #ffd34d 35%, #b07800 55%, #ffe38a 80%, #fff3c4 100%); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 0 8px rgba(255,214,90,.95)); }
+html.skin .clc.l-SS .clc-stage::after{ content:''; position:absolute; inset:0; background:linear-gradient(110deg, transparent 35%, rgba(255,245,200,.45) 50%, transparent 65%); background-size:250% 100%; animation:clShine 3s ease-in-out infinite; pointer-events:none; z-index:3; mix-blend-mode:screen; }
+@keyframes clShine{ 0%{ background-position:120% 0; } 70%, 100%{ background-position:-120% 0; } }
+html.skin .clc.l-SS .clc-bars{ background:linear-gradient(180deg, #7a5500, #3d2a00); border-color:#ffd765; }
+html.skin .clc.l-SS .clc-id{ background:linear-gradient(90deg, #8a6200, transparent); }
+html.skin .clc-dup{ position:absolute; left:6px; bottom:6px; z-index:3; font-style:normal; padding:1px 6px; border-radius:999px; background:#fff; color:#1d3f7a; font-size:.56rem; font-weight:900; }
+html.skin .clc-dup.pity{ left:auto; right:6px; background:#ffd84d; color:#4a2a00; }
+/* 작은 카드 (구단 첫 화면, 10장 결과) */
+html.skin .clc.mini .clc-in{ padding:4px; border-width:2px; border-radius:10px; }
+html.skin .clc.mini .clc-ltr{ font-size:2.1rem; -webkit-text-stroke-width:2px; }
+html.skin .clc.mini .clc-plate small, html.skin .clc.mini .clc-ovr i{ display:none; }
+html.skin .clc.mini .clc-ovr{ padding:1px 4px; } html.skin .clc.mini .clc-ovr b{ font-size:.75rem; }
+html.skin .clc.mini .clc-id{ margin-top:-4px; padding:2px 4px; } html.skin .clc.mini .clc-nm{ font-size:.72rem; } html.skin .clc.mini .clc-tm{ font-size:.5rem; }
+/* 큰 카드 (한 장 결과, 카드 보기) */
+html.skin .clc.big{ width:min(270px, 74vw); justify-self:center; }
+html.skin .clc.big .clc-in{ padding:8px; border-width:4px; border-radius:18px; }
+html.skin .clc.big .clc-ltr{ font-size:7.5rem; -webkit-text-stroke-width:6px; }
+html.skin .clc.big .clc-plate small{ font-size:.8rem; }
+html.skin .clc.big .clc-ovr b{ font-size:1.5rem; }
+html.skin .clc.big .clc-nm{ font-size:1.35rem; } html.skin .clc.big .clc-tm{ font-size:.74rem; }
+html.skin .clc.big .clb i{ font-size:.74rem; } html.skin .clc.big .clb b{ font-size:.9rem; } html.skin .clc.big .clb em{ height:.55rem; }
+html.skin .clc.flip .clc-in{ animation:clFlip .55s ease-out both; animation-delay:var(--fd); }
+@keyframes clFlip{ 0%{ transform:rotateY(90deg) scale(.9); filter:brightness(2); } 60%{ transform:rotateY(-8deg) scale(1.03); } 100%{ transform:none; filter:none; } }
+@media (prefers-reduced-motion: reduce){ html.skin .clc.flip .clc-in, html.skin .clc.l-SS .clc-stage::after{ animation:none; } }
+
+/* 선물 카드팩 */
+html.skin .cl-gifts{ display:flex; justify-content:center; gap:10px; padding:8px 0; }
+html.skin .cl-gift{ display:grid; place-items:center; width:4.2rem; height:5.6rem; border-radius:12px; background:linear-gradient(160deg, #e9b6ff, #8b3fd1); border:3px solid #5b1f94; color:#fff; font-size:1.4rem; font-weight:900; box-shadow:0 4px 0 #3d1466; animation:fxCont 2.4s ease-in-out infinite; }
+html.skin .cl-gift.done{ background:#7d8798; border-color:#4b5563; box-shadow:none; animation:none; }
+
+/* 뽑기 결과 */
+html.skin .cl-rev{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:5px; }
+html.skin .cl-rev.one{ grid-template-columns:1fr; padding:6px 0; }
+html.skin .cl-rev:not(.one) .clc-in{ padding:5px 5px 6px; }
+
+html.skin .cl-rev:not(.one) .clc-nm{ font-size:.74rem; }
+html.skin .cl-one{ display:grid; padding:4px 0; }
+@media (max-width:420px){ html.skin .cl-rev:not(.one){ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+
+/* 팩 고르기 */
+html.skin .cl-odds{ display:flex; gap:3px; height:2.2rem; }
+html.skin .cl-odds span{ display:grid; place-items:center; align-content:center; min-width:0; border-radius:8px; background:var(--gc); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.35); overflow:hidden; }
+html.skin .cl-odds b{ font-size:.6rem; font-weight:900; white-space:nowrap; }
+html.skin .cl-odds i{ font-style:normal; font-size:.72rem; font-weight:900; }
+html.skin .cl-packs{ display:grid; gap:7px; }
+html.skin .cl-pack{ display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:10px; padding:10px 12px; border-radius:16px; background:var(--pan); border:2px solid var(--line); color:var(--ink); text-align:left; font:inherit; cursor:pointer; }
+html.skin .cl-pack .cl-pk-art{ display:grid; place-items:center; width:2.6rem; height:3.2rem; border-radius:10px; background:linear-gradient(160deg, #6aa2ff, #1d4fb0); color:#fff; font-size:1.1rem; font-weight:900; border:2px solid #0c3f99; }
+html.skin .cl-pack.p-ten .cl-pk-art{ background:linear-gradient(160deg, #e9b6ff, #8b3fd1); border-color:#5b1f94; }
+html.skin .cl-pack.p-pos .cl-pk-art{ background:linear-gradient(160deg, #ffe08a, #e09a00); border-color:#9a6400; }
+html.skin .cl-pack .tx{ display:grid; min-width:0; } html.skin .cl-pack .tx b{ font-size:.98rem; font-weight:900; } html.skin .cl-pack .tx small{ font-size:.72rem; font-weight:800; color:var(--ink2); }
+html.skin .cl-pack strong{ font-size:1.05rem; font-weight:900; color:#b06d00; font-variant-numeric:tabular-nums; white-space:nowrap; } html.skin .cl-pack strong i{ font-style:normal; font-size:.64rem; margin-left:2px; }
+
+/* 카드 모음 · 카드 크게 보기 */
+html.skin .cl-tabs{ grid-template-columns:repeat(3, minmax(0, 1fr)) auto; }
+html.skin .cl-tabs button{ font-size:.82rem; }
+html.skin .cl-tabs .cl-sort{ padding:0 10px; white-space:nowrap; }
+html.skin .cl-gal{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; align-content:start; }
+@media (max-width:480px){ html.skin .cl-gal{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+html.skin .cl-gcell{ display:block; padding:0; border:0; background:none; font:inherit; cursor:pointer; border-radius:12px; transition:transform .15s; }
+html.skin .cl-gcell:hover, html.skin .cl-gcell:focus-visible{ transform:translateY(-3px) scale(1.03); }
+html.skin .cl-gcell:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
+html.skin .cl-gcell .clc-in{ animation:clIn .35s ease-out both; animation-delay:calc(var(--fd) * .5); }
+@keyframes clIn{ from{ opacity:0; transform:translateY(8px) scale(.96); } to{ opacity:1; transform:none; } }
+html.skin .cl-pg{ display:flex; align-items:center; justify-content:center; gap:12px; color:#fff; font-weight:900; }
+html.skin .cl-pg .pg-b[disabled]{ opacity:.35; }
+html.skin .cl-zoom{ display:grid; grid-template-columns:auto minmax(0, 1fr); gap:12px; align-items:start; }
+html.skin .cl-zoom > .clc{ animation:clZoom .35s cubic-bezier(.2,1.3,.5,1) both; }
+@keyframes clZoom{ from{ transform:scale(.55); opacity:.3; } to{ transform:none; opacity:1; } }
+@media (max-width:560px){ html.skin .cl-zoom{ grid-template-columns:minmax(0, 1fr); } }
+html.skin .cl-det{ display:grid; gap:8px; padding:10px 12px; border-radius:16px; color:#fff;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 30%, #0d1424), #0a0f1c); border:2px solid color-mix(in srgb, var(--gc) 70%, #fff); box-shadow:0 0 14px color-mix(in srgb, var(--gc) 45%, transparent); }
+html.skin .cl-det .cl-note{ margin:0; }
+html.skin .cl-info{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:4px 10px; margin:0; }
+html.skin .cl-info div{ display:grid; grid-template-columns:4.2em minmax(0, 1fr); gap:6px; align-items:baseline; padding:4px 0; border-bottom:1px solid rgba(255,255,255,.12); }
+html.skin .cl-info dt{ font-size:.66rem; font-weight:800; opacity:.75; }
+html.skin .cl-info dd{ margin:0; font-size:.8rem; font-weight:900; overflow-wrap:anywhere; }
+html.skin .cl-pt{ display:flex; flex-wrap:wrap; gap:5px; }
+html.skin .cl-pt span{ padding:2px 9px; border-radius:999px; background:var(--gc); font-size:.72rem; font-weight:900; text-shadow:0 1px 0 rgba(0,0,0,.3); }
+html.skin .cl-det h4{ margin:2px 0 0; font-size:.74rem; font-weight:900; opacity:.85; }
+html.skin .cl-rec{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:5px; }
+html.skin .cl-rec span{ display:grid; justify-items:center; padding:6px 2px; border-radius:10px; background:rgba(255,255,255,.08); border:1px solid rgba(255,255,255,.15); }
+html.skin .cl-rec b{ font-size:1rem; font-weight:900; font-variant-numeric:tabular-nums; } html.skin .cl-rec i{ font-style:normal; font-size:.6rem; font-weight:800; opacity:.8; }
+html.skin .cl-fic{ margin:0; font-size:.76rem; font-weight:800; opacity:.85; }
+@media (prefers-reduced-motion: reduce){ html.skin .cl-gcell .clc-in, html.skin .cl-zoom > .clc{ animation:none; } }
+@media (max-width:560px){ html.skin .cl-zoom > .clc.big{ width:min(210px, 58vw); } html.skin .cl-zoom > .clc.big .clc-ltr{ font-size:5.6rem; } }
+/* 등급 + − 표시 (글자 오른쪽 위에 작게) */
+html.skin .clc-sg{ font-style:normal; font-size:.5em; vertical-align:top; margin-left:.04em; -webkit-text-stroke-width:inherit; }
+html.skin .clc.l-D .clc-in{ border-color:#94a3b8; }
+
+/* ===== 카드 크게 보기: 한 화면, 누르면 흐려지며 자세히 ===== */
+html.skin .cl-view{ display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; gap:6px; }
+html.skin .cl-nav{ display:grid; place-items:center; width:40px; height:40px; border-radius:50%; border:2px solid rgba(255,255,255,.5); background:rgba(10,20,45,.55); color:#fff; cursor:pointer; padding:0; }
+html.skin .cl-nav[disabled]{ opacity:.3; }
+html.skin .cl-nav .ico{ width:22px; height:22px; }
+html.skin .cl-flipbox{ position:relative; justify-self:center; display:block; padding:0; border:0; background:none; font:inherit; color:inherit; cursor:pointer; border-radius:18px;
+  width:min(280px, 68vw, calc((100dvh - 250px) / 1.48)); }
+html.skin .cl-flipbox .clc.big{ width:100%; animation:clZoom .35s cubic-bezier(.2,1.3,.5,1) both; transition:filter .3s; }
+html.skin .cl-flipbox.on .clc.big{ animation:none; filter:blur(5px) brightness(.4) saturate(.8); }
+html.skin .cl-flipbox:focus-visible{ outline:3px solid #ffd84d; outline-offset:3px; }
+html.skin .cl-ov{ position:absolute; inset:0; display:grid; align-content:center; gap:7px; padding:14px 12px; color:#fff; text-align:left; opacity:0; transform:scale(.96); transition:opacity .25s, transform .25s; pointer-events:none; }
+html.skin .cl-flipbox.on .cl-ov{ opacity:1; transform:none; }
+html.skin .cl-ov .cl-info{ grid-template-columns:1fr; gap:0; }
+html.skin .cl-ov .cl-info div{ grid-template-columns:4.6em minmax(0, 1fr); padding:3px 0; }
+html.skin .cl-ov .cl-info dd{ font-size:.76rem; }
+html.skin .cl-ov h4{ margin:2px 0 0; font-size:.7rem; font-weight:900; color:var(--gc); filter:brightness(1.4); }
+html.skin .cl-ov .cl-rec{ grid-template-columns:repeat(3, minmax(0, 1fr)); gap:4px; }
+html.skin .cl-ov .cl-rec span{ padding:4px 2px; } html.skin .cl-ov .cl-rec b{ font-size:.9rem; }
+html.skin .cl-hint{ margin:2px 0 0; text-align:center; color:#fff; font-size:.74rem; font-weight:800; opacity:.85; }
+html.skin .cl-tools{ display:flex; justify-content:center; gap:8px; flex-wrap:wrap; }
+html.skin .cl-tb{ display:grid; grid-template-columns:auto auto; grid-template-rows:auto auto; column-gap:6px; align-items:center; padding:6px 14px 6px 8px; min-height:48px; border-radius:999px; border:2px solid rgba(255,255,255,.55);
+  background:linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); color:#fff; font:inherit; cursor:pointer; text-align:left; }
+html.skin .cl-tb .gico{ grid-row:1 / 3; width:30px; height:30px; } html.skin .cl-tb b{ font-size:.86rem; font-weight:900; line-height:1.1; } html.skin .cl-tb small{ font-size:.64rem; font-weight:800; opacity:.85; line-height:1.1; }
+html.skin .cl-tb:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
+
+/* ===== 강화 화면 ===== */
+html.skin .cl-upw{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:10px; align-items:center; }
+@media (max-width:520px){ html.skin .cl-upw{ grid-template-columns:minmax(0, .9fr) minmax(0, 1fr); gap:6px; } }
+html.skin .cl-upc{ position:relative; justify-self:center; width:min(240px, 44vw, calc((100dvh - 230px) / 1.48)); }
+html.skin .cl-upc .clc.big{ width:100%; }
+html.skin .cl-upd{ display:grid; gap:8px; color:#fff; }
+html.skin .cl-lv{ display:flex; gap:5px; } html.skin .cl-lv i{ flex:1; height:10px; border-radius:5px; background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.3); }
+html.skin .cl-lv i.on{ background:var(--gc); box-shadow:0 0 8px var(--gc); } html.skin .cl-lv i.new{ animation:clLvNew 1s ease-out both .6s; }
+@keyframes clLvNew{ 0%{ transform:scaleY(1); background:#fff; } 40%{ transform:scaleY(2.2); background:#fff; } 100%{ transform:none; } }
+html.skin .cl-cmp{ display:grid; gap:3px; padding:8px 10px; border-radius:14px; background:rgba(5,12,30,.55); border:1.5px solid color-mix(in srgb, var(--gc) 60%, #fff); }
+html.skin .cl-cmp-r{ display:grid; grid-template-columns:3.6em 2.2em 1em 2.2em; align-items:center; font-variant-numeric:tabular-nums; }
+html.skin .cl-cmp-r i{ font-style:normal; font-size:.72rem; font-weight:800; opacity:.85; } html.skin .cl-cmp-r b{ font-size:.92rem; font-weight:900; text-align:right; }
+html.skin .cl-cmp-r span{ text-align:center; opacity:.6; } html.skin .cl-cmp-r em{ font-style:normal; font-size:.92rem; font-weight:900; text-align:right; opacity:.6; }
+html.skin .cl-cmp-r.up em{ color:#7cf29c; opacity:1; } html.skin .cl-cmp-r.hd{ padding-bottom:3px; margin-bottom:2px; border-bottom:1px solid rgba(255,255,255,.2); } html.skin .cl-cmp-r.hd b, html.skin .cl-cmp-r.hd em{ font-size:1.1rem; }
+html.skin .cl-upmsg p{ margin:0; font-size:.74rem; font-weight:800; line-height:1.35; }
+html.skin .cl-upw.fx .cl-upc .clc{ animation:clUpCard 1.3s ease-out both; }
+@keyframes clUpCard{ 0%{ filter:brightness(1); transform:scale(1); } 35%{ filter:brightness(2.4) saturate(1.4); transform:scale(.94); } 55%{ transform:scale(1.06); } 100%{ filter:none; transform:none; } }
+html.skin .cl-burst{ position:absolute; inset:-30%; border-radius:50%; pointer-events:none; background:radial-gradient(circle, #fff 0 8%, var(--gc) 20%, transparent 60%); animation:clBurst 1.1s ease-out both .35s; }
+@keyframes clBurst{ 0%{ opacity:0; transform:scale(.2); } 30%{ opacity:1; } 100%{ opacity:0; transform:scale(1.4); } }
+html.skin .cl-uplv{ position:absolute; left:50%; top:42%; translate:-50% -50%; font:900 3.4rem/1 'Arial Black', Arial, sans-serif; color:#fff; -webkit-text-stroke:3px var(--gc); text-shadow:0 0 20px var(--gc); pointer-events:none; animation:clUpLv 1.4s cubic-bezier(.2,1.5,.5,1) both .45s; }
+@keyframes clUpLv{ 0%{ opacity:0; transform:scale(.3); } 30%{ opacity:1; transform:scale(1.2); } 75%{ opacity:1; transform:scale(1) translateY(-8px); } 100%{ opacity:0; transform:translateY(-30px); } }
+html.skin .cl-gif{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; mix-blend-mode:screen; }
+
+/* ===== 뽑기 등장 장면 (A 짧게 1.4초, S 2.8초, SS 3.6초) ===== */
+html.skin .cl-fx{ --d:1.4s; position:fixed; inset:0; z-index:60; overflow:hidden; cursor:pointer; display:block;
+  background:radial-gradient(120% 80% at 50% 70%, color-mix(in srgb, var(--gc) 45%, #061024), #02050d 75%);
+  animation:fxOut .35s ease-in forwards var(--d); }
+html.skin .cl-fx.fx-s{ --d:2.8s; } html.skin .cl-fx.fx-ss{ --d:3.6s; }
+@keyframes fxOut{ to{ opacity:0; visibility:hidden; pointer-events:none; } }
+html.skin .cl-fx .fx-rays{ position:absolute; left:50%; top:55%; width:220vmax; height:220vmax; translate:-50% -50%; opacity:0;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gc) 70%, #fff) 0 6deg, transparent 6deg 18deg); mask:radial-gradient(circle, #000 0 18%, transparent 55%); -webkit-mask:radial-gradient(circle, #000 0 18%, transparent 55%); }
+html.skin .cl-fx.fx-s .fx-rays, html.skin .cl-fx.fx-ss .fx-rays{ animation:fxRays var(--d) linear both; }
+@keyframes fxRays{ 0%{ opacity:0; rotate:0deg; } 30%{ opacity:.0; } 45%{ opacity:.55; } 100%{ opacity:.35; rotate:40deg; } }
+html.skin .cl-fx .fx-ground{ position:absolute; left:50%; bottom:12%; width:70vmin; height:14vmin; translate:-50% 0; border-radius:50%; background:radial-gradient(ellipse, #b77a48 0 55%, transparent 70%); opacity:.85; }
+html.skin .cl-fx.fx-bat .fx-ground{ background:radial-gradient(ellipse, #e9e2d0 0 30%, #b77a48 31% 55%, transparent 70%); }
+html.skin .cl-fx .clc-fig{ position:absolute; left:50%; bottom:15%; height:58vh; max-height:520px; translate:-50% 0; filter:drop-shadow(0 0 18px var(--gc)); transform-origin:50% 90%; }
+html.skin .cl-fx.fx-pitch .clc-fig{ animation:fxPitch calc(var(--d) * .7) cubic-bezier(.3,.8,.4,1) both; }
+@keyframes fxPitch{ 0%{ opacity:0; transform:translateY(30%) scale(.9); } 30%{ opacity:1; transform:none; } 55%{ transform:rotate(-6deg) translateX(-4%); } 70%{ transform:rotate(8deg) translateX(6%) scale(1.04); } 100%{ transform:rotate(2deg); } }
+html.skin .cl-fx.fx-bat .clc-fig{ animation:fxBat calc(var(--d) * .7) cubic-bezier(.3,.8,.4,1) both; }
+@keyframes fxBat{ 0%{ opacity:0; transform:translateX(-30%) scale(.95); } 30%{ opacity:1; transform:none; } 58%{ transform:rotate(4deg); } 66%{ transform:rotate(-12deg) translateX(-5%); } 100%{ transform:rotate(-8deg); } }
+html.skin .cl-fx .fx-ball{ position:absolute; width:22px; height:22px; border-radius:50%; background:radial-gradient(circle at 35% 35%, #fff, #e8e8e8 60%, #bbb); box-shadow:0 0 16px #fff, 0 0 30px var(--gc); opacity:0; }
+html.skin .cl-fx.fx-pitch .fx-ball{ left:56%; top:38%; animation:fxBallP calc(var(--d) * .75) ease-in both; }
+@keyframes fxBallP{ 0%, 62%{ opacity:0; transform:scale(.4); } 66%{ opacity:1; } 100%{ opacity:1; transform:translate(20vw, 30vh) scale(5); } }
+html.skin .cl-fx.fx-bat .fx-ball{ left:70%; top:40%; animation:fxBallB calc(var(--d) * .85) ease-out both; }
+@keyframes fxBallB{ 0%, 40%{ opacity:0; transform:translate(25vw, -5vh) scale(.6); } 45%{ opacity:1; } 64%{ transform:translate(-8vw, 8vh) scale(1.2); } 66%{ transform:translate(-8vw, 8vh) scale(1.6); } 100%{ opacity:.9; transform:translate(-40vw, -60vh) scale(.15); } }
+html.skin .cl-fx .fx-trail{ position:absolute; height:6px; border-radius:3px; background:linear-gradient(90deg, transparent, #fff, var(--gc)); opacity:0; }
+html.skin .cl-fx.fx-bat .fx-trail{ left:22%; top:30%; width:42vw; rotate:-38deg; animation:fxTrail calc(var(--d) * .85) ease-out both; }
+html.skin .cl-fx.fx-pitch .fx-trail{ left:50%; top:46%; width:34vw; rotate:52deg; animation:fxTrail calc(var(--d) * .75) ease-in both; }
+@keyframes fxTrail{ 0%, 64%{ opacity:0; transform:scaleX(.1); } 75%{ opacity:.9; transform:none; } 100%{ opacity:0; } }
+html.skin .cl-fx .fx-ltr{ position:absolute; left:50%; top:16%; translate:-50% 0; font:900 7rem/1 'Arial Black', Arial, sans-serif; color:var(--gc); -webkit-text-stroke:5px #fff; text-shadow:0 0 30px var(--gc); opacity:0;
+  animation:fxLtr calc(var(--d) * .45) cubic-bezier(.2,1.6,.5,1) both calc(var(--d) * .55); }
+@keyframes fxLtr{ 0%{ opacity:0; transform:scale(3); } 60%{ opacity:1; transform:scale(.9); } 100%{ opacity:1; transform:none; } }
+html.skin .cl-fx.fx-ss .fx-ltr{ background:linear-gradient(100deg, #fff6c9 20%, #f5c542 40%, #fff 50%, #b88200 70%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+html.skin .cl-fx .fx-name{ position:absolute; left:50%; bottom:5%; translate:-50% 0; padding:6px 18px; border-radius:999px; background:rgba(0,0,0,.55); color:#fff; font-weight:900; font-size:1.2rem; white-space:nowrap; opacity:0; animation:fxLtr .4s ease-out both calc(var(--d) * .7); }
+html.skin .cl-fx.fx-a .fx-name{ display:none; }
+html.skin .cl-fx .fx-skip{ position:absolute; right:12px; top:10px; color:#fff; opacity:.7; font-size:.72rem; font-weight:800; }
+/* S·SS: 처음에 어둡게 숨을 고른 뒤 번쩍, SS는 금빛 가루 */
+html.skin .cl-fx.fx-s::before, html.skin .cl-fx.fx-ss::before{ content:''; position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; animation:fxFlash var(--d) ease-out both; z-index:2; }
+@keyframes fxFlash{ 0%, 50%{ opacity:0; } 54%{ opacity:.9; } 70%{ opacity:0; } }
+html.skin .cl-fx.fx-ss::after{ content:''; position:absolute; inset:-10% 0 0; pointer-events:none; opacity:0; animation:fxGold var(--d) linear both;
+  background-image:radial-gradient(3px 3px at 10% 20%, #ffe58a, transparent), radial-gradient(2px 2px at 30% 60%, #fff3c4, transparent), radial-gradient(3px 3px at 55% 30%, #f5c542, transparent), radial-gradient(2px 2px at 75% 70%, #fff, transparent), radial-gradient(3px 3px at 90% 40%, #ffd84d, transparent), radial-gradient(2px 2px at 45% 85%, #ffe58a, transparent);
+  background-size:220px 260px; }
+@keyframes fxGold{ 0%, 52%{ opacity:0; transform:translateY(-10%); } 60%{ opacity:1; } 100%{ opacity:.8; transform:translateY(10%); } }
+html.skin .cl-fx.fx-s .clc-fig, html.skin .cl-fx.fx-ss .clc-fig{ filter:brightness(0) drop-shadow(0 0 2px var(--gc)); }
+html.skin .cl-fx.fx-s.fx-pitch .clc-fig, html.skin .cl-fx.fx-ss.fx-pitch .clc-fig{ animation:fxPitch calc(var(--d) * .7) cubic-bezier(.3,.8,.4,1) both, fxSil var(--d) linear both; }
+html.skin .cl-fx.fx-s.fx-bat .clc-fig, html.skin .cl-fx.fx-ss.fx-bat .clc-fig{ animation:fxBat calc(var(--d) * .7) cubic-bezier(.3,.8,.4,1) both, fxSil var(--d) linear both; }
+@keyframes fxSil{ 0%, 50%{ filter:brightness(0) drop-shadow(0 0 3px var(--gc)); } 56%, 100%{ filter:drop-shadow(0 0 18px var(--gc)); } }
+@media (prefers-reduced-motion: reduce){ html.skin .cl-fx{ display:none; } }
+/* 움직이는 그림(img/fx/*.gif)이 있으면: 뽑기 장면은 그림이 장면 전체를 맡고(검은 바탕 그대로), 강화는 빛만 카드 위에 겹침 */
+html.skin .cl-fx .cl-gif{ mix-blend-mode:normal; object-fit:contain; z-index:1; }
+html.skin .cl-fx:has(.cl-gif) .clc-fig, html.skin .cl-fx:has(.cl-gif) .fx-ball, html.skin .cl-fx:has(.cl-gif) .fx-trail, html.skin .cl-fx:has(.cl-gif) .fx-ground{ display:none; }
+html.skin .cl-fx .fx-ltr, html.skin .cl-fx .fx-name, html.skin .cl-fx .fx-skip{ z-index:3; }
+
+/* ===== 등급 색 (12-22): SS 번쩍이는 금색 · S 금색(번쩍임 없음) · A 짙은 빨강 · B 청록 · C 주황 · D 회색 ===== */
+html.skin .clc.l-S .clc-in{ border-color:#d9a21b; background:radial-gradient(90% 60% at 50% 30%, #4a3300, #120c02 80%); box-shadow:0 0 0 2px #f3dd9a, 0 0 10px 2px rgba(217,162,27,.45); }
+html.skin .clc.l-S .clc-plate{ background:linear-gradient(160deg, rgba(240,200,90,.45), rgba(120,80,0,.3)); border:3px solid #e2b23c; }
+html.skin .clc.l-S .clc-ltr{ color:transparent; -webkit-text-stroke:2px #f6e7b8; background:linear-gradient(180deg, #fbeec2 0%, #e2b23c 40%, #8a5e00 60%, #f0cf72 100%); -webkit-background-clip:text; background-clip:text; }
+html.skin .clc.l-S .clc-bars{ background:linear-gradient(180deg, #5e4300, #2e2000); border-color:#e2b23c; }
+html.skin .clc.l-S .clc-id{ background:linear-gradient(90deg, #6e4e00, transparent); }
+html.skin .clc.l-A .clc-in{ border-color:#b3122e; background:radial-gradient(90% 60% at 50% 30%, #4a0612, #12030a 80%); box-shadow:0 0 0 2px #f2b8c2, 0 0 10px 2px rgba(179,18,46,.45); }
+html.skin .clc.l-A .clc-id{ background:linear-gradient(90deg, #6e0a1d, transparent); }
+html.skin .clc.l-D .clc-in{ border-color:#9aa5b4; }
+
+/* ===== 등급 글자 그림 (img/grade-letters.webp 가 있을 때만) ===== */
+html.skin .clc-gi, html.skin .clc-gs, html.skin .fx-gi{ display:none; background:url(grade-letters.webp) no-repeat; background-size:400% 200%;
+  background-position:calc(var(--gx) * 100% / 3) calc(var(--gy) * 100%); }
+html.skin.gl-img .clc-ltr{ display:none; }
+html.skin.gl-img .clc-gi{ display:block; width:78%; aspect-ratio:1; transform:translateY(-12%); filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+html.skin.gl-img .clc-gs{ display:block; position:absolute; right:6%; top:6%; width:26%; aspect-ratio:1; filter:drop-shadow(0 2px 1px rgba(0,0,0,.45)); }
+html.skin.gl-img .clc.l-SS .clc-gi{ animation:glShine 2.4s ease-in-out infinite; }
+@keyframes glShine{ 0%, 70%, 100%{ filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)) brightness(1); } 80%{ filter:drop-shadow(0 0 10px #ffe58a) brightness(1.35); } }
+html.skin.gl-img .cl-fx .fx-ltr{ display:none; }
+html.skin.gl-img .cl-fx .fx-gi{ display:block; position:absolute; left:50%; top:10%; width:min(46vw, 260px); aspect-ratio:1; translate:-50% 0; z-index:3; opacity:0;
+  animation:fxLtr calc(var(--d) * .45) cubic-bezier(.2,1.6,.5,1) both calc(var(--d) * .55); }
+@media (prefers-reduced-motion: reduce){ html.skin.gl-img .clc.l-SS .clc-gi{ animation:none; } }
+
+/* ===== 사용자가 만든 그림 (12-22): 배경 · 코인 · 카드팩 · 카드 뒷면 · 카드팩 여는 장면 ===== */
+html.skin.sk-menu[data-skind="cl-home"] body, html.skin.sk-menu[data-skind="cl-cards"] body, html.skin.sk-menu[data-skind="cl-card"] body, html.skin.sk-menu[data-skind="cl-up"] body, html.skin.sk-menu[data-skind="cl-dup"] body, html.skin.sk-menu[data-skind="cl-line"] body{
+  background:#0d1436 url(bg-club.webp) center top / cover no-repeat fixed; }
+html.skin.sk-menu[data-skind="cl-draw"] body, html.skin.sk-menu[data-skind="cl-reveal"] body, html.skin.sk-menu[data-skind="cl-first"] body{
+  background:#0b1440 url(bg-draw.webp) center top / cover no-repeat fixed; }
+html.skin.sk-menu[data-skind="cl-market"] body{ background:#0e1540 url(bg-market.webp) center top / cover no-repeat fixed; }
+html.skin .cl-coin img{ width:1.5rem; height:1.5rem; margin:-4px 0; filter:drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+html.skin .cl-pack .cl-pk-img{ width:3.4rem; height:auto; margin:-6px 0; filter:drop-shadow(0 3px 3px rgba(0,0,0,.35)); transition:transform .2s; }
+html.skin .cl-pack:hover .cl-pk-img, html.skin .cl-pack:focus-visible .cl-pk-img{ transform:rotate(-6deg) scale(1.08); }
+/* 선물 카드팩 화면: 빈 곳 없이 무대 가운데에 팩 셋 */
+html.skin.sk-menu[data-skind="cl-first"] .sk-body{ display:flex; flex-direction:column; }
+html.skin .cl-gstage{ flex:1; min-height:0; display:grid; align-content:center; justify-items:center; gap:10px; padding:6px 0; }
+html.skin .cl-gpacks{ display:flex; justify-content:center; align-items:flex-end; gap:2%; width:100%; }
+html.skin .cl-gp{ position:relative; display:grid; place-items:center; width:min(31%, 210px); padding:0; border:0; background:none; font:inherit; color:#fff; }
+html.skin .cl-gp img{ width:100%; height:auto; max-height:44vh; object-fit:contain; filter:drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+html.skin .cl-gp.done img{ filter:grayscale(.9) brightness(.55); }
+html.skin .cl-gp.done b{ position:absolute; inset:auto auto 40% 50%; translate:-50% 0; display:grid; place-items:center; width:2.6rem; height:2.6rem; border-radius:50%; background:#16a34a; font-size:1.4rem; font-weight:900; box-shadow:0 2px 0 #0d6b31; }
+html.skin .cl-gp.next{ cursor:pointer; z-index:1; width:min(38%, 250px); animation:gpBob 1.6s ease-in-out infinite; }
+html.skin .cl-gp.next img{ filter:drop-shadow(0 0 18px rgba(255,214,90,.85)) drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+html.skin .cl-gp.next b{ position:absolute; bottom:-4px; padding:6px 18px; border-radius:999px; background:linear-gradient(180deg, #fff6b0, #ffd34d); color:#4a2a00; border:2px solid #c28a00; box-shadow:0 3px 0 #a06f00; font-size:1rem; font-weight:900; }
+html.skin .cl-gp.next:focus-visible{ outline:3px solid #ffd84d; outline-offset:4px; border-radius:16px; }
+@keyframes gpBob{ 0%, 100%{ transform:translateY(0) rotate(-2deg); } 50%{ transform:translateY(-8px) rotate(2deg); } }
+html.skin .cl-ghint{ margin:0; color:#fff; font-weight:900; font-size:.95rem; text-shadow:0 2px 4px rgba(0,0,0,.6); }
+html.skin .cl-gstage .cl-note{ width:100%; }
+/* 카드 뒷면: 뒤집히기 전에는 뒷면이 보이다가 반쯤 돌며 앞면으로 */
+html.skin .clc.flip{ position:relative; }
+html.skin .clc-bk{ position:absolute; inset:0; z-index:3; border-radius:14px; background:url(card-back.webp) center / 100% 100% no-repeat; pointer-events:none;
+  animation:clBack .3s ease-in both; animation-delay:var(--fd); }
+html.skin .clc.mini .clc-bk{ border-radius:10px; }
+@keyframes clBack{ 0%{ transform:none; opacity:1; } 99%{ transform:rotateY(90deg); opacity:1; } 100%{ transform:rotateY(90deg); opacity:0; visibility:hidden; } }
+html.skin .clc.flip .clc-in{ animation-delay:calc(var(--fd) + .28s); }
+@media (prefers-reduced-motion: reduce){ html.skin .clc-bk{ display:none; } html.skin .cl-gp.next{ animation:none; } }
+/* 카드팩 여는 장면 (1.5초): 검은 바탕은 빛만 남게 겹침. 기본 팩 그림이라 다른 팩은 색만 돌림 */
+html.skin .cl-open{ position:fixed; inset:0; z-index:61; display:grid; place-items:center; background:rgba(2,5,16,.88); cursor:pointer; animation:fxOut .3s ease-in forwards 1.45s; }
+html.skin .cl-open img{ width:min(86vw, 460px); height:auto; mix-blend-mode:screen; }
+html.skin .cl-open.p-ten img{ filter:hue-rotate(62deg); } html.skin .cl-open.p-pos img{ filter:hue-rotate(185deg) saturate(1.3); } html.skin .cl-open.p-gift img{ filter:hue-rotate(215deg) saturate(1.2) brightness(1.1); }
+html.skin .cl-open .fx-skip{ position:absolute; right:12px; top:10px; color:#fff; opacity:.7; font-size:.72rem; font-weight:800; }
+@media (prefers-reduced-motion: reduce){ html.skin .cl-open{ display:none; } }
+
+/* ===== 편성: 경기장 자리 + 후보·불펜 줄 + 카드 목록 (한 화면, 목록만 옆으로 넘김) ===== */
+html.skin.sk-menu[data-skind="cl-line"] .sk-body{ display:flex; flex-direction:column; overflow:hidden; }
+html.skin .cl-lw{ flex:1; min-height:0; display:flex; flex-direction:column; gap:6px; }
+html.skin .cl-field{ position:relative; flex:1 1 auto; min-height:190px; max-height:46vh; width:100%; max-width:520px; align-self:center; aspect-ratio:1 / .8; border-radius:18px; overflow:hidden;
+  background:radial-gradient(130% 120% at 50% 100%, #3f9a45 0 58%, #2f7d36 58.5% 100%); border:2px solid rgba(255,255,255,.35); box-shadow:inset 0 0 30px rgba(0,0,0,.35); }
+html.skin .cl-field::before{ content:''; position:absolute; left:50%; top:63%; width:46%; aspect-ratio:1; translate:-50% -50%; rotate:45deg; background:#c9955c; border-radius:6px; box-shadow:0 0 0 3px rgba(255,255,255,.55); }
+html.skin .cl-field::after{ content:''; position:absolute; left:50%; top:63%; width:30%; aspect-ratio:1; translate:-50% -50%; rotate:45deg; background:#46a24c; border-radius:4px; }
+html.skin .cl-tok{ position:absolute; z-index:1; translate:-50% -50%; width:min(19%, 82px); aspect-ratio:1 / .82; display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; gap:1px; padding:3px 3px 4px; border-radius:10px; overflow:hidden;
+  border:2px solid var(--gc, rgba(255,255,255,.7)); background:linear-gradient(180deg, color-mix(in srgb, var(--gc, #334) 40%, #0b1226), #0b1226 80%); color:#fff; font:inherit; cursor:pointer; touch-action:none; box-shadow:0 3px 6px rgba(0,0,0,.4); }
+html.skin .cl-tok.empty{ background:rgba(255,255,255,.12); border:2px dashed rgba(255,255,255,.8); box-shadow:none; }
+html.skin .cl-tok .lt-top{ display:flex; align-items:center; gap:2px; min-width:0; height:1.05rem; }
+html.skin .cl-tok .lt-no{ flex:none; display:grid; place-items:center; width:1rem; height:1rem; border-radius:50%; background:#ffd84d; color:#3a2600; font-style:normal; font-size:.6rem; font-weight:900; line-height:1; }
+html.skin .cl-tok .lt-pos{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; font-style:normal; font-size:.6rem; font-weight:900; line-height:1; opacity:.9; }
+html.skin .cl-tok .lt-g{ flex:none; position:relative; display:grid; place-items:center; width:1.05rem; height:1.05rem; }
+html.skin .cl-tok .lt-g .clc-gi{ width:100%; transform:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+html.skin .cl-tok .lt-l{ font:900 .7rem/1 'Arial Black', Arial, sans-serif; color:var(--gc); -webkit-text-stroke:1px #fff; paint-order:stroke fill; }
+html.skin.gl-img .cl-tok .lt-l{ display:none; } html.skin.gl-img .cl-tok .lt-g .clc-gi{ display:block; }
+html.skin .cl-tok .lt-n{ display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:clamp(.7rem, 3.4vw, .92rem); font-weight:900; line-height:1.15; letter-spacing:-.03em; text-shadow:0 1px 2px rgba(0,0,0,.7); }
+html.skin .cl-tok .lt-o{ align-self:center; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,.45); font-size:.55rem; font-weight:800; line-height:1.2; white-space:nowrap; opacity:.95; }
+html.skin .cl-tok .lt-o b{ font-size:.66rem; font-weight:900; color:#ffe58a; }
+html.skin .cl-tok .lt-plus{ text-align:center; font-size:1.4rem; font-weight:900; opacity:.85; line-height:1; }
+html.skin .cl-tok.empty .lt-top{ justify-content:center; } html.skin .cl-tok.empty .lt-pos{ flex:none; }
+html.skin .cl-tok.off{ box-shadow:0 0 0 2px #ff5a5a, 0 3px 6px rgba(0,0,0,.4); }
+html.skin .cl-tok.sel, html.skin .cl-tok.drop{ outline:3px solid #ffd84d; outline-offset:2px; transform:scale(1.08); }
+html.skin .cl-tok:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
+html.skin .cl-srow{ display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:4px; width:100%; max-width:520px; align-self:center; }
+html.skin .cl-srow .cl-tok{ position:relative; translate:none; width:100%; aspect-ratio:auto; min-height:3.6rem; }
+@media (max-width:420px){ html.skin .cl-srow{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+html.skin .cl-lhint{ margin:0; text-align:center; color:#fff; font-size:.74rem; font-weight:800; text-shadow:0 1px 2px rgba(0,0,0,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-lhint.msg{ color:#ffe58a; }
+html.skin .cl-tbar{ display:flex; align-items:center; gap:6px; }
+html.skin .cl-chips{ display:flex; gap:3px; padding:3px; border-radius:999px; background:rgba(0,0,0,.4); margin-right:auto; }
+html.skin .cl-chip{ padding:5px 11px; border-radius:999px; border:0; background:transparent; color:#fff; font:inherit; font-size:.78rem; font-weight:900; cursor:pointer; }
+html.skin .cl-chip.on{ background:#fff; color:#13295a; }
+html.skin .cl-tbtn{ display:inline-flex; align-items:center; gap:4px; padding:4px 12px 4px 6px; min-height:38px; border-radius:999px; border:2px solid rgba(255,255,255,.6); background:rgba(255,255,255,.14); color:#fff; font:inherit; cursor:pointer; white-space:nowrap; }
+html.skin .cl-tbtn.pri{ background:linear-gradient(180deg, #fff6b0, #ffd34d); border-color:#c28a00; color:#4a2a00; box-shadow:0 2px 0 #a06f00; }
+html.skin .cl-tbtn .gico{ width:24px; height:24px; } html.skin .cl-tbtn b{ font-size:.8rem; font-weight:900; }
+@media (max-width:380px){ html.skin .cl-tbtn b{ font-size:.72rem; } html.skin .cl-chip{ padding:5px 8px; } }
+html.skin .cl-tray{ display:flex; gap:6px; overflow-x:auto; overflow-y:hidden; padding:4px 2px 8px; scroll-snap-type:x proximity; flex:none; }
+html.skin .cl-tcard{ position:relative; flex:none; width:76px; padding:0; border:0; background:none; font:inherit; cursor:grab; touch-action:pan-x; scroll-snap-align:start; border-radius:10px; }
+html.skin .cl-tcard.used{ opacity:.55; }
+html.skin .cl-tcard.sel{ outline:3px solid #ffd84d; outline-offset:2px; transform:translateY(-4px); opacity:1; }
+html.skin .cl-tcard:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
+html.skin .cl-tcard .tc-in{ position:absolute; left:50%; bottom:4px; translate:-50% 0; padding:0 6px; border-radius:999px; background:#16a34a; color:#fff; font-style:normal; font-size:.56rem; font-weight:900; }
+html.skin .cl-ghost{ position:fixed; z-index:80; pointer-events:none; opacity:.92; transform-origin:center; filter:drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
+html.skin .cl-ghost{ translate:none !important; left:0 !important; top:0 !important; }
+</style></head><body><h1>내 구단 화면 시안 (3차)</h1><p>내 카드를 열면 카드가 한 쪽에 12장씩 쭉 깔립니다. 위에서 전체·타자·투수를 고르고, 순서는 등급·종합·포지션·새로 받은 순으로 바꿉니다. 카드를 누르면 아래처럼 크게 튀어나오며 자세한 내용이 옆에 뜹니다. 휴대폰처럼 좁으면 카드 아래로 내려갑니다.</p>
+<h2>카드 모음</h2><div class="ld-tabs cl-tabs"><span class="on">전체</span><span>타자</span><span>투수</span><span>등급 순</span></div><div class="cl-gal"><div class="cl-gcell"><div class="clc l-SS k-b mini" style="--gc:#f5c542;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">SS<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>73</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">오스틴</b><small class="clc-tm">LG · 1루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-S k-p mini" style="--gc:#d9a21b;--fd:0.12s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>투수</small></span><img class="clc-fig p" src="img/card-pitcher.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>80</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#131230">두산</span></span></div>
+      <div class="clc-id"><b class="clc-nm">곽빈</b><small class="clc-tm">두산 · 선발</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0.24s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>66</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#1a1a1a">KT</span></span></div>
+      <div class="clc-id"><b class="clc-nm">힐리어드</b><small class="clc-tm">KT · 중견</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-A k-p mini" style="--gc:#b3122e;--fd:0.36s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>투수</small></span><img class="clc-fig p" src="img/card-pitcher.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>69</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#820024">키움</span></span></div>
+      <div class="clc-id"><b class="clc-nm">안우진</b><small class="clc-tm">키움 · 선발</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0.48s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>62</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">박민우</b><small class="clc-tm">NC · 2루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0.6s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>59</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">박승규</b><small class="clc-tm">삼성 · 우익</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-B k-p mini" style="--gc:#0f9fa8;--fd:0.72s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">B<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:3;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>투수</small></span><img class="clc-fig p" src="img/card-pitcher.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>70</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#1a1a1a">KT</span></span></div>
+      <div class="clc-id"><b class="clc-nm">대니엘</b><small class="clc-tm">KT · 선발</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-B k-b mini" style="--gc:#0f9fa8;--fd:0.84s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">B<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:3;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">박해민</b><small class="clc-tm">LG · 중견</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-B k-b mini" style="--gc:#0f9fa8;--fd:0.96s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">B<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:3;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">류지혁</b><small class="clc-tm">삼성 · 2루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-C k-p mini" style="--gc:#ea7a1a;--fd:1.08s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>투수</small></span><img class="clc-fig p" src="img/card-pitcher.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#1a1a1a">KT</span></span></div>
+      <div class="clc-id"><b class="clc-nm">김민수</b><small class="clc-tm">KT · 불펜</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:1.2s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>49</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#6b7280">유망주</span></span></div>
+      <div class="clc-id"><b class="clc-nm">서별찬</b><small class="clc-tm">가상 유망주 · 포수</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:1.3199999999999998s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#6b7280">유망주</span></span></div>
+      <div class="clc-id"><b class="clc-nm">한빛솔</b><small class="clc-tm">가상 유망주 · 유격</small></div>
+      
+      </div></div></div></div><div class="cl-pg"><span>1 / 3</span></div>
+<h2>선물 카드팩 화면과 뽑기 팩</h2><div class="pv-gift"><div class="cl-gpacks"><span class="cl-gp done"><img src="pack-gift.webp"><b>✓</b></span><span class="cl-gp next"><img src="pack-gift.webp"><b>열기</b></span><span class="cl-gp"><img src="pack-gift.webp"></span></div><p class="cl-ghint" style="text-align:center">반짝이는 카드팩을 눌러 열어 보세요</p></div>
+<div class="pv-packs"><div class="cl-pack"><img class="cl-pk-img" src="pack-one.webp"><span class="tx"><b>기본 팩</b><small>카드 1장</small></span><strong>200<i>코인</i></strong></div><div class="cl-pack"><img class="cl-pk-img" src="pack-ten.webp"><span class="tx"><b>묶음 팩</b><small>카드 10장, 그 가운데 A등급 이상 1장은 꼭 나옵니다</small></span><strong>1800<i>코인</i></strong></div><div class="cl-pack"><img class="cl-pk-img" src="pack-pos.webp"><span class="tx"><b>포지션 팩</b><small>고른 포지션의 카드 1장</small></span><strong>400<i>코인</i></strong></div></div>
+<h2>카드팩 여는 장면 → 카드 뒷면에서 뒤집힘 (누르면 다시 봅니다)</h2><button class="pv-open" onclick="openPk()">카드팩 열기</button><div id="opbox" class="pv-fx"></div>
+<script>function openPk(){const b=document.getElementById('opbox');b.innerHTML='';requestAnimationFrame(()=>{b.innerHTML='<div class="cl-open p-gift"><img src="fx/pack-open.webp?'+Date.now()+'"></div><div class="cl-rev" style="padding:20px">'+CARDS10+'</div>';});}</script>
+<h2>편성 화면 (카드를 위로 끌어 놓거나, 누른 뒤 자리를 누름)</h2><div class="pv-line"><div class="cl-lw">
+    <div class="cl-field" aria-label="수비 자리"><button type="button" class="cl-tok has" data-slot="b0" data-card="k3818a8" data-sk="set" data-k="slot" data-v="b0"
+    style="left:50%;top:12%;--gc:#b3122e" aria-label="1번 중견수: 김지찬, A+등급, 종합 능력치 57">
+    <span class="lt-top"><i class="lt-no">1</i><em class="lt-pos">중견</em><span class="lt-g"><span class="clc-gi" style="--gx:2;--gy:0"></span><b class="lt-l">A</b></span></span><span class="lt-n">김지찬</span><span class="lt-o">종합 <b>57</b></span></button><button type="button" class="cl-tok empty" data-slot="b1"  data-sk="set" data-k="slot" data-v="b1"
+    style="left:63%;top:41%;" aria-label="2번 2루수: 비어 있음">
+    <span class="lt-top"><i class="lt-no">2</i><em class="lt-pos">2루</em></span><span class="lt-plus" aria-hidden="true">+</span></button><button type="button" class="cl-tok has" data-slot="b2" data-card="k91c7cf" data-sk="set" data-k="slot" data-v="b2"
+    style="left:84%;top:21%;--gc:#d9a21b" aria-label="3번 우익수: 나성범, S등급, 종합 능력치 59">
+    <span class="lt-top"><i class="lt-no">3</i><em class="lt-pos">우익</em><span class="lt-g"><span class="clc-gi" style="--gx:1;--gy:0"></span><b class="lt-l">S</b></span></span><span class="lt-n">나성범</span><span class="lt-o">종합 <b>59</b></span></button><button type="button" class="cl-tok has" data-slot="b3" data-card="k0052df" data-sk="set" data-k="slot" data-v="b3"
+    style="left:76%;top:60%;--gc:#b3122e" aria-label="4번 1루수: 문정빈, A등급, 종합 능력치 54">
+    <span class="lt-top"><i class="lt-no">4</i><em class="lt-pos">1루</em><span class="lt-g"><span class="clc-gi" style="--gx:2;--gy:0"></span><b class="lt-l">A</b></span></span><span class="lt-n">문정빈</span><span class="lt-o">종합 <b>54</b></span></button><button type="button" class="cl-tok has" data-slot="b4" data-card="kf7d0dd" data-sk="set" data-k="slot" data-v="b4"
+    style="left:86%;top:89%;--gc:#d9a21b" aria-label="5번 지명타자: 힐리어드, S+등급, 종합 능력치 66">
+    <span class="lt-top"><i class="lt-no">5</i><em class="lt-pos">지명</em><span class="lt-g"><span class="clc-gi" style="--gx:1;--gy:0"></span><b class="lt-l">S</b></span></span><span class="lt-n">힐리어드</span><span class="lt-o">종합 <b>66</b></span></button><button type="button" class="cl-tok has" data-slot="b5" data-card="k023ede" data-sk="set" data-k="slot" data-v="b5"
+    style="left:24%;top:60%;--gc:#d9a21b" aria-label="6번 3루수: 한동희, S등급, 종합 능력치 59">
+    <span class="lt-top"><i class="lt-no">6</i><em class="lt-pos">3루</em><span class="lt-g"><span class="clc-gi" style="--gx:1;--gy:0"></span><b class="lt-l">S</b></span></span><span class="lt-n">한동희</span><span class="lt-o">종합 <b>59</b></span></button><button type="button" class="cl-tok has" data-slot="b6" data-card="kd90d3f" data-sk="set" data-k="slot" data-v="b6"
+    style="left:16%;top:21%;--gc:#d9a21b" aria-label="7번 좌익수: 카스트로, S-등급, 종합 능력치 57">
+    <span class="lt-top"><i class="lt-no">7</i><em class="lt-pos">좌익</em><span class="lt-g"><span class="clc-gi" style="--gx:1;--gy:0"></span><b class="lt-l">S</b></span></span><span class="lt-n">카스트로</span><span class="lt-o">종합 <b>57</b></span></button><button type="button" class="cl-tok has" data-slot="b7" data-card="k827682" data-sk="set" data-k="slot" data-v="b7"
+    style="left:50%;top:88%;--gc:#b3122e" aria-label="8번 포수: 한준수, A-등급, 종합 능력치 52">
+    <span class="lt-top"><i class="lt-no">8</i><em class="lt-pos">포수</em><span class="lt-g"><span class="clc-gi" style="--gx:2;--gy:0"></span><b class="lt-l">A</b></span></span><span class="lt-n">한준수</span><span class="lt-o">종합 <b>52</b></span></button><button type="button" class="cl-tok has" data-slot="b8" data-card="k45581f" data-sk="set" data-k="slot" data-v="b8"
+    style="left:37%;top:41%;--gc:#b3122e" aria-label="9번 유격수: 이재현, A등급, 종합 능력치 54">
+    <span class="lt-top"><i class="lt-no">9</i><em class="lt-pos">유격</em><span class="lt-g"><span class="clc-gi" style="--gx:2;--gy:0"></span><b class="lt-l">A</b></span></span><span class="lt-n">이재현</span><span class="lt-o">종합 <b>54</b></span></button><button type="button" class="cl-tok has kp" data-slot="p0" data-card="k7042c0" data-sk="set" data-k="slot" data-v="p0"
+    style="left:50%;top:62%;--gc:#b3122e" aria-label="선발: 손주영, A등급, 종합 능력치 58">
+    <span class="lt-top"><em class="lt-pos">선발</em><span class="lt-g"><span class="clc-gi" style="--gx:2;--gy:0"></span><b class="lt-l">A</b></span></span><span class="lt-n">손주영</span><span class="lt-o">종합 <b>58</b></span></button></div>
+    <div class="cl-srow" aria-label="후보와 불펜"><button type="button" class="cl-tok has sm" data-slot="k0" data-card="ke2f211" data-sk="set" data-k="slot" data-v="k0"
+    style="--gc:#ea7a1a" aria-label="후보 1: 이지영, C등급, 종합 능력치 47">
+    <span class="lt-top"><em class="lt-pos">후보1</em><span class="lt-g"><span class="clc-gi" style="--gx:0;--gy:1"></span><b class="lt-l">C</b></span></span><span class="lt-n">이지영</span><span class="lt-o">종합 <b>47</b></span></button><button type="button" class="cl-tok has sm" data-slot="k1" data-card="k9d5fd9" data-sk="set" data-k="slot" data-v="k1"
+    style="--gc:#d9a21b" aria-label="후보 2: 디아즈, S-등급, 종합 능력치 58">
+    <span class="lt-top"><em class="lt-pos">후보2</em><span class="lt-g"><span class="clc-gi" style="--gx:1;--gy:0"></span><b class="lt-l">S</b></span></span><span class="lt-n">디아즈</span><span class="lt-o">종합 <b>58</b></span></button><button type="button" class="cl-tok has sm" data-slot="k2" data-card="k11103a" data-sk="set" data-k="slot" data-v="k2"
+    style="--gc:#b3122e" aria-label="후보 3: 최형우, A-등급, 종합 능력치 52">
+    <span class="lt-top"><em class="lt-pos">후보3</em><span class="lt-g"><span class="clc-gi" style="--gx:2;--gy:0"></span><b class="lt-l">A</b></span></span><span class="lt-n">최형우</span><span class="lt-o">종합 <b>52</b></span></button><button type="button" class="cl-tok has sm" data-slot="k3" data-card="k6c3f9c" data-sk="set" data-k="slot" data-v="k3"
+    style="--gc:#0f9fa8" aria-label="후보 4: 류지혁, B+등급, 종합 능력치 55">
+    <span class="lt-top"><em class="lt-pos">후보4</em><span class="lt-g"><span class="clc-gi" style="--gx:3;--gy:0"></span><b class="lt-l">B</b></span></span><span class="lt-n">류지혁</span><span class="lt-o">종합 <b>55</b></span></button><button type="button" class="cl-tok has sm kp" data-slot="p1" data-card="kba04e5" data-sk="set" data-k="slot" data-v="p1"
+    style="--gc:#ea7a1a" aria-label="마무리: 김진성, C등급, 종합 능력치 52">
+    <span class="lt-top"><em class="lt-pos">마무리</em><span class="lt-g"><span class="clc-gi" style="--gx:0;--gy:1"></span><b class="lt-l">C</b></span></span><span class="lt-n">김진성</span><span class="lt-o">종합 <b>52</b></span></button><button type="button" class="cl-tok has sm kp" data-slot="p2" data-card="k45c2c6" data-sk="set" data-k="slot" data-v="p2"
+    style="--gc:#0f9fa8" aria-label="불펜 1: 김영우, B-등급, 종합 능력치 55">
+    <span class="lt-top"><em class="lt-pos">불펜1</em><span class="lt-g"><span class="clc-gi" style="--gx:3;--gy:0"></span><b class="lt-l">B</b></span></span><span class="lt-n">김영우</span><span class="lt-o">종합 <b>55</b></span></button><button type="button" class="cl-tok has sm kp" data-slot="p3" data-card="k99f132" data-sk="set" data-k="slot" data-v="p3"
+    style="--gc:#0f9fa8" aria-label="불펜 2: 유영찬, B+등급, 종합 능력치 60">
+    <span class="lt-top"><em class="lt-pos">불펜2</em><span class="lt-g"><span class="clc-gi" style="--gx:3;--gy:0"></span><b class="lt-l">B</b></span></span><span class="lt-n">유영찬</span><span class="lt-o">종합 <b>60</b></span></button><button type="button" class="cl-tok has sm kp" data-slot="p4" data-card="k530d24" data-sk="set" data-k="slot" data-v="p4"
+    style="--gc:#b3122e" aria-label="불펜 3: 화이트, A등급, 종합 능력치 57">
+    <span class="lt-top"><em class="lt-pos">불펜3</em><span class="lt-g"><span class="clc-gi" style="--gx:2;--gy:0"></span><b class="lt-l">A</b></span></span><span class="lt-n">화이트</span><span class="lt-o">종합 <b>57</b></span></button></div>
+    <p class="cl-lhint" role="status">천재환 선수를 넣을 자리를 누르세요</p>
+    <div class="cl-tbar"><div class="cl-chips"><button type="button" class="cl-chip on" data-sk="set" data-k="f" data-v="b" aria-pressed="true">타자</button><button type="button" class="cl-chip" data-sk="set" data-k="f" data-v="p" aria-pressed="false">투수</button><button type="button" class="cl-chip" data-sk="set" data-k="f" data-v="all" aria-pressed="false">전체</button></div>
+      <button type="button" class="cl-tbtn pri" data-sk="opt" data-n="1"><b>자동 배치</b></button><button type="button" class="cl-tbtn" data-sk="opt" data-n="1"><b>타순 바꾸기</b></button></div>
+    <div class="cl-tray"><button type="button" class="cl-tcard" data-card="k29ae14" data-sk="set" data-k="sel" data-v="k29ae14" aria-label="최원준, S+등급, 중견수, 종합 64"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>64</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#1a1a1a">KT</span></span></div>
+      <div class="clc-id"><b class="clc-nm">최원준</b><small class="clc-tm">KT · 중견</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="k74236a" data-sk="set" data-k="sel" data-v="k74236a" aria-label="김휘집, A등급, 3루수, 종합 55"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">김휘집</b><small class="clc-tm">NC · 3루</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="kb361f7" data-sk="set" data-k="sel" data-v="kb361f7" aria-label="고승민, A등급, 2루수, 종합 54"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>54</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#041e42">롯데</span></span></div>
+      <div class="clc-id"><b class="clc-nm">고승민</b><small class="clc-tm">롯데 · 2루</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard sel" data-card="kf91a7c" data-sk="set" data-k="sel" data-v="kf91a7c" aria-label="천재환, A등급, 중견수, 종합 54"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>54</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">천재환</b><small class="clc-tm">NC · 중견</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="kd74e48" data-sk="set" data-k="sel" data-v="kd74e48" aria-label="블레인, C+등급, 1루수, 종합 48"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>48</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">블레인</b><small class="clc-tm">NC · 1루</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="k5f2521" data-sk="set" data-k="sel" data-v="k5f2521" aria-label="최정원, C+등급, 중견수, 종합 48"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>48</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">최정원</b><small class="clc-tm">NC · 중견</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="k59c3df" data-sk="set" data-k="sel" data-v="k59c3df" aria-label="안중열, C+등급, 포수, 종합 48"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>48</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">안중열</b><small class="clc-tm">NC · 포수</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="kae8eb0" data-sk="set" data-k="sel" data-v="kae8eb0" aria-label="한석현, C등급, 중견수, 종합 47"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C</b><span class="clc-gi" style="--gx:0;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>47</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">한석현</b><small class="clc-tm">NC · 중견</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="k70ebac" data-sk="set" data-k="sel" data-v="k70ebac" aria-label="박시원, C등급, 중견수, 종합 47"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C</b><span class="clc-gi" style="--gx:0;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>47</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">박시원</b><small class="clc-tm">NC · 중견</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="kcb8dc3" data-sk="set" data-k="sel" data-v="kcb8dc3" aria-label="권희동, C-등급, 우익수, 종합 46"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>46</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">권희동</b><small class="clc-tm">NC · 우익</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard" data-card="k889dfa" data-sk="set" data-k="sel" data-v="k889dfa" aria-label="김한별, D+등급, 2루수, 종합 44"><div class="clc l-D k-b mini" style="--gc:#7c8796;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">D<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>44</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#315288">NC</span></span></div>
+      <div class="clc-id"><b class="clc-nm">김한별</b><small class="clc-tm">NC · 2루</small></div>
+      
+      </div></div></button><button type="button" class="cl-tcard used" data-card="kf7d0dd" data-sk="set" data-k="sel" data-v="kf7d0dd" aria-label="힐리어드, S+등급, 중견수, 종합 66, 명단에 있음"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>66</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#1a1a1a">KT</span></span></div>
+      <div class="clc-id"><b class="clc-nm">힐리어드</b><small class="clc-tm">KT · 중견</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k91c7cf" data-sk="set" data-k="sel" data-v="k91c7cf" aria-label="나성범, S등급, 우익수, 종합 59, 명단에 있음"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S</b><span class="clc-gi" style="--gx:1;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>59</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#ea0029">KIA</span></span></div>
+      <div class="clc-id"><b class="clc-nm">나성범</b><small class="clc-tm">KIA · 우익</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k023ede" data-sk="set" data-k="sel" data-v="k023ede" aria-label="한동희, S등급, 3루수, 종합 59, 명단에 있음"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S</b><span class="clc-gi" style="--gx:1;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>59</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#041e42">롯데</span></span></div>
+      <div class="clc-id"><b class="clc-nm">한동희</b><small class="clc-tm">롯데 · 3루</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k9d5fd9" data-sk="set" data-k="sel" data-v="k9d5fd9" aria-label="디아즈, S-등급, 1루수, 종합 58, 명단에 있음"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>58</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">디아즈</b><small class="clc-tm">삼성 · 1루</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k3818a8" data-sk="set" data-k="sel" data-v="k3818a8" aria-label="김지찬, A+등급, 중견수, 종합 57, 명단에 있음"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>57</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">김지찬</b><small class="clc-tm">삼성 · 중견</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="kd90d3f" data-sk="set" data-k="sel" data-v="kd90d3f" aria-label="카스트로, S-등급, 좌익수, 종합 57, 명단에 있음"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>57</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#ea0029">KIA</span></span></div>
+      <div class="clc-id"><b class="clc-nm">카스트로</b><small class="clc-tm">KIA · 좌익</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k6c3f9c" data-sk="set" data-k="sel" data-v="k6c3f9c" aria-label="류지혁, B+등급, 2루수, 종합 55, 명단에 있음"><div class="clc l-B k-b mini" style="--gc:#0f9fa8;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">B<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:3;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">류지혁</b><small class="clc-tm">삼성 · 2루</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k0052df" data-sk="set" data-k="sel" data-v="k0052df" aria-label="문정빈, A등급, 1루수, 종합 54, 명단에 있음"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>54</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">문정빈</b><small class="clc-tm">LG · 1루</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k45581f" data-sk="set" data-k="sel" data-v="k45581f" aria-label="이재현, A등급, 유격수, 종합 54, 명단에 있음"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>54</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">이재현</b><small class="clc-tm">삼성 · 유격</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k827682" data-sk="set" data-k="sel" data-v="k827682" aria-label="한준수, A-등급, 포수, 종합 52, 명단에 있음"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>52</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#ea0029">KIA</span></span></div>
+      <div class="clc-id"><b class="clc-nm">한준수</b><small class="clc-tm">KIA · 포수</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="k11103a" data-sk="set" data-k="sel" data-v="k11103a" aria-label="최형우, A-등급, 지명타자, 종합 52, 명단에 있음"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>52</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">최형우</b><small class="clc-tm">삼성 · 지명</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button><button type="button" class="cl-tcard used" data-card="ke2f211" data-sk="set" data-k="sel" data-v="ke2f211" aria-label="이지영, C등급, 포수, 종합 47, 명단에 있음"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C</b><span class="clc-gi" style="--gx:0;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>47</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#ce0e2d">SSG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">이지영</b><small class="clc-tm">SSG · 포수</small></div>
+      
+      </div></div><em class="tc-in">명단</em></button></div></div></div>
+<h2>카드 열었을 때 (스크롤 없음)</h2><div class="pv-two"><div><div class="cl-view"><span class="cl-nav">‹</span><div class="cl-flipbox" style="--gc:#d9a21b;width:min(280px,60vw)"><div class="clc l-S k-p big" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>투수</small></span><img class="clc-fig p" src="img/card-pitcher.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>80</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#131230">두산</span></span></div>
+      <div class="clc-id"><b class="clc-nm">곽빈</b><small class="clc-tm">두산 · 선발</small></div>
+      <div class="clc-bars"><span class="clb"><i>구속</i><em><u style="width:70%"></u></em><b>151</b></span><span class="clb"><i>제구</i><em><u style="width:71%"></u></em><b>70</b></span><span class="clb"><i>구위</i><em><u style="width:84%"></u></em><b>83</b></span><span class="clb"><i>체력</i><em><u style="width:78%"></u></em><b>90</b></span></div>
+      </div></div><div class="cl-ov"><dl class="cl-info"><div><dt>구단</dt><dd>두산</dd></div><div><dt>포지션</dt><dd>선발 투수</dd></div><div><dt>던지는 손</dt><dd>오른손</dd></div><div><dt>등급</dt><dd>S+등급 (능력 최고값 90)</dd></div><div><dt>강화</dt><dd>2단계, 재료 1개</dd></div><div><dt>계약</dt><dd>24경기 남음</dd></div><div><dt>지금</dt><dd>마무리</dd></div></dl><div class="cl-pt"><span>직구</span><span>포크</span><span>투심</span><span>체인지업</span></div><h4>2026 정규 시즌 기록</h4><div class="cl-rec"><span><b>27</b><i>경기</i></span><span><b>161.0</b><i>이닝</i></span><span><b>11</b><i>승</i></span><span><b>7</b><i>패</i></span><span><b>0</b><i>세이브</i></span><span><b>0</b><i>홀드</i></span><span><b>197</b><i>삼진</i></span><span><b>2.24</b><i>평균자책점</i></span><span><b>1.04</b><i>WHIP</i></span></div></div></div><span class="cl-nav">›</span></div><p class="cl-hint">카드를 누르면 자세한 내용이 나옵니다</p><div class="cl-tools"><span class="cl-tb"><b>강화</b><small>2단계 · 재료 1</small></span><span class="cl-tb"><b>팔기</b><small>600코인</small></span><span class="cl-tb"><b>카드 모음</b></span></div></div><div><div class="cl-view"><span class="cl-nav">‹</span><div class="cl-flipbox on" style="--gc:#d9a21b;width:min(280px,60vw)"><div class="clc l-S k-p big" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>투수</small></span><img class="clc-fig p" src="img/card-pitcher.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>80</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#131230">두산</span></span></div>
+      <div class="clc-id"><b class="clc-nm">곽빈</b><small class="clc-tm">두산 · 선발</small></div>
+      <div class="clc-bars"><span class="clb"><i>구속</i><em><u style="width:70%"></u></em><b>151</b></span><span class="clb"><i>제구</i><em><u style="width:71%"></u></em><b>70</b></span><span class="clb"><i>구위</i><em><u style="width:84%"></u></em><b>83</b></span><span class="clb"><i>체력</i><em><u style="width:78%"></u></em><b>90</b></span></div>
+      </div></div><div class="cl-ov"><dl class="cl-info"><div><dt>구단</dt><dd>두산</dd></div><div><dt>포지션</dt><dd>선발 투수</dd></div><div><dt>던지는 손</dt><dd>오른손</dd></div><div><dt>등급</dt><dd>S+등급 (능력 최고값 90)</dd></div><div><dt>강화</dt><dd>2단계, 재료 1개</dd></div><div><dt>계약</dt><dd>24경기 남음</dd></div><div><dt>지금</dt><dd>마무리</dd></div></dl><div class="cl-pt"><span>직구</span><span>포크</span><span>투심</span><span>체인지업</span></div><h4>2026 정규 시즌 기록</h4><div class="cl-rec"><span><b>27</b><i>경기</i></span><span><b>161.0</b><i>이닝</i></span><span><b>11</b><i>승</i></span><span><b>7</b><i>패</i></span><span><b>0</b><i>세이브</i></span><span><b>0</b><i>홀드</i></span><span><b>197</b><i>삼진</i></span><span><b>2.24</b><i>평균자책점</i></span><span><b>1.04</b><i>WHIP</i></span></div></div></div><span class="cl-nav">›</span></div><p class="cl-hint">카드를 다시 누르면 그림으로 돌아갑니다</p><div class="cl-tools"><span class="cl-tb"><b>강화</b><small>2단계 · 재료 1</small></span><span class="cl-tb"><b>팔기</b><small>600코인</small></span><span class="cl-tb"><b>카드 모음</b></span></div></div></div>
+<h2>등급 D부터 SS까지, +와 −</h2><div class="cl-gal pv-gr"><div class="cl-gcell"><div class="clc l-SS k-b mini" style="--gc:#f5c542;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">SS<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>73</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">오스틴</b><small class="clc-tm">LG · 1루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-SS k-b mini" style="--gc:#f5c542;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">SS</b><span class="clc-gi" style="--gx:0;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>73</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#ea0029">KIA</span></span></div>
+      <div class="clc-id"><b class="clc-nm">김도영</b><small class="clc-tm">KIA · 3루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-SS k-b mini" style="--gc:#f5c542;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">SS<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:0;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>70</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#074ca1">삼성</span></span></div>
+      <div class="clc-id"><b class="clc-nm">구자욱</b><small class="clc-tm">삼성 · 좌익</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>61</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#fc4e00">한화</span></span></div>
+      <div class="clc-id"><b class="clc-nm">페라자</b><small class="clc-tm">한화 · 우익</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S</b><span class="clc-gi" style="--gx:1;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>60</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#1a1a1a">KT</span></span></div>
+      <div class="clc-id"><b class="clc-nm">안현민</b><small class="clc-tm">KT · 우익</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-S k-b mini" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>56</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#fc4e00">한화</span></span></div>
+      <div class="clc-id"><b class="clc-nm">강백호</b><small class="clc-tm">한화 · 지명</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>58</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#fc4e00">한화</span></span></div>
+      <div class="clc-id"><b class="clc-nm">문현빈</b><small class="clc-tm">한화 · 중견</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>53</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">송찬의</b><small class="clc-tm">LG · 좌익</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-A k-b mini" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:2;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>51</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#fc4e00">한화</span></span></div>
+      <div class="clc-id"><b class="clc-nm">김태연</b><small class="clc-tm">한화 · 1루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-B k-b mini" style="--gc:#0f9fa8;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">B<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:3;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">박해민</b><small class="clc-tm">LG · 중견</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-B k-b mini" style="--gc:#0f9fa8;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">B</b><span class="clc-gi" style="--gx:3;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>50</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#fc4e00">한화</span></span></div>
+      <div class="clc-id"><b class="clc-nm">심우준</b><small class="clc-tm">한화 · 유격</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-B k-b mini" style="--gc:#0f9fa8;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">B<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:3;--gy:0"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>49</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">오지환</b><small class="clc-tm">LG · 유격</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>48</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">문보경</b><small class="clc-tm">LG · 3루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C</b><span class="clc-gi" style="--gx:0;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>47</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#fc4e00">한화</span></span></div>
+      <div class="clc-id"><b class="clc-nm">황영묵</b><small class="clc-tm">한화 · 2루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-C k-b mini" style="--gc:#ea7a1a;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">C<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:0;--gy:1"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>46</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">구본혁</b><small class="clc-tm">LG · 유격</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-D k-b mini" style="--gc:#7c8796;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">D<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:1"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>44</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">신민재</b><small class="clc-tm">LG · 2루</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-D k-b mini" style="--gc:#7c8796;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">D</b><span class="clc-gi" style="--gx:1;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>43</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">이주헌</b><small class="clc-tm">LG · 포수</small></div>
+      
+      </div></div></div><div class="cl-gcell"><div class="clc l-D k-b mini" style="--gc:#7c8796;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">D<i class="clc-sg">−</i></b><span class="clc-gi" style="--gx:1;--gy:1"></span><span class="clc-gs" style="--gx:3;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>42</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">홍창기</b><small class="clc-tm">LG · 우익</small></div>
+      
+      </div></div></div></div>
+<h2>뽑기 등장 장면 (누르면 다시 봅니다)</h2><div class="pv-fxb"><button onclick="play('ap')">A 투수</button><button onclick="play('ab')">A 타자</button><button onclick="play('sp')">S 투수</button><button onclick="play('sb')">S 타자</button><button onclick="play('ssp')">SS 투수</button><button onclick="play('ssb')">SS 타자</button></div><div id="fxbox" class="pv-fx"></div>
+<script>const CARDS10="<div class=\"clc l-SS k-b flip mini\" style=\"--gc:#f5c542;--fd:1.5s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">SS<i class=\"clc-sg\">+</i></b><span class=\"clc-gi\" style=\"--gx:0;--gy:0\"></span><span class=\"clc-gs\" style=\"--gx:2;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>73</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">오스틴</b><small class=\"clc-tm\">LG · 1루</small></div>\n      \n      </div></div><div class=\"clc l-S k-b flip mini\" style=\"--gc:#d9a21b;--fd:1.62s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">S<i class=\"clc-sg\">+</i></b><span class=\"clc-gi\" style=\"--gx:1;--gy:0\"></span><span class=\"clc-gs\" style=\"--gx:2;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>61</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#fc4e00\">한화</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">페라자</b><small class=\"clc-tm\">한화 · 우익</small></div>\n      \n      </div></div><div class=\"clc l-A k-b flip mini\" style=\"--gc:#b3122e;--fd:1.74s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">A<i class=\"clc-sg\">+</i></b><span class=\"clc-gi\" style=\"--gx:2;--gy:0\"></span><span class=\"clc-gs\" style=\"--gx:2;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>58</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#fc4e00\">한화</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">문현빈</b><small class=\"clc-tm\">한화 · 중견</small></div>\n      \n      </div></div><div class=\"clc l-A k-b flip mini\" style=\"--gc:#b3122e;--fd:1.8599999999999999s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">A</b><span class=\"clc-gi\" style=\"--gx:2;--gy:0\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>53</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">송찬의</b><small class=\"clc-tm\">LG · 좌익</small></div>\n      \n      </div></div><div class=\"clc l-B k-b flip mini\" style=\"--gc:#0f9fa8;--fd:1.98s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">B<i class=\"clc-sg\">−</i></b><span class=\"clc-gi\" style=\"--gx:3;--gy:0\"></span><span class=\"clc-gs\" style=\"--gx:3;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>49</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">오지환</b><small class=\"clc-tm\">LG · 유격</small></div>\n      \n      </div></div><div class=\"clc l-B k-b flip mini\" style=\"--gc:#0f9fa8;--fd:2.1s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">B<i class=\"clc-sg\">−</i></b><span class=\"clc-gi\" style=\"--gx:3;--gy:0\"></span><span class=\"clc-gs\" style=\"--gx:3;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>49</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">천성호</b><small class=\"clc-tm\">LG · 3루</small></div>\n      \n      </div></div><div class=\"clc l-C k-b flip mini\" style=\"--gc:#ea7a1a;--fd:2.2199999999999998s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">C<i class=\"clc-sg\">+</i></b><span class=\"clc-gi\" style=\"--gx:0;--gy:1\"></span><span class=\"clc-gs\" style=\"--gx:2;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>48</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">문보경</b><small class=\"clc-tm\">LG · 3루</small></div>\n      \n      </div></div><div class=\"clc l-C k-b flip mini\" style=\"--gc:#ea7a1a;--fd:2.34s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">C<i class=\"clc-sg\">+</i></b><span class=\"clc-gi\" style=\"--gx:0;--gy:1\"></span><span class=\"clc-gs\" style=\"--gx:2;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>48</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">박동원</b><small class=\"clc-tm\">LG · 포수</small></div>\n      \n      </div></div><div class=\"clc l-D k-b flip mini\" style=\"--gc:#7c8796;--fd:2.46s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">D</b><span class=\"clc-gi\" style=\"--gx:1;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>43</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">이주헌</b><small class=\"clc-tm\">LG · 포수</small></div>\n      \n      </div></div><div class=\"clc l-D k-b flip mini\" style=\"--gc:#7c8796;--fd:2.58s\" aria-hidden=\"true\"><span class=\"clc-bk\"></span>\n    <div class=\"clc-in\">\n      <div class=\"clc-stage\"><span class=\"clc-plate\"><b class=\"clc-ltr\">D<i class=\"clc-sg\">−</i></b><span class=\"clc-gi\" style=\"--gx:1;--gy:1\"></span><span class=\"clc-gs\" style=\"--gx:3;--gy:1\"></span><small>타자</small></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\">\n        <span class=\"clc-ovr\"><b>42</b><i>종합</i></span><span class=\"clc-tr\"><span class=\"clc-team\" style=\"--tm:#c30452\">LG</span></span></div>\n      <div class=\"clc-id\"><b class=\"clc-nm\">홍창기</b><small class=\"clc-tm\">LG · 우익</small></div>\n      \n      </div></div>";const FXS={"ap":"<div class=\"cl-fx fx-a fx-pitch\" style=\"--gc:#b3122e\"><span class=\"fx-rays\"></span><span class=\"fx-ground\"></span><img class=\"clc-fig p\" src=\"img/card-pitcher.webp\" alt=\"\" decoding=\"async\"><span class=\"fx-ball\"></span><span class=\"fx-trail\"></span><b class=\"fx-ltr\">A</b><span class=\"fx-name\">안우진</span><small class=\"fx-skip\">누르면 넘어갑니다</small></div>","ab":"<div class=\"cl-fx fx-a fx-bat\" style=\"--gc:#b3122e\"><span class=\"fx-rays\"></span><span class=\"fx-ground\"></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\"><span class=\"fx-ball\"></span><span class=\"fx-trail\"></span><b class=\"fx-ltr\">A</b><span class=\"fx-name\">박민우</span><small class=\"fx-skip\">누르면 넘어갑니다</small></div>","sp":"<div class=\"cl-fx fx-s fx-pitch\" style=\"--gc:#d9a21b\"><span class=\"fx-rays\"></span><span class=\"fx-ground\"></span><img class=\"clc-fig p\" src=\"img/card-pitcher.webp\" alt=\"\" decoding=\"async\"><span class=\"fx-ball\"></span><span class=\"fx-trail\"></span><b class=\"fx-ltr\">S</b><span class=\"fx-name\">곽빈</span><small class=\"fx-skip\">누르면 넘어갑니다</small></div>","sb":"<div class=\"cl-fx fx-s fx-bat\" style=\"--gc:#d9a21b\"><span class=\"fx-rays\"></span><span class=\"fx-ground\"></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\"><span class=\"fx-ball\"></span><span class=\"fx-trail\"></span><b class=\"fx-ltr\">S</b><span class=\"fx-name\">힐리어드</span><small class=\"fx-skip\">누르면 넘어갑니다</small></div>","ssp":"<div class=\"cl-fx fx-ss fx-pitch\" style=\"--gc:#f5c542\"><span class=\"fx-rays\"></span><span class=\"fx-ground\"></span><img class=\"clc-fig p\" src=\"img/card-pitcher.webp\" alt=\"\" decoding=\"async\"><span class=\"fx-ball\"></span><span class=\"fx-trail\"></span><b class=\"fx-ltr\">SS</b><span class=\"fx-name\">아빌라</span><small class=\"fx-skip\">누르면 넘어갑니다</small></div>","ssb":"<div class=\"cl-fx fx-ss fx-bat\" style=\"--gc:#f5c542\"><span class=\"fx-rays\"></span><span class=\"fx-ground\"></span><img class=\"clc-fig b\" src=\"img/card-batter.webp\" alt=\"\" decoding=\"async\"><span class=\"fx-ball\"></span><span class=\"fx-trail\"></span><b class=\"fx-ltr\">SS</b><span class=\"fx-name\">오스틴</span><small class=\"fx-skip\">누르면 넘어갑니다</small></div>"};function play(k){const b=document.getElementById('fxbox');b.innerHTML='';requestAnimationFrame(()=>{b.innerHTML=FXS[k];});}</script>
+<h2>(이전 시안) 카드를 눌렀을 때 (투수)</h2><div class="cl-zoom" style="--gc:#d9a21b"><div class="clc l-S k-p big" style="--gc:#d9a21b;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">S<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:1;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>투수</small></span><img class="clc-fig p" src="img/card-pitcher.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>80</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#131230">두산</span></span></div>
+      <div class="clc-id"><b class="clc-nm">곽빈</b><small class="clc-tm">두산 · 선발</small></div>
+      <div class="clc-bars"><span class="clb"><i>구속</i><em><u style="width:70%"></u></em><b>151</b></span><span class="clb"><i>제구</i><em><u style="width:71%"></u></em><b>70</b></span><span class="clb"><i>구위</i><em><u style="width:84%"></u></em><b>83</b></span><span class="clb"><i>체력</i><em><u style="width:78%"></u></em><b>90</b></span></div>
+      </div></div><div class="cl-det"><dl class="cl-info"><div><dt>구단</dt><dd>두산</dd></div><div><dt>포지션</dt><dd>선발 투수</dd></div><div><dt>던지는 손</dt><dd>오른손</dd></div><div><dt>등급</dt><dd>S+등급 (능력 최고값 90)</dd></div><div><dt>강화</dt><dd>2단계, 재료 1개</dd></div><div><dt>계약</dt><dd>24경기 남음</dd></div><div><dt>지금</dt><dd>마무리</dd></div></dl><div class="cl-pt"><span>직구</span><span>포크</span><span>투심</span><span>체인지업</span></div><h4>2026 정규 시즌 기록</h4><div class="cl-rec"><span><b>27</b><i>경기</i></span><span><b>161.0</b><i>이닝</i></span><span><b>11</b><i>승</i></span><span><b>7</b><i>패</i></span><span><b>0</b><i>세이브</i></span><span><b>0</b><i>홀드</i></span><span><b>197</b><i>삼진</i></span><span><b>2.24</b><i>평균자책점</i></span><span><b>1.04</b><i>WHIP</i></span></div></div></div><div class="pv-btns"><span>앞 카드</span><span>다음 카드</span><span>강화 600</span><span>팔기</span><span>카드 모음</span></div>
+<h2>카드를 눌렀을 때 (타자)</h2><div class="cl-zoom" style="--gc:#f5c542"><div class="clc l-SS k-b big" style="--gc:#f5c542;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">SS<i class="clc-sg">+</i></b><span class="clc-gi" style="--gx:0;--gy:0"></span><span class="clc-gs" style="--gx:2;--gy:1"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>73</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#c30452">LG</span></span></div>
+      <div class="clc-id"><b class="clc-nm">오스틴</b><small class="clc-tm">LG · 1루</small></div>
+      <div class="clc-bars"><span class="clb"><i>컨택</i><em><u style="width:80%"></u></em><b>79</b></span><span class="clb"><i>파워</i><em><u style="width:100%"></u></em><b>99</b></span><span class="clb"><i>선구안</i><em><u style="width:68%"></u></em><b>67</b></span><span class="clb"><i>스피드</i><em><u style="width:46%"></u></em><b>46</b></span><span class="clb"><i>수비</i><em><u style="width:43%"></u></em><b>43</b></span></div>
+      </div></div><div class="cl-det"><dl class="cl-info"><div><dt>구단</dt><dd>LG</dd></div><div><dt>포지션</dt><dd>1루수 (지명타자도 봄)</dd></div><div><dt>치는 손</dt><dd>왼손</dd></div><div><dt>등급</dt><dd>SS+등급 (능력 최고값 99)</dd></div><div><dt>강화</dt><dd>0단계</dd></div><div><dt>계약</dt><dd>31경기 남음</dd></div><div><dt>지금</dt><dd>3번 타자</dd></div><div><dt>상태</dt><dd>깜짝 활약 2경기</dd></div></dl><h4>2026 정규 시즌 기록</h4><div class="cl-rec"><span><b>141</b><i>경기</i></span><span><b>.340</b><i>타율</i></span><span><b>41</b><i>홈런</i></span><span><b>127</b><i>타점</i></span><span><b>5</b><i>도루</i></span><span><b>.435</b><i>출루율</i></span><span><b>.651</b><i>장타율</i></span><span><b>1.086</b><i>OPS</i></span></div></div></div><div class="pv-btns"><span>앞 카드</span><span>다음 카드</span><span>강화 600</span><span>팔기</span><span>카드 모음</span></div>
+<h2>가상 유망주</h2><div class="cl-zoom" style="--gc:#b3122e"><div class="clc l-A k-b big" style="--gc:#b3122e;--fd:0s" aria-hidden="true">
+    <div class="clc-in">
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">A</b><span class="clc-gi" style="--gx:2;--gy:0"></span><small>타자</small></span><img class="clc-fig b" src="img/card-batter.webp" alt="" decoding="async">
+        <span class="clc-ovr"><b>55</b><i>종합</i></span><span class="clc-tr"><span class="clc-team" style="--tm:#6b7280">유망주</span></span></div>
+      <div class="clc-id"><b class="clc-nm">한빛솔</b><small class="clc-tm">가상 유망주 · 유격</small></div>
+      <div class="clc-bars"><span class="clb"><i>컨택</i><em><u style="width:59%"></u></em><b>58</b></span><span class="clb"><i>파워</i><em><u style="width:40%"></u></em><b>40</b></span><span class="clb"><i>선구안</i><em><u style="width:53%"></u></em><b>52</b></span><span class="clb"><i>스피드</i><em><u style="width:75%"></u></em><b>74</b></span><span class="clb"><i>수비</i><em><u style="width:67%"></u></em><b>66</b></span></div>
+      </div></div><div class="cl-det"><dl class="cl-info"><div><dt>구단</dt><dd>가상 유망주</dd></div><div><dt>포지션</dt><dd>유격수</dd></div><div><dt>치는 손</dt><dd>오른손</dd></div><div><dt>등급</dt><dd>A등급 (능력 최고값 82)</dd></div><div><dt>강화</dt><dd>1단계</dd></div><div><dt>계약</dt><dd>40경기 남음</dd></div><div><dt>지금</dt><dd>후보 2</dd></div></dl><p class="cl-fic">가상 유망주라 실제 기록이 없습니다.</p></div></div></body></html>
