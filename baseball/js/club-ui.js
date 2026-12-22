@@ -33,12 +33,12 @@ function clubIntroScreen(){
       { n:2, t:'코인 얻는 방법', act: v => note(coinHowLines(), v) },
       { n:9, t:'처음 화면으로', act: v => go(homeScreen, v) }] };
 }
-const coinHowLines = () => [`온라인 대전에서 이기면 ${COIN_RULE.onlineWin}코인, 지거나 비기면 ${COIN_RULE.onlineOther}코인.`, `혼자 하기에서 이기면 ${COIN_RULE.soloWin}코인 (하루 ${COIN_RULE.soloMax}번까지).`,
+const coinHowLines = () => [`선수 육성은 1군 경기마다 ${COIN_PLAY.cr.g}코인에 안타 ${COIN_PLAY.cr.h}, 홈런 ${COIN_PLAY.cr.hr}, 도루 ${COIN_PLAY.cr.sb}, 승리 ${COIN_PLAY.cr.w}, 세이브 ${COIN_PLAY.cr.sv}, 홀드 ${COIN_PLAY.cr.hd}코인을 더 줍니다. 퓨처스리그는 경기마다 ${COIN_PLAY.mi.g}코인부터.`, `수상: MVP ${awardCoin('MVP')}, 신인왕 ${awardCoin('신인왕')}, 골든글러브 ${awardCoin('골든글러브')}, 타이틀 ${awardCoin('홈런왕')}, 우승 ${COIN_PLAY.champ}코인.`, `리그는 우리 팀이 이길 때마다 ${COIN_PLAY.lgWin}코인, 정규 시즌 1위 ${COIN_PLAY.lgFirst}, 우승 ${COIN_PLAY.lgChamp}코인.`, `업적 배지는 하나에 ${COIN_PLAY.badge}코인, 우승·MVP·명예의 전당·노히트 노런·퍼펙트게임·사이클링 히트는 ${COIN_PLAY.badgeBig}코인.`, `온라인 대전에서 이기면 ${COIN_RULE.onlineWin}코인, 지거나 비기면 ${COIN_RULE.onlineOther}코인.`, `혼자 하기에서 이기면 ${COIN_RULE.soloWin}코인 (하루 ${COIN_RULE.soloMax}번까지).`,
   `미니게임을 끝까지 하면 ${COIN_RULE.mini}코인 (하루 ${COIN_RULE.miniMax}번까지).`, `하루 처음 들어오면 ${COIN_RULE.daily}코인.`];
 function clubHomeScreen(){
   if(!CLUB) return clubIntroScreen();
-  const daily = coinDaily(), C = CLUB, mk = C.market && C.market.list.length, nn = C.news.length, pd = (C.pendDup || []).length;
-  const note = [daily, pd ? `같은 카드 ${pd}장을 어떻게 할지 아직 정하지 않았습니다.` : '', nn ? `구단 소식 ${nn}건이 답을 기다립니다.` : '', mk ? '이적시장이 열려 있습니다. 다음 경기 전까지 열려 있습니다.' : `이적시장은 ${Math.max(0, (C.nextMarket || MARKET_EVERY) - C.games)}경기 뒤에 열립니다.`].filter(Boolean);
+  const daily = coinDaily(), sync = coinSync().lines.join(' '), C = CLUB, mk = C.market && C.market.list.length, nn = C.news.length, pd = (C.pendDup || []).length;
+  const note = [daily, sync, pd ? `같은 카드 ${pd}장을 어떻게 할지 아직 정하지 않았습니다.` : '', nn ? `구단 소식 ${nn}건이 답을 기다립니다.` : '', mk ? '이적시장이 열려 있습니다. 다음 경기 전까지 열려 있습니다.' : `이적시장은 ${Math.max(0, (C.nextMarket || MARKET_EVERY) - C.games)}경기 뒤에 열립니다.`].filter(Boolean);
   return { kind:'cl-home', q:`${C.name}. 가진 코인 ${coins()}개. 무엇을 할까요?`, note, back: v => go(homeScreen, v), opts:[
     { n:1, key:'draw', t:'선수 뽑기', s:`기본 팩 ${PACKS.one.price}코인, 묶음 팩 ${PACKS.ten.price}코인, 포지션 팩 ${PACKS.pos.price}코인. 확률을 보고 뽑습니다.`, act: v => go(drawScreen, v) },
     { n:10, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, s:'강화 재료로 둘지 코인으로 바꿀지 고릅니다.', act: v => go(dupScreen, v) },
@@ -253,7 +253,7 @@ function clubOnGameEnd(G){
       if(first && G.teams[my].grown === 'club' && CLUB) clubAfterGame(res).forEach(line);
       return out;
     }
-    if(G.league || G.career || G.allstar) return out;
+    if(G.league || G.career || G.allstar){ coinDaily(); coinSync().lines.forEach(line); return out; }   // 육성·리그: 늘어난 기록만큼 코인
     const hi = G.ctrl.indexOf('human');
     if(hi < 0 || G.ctrl.filter(x => x === 'human').length !== 1) return out;
     const a = runsOf(G.teams[hi]), b = runsOf(G.teams[1 - hi]), res = a > b ? 'W' : a < b ? 'L' : 'D';

@@ -134,6 +134,72 @@ function coinOnline(id, res){
   return `온라인 대전 코인 ${d}개를 받았습니다. 가진 코인 ${n}.`;
 }
 
+/* ---------- 육성 · 리그 · 업적으로 받는 코인 (장부 방식) ----------
+   저장에 남은 기록으로 "지금까지 받을 코인 합계"를 자리(키)마다 셈하고, 이미 준 만큼(coin.paid[키])을 빼고 줌.
+   그래서 예전에 한 것도 처음 한 번 계산해 주고(소급), 그 뒤로는 늘어난 만큼만 줌. 같은 기록으로 두 번 받지 않음 */
+const COIN_PLAY = {
+  cr:{ g:10, h:3, hr:10, sb:3, w:20, sv:15, hd:8 },        // 육성 1군 (경기·안타·홈런·도루·승·세이브·홀드)
+  mi:{ g:5, h:1, hr:4, w:8, sv:5 },                         // 육성 퓨처스리그
+  aw:[[/한국시리즈 MVP$/, 300], [/MVP$/, 500], [/신인왕$/, 300], [/골든글러브$/, 200], [/올스타전 MVP$/, 100], [/홈런 더비 우승$/, 100], [/왕$|1위$|최다 안타$/, 150]],
+  champ:300, lgWin:5, lgFirst:200, lgChamp:500, badge:100, badgeBig:300,
+};
+const BADGE_BIG = ['champ', 'mvp', 'hof', 'perfect', 'nohit', 'cycle'];
+const awardCoin = a => { const m = COIN_PLAY.aw.find(([re]) => re.test(a)); return m ? m[1] : 0; };
+const badgeCoin = B => Object.keys(B || {}).reduce((t, id) => t + (BADGE_BIG.includes(id) ? COIN_PLAY.badgeBig : COIN_PLAY.badge), 0);
+// 저장마다 바뀌지 않는 번호 (처음 볼 때 붙여 저장)
+function saveCid(L, src){
+  if(!L.cid){ L.cid = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); try{ ls.set(src === 'career' ? 'bb_career' : 'bb_league', L); }catch(e){} }
+  return L.cid;
+}
+// 지금 기록에서 받을 코인: [{ k:키, v:합계, t:이름 }]
+function coinLedger(){
+  const out = [], add = (k, v, t) => { if(v > 0) out.push({ k, v: Math.round(v), t }); };
+  const peek = src => { try{ return typeof peekL === 'function' ? peekL(src) : null; }catch(e){ return null; } };
+  const C = peek('career');
+  if(C && C.career){
+    const c = C.career, id = saveCid(C, 'career') + ':' + c.id, p = (typeof badgeMe === 'function' ? badgeMe(C) : null) || c.p || {};
+    const pit = p.pos === 'P', cs = p.cs || {}, ss = c.where === 'minor' ? {} : p.ss || {}, tot = k => (cs[k] || 0) + (ss[k] || 0), R = COIN_PLAY.cr;
+    add(`cr:${id}:1`, tot('g') * R.g + (pit ? tot('w') * R.w + tot('sv') * R.sv + tot('hd') * R.hd : tot('h') * R.h + tot('hr') * R.hr + tot('sb') * R.sb), '선수 육성 1군 경기와 성적');
+    const m = c.minor || {}, M = COIN_PLAY.mi;
+    add(`cr:${id}:mi${C.season}`, (m.g || 0) * M.g + (pit ? (m.w || 0) * M.w + (m.sv || 0) * M.sv : (m.h || 0) * M.h + (m.hr || 0) * M.hr), '선수 육성 퓨처스리그');
+    add(`cr:${id}:aw`, (p.awards || []).reduce((t, a) => t + awardCoin(a), 0) + (c.ksWins || []).length * COIN_PLAY.champ, '선수 육성 수상과 우승');
+    add(`cr:${id}:bd`, badgeCoin(c.badges), '선수 육성 업적 배지');
+  }
+  const L = peek('league');
+  if(L && L.teams && L.my){
+    const id = saveCid(L, 'league');
+    (L.history || []).forEach(h => { const y = h.my || {}; add(`lg:${id}:s${h.season}`, (y.w || 0) * COIN_PLAY.lgWin + (y.rank === 1 ? COIN_PLAY.lgFirst : 0) + (h.champ === L.my ? COIN_PLAY.lgChamp : 0), '리그 우리 팀 성적'); });
+    const T = L.teams[L.my] || {};
+    add(`lg:${id}:s${L.season}`, (T.w || 0) * COIN_PLAY.lgWin + (L.phase === 'done' && L.champ === L.my ? COIN_PLAY.lgChamp : 0), '리그 우리 팀 성적');
+    add(`lg:${id}:bd`, badgeCoin(L.badges), '리그 업적 배지');
+  }
+  return out;
+}
+// 장부를 맞춤: 늘어난 만큼 코인을 줌. 돌려주는 값: { n:받은 코인, lines:[안내] }
+function coinSync(){
+  const c = coinState(), paid = c.paid || (c.paid = {}), got = {};
+  let n = 0;
+  coinLedger().forEach(x => { const d = x.v - (paid[x.k] || 0); if(d > 0){ paid[x.k] = x.v; n += d; got[x.t] = (got[x.t] || 0) + d; } });
+  const lines = [];
+  // 처음 한 번: 이 기기에 남은 온라인 대전·미니게임 기록도 계산해 줌 (오늘 이미 받은 몫은 뺌)
+  if(!c.retro){
+    c.retro = Date.now();
+    let on = 0; try{ const vs = ls.get('bb_rkvs', {}) || {}; Object.values(vs).forEach(o => { on += (o.w || 0) * COIN_RULE.onlineWin + ((o.l || 0) + (o.d || 0)) * COIN_RULE.onlineOther; }); }catch(e){}
+    const paidOn = (c.log || []).filter(x => /^온라인 대전/.test(x.t)).reduce((t, x) => t + x.d, 0);
+    on = Math.max(0, on - paidOn);
+    let mi = 0; try{ Object.values(ls.get('bb_mini', {}) || {}).forEach(r => { mi += (r && r.plays || 0) * COIN_RULE.mini; }); }catch(e){}
+    mi = Math.max(0, mi - (c.log || []).filter(x => x.t === '미니게임').reduce((t, x) => t + x.d, 0));
+    if(on){ got['예전 온라인 대전'] = on; n += on; }
+    if(mi){ got['예전 미니게임'] = mi; n += mi; }
+    ls.set('bb_coin', c);
+    if(n){ coinAdd(n, '이때까지 한 기록'); lines.push(`이때까지 한 기록으로 ${n}코인을 받았습니다. ${Object.entries(got).map(([t, v]) => `${t} ${v}`).join(', ')}. 가진 코인 ${coins()}개.`); }
+    return { n, lines };
+  }
+  ls.set('bb_coin', c);
+  if(n){ coinAdd(n, Object.keys(got).join(', ')); lines.push(`${Object.entries(got).map(([t, v]) => `${t} ${v}코인`).join(', ')}을 받았습니다. 가진 코인 ${coins()}개.`); }
+  return { n, lines };
+}
+
 /* ---------- 내 구단 저장 ---------- */
 const CLUB_KEY = 'bb_club';
 const CLUB_COLORS = [['파랑', '#3b82f6'], ['빨강', '#ef4444'], ['주황', '#f97316'], ['노랑', '#facc15'], ['초록', '#22c55e'], ['청록', '#14b8a6'], ['하늘', '#38bdf8'], ['보라', '#8b5cf6'], ['분홍', '#ec4899'], ['회색', '#94a3b8']];
