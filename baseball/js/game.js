@@ -30,6 +30,7 @@ function loadSaved(){ const s = ls.get('bb_game', null); if(s && s.G) migrate('g
 const nightPick = () => SET.night === 'night' || (SET.night !== 'day' && ((h => h >= 18 || h < 6)(new Date().getHours())));
 function startGame(opts, via){
   G = newGame(opts);
+  if(opts.custom) G.custom = true;   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
   G.night = nightPick();
   GS.opts = opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
   UI.logG = null;

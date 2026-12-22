@@ -1,12 +1,11 @@
 'use strict';
 /* ===================== 온라인 대전: 키운 팀으로 하기 =====================
-   방장이 방 설정에서 '키운 팀 쓰기'를 켜면(cfg.grown), 두 사람이 이 기기의 리그 팀이나 선수 육성 팀(키운 선수 그대로)을 고를 수 있음.
+   방장이 방 설정에서 대전 종류를 커스텀으로 바꾸면(cfg.grown), 두 사람이 이 기기의 리그 팀이나 선수 육성 팀(키운 선수 그대로)을 고를 수 있음.
    - 명단(R = { key, grown:'league'|'career', bat:[9], bench:[], pit:[선발, 불펜…] })은 경기에 쓰는 칸만 남겨 보냄(rosterClean)
    - 방장 명단은 cfg.hr, 손님 명단은 cfg.gr에 JSON 글로 둠 (cfg는 방장만 씀)
    - 손님 명단은 손님 → 방장 선택 통로(act)로 나눠 보냄(한 조각 2000자 제한, 서버 규칙은 그대로). 방장 기기가 모아서 값 범위를 확인한 뒤 cfg.gr에 넣음
    - 경기 시작 때 명단이 있는 팀은 그 명단으로(engine.js rosterTeam), 없는 팀은 보통 팀으로 만듦. 키운 팀은 T.grown이 붙음
-   - 키운 팀 경기는 순위표 점수에 넣지 않음(RK_GROWN, 사용자 결정 전까지 기본 끔) */
-const RK_GROWN = false;
+   - 커스텀 방(cfg.grown)에서 한 경기는 일반 순위표가 아니라 커스텀 순위표에 들어감(net-rank.js rkCustomGame, 서버 players_c) */
 const GROWN_NAME = { league:'리그에서 키운 팀', career:'선수 육성 팀' };
 // 이 기기에서 고를 수 있는 키운 팀
 function grownSources(){

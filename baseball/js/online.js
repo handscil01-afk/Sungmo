@@ -109,7 +109,7 @@ function cfgSummary(){
   const hostName = NET.role === 'host' ? me : peer, guestName = NET.role === 'host' ? (NET.peer ? peer : '손님') : me;
   const order = s => s === 0 ? '먼저 공격' : '나중에 공격';
   return [`${MODE_NAME[c.mode] || '정밀 모드'}${c.mode === 'simple' ? (c.unit === 'pitch' ? '(공 하나씩)' : '(타석 한 번에)') : ''}, ${c.innings}이닝 경기입니다.`,
-    ...(c.grown ? ['키운 팀 쓰기가 켜져 있습니다. 팀 고르기에서 리그나 선수 육성에서 키운 팀을 고를 수 있습니다.'] : []),
+    c.grown ? '커스텀 대전입니다. 팀 고르기에서 리그나 선수 육성에서 키운 팀을 고를 수 있고, 결과는 커스텀 순위표에 들어갑니다.' : '일반 대전입니다. 보통 팀끼리 하고, 결과는 일반 순위표에 들어갑니다.',
     `${hostName}: ${c.grown && c.hr ? cfgTeamName(c, true) : teamLabel(c.hostTeam)}, ${order(c.hostSide)}.`,
     c.guestTeam ? `${guestName}: ${c.grown && c.gr ? cfgTeamName(c, false) : teamLabel(c.guestTeam)}, ${order(1 - c.hostSide)}.` : `${guestName}: 아직 팀을 고르지 않았습니다. ${order(1 - c.hostSide)}.`,
     ...(c.hostSide === 1 || c.guestTeam ? [`경기장: ${parkInfo(c.hostSide === 1 ? c.hostTeam : c.guestTeam).name}.`] : [])];
@@ -123,7 +123,7 @@ function lobbyScreen(){
   return { q, note: [...cfgSummary(), ...(typeof rankVsNote === 'function' ? rankVsNote() : [])], opts:[
     { n:1, t:'경기 시작', hide: !host || !peer || !c.guestTeam, act: v => netStartGame(v) },
     { n:6, t: myTeam ? `내 팀: ${c.grown ? cfgTeamName(c, host) : teamInfo(myTeam).name}` : '내 팀 고르기', s: '상대가 고른 팀 말고 하고 싶은 팀을 고릅니다.', act: v => go(host ? hostTeamScreen : guestTeamScreen, v) },
-    { n:7, t:'경기 설정 바꾸기', hide: !host, s:`${MODE_NAME[c.mode] || ''}, ${c.innings}이닝, ${c.hostSide === 0 ? '내가 먼저 공격' : '내가 나중에 공격'}, 키운 팀 ${c.grown ? '켬' : '끔'}`, act: v => go(roomCfgScreen, v) },
+    { n:7, t:'경기 설정 바꾸기', hide: !host, s:`${MODE_NAME[c.mode] || ''}, ${c.innings}이닝, ${c.hostSide === 0 ? '내가 먼저 공격' : '내가 나중에 공격'}, ${c.grown ? '커스텀 대전' : '일반 대전'}`, act: v => go(roomCfgScreen, v) },
     { n:2, t:'방 코드 다시 듣기', act: v => note([`방 코드는 ${spaced(NET.code)}입니다.`], v) },
     { n:3, t:'초대 링크 보내기', hide: !host, s:'카카오톡이나 문자로 링크를 보내면, 받은 사람은 이름만 적고 바로 들어옵니다.', act: v => shareRoom(v) },
     { n:4, t:'채팅과 음성 대화', s: voiceLabel(), act: v => go(talkScreen, v) },
@@ -140,8 +140,8 @@ function roomCfgScreen(){
     { n:1, t:`경기 방식: ${SETUP_MODES[mi][2]}`, act: () => { const x = SETUP_MODES[(mi + 1) % SETUP_MODES.length]; roomCfgSet({ mode:x[0], unit:x[1] || c.unit }, `경기 방식 ${x[2]}`); } },
     { n:2, t:`이닝: ${c.innings}이닝`, act: () => { const n = ROOM_INN[(ROOM_INN.indexOf(c.innings) + 1) % ROOM_INN.length]; roomCfgSet({ innings:n }, `${n}이닝`); } },
     { n:3, t:`공격 순서: ${c.hostSide === 0 ? '내가 먼저 공격 (원정)' : '내가 나중에 공격 (홈)'}`, act: () => roomCfgSet({ hostSide: 1 - c.hostSide }, c.hostSide === 0 ? '내가 나중에 공격' : '내가 먼저 공격') },
-    { n:4, t:`키운 팀 쓰기: ${c.grown ? '켬' : '끔'}`, s:'켜면 두 사람이 리그나 선수 육성에서 키운 팀을 고를 수 있습니다. 키운 팀 경기는 순위표 점수에 들어가지 않습니다.',
-      act: () => roomCfgSet(c.grown ? { grown:false, hr:null, gr:null } : { grown:true }, c.grown ? '키운 팀 쓰기 끔. 고른 키운 팀은 보통 팀으로 바뀝니다.' : '키운 팀 쓰기 켬') },
+    { n:4, t:`대전 종류: ${c.grown ? '커스텀 (키운 팀 가능)' : '일반 (보통 팀끼리)'}`, s:'커스텀으로 하면 두 사람이 리그나 선수 육성에서 키운 팀을 고를 수 있고, 경기 결과는 커스텀 순위표에 들어갑니다. 일반은 일반 순위표에 들어갑니다.',
+      act: () => roomCfgSet(c.grown ? { grown:false, hr:null, gr:null } : { grown:true }, c.grown ? '대전 종류 일반. 고른 키운 팀은 보통 팀으로 바뀝니다. 결과는 일반 순위표에 들어갑니다.' : '대전 종류 커스텀. 키운 팀을 고를 수 있고, 결과는 커스텀 순위표에 들어갑니다.') },
     { n:9, t:'대기실로 돌아가기', act: back },
   ] };
 }
@@ -184,8 +184,9 @@ function netStartGame(via){
   teams[c.hostSide] = c.hostTeam; teams[1 - c.hostSide] = c.guestTeam;
   who[c.hostSide] = SET.name || '방장'; who[1 - c.hostSide] = NET.peer ? NET.peer.name : '손님';
   const opts = { mode:c.mode, unit:c.unit, innings:c.innings, teams, ctrl:['human', 'human'], who, diff:1, easy: SET.easy ?? 1, rev: SET.rev ?? 2, seed:(Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 };
-  // 키운 팀: 명단이 있는 쪽만 그 명단으로 (방 설정에서 키운 팀 쓰기를 켰을 때만)
+  // 키운 팀: 명단이 있는 쪽만 그 명단으로 (대전 종류가 커스텀일 때만)
   const hr = c.grown && typeof rosterOf === 'function' ? rosterOf(c.hr) : null, gr = c.grown && typeof rosterOf === 'function' ? rosterOf(c.gr) : null;
+  if(c.grown) opts.custom = true;   // 커스텀 대전: 결과는 커스텀 순위표로 (net-rank.js)
   if(hr || gr){ opts.rosters = []; opts.rosters[c.hostSide] = hr && hr.key === c.hostTeam ? hr : null; opts.rosters[1 - c.hostSide] = gr && gr.key === c.guestTeam ? gr : null; }
   startGame(opts, via);
 }
@@ -392,7 +393,7 @@ function onCfg(prev){
     if(prev.innings !== c.innings) said.push(`${c.innings}이닝`);
     if(prev.hostSide !== c.hostSide) said.push(c.hostSide === 0 ? '내가 나중에 공격' : '내가 먼저 공격');
     if(prev.guestTeam !== c.guestTeam && c.guestTeam) said.push(`내 팀 ${teamInfo(c.guestTeam).name}`);
-    if(!!prev.grown !== !!c.grown) said.push(`키운 팀 쓰기 ${c.grown ? '켬' : '끔'}`);
+    if(!!prev.grown !== !!c.grown) said.push(`대전 종류 ${c.grown ? '커스텀 (키운 팀 가능)' : '일반'}`);
     if(said.length) netNotice(`방장이 설정을 바꿨습니다: ${said.join(', ')}.`);
   }
   if(UI.make === lobbyScreen || UI.make === guestTeamScreen || UI.make === hostTeamScreen || UI.make === roomCfgScreen) rerender();
