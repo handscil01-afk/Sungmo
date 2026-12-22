@@ -363,27 +363,24 @@ function vnBeats(S, L){
     t = t.replace(VN_CHIP, m => { chips.push((m[0] === '(' ? m.slice(1, m.lastIndexOf(')')) : m.replace(/\.$/, '')).trim()); return ' '; }).replace(/\s+/g, ' ').trim();
     if(!t || /^[.,]$/.test(t)) return;
     const m = /^([가-힣 ]{2,12}): (".*")$/.exec(t); if(m){ out.push({ k: spk, t: m[2] }); return; }
-    // 따옴표 말과 해설을 차례대로
-    // '기자가 "…" 하고 묻습니다.'처럼 말 뒤에 붙은 조각(하고·라고·라며)은 앞 해설과 합쳐 말보다 먼저 보여 줌 → "기자가 묻습니다." 다음에 말
-    const re = /"[^"]+"/g; let at = 0, x;
-    while((x = re.exec(t))){
-      let pre = t.slice(at, x.index).trim(); at = x.index + x[0].length;
-      const tail = /^\s*(?:하고|라고|이라고|라며|하며|하면서)\s+([^"]*?[.!?])(?=\s|$)/.exec(t.slice(at));
-      if(tail){ pre = `${pre} ${tail[1]}`.trim(); at += tail[0].length; }
-      if(pre && !/^[.!?,]$/.test(pre)) out.push({ k:'n', t: pre }); out.push({ k: spk, t: x[0] });
-    }
-    const rest = t.slice(at).trim(); if(rest && !/^[.!?,]$/.test(rest)) out.push({ k:'n', t: rest });
+    // 한 줄은 한 번에 보여 줌 (말과 해설을 조각내면 "다음"을 여러 번 눌러야 해서 말을 나눠 하는 것처럼 보임, 사용자 요청 12-22)
+    out.push({ k: /^"[^"]+"[.!?]?$/.test(t) ? spk : 'n', t });
   };
   if(S.pick) out.push({ k:'me', t: /^["「]/.test(S.pick) ? S.pick : S.pick });
   const sy = (S.say || []).length ? S.say : (S.vn || []);   // vn: 화면 보며 하기에서만 차례로 보이는 줄(은퇴 엔딩·재단 장면). 소리와 글로 하기는 q 한 덩이로 읽음
   sy.forEach(add);
   if(!S.after){
     if(!sy.length) (S.more || []).forEach(l => out.push({ k:'n', t: l }));
-    const mt = S.noMain ? '' : S.text || skClean(S.q);   // noMain: 고백·청혼 결과 문장이 마지막 줄로 크게 남게 평소 인사말은 빼 둠
+    // 사람을 만나 무언가를 한 뒤에는 그날 첫인사를 다시 붙이지 않음 (같은 말을 되풀이하는 것처럼 보임)
+    const mt = S.noMain || (S.heroine && S.pick && sy.length) ? '' : S.text || skClean(S.q);   // noMain: 고백·청혼 결과 문장이 마지막 줄로 크게 남게 평소 인사말은 빼 둠
     if(mt && /"[^"]+"/.test(mt) && !/^"/.test(mt)) add(mt); else if(mt) out.push({ k: spk === 'them' ? 'them' : 'n', t: mt, main:true });
   }
-  if(!out.length) out.push({ k:'n', t:'…' });
-  return { beats: out, chips: chips.filter(Boolean) };
+  // 짧은 해설이 이어지면 한 장면으로 합침 (말 칸은 그대로)
+  const merged = [];
+  out.forEach(b => { const prev = merged[merged.length - 1];
+    if(prev && b.k === 'n' && prev.k === 'n' && !prev.main && !b.main && prev.t.length + b.t.length <= 110) prev.t = `${prev.t} ${b.t}`; else merged.push({ ...b }); });
+  if(!merged.length) merged.push({ k:'n', t:'…' });
+  return { beats: merged, chips: chips.filter(Boolean) };
 }
 // 사람 만나기: 히로인 카드 (일러스트 상반신 · 이름 · 사이 · 호감도 막대 · 도움)
 function crPeople(S){
@@ -420,6 +417,11 @@ function crTalk(S){
   const opts = list.map(o => o.team
     ? `<button type="button" class="vn-o team" data-sk="opt" data-n="${o.n}">${emb(teamInfo(o.team), 'big')}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`
     : `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}" data-sk="opt" data-n="${o.n}">${vnOptIco(o.t)}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span><span class="chev">${skIco('next1')}</span></button>`).join('');
+  // 사람 만나기처럼 할 일이 많은 화면은 세로 목록 대신 작은 그림 단추로 한두 줄 (그림이 가려지지 않게, 사용자 요청 12-22). 돌아가기는 위쪽 화살표
+  const tiles = !teams && S.heroine && list.filter(o => !(o.n === 9 && S.back)).length >= 4;
+  const tl = tiles ? list.filter(o => !(o.n === 9 && S.back)) : [];
+  const tileHTML = tl.map(o => { const m = /^(.*?)\s*\(([^)]*)\)$/.exec(o.t), main = m ? m[1] : o.t, sub = m ? m[2] : '';
+    return `<button type="button" class="vn-tile" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}${o.s ? `. ${esc(o.s)}` : ''}">${vnTileIco(o.t)}<b>${esc(main)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>`; }).join('');
   const cols = teams ? ' teams' : list.length >= 5 && list.every(o => !o.s && o.t.length <= 14) ? ' two' : '';
   const chipIco = t => /호감도/.test(t) ? LIFE_I.love : /인기/.test(t) ? LIFE_I.fame : /컨디션/.test(t) ? (/나쁨|최악/.test(t) ? LIFE_I.bad : LIFE_I.good) : /능력 포인트/.test(t) ? LIFE_I.sp : /원/.test(t) ? LIFE_I.money : /피로/.test(t) ? LIFE_I.tired : -1;
   const chipHTML = end && chips.length ? `<div class="vn-chips">${chips.map(t => `<span class="${/[-]\d|내렸|나쁨|피곤/.test(t) ? 'dn' : ''}">${chipIco(t) >= 0 ? lifeIco(chipIco(t)) : ''}${esc(t)}</span>`).join('')}</div>` : '';
@@ -432,10 +434,11 @@ function crTalk(S){
     <button type="button" class="vn-box${b.k === 'n' ? ' narr' : ''}${b.k === 'me' ? ' me' : ''}" style="--tc:${col}" data-sk="vn" ${end ? 'tabindex="-1"' : ''} aria-label="${end ? '' : '다음 대사'}">${name ? `<b class="vn-name" style="--nc:${nameCol};--nf:${inkOn(nameCol)}">${esc(name)}</b>` : ''}
       <span class="vn-txt">${esc(b.t)}</span>${chipHTML}${notes ? `<span class="vn-note">${notes}</span>` : ''}
       ${end ? '' : `<span class="vn-more" aria-hidden="true">▼</span>`}</button>
-    ${end ? `<div class="vn-opts${cols}">${opts}</div>` : `<div class="vn-opts wait"><button type="button" class="vn-o nx" data-sk="vn"><span class="tx"><b>다음</b><small>${vi + 1} / ${beats.length}</small></span><span class="chev">${skIco('next1')}</span></button><button type="button" class="vn-o skip" data-sk="vnall"><span class="tx"><b>건너뛰기</b></span></button></div>`}
+    ${end ? (tiles ? `<div class="vn-tiles${tl.length > 4 ? ' many' : ''}">${tileHTML}</div>` : `<div class="vn-opts${cols}">${opts}</div>`) : `<div class="vn-opts wait"><button type="button" class="vn-o nx" data-sk="vn"><span class="tx"><b>다음</b><small>${vi + 1} / ${beats.length}</small></span><span class="chev">${skIco('next1')}</span></button><button type="button" class="vn-o skip" data-sk="vnall"><span class="tx"><b>건너뛰기</b></span></button></div>`}
   </div>`;
 }
 // 사람 만나기 선택지 아이콘
+const vnTileIco = t => /^집 꾸미기/.test(t) ? sheetPic('icons-saga', 8, 'lico') : /^추억 앨범/.test(t) ? hubIco('feats') : /^둘만의/.test(t) ? lifeIco(LIFE_I.love) : /나들이/.test(t) ? lifeIco(LIFE_I.rest) : vnOptIco(t) || lifeIco(LIFE_I.msg);
 const vnOptIco = t => { const i = /^이야기 나누기|영상 통화/.test(t) ? LIFE_I.msg : /^선물|선물하기$/.test(t) ? LIFE_I.gift : /^데이트/.test(t) ? LIFE_I.date : /고백|청혼/.test(t) ? LIFE_I.love : -1; return i >= 0 ? lifeIco(i) : ''; };
 
 /* ---------- 오늘 경기 대진 카드 ---------- */

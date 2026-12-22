@@ -114,14 +114,14 @@ function revealScreen(){
   const r = CU.res || { cards:[] }, pd = (CLUB.pendDup || []).length, P = PACKS[CU.pack] || PACKS.one;
   if(CU.free || !clubReady()){
     const left = CLUB.free || 0;
-    return { kind:'cl-reveal', cards: r.cards, q: pd ? '선물 카드팩 결과입니다. 같은 카드를 먼저 정해 주세요.' : left ? `선물 카드팩 결과입니다. ${left}개 남았습니다.` : '선물 카드팩을 모두 열었습니다. 명단을 만들까요?', back: null, opts:[
+    return { kind:'cl-reveal', set: () => { r.fxAt = 1; }, cards: r.cards, q: pd ? '선물 카드팩 결과입니다. 같은 카드를 먼저 정해 주세요.' : left ? `선물 카드팩 결과입니다. ${left}개 남았습니다.` : '선물 카드팩을 모두 열었습니다. 명단을 만들까요?', back: null, opts:[
       { n:1, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, act: v => go(dupScreen, v) },
       { n:2, key:'again', t:`다음 선물 카드팩 열기 (${left}개 남음)`, hide: !!pd || !left, act: v => doPack('ten', null, v, true) },
       { n:3, key:'line', t:'명단 만들기', hide: !!pd || !!left, act: v => { CU.free = false; go(lineupScreen, v, [clubFinishSetup()]); } },
       { n:4, key:'back', t:'나중에 열기', hide: !!pd || !left, act: v => go(homeScreen, v) },
     ] };
   }
-  return { kind:'cl-reveal', cards: r.cards, q: pd ? '뽑기 결과입니다. 같은 카드를 먼저 정해 주세요.' : '뽑기 결과입니다. 무엇을 할까요?', back: pd ? null : v => go(drawScreen, v), opts:[
+  return { kind:'cl-reveal', set: () => { r.fxAt = 1; }, cards: r.cards, q: pd ? '뽑기 결과입니다. 같은 카드를 먼저 정해 주세요.' : '뽑기 결과입니다. 무엇을 할까요?', back: pd ? null : v => go(drawScreen, v), opts:[
     { n:1, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, act: v => go(dupScreen, v) },
     { n:2, key:'again', t:`한 번 더: ${P.name} ${P.price}코인`, hide: !!pd, s:`가진 코인 ${coins()}개`, act: v => doPack(CU.pack, CU.pos, v) },
     { n:3, key:'line', t:'편성하러 가기', hide: !!pd, act: v => go(lineupScreen, v) },
@@ -144,7 +144,7 @@ function dupScreen(){
 }
 
 /* ---------- 편성 ---------- */
-const slotLine = (id, pos) => { const c = CARD[id]; if(!c) return '비어 있음'; const st = statusText(id), off = pos && pos !== 'DH' && !canPlay(c, pos); return `${c.name} (${c.letter}등급, 종합 ${cardOvr(c, (CLUB.cards[id] || {}).lv)})${off ? ', 낯선 자리' : ''}${st ? `, ${st}` : ''}`; };
+const slotLine = (id, pos) => { const c = CARD[id]; if(!c) return '비어 있음'; const st = statusText(id), off = pos && pos !== 'DH' && !canPlay(c, pos); return `${c.name} (${c.grade}등급, 종합 ${cardOvr(c, (CLUB.cards[id] || {}).lv)})${off ? ', 낯선 자리' : ''}${st ? `, ${st}` : ''}`; };
 const PIT_SLOT = ['선발', '마무리', '불펜 1', '불펜 2', '불펜 3'];
 function lineupScreen(){
   const C = CLUB;
@@ -249,7 +249,7 @@ function cardsScreen(){
 function cardDetail(id){
   const c = CARD[id], o = CLUB.cards[id] || { lv:0 }, s = cardStats(c, o.lv), st = statusText(id), r = c.st, f3 = x => x.toFixed(3).replace(/^0/, '');
   const info = [['구단', c.fic ? '가상 유망주' : c.team], ['포지션', POS_KO(c.pos) + ((c.alt || []).length ? ` (${c.alt.map(POS_KO).join('·')}도 봄)` : '')],
-    [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${c.letter}등급 ${grName(c.gr)} (최고값 ${GR_CAP[c.gr]})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
+    [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${c.grade}등급 ${grName(c.gr)} (최고값 ${GR_CAP[c.gr]})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
     ['계약', o.ct != null ? `${o.ct}경기 남음` : '-'], ['지금', inRoster(id) ? whereIs(id).replace(/^지금 /, '') : '명단에 없음'], ...(st ? [['상태', st]] : [])];
   const rec = !r ? [] : c.kind === 'b' ? [['경기', r.G], ['타율', f3(r.AVG)], ['홈런', r.HR], ['타점', r.RBI], ['도루', r.SB], ['출루율', f3(r.OBP)], ['장타율', f3(r.SLG)], ['OPS', f3(r.OPS)]]
     : [['경기', r.G], ['이닝', r.IP], ['승', r.W], ['패', r.L], ['세이브', r.SV], ['홀드', r.HLD], ['삼진', r.SO], ['평균자책점', r.ERA.toFixed(2)], ['WHIP', r.WHIP.toFixed(2)]];
@@ -258,16 +258,31 @@ function cardDetail(id){
 function cardScreen(){
   const id = CU.card, c = CARD[id], o = CLUB.cards[id];
   if(!c || !o) return cardsScreen();
-  const D = cardDetail(id);
-  return { kind:'cl-card', card:id, detail: D, q:`${cardLabel(c)}. 종합 ${cardOvr(c, o.lv)}.`, back: v => go(cardsScreen, v),
+  const D = cardDetail(id), step = d => { const l = cardsList(), i = l.indexOf(id); CU.card = l[(i + d + l.length) % l.length] || id; CU.dt = false; };
+  return { kind:'cl-card', card:id, detail: D, dt: !!CU.dt, set: (k) => { if(k === 'dt') CU.dt = !CU.dt; }, q:`${cardLabel(c)}. 종합 ${cardOvr(c, o.lv)}.`, back: v => { CU.dt = false; go(cardsScreen, v); },
     say:[`${cardStatText(c, o.lv)}.`, cardRecord(c), D.info.slice(4).map(([k, v]) => `${k}: ${v}`).join('. ') + '.', c.fic ? '실제 선수가 아닌 가상 유망주 카드입니다.' : ''].filter(Boolean),
     opts:[
-      { n:1, key:'upm', t:'강화하기: 재료 1개', hide: !o.mat || o.lv >= UP_MAX, s:`같은 카드 재료를 써서 ${o.lv + 1}단계로 올립니다. 등급 최고값 ${GR_CAP[c.gr]}까지 오릅니다.`, act: v => go(cardScreen, v, [upgrade(id, 'mat')]) },
-      { n:2, key:'upc', t:`강화하기: ${upCost(id)}코인`, hide: o.lv >= UP_MAX, s:`가진 코인 ${coins()}개. 단계가 오를수록 값이 오릅니다.`, act: v => go(cardScreen, v, [upgrade(id, 'coin')]) },
-      { n:3, key:'sell', t:`팔기: ${sellPrice(id)}코인`, hide: inRoster(id), s:'카드를 내보내고 코인을 받습니다. 되돌릴 수 없습니다.', act: () => openDlg('카드 팔기', [`${cardLabel(c)} 카드를 ${sellPrice(id)}코인에 팔까요? 되돌릴 수 없습니다.`], [{ label:'팔기', act: () => go(cardsScreen, 'click', [sellCard(id)]) }, { label:'그만두기' }]) },
-      { n:4, key:'nextc', t:'다음 카드', act: v => { const l = cardsList(), i = l.indexOf(id); CU.card = l[(i + 1) % l.length]; go(cardScreen, v); } },
-      { n:5, key:'prevc', t:'앞 카드', act: v => { const l = cardsList(), i = l.indexOf(id); CU.card = l[(i - 1 + l.length) % l.length]; go(cardScreen, v); } },
-      { n:0, key:'back', t:'카드 모음으로', act: v => go(cardsScreen, v) },
+      { n:1, key:'up', t:'강화하기', hide: o.lv >= UP_MAX, s:`지금 ${o.lv}단계.${o.mat ? ` 재료 ${o.mat}개가 있습니다.` : ''} 코인으로는 ${upCost(id)}코인.`, act: v => { CU.dt = false; CU.upFx = null; go(upScreen, v); } },
+      { n:3, key:'sell', t:`팔기: ${sellPrice(id)}코인`, hide: inRoster(id), s:'카드를 내보내고 코인을 받습니다. 되돌릴 수 없습니다.', act: () => openDlg('카드 팔기', [`${cardLabel(c)} 카드를 ${sellPrice(id)}코인에 팔까요? 되돌릴 수 없습니다.`], [{ label:'팔기', act: () => { CU.dt = false; go(cardsScreen, 'click', [sellCard(id)]); } }, { label:'그만두기' }]) },
+      { n:4, key:'nextc', t:'다음 카드', act: v => { step(1); go(cardScreen, v); } },
+      { n:5, key:'prevc', t:'앞 카드', act: v => { step(-1); go(cardScreen, v); } },
+      { n:0, key:'back', t:'카드 모음으로', act: v => { CU.dt = false; go(cardsScreen, v); } },
+    ] };
+}
+// 강화 화면: 지금 단계와 다음 단계 능력치를 나란히, 하면 빛과 함께 단계가 오름
+function upScreen(){
+  const id = CU.card, c = CARD[id], o = CLUB.cards[id];
+  if(!c || !o) return cardsScreen();
+  const max = o.lv >= UP_MAX, a = cardStats(c, o.lv), b = cardStats(c, Math.min(UP_MAX, o.lv + 1));
+  const NM = c.kind === 'b' ? [['con', '컨택'], ['pow', '파워'], ['eye', '선구안'], ['spd', '스피드'], ['def', '수비']] : [['vel', '구속'], ['ctl', '제구'], ['stf', '구위'], ['sta', '체력']];
+  const diff = NM.filter(([k]) => b[k] > a[k]).map(([k, n]) => `${n} ${a[k]}에서 ${b[k]}`);
+  const done = (how, v) => { const lv0 = o.lv, msg = upgrade(id, how); if(o.lv > lv0) CU.upFx = { id, lv:o.lv, played:false }; go(upScreen, v, [msg]); };
+  return { kind:'cl-up', card:id, lv:o.lv, max, cmp: NM.map(([k, n]) => [n, a[k], b[k]]), ovr:[cardOvr(c, o.lv), cardOvr(c, Math.min(UP_MAX, o.lv + 1))],
+    q: max ? `${c.name} 카드는 가장 높은 ${UP_MAX}단계입니다.` : `${c.name} 카드 강화. 지금 ${o.lv}단계, 다음 ${o.lv + 1}단계. 오르는 능력: ${diff.join(', ') || '없음(등급 최고값)'}.`,
+    back: v => go(cardScreen, v), opts:[
+      { n:1, key:'upm', t:'재료로 강화: 같은 카드 1장', hide: max || !o.mat, s:`가진 재료 ${o.mat || 0}개`, act: v => done('mat', v) },
+      { n:2, key:'upc', t:`코인으로 강화: ${upCost(id)}코인`, hide: max, s:`가진 코인 ${coins()}개`, act: v => done('coin', v) },
+      { n:0, key:'back', t:'카드로 돌아가기', act: v => go(cardScreen, v) },
     ] };
 }
 

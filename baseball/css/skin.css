@@ -1448,3 +1448,14 @@ html.skin .sk-body.f1 .pb-top{ min-height:3.4rem; }
 html.skin .pbk{ grid-auto-rows:auto; align-content:start; background:none; border:0; padding:0; box-shadow:none; }
 html.skin .pb-r{ min-height:3.6rem; }
 
+/* 사람 만나기: 할 일을 작은 그림 단추로 (세로 목록 대신, 12-22) */
+html.skin .vn-tiles{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; }
+html.skin .vn-tile{ display:grid; justify-items:center; align-content:center; gap:2px; min-height:4.4rem; padding:.4rem .2rem; border-radius:16px; border:2px solid rgba(255,255,255,.9);
+  background:linear-gradient(180deg, rgba(255,255,255,.97), rgba(232,240,255,.94)); color:#13295a; font:inherit; cursor:pointer; box-shadow:0 3px 0 rgba(20,45,110,.35); }
+html.skin .vn-tile:first-child{ background:linear-gradient(180deg, #fff6b0, #ffd34d); border-color:#c28a00; box-shadow:0 3px 0 #a06f00; color:#4a2a00; }
+html.skin .vn-tile .lico, html.skin .vn-tile .gico, html.skin .vn-tile .pico{ width:1.9rem; height:1.9rem; }
+html.skin .vn-tile b{ font-size:.8rem; font-weight:900; line-height:1.15; text-align:center; word-break:keep-all; }
+html.skin .vn-tile small{ font-size:.62rem; font-weight:800; opacity:.75; white-space:nowrap; }
+html.skin .vn-tile:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(20,45,110,.35); }
+html.skin .vn-tile:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
+@media (max-width:360px){ html.skin .vn-tiles{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }

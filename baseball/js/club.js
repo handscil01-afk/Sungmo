@@ -15,8 +15,8 @@ const GRADE = {
   L:{ name:'레전드', p:1,  dupe:1000, buy:9000, up:1000, color:'#fbbf24' },
 };
 const GR_ORDER = ['N', 'R', 'E', 'L'];
-// 카드에 붙는 글자 등급: 레전드 SS · 에픽 S · 레어 A · 일반은 능력에 따라 B와 C (같은 일반 카드 가운데 위쪽 절반이 B)
-const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#a855f7', name:'S' }, A:{ color:'#dc2626', name:'A' }, B:{ color:'#ea7a1a', name:'B' }, C:{ color:'#0f9fa8', name:'C' } };
+// 카드에 붙는 글자 등급: 레전드 SS · 에픽 S · 레어 A · 일반은 능력에 따라 B·C·D, 글자마다 +와 - (아래 letters)
+const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#a855f7', name:'S' }, A:{ color:'#dc2626', name:'A' }, B:{ color:'#ea7a1a', name:'B' }, C:{ color:'#0f9fa8', name:'C' }, D:{ color:'#64748b', name:'D' } };
 const GR_CAP = { N:75, R:82, E:90, L:99 };   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
 const PITY_N = 50;                            // 50장 동안 레전드가 없으면 50번째는 레전드
 const UP_MAX = 5;                             // 강화 단계 0~5
@@ -59,7 +59,7 @@ const POS_KO = p => ({ SP:'선발 투수', RP:'불펜 투수', OF:'외야수' })
 // 카드 한 줄 이름: "KIA 김도영 (3루수, 레전드)"
 const cardLabel = (c, withGr = true) => c ? `${c.fic ? '가상 유망주' : c.team} ${c.name} (${POS_KO(c.pos)}${withGr ? `, ${cardGrade(c)}` : ''})` : '';
 // "SS등급 레전드"처럼 글자 등급과 뽑기 등급을 함께
-const cardGrade = c => c ? `${c.letter || ''}등급 ${grName(c.gr)}` : '';
+const cardGrade = c => c ? `${c.grade || c.letter || ''}등급 ${grName(c.gr)}` : '';
 // 강화를 더한 능력치. 등급 최고값을 넘지 않음
 const UP_STATS = { b:['con', 'pow', 'eye'], p:['ctl', 'stf'] };
 function cardStats(c, lv = 0){
@@ -74,10 +74,15 @@ function cardOvr(c, lv = 0){
   return c.kind === 'b' ? Math.round(s.con * 0.28 + s.pow * 0.28 + s.eye * 0.18 + s.spd * 0.12 + s.def * 0.14)
     : Math.round(s.ctl * 0.38 + s.stf * 0.42 + (s.vel - 120) * 0.6);
 }
+// 글자 등급 D~SS에 +와 -까지 (사용자 요청 12-22). 뽑기 확률·값은 GRADE(레전드·에픽·레어·일반)를 그대로 씀
+//   레전드 SS, 에픽 S, 레어 A, 일반은 능력 순으로 B·C·D. 같은 글자 안에서 능력이 위쪽 1/3이면 +, 아래쪽 1/3이면 -
 (function letters(){
-  const med = kind => { const v = CARD_IDS.filter(id => CARD[id].gr === 'N' && CARD[id].kind === kind).map(id => cardOvr(CARD[id])).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 0; };
-  const mb = med('b'), mp = med('p');
-  CARD_IDS.forEach(id => { const c = CARD[id]; c.letter = c.gr === 'L' ? 'SS' : c.gr === 'E' ? 'S' : c.gr === 'R' ? 'A' : cardOvr(c) >= (c.kind === 'b' ? mb : mp) ? 'B' : 'C'; });
+  const band = (ids, letters) => {
+    const v = ids.slice().sort((a, b) => cardOvr(CARD[b]) - cardOvr(CARD[a])), n = v.length, k = letters.length * 3;
+    v.forEach((id, i) => { const step = Math.min(k - 1, Math.floor(i * k / n)), c = CARD[id];
+      c.letter = letters[Math.floor(step / 3)]; c.sign = ['+', '', '-'][step % 3]; c.grade = c.letter + c.sign; });
+  };
+  ['b', 'p'].forEach(kind => [['L', ['SS']], ['E', ['S']], ['R', ['A']], ['N', ['B', 'C', 'D']]].forEach(([g, ls]) => band(CARD_IDS.filter(id => CARD[id].gr === g && CARD[id].kind === kind), ls)));
 })();
 // 카드가 그 자리를 볼 수 있는지 (지명타자는 누구나)
 const canPlay = (c, pos) => !!c && c.kind === 'b' && (pos === 'DH' || c.pos === pos || (c.alt || []).includes(pos) || (pos === 'OF' && ['LF', 'CF', 'RF'].includes(c.pos)));
@@ -283,7 +288,7 @@ function openPack(kind, pos, free){
     if(!dup) clubGive(id);
     out.push({ id, gr:c.gr, dup, pity: force === 'pity' });
   }
-  CLUB.log.unshift(`${free ? '선물 ' : ''}${P.name}을 열어 ${out.map(x => `${CARD[x.id].name}(${CARD[x.id].letter})`).join(', ')}을 받았습니다.`);
+  CLUB.log.unshift(`${free ? '선물 ' : ''}${P.name}을 열어 ${out.map(x => `${CARD[x.id].name}(${CARD[x.id].grade})`).join(', ')}을 받았습니다.`);
   CLUB.log = CLUB.log.slice(0, 60);
   clubSave();
   return { cards: out };
