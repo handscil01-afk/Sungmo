@@ -306,26 +306,27 @@ html.skin .cl-field{ position:relative; flex:1 1 auto; min-height:190px; max-hei
   background:radial-gradient(130% 120% at 50% 100%, #3f9a45 0 58%, #2f7d36 58.5% 100%); border:2px solid rgba(255,255,255,.35); box-shadow:inset 0 0 30px rgba(0,0,0,.35); }
 html.skin .cl-field::before{ content:''; position:absolute; left:50%; top:63%; width:46%; aspect-ratio:1; translate:-50% -50%; rotate:45deg; background:#c9955c; border-radius:6px; box-shadow:0 0 0 3px rgba(255,255,255,.55); }
 html.skin .cl-field::after{ content:''; position:absolute; left:50%; top:63%; width:30%; aspect-ratio:1; translate:-50% -50%; rotate:45deg; background:#46a24c; border-radius:4px; }
-html.skin .cl-tok{ position:absolute; z-index:1; translate:-50% -50%; width:min(17%, 74px); aspect-ratio:.78; display:grid; grid-template-rows:auto 1fr auto; justify-items:center; align-items:center; padding:3px 2px 2px; border-radius:10px;
-  border:2px solid var(--gc, rgba(255,255,255,.7)); background:linear-gradient(180deg, color-mix(in srgb, var(--gc, #334) 45%, #0b1226), #0b1226); color:#fff; font:inherit; cursor:pointer; touch-action:none; box-shadow:0 3px 6px rgba(0,0,0,.4); }
+html.skin .cl-tok{ position:absolute; z-index:1; translate:-50% -50%; width:min(19%, 82px); aspect-ratio:1 / .82; display:flex; flex-direction:column; align-items:stretch; justify-content:space-between; gap:1px; padding:3px 3px 4px; border-radius:10px; overflow:hidden;
+  border:2px solid var(--gc, rgba(255,255,255,.7)); background:linear-gradient(180deg, color-mix(in srgb, var(--gc, #334) 40%, #0b1226), #0b1226 80%); color:#fff; font:inherit; cursor:pointer; touch-action:none; box-shadow:0 3px 6px rgba(0,0,0,.4); }
 html.skin .cl-tok.empty{ background:rgba(255,255,255,.12); border:2px dashed rgba(255,255,255,.8); box-shadow:none; }
-html.skin .cl-tok .tk-pos{ font-style:normal; font-size:.56rem; font-weight:900; line-height:1; padding:1px 5px; border-radius:999px; background:rgba(0,0,0,.55); white-space:nowrap; }
-html.skin .cl-tok .tk-no{ position:absolute; left:-6px; top:-6px; display:grid; place-items:center; width:18px; height:18px; border-radius:50%; background:#ffd84d; color:#3a2600; font-style:normal; font-size:.62rem; font-weight:900; box-shadow:0 1px 0 #a06f00; }
-html.skin .cl-tok .tk-g{ position:relative; display:grid; place-items:center; width:58%; aspect-ratio:1; }
-html.skin .cl-tok .tk-g .clc-gi{ width:100%; transform:none; }
-html.skin .cl-tok .tk-l{ font:900 1.1rem/1 'Arial Black', Arial, sans-serif; color:var(--gc); -webkit-text-stroke:2px #fff; paint-order:stroke fill; }
-html.skin.gl-img .cl-tok .tk-l{ display:none; } html.skin.gl-img .cl-tok .tk-g .clc-gi{ display:block; }
-html.skin .cl-tok .tk-o{ position:absolute; right:2px; top:14px; font-size:.58rem; font-weight:900; padding:0 3px; border-radius:5px; background:rgba(0,0,0,.6); }
-html.skin .cl-tok .tk-n{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.62rem; font-weight:900; line-height:1.1; }
-html.skin .cl-tok .tk-plus{ font-size:1.4rem; font-weight:900; opacity:.85; }
+html.skin .cl-tok .lt-top{ display:flex; align-items:center; gap:2px; min-width:0; height:1.05rem; }
+html.skin .cl-tok .lt-no{ flex:none; display:grid; place-items:center; width:1rem; height:1rem; border-radius:50%; background:#ffd84d; color:#3a2600; font-style:normal; font-size:.6rem; font-weight:900; line-height:1; }
+html.skin .cl-tok .lt-pos{ flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:left; font-style:normal; font-size:.6rem; font-weight:900; line-height:1; opacity:.9; }
+html.skin .cl-tok .lt-g{ flex:none; position:relative; display:grid; place-items:center; width:1.05rem; height:1.05rem; }
+html.skin .cl-tok .lt-g .clc-gi{ width:100%; transform:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.5)); }
+html.skin .cl-tok .lt-l{ font:900 .7rem/1 'Arial Black', Arial, sans-serif; color:var(--gc); -webkit-text-stroke:1px #fff; paint-order:stroke fill; }
+html.skin.gl-img .cl-tok .lt-l{ display:none; } html.skin.gl-img .cl-tok .lt-g .clc-gi{ display:block; }
+html.skin .cl-tok .lt-n{ display:block; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:clamp(.7rem, 3.4vw, .92rem); font-weight:900; line-height:1.15; letter-spacing:-.03em; text-shadow:0 1px 2px rgba(0,0,0,.7); }
+html.skin .cl-tok .lt-o{ align-self:center; padding:1px 6px; border-radius:999px; background:rgba(0,0,0,.45); font-size:.55rem; font-weight:800; line-height:1.2; white-space:nowrap; opacity:.95; }
+html.skin .cl-tok .lt-o b{ font-size:.66rem; font-weight:900; color:#ffe58a; }
+html.skin .cl-tok .lt-plus{ text-align:center; font-size:1.4rem; font-weight:900; opacity:.85; line-height:1; }
+html.skin .cl-tok.empty .lt-top{ justify-content:center; } html.skin .cl-tok.empty .lt-pos{ flex:none; }
 html.skin .cl-tok.off{ box-shadow:0 0 0 2px #ff5a5a, 0 3px 6px rgba(0,0,0,.4); }
 html.skin .cl-tok.sel, html.skin .cl-tok.drop{ outline:3px solid #ffd84d; outline-offset:2px; transform:scale(1.08); }
 html.skin .cl-tok:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
 html.skin .cl-srow{ display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:4px; width:100%; max-width:520px; align-self:center; }
-html.skin .cl-srow .cl-tok{ position:relative; translate:none; width:100%; aspect-ratio:.86; }
-html.skin .cl-srow .cl-tok .tk-o{ top:12px; }
-@media (max-width:420px){ html.skin .cl-srow{ grid-template-columns:repeat(4, minmax(0, 1fr)); } html.skin .cl-srow .cl-tok{ aspect-ratio:1.5; grid-template-columns:auto 1fr; grid-template-rows:auto auto; column-gap:3px; }
-  html.skin .cl-srow .cl-tok .tk-pos{ grid-column:1 / -1; } html.skin .cl-srow .cl-tok .tk-g{ width:1.6rem; } html.skin .cl-srow .cl-tok .tk-o{ position:static; } html.skin .cl-srow .cl-tok .tk-n{ grid-column:1 / -1; } }
+html.skin .cl-srow .cl-tok{ position:relative; translate:none; width:100%; aspect-ratio:auto; min-height:3.6rem; }
+@media (max-width:420px){ html.skin .cl-srow{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
 html.skin .cl-lhint{ margin:0; text-align:center; color:#fff; font-size:.74rem; font-weight:800; text-shadow:0 1px 2px rgba(0,0,0,.6); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.skin .cl-lhint.msg{ color:#ffe58a; }
 html.skin .cl-tbar{ display:flex; align-items:center; gap:6px; }

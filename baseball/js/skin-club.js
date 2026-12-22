@@ -136,15 +136,16 @@ function clFirstSkin(S){
     ${clBtns([[op, 'shop', '카드팩 열기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'make'), 'list', '명단 만들기'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
 }
 /* ---------- 편성: 위는 경기장(빈 카드 자리), 아래는 카드 목록. 카드를 위로 끌어 자리에 놓거나, 카드를 누르고 자리를 누름 ---------- */
-const FIELD_XY = { C:[50, 90], '1B':[76, 60], '2B':[63, 41], SS:[37, 41], '3B':[24, 60], LF:[16, 19], CF:[50, 9], RF:[84, 19], DH:[86, 89] };
+const FIELD_XY = { C:[50, 88], '1B':[76, 60], '2B':[63, 41], SS:[37, 41], '3B':[24, 60], LF:[16, 21], CF:[50, 12], RF:[84, 21], DH:[86, 89] };
 function clTok(slot, id, label, o = {}){
   const c = CARD[id], sel = CU.lslot === slot, lv = c && CLUB.cards[id] ? CLUB.cards[id].lv : 0;
   const L = c ? LETTER[c.letter] || LETTER.C : null;
-  const inner = c ? `<span class="tk-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="tk-l">${esc(c.letter)}</b></span><b class="tk-o">${cardOvr(c, lv)}</b><span class="tk-n">${esc(c.name)}</span>`
-    : '<span class="tk-plus" aria-hidden="true">+</span>';
+  const ov = c ? cardOvr(c, lv) : 0;
+  const top = `<span class="lt-top">${o.no ? `<i class="lt-no">${o.no}</i>` : ''}<em class="lt-pos">${esc(o.pos || label)}</em>${c ? `<span class="lt-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="lt-l">${esc(c.letter)}</b></span>` : ''}</span>`;
+  const inner = c ? `<span class="lt-n">${esc(c.name)}</span><span class="lt-o">종합 <b>${ov}</b></span>` : '<span class="lt-plus" aria-hidden="true">+</span>';
   return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
-    style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${c.name}, ${c.grade}등급, 종합 ${cardOvr(c, lv)}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">
-    ${o.no ? `<i class="tk-no">${o.no}</i>` : ''}<em class="tk-pos">${esc(o.pos || label)}</em>${inner}</button>`;
+    style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${c.name}, ${c.grade}등급, 종합 능력치 ${ov}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">
+    ${top}${inner}</button>`;
 }
 function clLineSkin(S){
   const C = CLUB; if(!C) return null;
