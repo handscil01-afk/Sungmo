@@ -220,32 +220,54 @@ function clubAutoFill(){
 }
 
 /* ---------- 내 카드 ---------- */
+// 내 카드: 화면 보며 하기는 카드가 쭉 깔리는 모음(skin-club.js), 소리와 글로 하기는 목록. 한 쪽에 12장
+const CARDS_PER = 12;
+const CARD_SORT = [['grade', '등급 순'], ['ovr', '종합 순'], ['pos', '포지션 순'], ['new', '새로 받은 순']];
+function cardsList(){
+  const C = CLUB, f = CU.filter, srt = CU.sort || 'grade', POS_I = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH', 'SP', 'RP'];
+  const ov = id => cardOvr(CARD[id], C.cards[id].lv);
+  return Object.keys(C.cards).filter(id => CARD[id] && (f === 'all' || CARD[id].kind === f)).sort((a, b) =>
+    srt === 'ovr' ? ov(b) - ov(a) : srt === 'pos' ? POS_I.indexOf(CARD[a].pos) - POS_I.indexOf(CARD[b].pos) || ov(b) - ov(a)
+      : srt === 'new' ? (C.cards[b].got || 0) - (C.cards[a].got || 0) : GR_ORDER.indexOf(CARD[b].gr) - GR_ORDER.indexOf(CARD[a].gr) || ov(b) - ov(a));
+}
 function cardsScreen(){
-  const C = CLUB, f = CU.filter, own = Object.keys(C.cards).filter(id => CARD[id] && (f === 'all' || CARD[id].kind === f))
-    .sort((a, b) => GR_ORDER.indexOf(CARD[b].gr) - GR_ORDER.indexOf(CARD[a].gr) || cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv));
-  const pages = Math.max(1, Math.ceil(own.length / PER_PAGE)), pg = Math.min(CU.page, pages - 1), show = own.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
+  const C = CLUB, f = CU.filter, own = cardsList(), srt = CU.sort || 'grade';
+  const pages = Math.max(1, Math.ceil(own.length / CARDS_PER)), pg = Math.min(CU.page, pages - 1), show = own.slice(pg * CARDS_PER, pg * CARDS_PER + CARDS_PER);
   const FN = { all:'전체', b:'타자', p:'투수' };
-  return { kind:'cl-cards', list:true, q:`내 카드 ${own.length}장 (${FN[f]}).${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''} 카드를 고르면 자세히 봅니다.`, back: v => go(clubHomeScreen, v),
+  return { kind:'cl-cards', set: (k, v) => { if(k === 'f' && FN[v]){ CU.filter = v; CU.page = 0; } }, cards: show, filter: f, pg, pages, q:`내 카드 ${own.length}장 (${FN[f]}, ${CARD_SORT.find(x => x[0] === srt)[1]}).${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''} 카드를 고르면 크게 보고 자세히 봅니다.`, back: v => go(clubHomeScreen, v),
     opts:[
       ...show.map((id, i) => { const c = CARD[id], o = C.cards[id];
-        return { n: i + 1, t:`${c.name}: ${cardGrade(c)}, 종합 ${cardOvr(c, o.lv)}`, s:`${c.fic ? '가상 유망주' : c.team} ${POS_KO(c.pos)}, 강화 ${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}${inRoster(id) ? ', 명단' : ''}${statusText(id) ? `, ${statusText(id)}` : ''}`, act: v => { CU.card = id; go(cardScreen, v); } }; }),
-      { n:9, t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.page = pg + 1; go(cardsScreen, v); } },
-      { n:10, t:'앞 쪽', hide: pg <= 0, act: v => { CU.page = pg - 1; go(cardsScreen, v); } },
-      { n:11, t:`보기: ${FN[f]}`, s:'전체, 타자, 투수 차례로 바뀝니다.', act: v => { CU.filter = f === 'all' ? 'b' : f === 'b' ? 'p' : 'all'; CU.page = 0; go(cardsScreen, v, [`${FN[CU.filter]} 카드를 봅니다.`]); } },
-      { n:0, t:'돌아가기', act: v => go(clubHomeScreen, v) },
+        return { n: i + 1, key:'c' + i, t:`${c.name}: ${cardGrade(c)}, 종합 ${cardOvr(c, o.lv)}`, s:`${c.fic ? '가상 유망주' : c.team} ${POS_KO(c.pos)}, 강화 ${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}${inRoster(id) ? ', 명단' : ''}${statusText(id) ? `, ${statusText(id)}` : ''}`, act: v => { CU.card = id; go(cardScreen, v); } }; }),
+      { n:21, key:'next', t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.page = pg + 1; go(cardsScreen, v); } },
+      { n:22, key:'prev', t:'앞 쪽', hide: pg <= 0, act: v => { CU.page = pg - 1; go(cardsScreen, v); } },
+      { n:23, key:'filter', t:`보기: ${FN[f]}`, s:'전체, 타자, 투수 차례로 바뀝니다.', act: v => { CU.filter = f === 'all' ? 'b' : f === 'b' ? 'p' : 'all'; CU.page = 0; go(cardsScreen, v, [`${FN[CU.filter]} 카드를 봅니다.`]); } },
+      { n:24, key:'sort', t:`차례: ${CARD_SORT.find(x => x[0] === srt)[1]}`, s:'등급 순, 종합 순, 포지션 순, 새로 받은 순 차례로 바뀝니다.', act: v => { const k = CARD_SORT.map(x => x[0]); CU.sort = k[(k.indexOf(srt) + 1) % k.length]; CU.page = 0; go(cardsScreen, v, [`${CARD_SORT.find(x => x[0] === CU.sort)[1]}으로 봅니다.`]); } },
+      { n:0, key:'back', t:'돌아가기', act: v => go(clubHomeScreen, v) },
     ] };
+}
+// 카드 한 장 크게: 능력치, 2026 기록, 계약·상태, 강화·팔기
+function cardDetail(id){
+  const c = CARD[id], o = CLUB.cards[id] || { lv:0 }, s = cardStats(c, o.lv), st = statusText(id), r = c.st, f3 = x => x.toFixed(3).replace(/^0/, '');
+  const info = [['구단', c.fic ? '가상 유망주' : c.team], ['포지션', POS_KO(c.pos) + ((c.alt || []).length ? ` (${c.alt.map(POS_KO).join('·')}도 봄)` : '')],
+    [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${c.letter}등급 ${grName(c.gr)} (최고값 ${GR_CAP[c.gr]})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
+    ['계약', o.ct != null ? `${o.ct}경기 남음` : '-'], ['지금', inRoster(id) ? whereIs(id).replace(/^지금 /, '') : '명단에 없음'], ...(st ? [['상태', st]] : [])];
+  const rec = !r ? [] : c.kind === 'b' ? [['경기', r.G], ['타율', f3(r.AVG)], ['홈런', r.HR], ['타점', r.RBI], ['도루', r.SB], ['출루율', f3(r.OBP)], ['장타율', f3(r.SLG)], ['OPS', f3(r.OPS)]]
+    : [['경기', r.G], ['이닝', r.IP], ['승', r.W], ['패', r.L], ['세이브', r.SV], ['홀드', r.HLD], ['삼진', r.SO], ['평균자책점', r.ERA.toFixed(2)], ['WHIP', r.WHIP.toFixed(2)]];
+  return { info, rec, pitches: c.kind === 'p' ? c.pitches.map(t => PITCH[t] ? PITCH[t].name : t) : null, s };
 }
 function cardScreen(){
   const id = CU.card, c = CARD[id], o = CLUB.cards[id];
   if(!c || !o) return cardsScreen();
-  const ct = o.ct != null ? `계약 ${o.ct}경기 남음.` : '', st = statusText(id);
-  return { kind:'cl-card', card:id, q:`${cardLabel(c)}. 강화 ${o.lv}단계${o.mat ? `, 강화 재료 ${o.mat}개` : ''}.`, back: v => go(cardsScreen, v),
-    say:[`${cardStatText(c, o.lv)}. 종합 ${cardOvr(c, o.lv)}.`, cardRecord(c), [ct, inRoster(id) ? whereIs(id) + '.' : '명단에 없음.', st ? `${st}.` : ''].filter(Boolean).join(' '), c.fic ? '실제 선수가 아닌 가상 유망주 카드입니다.' : ''].filter(Boolean),
+  const D = cardDetail(id);
+  return { kind:'cl-card', card:id, detail: D, q:`${cardLabel(c)}. 종합 ${cardOvr(c, o.lv)}.`, back: v => go(cardsScreen, v),
+    say:[`${cardStatText(c, o.lv)}.`, cardRecord(c), D.info.slice(4).map(([k, v]) => `${k}: ${v}`).join('. ') + '.', c.fic ? '실제 선수가 아닌 가상 유망주 카드입니다.' : ''].filter(Boolean),
     opts:[
       { n:1, key:'upm', t:'강화하기: 재료 1개', hide: !o.mat || o.lv >= UP_MAX, s:`같은 카드 재료를 써서 ${o.lv + 1}단계로 올립니다. 등급 최고값 ${GR_CAP[c.gr]}까지 오릅니다.`, act: v => go(cardScreen, v, [upgrade(id, 'mat')]) },
       { n:2, key:'upc', t:`강화하기: ${upCost(id)}코인`, hide: o.lv >= UP_MAX, s:`가진 코인 ${coins()}개. 단계가 오를수록 값이 오릅니다.`, act: v => go(cardScreen, v, [upgrade(id, 'coin')]) },
       { n:3, key:'sell', t:`팔기: ${sellPrice(id)}코인`, hide: inRoster(id), s:'카드를 내보내고 코인을 받습니다. 되돌릴 수 없습니다.', act: () => openDlg('카드 팔기', [`${cardLabel(c)} 카드를 ${sellPrice(id)}코인에 팔까요? 되돌릴 수 없습니다.`], [{ label:'팔기', act: () => go(cardsScreen, 'click', [sellCard(id)]) }, { label:'그만두기' }]) },
-      { n:0, key:'back', t:'돌아가기', act: v => go(cardsScreen, v) },
+      { n:4, key:'nextc', t:'다음 카드', act: v => { const l = cardsList(), i = l.indexOf(id); CU.card = l[(i + 1) % l.length]; go(cardScreen, v); } },
+      { n:5, key:'prevc', t:'앞 카드', act: v => { const l = cardsList(), i = l.indexOf(id); CU.card = l[(i - 1 + l.length) % l.length]; go(cardScreen, v); } },
+      { n:0, key:'back', t:'카드 모음으로', act: v => go(cardsScreen, v) },
     ] };
 }
 

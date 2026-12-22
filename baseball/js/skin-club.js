@@ -54,11 +54,23 @@ function clRevealSkin(S){
     <div class="cl-note">${lines}</div>
     ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), 'again', CU.free ? '다음 카드팩' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : '뽑기 화면']])}`;
 }
+// 카드 모음: 카드가 쭉 깔리고, 누르면 크게 (cl-card)
+function clCardsSkin(S){
+  const FN = { all:'전체', b:'타자', p:'투수' }, so = clOpt(S, 'sort');
+  const tabs = `<div class="ld-tabs cl-tabs">${['all', 'b', 'p'].map(k => k === S.filter ? `<button type="button" class="on" aria-pressed="true" tabindex="-1">${FN[k]}</button>` : `<button type="button" data-sk="set" data-k="f" data-v="${k}" aria-pressed="false">${FN[k]}</button>`).join('')}${so ? `<button type="button" class="cl-sort" data-sk="opt" data-n="${so.n}">${esc(so.t.replace('차례: ', ''))}</button>` : ''}</div>`;
+  const cards = (S.cards || []).map((id, i) => { const o = (S.opts || []).find(x => x.key === 'c' + i); return o ? `<button type="button" class="cl-gcell" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${clCardHTML(id, { mini:true, i })}</button>` : ''; }).join('');
+  const nav = S.pages > 1 ? `<div class="cl-pg"><button type="button" class="pg-b" ${clOpt(S, 'prev') ? `data-sk="opt" data-n="${clOpt(S, 'prev').n}"` : 'disabled'} aria-label="앞 쪽">${skIco('back')}</button><span>${S.pg + 1} / ${S.pages}</span><button type="button" class="pg-b" ${clOpt(S, 'next') ? `data-sk="opt" data-n="${clOpt(S, 'next').n}"` : 'disabled'} aria-label="다음 쪽">${skIco('next1')}</button></div>` : '';
+  return `${tabs}${cards ? `<div class="cl-gal">${cards}</div>` : `<div class="ar-empty panel rk-empty"><p>카드가 없습니다.</p></div>`}${nav}${clBtns([[clOpt(S, 'back'), 'back', '구단으로']])}`;
+}
 function clCardSkin(S){
-  const id = S.card, c = CARD[id]; if(!c) return null;
-  const say = (S.say || []).slice(1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
-  return `<div class="cl-one">${clCardHTML(id, { big:true })}</div><div class="cl-note">${say}</div>
-    ${clBtns([[clOpt(S, 'upm'), 'enh', '재료로 강화'], [clOpt(S, 'upc'), 'enh', `강화 ${upCost(id)}`], [clOpt(S, 'sell'), 'buy', '팔기'], [clOpt(S, 'back'), 'back', '돌아가기']])}`;
+  const id = S.card, c = CARD[id], D = S.detail; if(!c || !D) return null;
+  return `<div class="cl-zoom" style="--gc:${(LETTER[c.letter] || LETTER.C).color}">${clCardHTML(id, { big:true })}
+    <div class="cl-det">
+      <dl class="cl-info">${D.info.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
+      ${D.pitches ? `<div class="cl-pt">${D.pitches.map(p => `<span>${esc(p)}</span>`).join('')}</div>` : ''}
+      ${D.rec.length ? `<h4>2026 정규 시즌 기록</h4><div class="cl-rec">${D.rec.map(([k, v]) => `<span><b>${esc(v)}</b><i>${esc(k)}</i></span>`).join('')}</div>` : `<p class="cl-fic">가상 유망주라 실제 기록이 없습니다.</p>`}
+    </div></div>
+    ${clBtns([[clOpt(S, 'prevc'), 'back', '앞 카드'], [clOpt(S, 'nextc'), 'next', '다음 카드'], [clOpt(S, 'upm'), 'enh', '재료로 강화'], [clOpt(S, 'upc'), 'enh', `강화 ${upCost(id)}`], [clOpt(S, 'sell'), 'buy', '팔기'], [clOpt(S, 'back'), 'list', '카드 모음']])}`;
 }
 function clDupSkin(S){
   const id = S.card; if(!CARD[id]) return null;
@@ -71,4 +83,4 @@ function clFirstSkin(S){
     <div class="cl-gifts">${packs}</div>${(S.say || []).length ? `<div class="cl-note">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}
     ${clBtns([[clOpt(S, 'open'), 'shop', '카드팩 열기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'make'), 'list', '명단 만들기'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
 }
-Object.assign(CAREER_SK, { 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });
+Object.assign(CAREER_SK, { 'cl-cards':clCardsSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });

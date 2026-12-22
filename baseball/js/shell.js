@@ -68,7 +68,22 @@ async function keepAwake(){ try{ if('wakeLock' in navigator && document.visibili
 document.addEventListener('visibilitychange', keepAwake);
 document.addEventListener('click', keepAwake, { once:true });
 document.addEventListener('keydown', keepAwake, { once:true });
-if('serviceWorker' in navigator && location.protocol === 'https:'){ window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {})); }
+/* 새 판 알림: 휴대폰은 앱을 닫지 않고 오래 켜 두면 예전 판이 메모리에 그대로 남음.
+   다시 화면으로 돌아올 때마다 새 판이 있는지 확인하고, 새 판이 깔리면 경기 중이 아닐 때 다시 열지 묻는 창을 띄움 */
+const SWU = { pending:false, reg:null };
+function swAsk(){
+  if(!SWU.pending || (typeof G !== 'undefined' && G && !G.over) || (typeof dlgOpen === 'function' && dlgOpen())) return;
+  SWU.pending = false;
+  openDlg('새 판이 나왔습니다', ['게임이 새로 바뀌었습니다. 다시 열면 새 판으로 합니다. 저장한 경기와 구단은 그대로입니다.'], [{ label:'지금 다시 열기', act: () => location.reload() }, { label:'나중에' }]);
+}
+if('serviceWorker' in navigator && location.protocol === 'https:'){
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(reg => {
+    SWU.reg = reg;
+    reg.addEventListener('updatefound', () => { const nw = reg.installing; if(!nw) return;
+      nw.addEventListener('statechange', () => { if(nw.state === 'activated' && navigator.serviceWorker.controller){ SWU.pending = true; swAsk(); } }); });
+  }).catch(() => {}));
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState !== 'visible') return; if(SWU.reg) SWU.reg.update().catch(() => {}); swAsk(); });
+}
 
 /* ---------- 안내 창 (alert·confirm 대신) ----------
    lines: 문단 배열 · btns: [{ label, act }] (없으면 '닫기') */

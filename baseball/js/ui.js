@@ -46,6 +46,7 @@ function go(make, via = 'init', lines = []){
   const sus = suspend(lines || []);
   UI.make = make; UI.say = sus ? sus.lines : lines || []; UI.note = null;
   UI.S = make(); if(UI.say.length || !UI.S.say) UI.S.say = UI.say;
+  if(typeof SWU !== 'undefined' && SWU.pending) setTimeout(swAsk, 600);   // 경기가 끝난 뒤 새 판 알림 (shell.js)
   if(typeof badgeFlush === 'function') badgeFlush(UI.S);   // 새 배지 알림 (awards-show.js)
   addStatusOpt(UI.S);
   if(sus) document.documentElement.classList.add('hold');
