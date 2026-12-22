@@ -507,6 +507,18 @@ voiceUI();
     try { localStorage.removeItem('bb_game'); } catch(e){}
     saveLeague(); location.replace(location.href.replace(/[?&]ff=\w+/, ''));
   } catch(e){ console.error(e); } }, 300));
+  // scr=line: 화면 보며 하기로 바꾸고(fs=0~3 글자 크기), 구단이 없으면 시험 구단을 만들어 편성 화면을 바로 띄움
+  if(/[?&]scr=line/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 4; i++) openPack('ten'); clubFinishSetup(); }
+    if(/[?&]long=1/.test(q)){   // 이름이 긴 선수(4~5글자)를 자리마다 넣어 봄
+      const L = Object.values(CARD).filter(c => c.name.length >= 4).sort((a, b) => b.name.length - a.name.length);
+      L.forEach(c => clubGive(c.id)); let bi = 0, pi = 0;
+      L.forEach(c => { if(c.kind === 'p'){ if(pi < 5) clubPut({ k:'p', i:pi++ }, c.id); } else if(bi < 9) clubPut({ k:'b', i:bi++ }, c.id); else if(bi < 13) clubPut({ k:'k', i:(bi++) - 9 }, c.id); });
+      clubSave();
+    }
+    go(lineupScreen, 'click');
+  } catch(e){ console.error(e); } }, 600));
   // cine=win|up|wo|retire: 큰 장면 영상을 바로 띄워 봄 (자동 시험 브라우저에서도 보이게 __cine를 켬)
   const cn = (q.match(/[?&]cine=(\w+)/) || [])[1];
   if(cn){ window.__cine = true; window.__cineHold = /[?&]hold=1/.test(q); window.addEventListener('load', () => setTimeout(() => { if(typeof cinePlay === 'function') cinePlay(cn, '시험으로 띄운 장면'); }, 600)); }
