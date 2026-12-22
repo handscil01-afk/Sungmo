@@ -23,9 +23,9 @@ const PITY_N = 50;                            // 50장 동안 레전드가 없�
 const UP_MAX = 5;                             // 강화 단계 0~5
 const MARKET_EVERY = 10;                      // 이적시장은 경기 10번마다
 const PACKS = {
-  one:   { name:'기본 팩', price:300,  n:1,  desc:'카드 1장' },
-  ten:   { name:'묶음 팩', price:2700, n:10, desc:'카드 10장, 그 가운데 A등급 이상 1장은 꼭 나옵니다' },
-  pos:   { name:'포지션 팩', price:500, n:1, desc:'고른 포지션의 카드 1장' },
+  one:   { name:'기본 팩', price:200,  n:1,  desc:'카드 1장' },
+  ten:   { name:'묶음 팩', price:1800, n:10, desc:'카드 10장, 그 가운데 A등급 이상 1장은 꼭 나옵니다' },
+  pos:   { name:'포지션 팩', price:400, n:1, desc:'고른 포지션의 카드 1장' },
 };
 const PACK_POS = [['C', '포수'], ['1B', '1루수'], ['2B', '2루수'], ['3B', '3루수'], ['SS', '유격수'], ['OF', '외야수'], ['SP', '선발 투수'], ['RP', '불펜 투수']];
 
@@ -102,7 +102,8 @@ function cardStatText(c, lv = 0){
 
 /* ---------- 코인 ---------- */
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const COIN_RULE = { onlineWin:100, onlineOther:40, soloWin:30, soloMax:5, mini:10, miniMax:5, daily:50, start:1000 };
+// 코인 버는 양 (12-22 사용자: 너무 짜다 → 묶음 팩을 내 구단 경기 대여섯 번이면 살 수 있게 올림)
+const COIN_RULE = { onlineWin:500, onlineOther:200, clubWin:400, clubOther:150, soloWin:150, soloOther:50, soloMax:10, mini:40, miniMax:10, daily:300, start:1000 };
 function coinState(){
   let c = ls.get('bb_coin', null);
   if(!c || typeof c.n !== 'number'){ c = { n: COIN_RULE.start, day:'', solo:0, mini:0, seen:[], log:[{ at:Date.now(), d:COIN_RULE.start, t:'처음 시작 선물' }] }; ls.set('bb_coin', c); }
@@ -123,13 +124,15 @@ function coinDaily(){
   return `오늘 첫 접속 선물로 ${COIN_RULE.daily}코인을 받았습니다.`;
 }
 // 혼자 하기에서 이김 (하루 5번까지). 돌려주는 값: 안내 문장
-function coinSolo(){
+// 혼자 하기·내 구단 경기가 끝남: 이기면 더, 지거나 비겨도 조금 (둘을 합쳐 하루 soloMax번까지)
+function coinSolo(res = 'W', club = false){
   coinDaily();
   const c = coinState();
-  if(c.solo >= COIN_RULE.soloMax) return `오늘 혼자 하기 승리 코인은 ${COIN_RULE.soloMax}번 모두 받았습니다.`;
+  if(c.solo >= COIN_RULE.soloMax) return `오늘 경기 코인은 ${COIN_RULE.soloMax}번 모두 받았습니다. 내일 다시 받습니다.`;
   c.solo++; ls.set('bb_coin', c);
-  const n = coinAdd(COIN_RULE.soloWin, '혼자 하기 승리');
-  return `승리 코인 ${COIN_RULE.soloWin}개를 받았습니다 (오늘 ${c.solo}/${COIN_RULE.soloMax}번째). 가진 코인 ${n}.`;
+  const win = res === 'W', d = club ? (win ? COIN_RULE.clubWin : COIN_RULE.clubOther) : (win ? COIN_RULE.soloWin : COIN_RULE.soloOther);
+  const n = coinAdd(d, `${club ? '내 구단 경기' : '혼자 하기'} ${win ? '승리' : res === 'L' ? '패배' : '무승부'}`);
+  return `${win ? '승리' : '경기'} 코인 ${d}개를 받았습니다 (오늘 ${c.solo}/${COIN_RULE.soloMax}번째). 가진 코인 ${n}.`;
 }
 function coinMini(){
   coinDaily();
@@ -139,7 +142,7 @@ function coinMini(){
   const n = coinAdd(COIN_RULE.mini, '미니게임');
   return `미니게임 코인 ${COIN_RULE.mini}개를 받았습니다 (오늘 ${c.mini}/${COIN_RULE.miniMax}번째). 가진 코인 ${n}.`;
 }
-// 온라인 대전이 끝남: 이기면 100, 지거나 비기면 40 (같은 경기는 한 번만)
+// 온라인 대전이 끝남: 이기면 onlineWin, 지거나 비기면 onlineOther (같은 경기는 한 번만)
 function coinOnline(id, res){
   coinDaily();
   const c = coinState();
@@ -153,10 +156,10 @@ function coinOnline(id, res){
    저장에 남은 기록으로 "지금까지 받을 코인 합계"를 자리(키)마다 셈하고, 이미 준 만큼(coin.paid[키])을 빼고 줌.
    그래서 예전에 한 것도 처음 한 번 계산해 주고(소급), 그 뒤로는 늘어난 만큼만 줌. 같은 기록으로 두 번 받지 않음 */
 const COIN_PLAY = {
-  cr:{ g:10, h:3, hr:10, sb:3, w:20, sv:15, hd:8 },        // 육성 1군 (경기·안타·홈런·도루·승·세이브·홀드)
-  mi:{ g:5, h:1, hr:4, w:8, sv:5 },                         // 육성 퓨처스리그
+  cr:{ g:30, h:8, hr:30, sb:8, w:60, sv:40, hd:25 },        // 육성 1군 (경기·안타·홈런·도루·승·세이브·홀드)
+  mi:{ g:15, h:3, hr:12, w:25, sv:15 },                         // 육성 퓨처스리그
   aw:[[/한국시리즈 MVP$/, 300], [/MVP$/, 500], [/신인왕$/, 300], [/골든글러브$/, 200], [/올스타전 MVP$/, 100], [/홈런 더비 우승$/, 100], [/왕$|1위$|최다 안타$/, 150]],
-  champ:300, lgWin:5, lgFirst:200, lgChamp:500, badge:100, badgeBig:300,
+  champ:500, lgWin:40, lgFirst:500, lgChamp:1000, badge:100, badgeBig:300,
 };
 const BADGE_BIG = ['champ', 'mvp', 'hof', 'perfect', 'nohit', 'cycle'];
 const awardCoin = a => { const m = COIN_PLAY.aw.find(([re]) => re.test(a)); return m ? m[1] : 0; };

@@ -34,7 +34,7 @@ function clubIntroScreen(){
       { n:9, t:'처음 화면으로', act: v => go(homeScreen, v) }] };
 }
 const coinHowLines = () => [`선수 육성은 1군 경기마다 ${COIN_PLAY.cr.g}코인에 안타 ${COIN_PLAY.cr.h}, 홈런 ${COIN_PLAY.cr.hr}, 도루 ${COIN_PLAY.cr.sb}, 승리 ${COIN_PLAY.cr.w}, 세이브 ${COIN_PLAY.cr.sv}, 홀드 ${COIN_PLAY.cr.hd}코인을 더 줍니다. 퓨처스리그는 경기마다 ${COIN_PLAY.mi.g}코인부터.`, `수상: MVP ${awardCoin('MVP')}, 신인왕 ${awardCoin('신인왕')}, 골든글러브 ${awardCoin('골든글러브')}, 타이틀 ${awardCoin('홈런왕')}, 우승 ${COIN_PLAY.champ}코인.`, `리그는 우리 팀이 이길 때마다 ${COIN_PLAY.lgWin}코인, 정규 시즌 1위 ${COIN_PLAY.lgFirst}, 우승 ${COIN_PLAY.lgChamp}코인.`, `업적 배지는 하나에 ${COIN_PLAY.badge}코인, 우승·MVP·명예의 전당·노히트 노런·퍼펙트게임·사이클링 히트는 ${COIN_PLAY.badgeBig}코인.`, `온라인 대전에서 이기면 ${COIN_RULE.onlineWin}코인, 지거나 비기면 ${COIN_RULE.onlineOther}코인.`, `혼자 하기에서 이기면 ${COIN_RULE.soloWin}코인 (하루 ${COIN_RULE.soloMax}번까지).`,
-  `미니게임을 끝까지 하면 ${COIN_RULE.mini}코인 (하루 ${COIN_RULE.miniMax}번까지).`, `하루 처음 들어오면 ${COIN_RULE.daily}코인.`];
+  `내 구단 경기는 이기면 ${COIN_RULE.clubWin}, 지거나 비기면 ${COIN_RULE.clubOther}코인. 혼자 하기는 이기면 ${COIN_RULE.soloWin}, 지거나 비기면 ${COIN_RULE.soloOther}코인 (둘을 합쳐 하루 ${COIN_RULE.soloMax}번까지).`, `온라인 대전은 이기면 ${COIN_RULE.onlineWin}, 지거나 비기면 ${COIN_RULE.onlineOther}코인.`, `미니게임을 끝까지 하면 ${COIN_RULE.mini}코인 (하루 ${COIN_RULE.miniMax}번까지).`, `하루 처음 들어오면 ${COIN_RULE.daily}코인.`];
 // 구단 만들기: 이름(꼭) · 줄인 이름 · 색을 정한 뒤 만들기
 function clubMakeScreen(){
   const o = CU.nw || (CU.nw = { name:'', short:'', color: CLUB_COLORS[0][1] });
@@ -325,7 +325,7 @@ function clubOnGameEnd(G){
     const hi = G.ctrl.indexOf('human');
     if(hi < 0 || G.ctrl.filter(x => x === 'human').length !== 1) return out;
     const a = runsOf(G.teams[hi]), b = runsOf(G.teams[1 - hi]), res = a > b ? 'W' : a < b ? 'L' : 'D';
-    if(res === 'W') line(coinSolo());
+    line(coinSolo(res, !!(G.club && CLUB)));
     if(G.club && CLUB) clubAfterGame(res).forEach(line);
   }catch(e){ console.warn('코인·구단 기록 실패', e); }
   return out;
