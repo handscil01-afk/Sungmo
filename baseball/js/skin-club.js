@@ -199,6 +199,7 @@ function clLineSkin(S){
     if(slot && slot.dataset.slot !== from && UI.S && UI.S.set){ UI.S.set('put', `${slot.dataset.slot}|${id}`); rerender(); }
   });
   document.addEventListener('pointercancel', end);
+  document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('#skBody .cl-lw')) e.preventDefault(); });   // 카드 그림이 브라우저 기본 끌기로 빠지지 않게
   document.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);   // 끌기가 끝난 뒤 따라오는 누르기는 무시
 })();
 Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });

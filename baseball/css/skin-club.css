@@ -351,5 +351,7 @@ html.skin .cl-tcard.used{ opacity:.55; }
 html.skin .cl-tcard.sel{ outline:3px solid #ffd84d; outline-offset:2px; transform:translateY(-4px); opacity:1; }
 html.skin .cl-tcard:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
 html.skin .cl-tcard .tc-in{ position:absolute; left:50%; bottom:4px; translate:-50% 0; padding:0 6px; border-radius:999px; background:#16a34a; color:#fff; font-style:normal; font-size:.56rem; font-weight:900; }
+html.skin .cl-lw img{ -webkit-user-drag:none; user-select:none; -webkit-touch-callout:none; pointer-events:none; }
+html.skin .cl-lw .cl-tok, html.skin .cl-lw .cl-tcard{ user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 html.skin .cl-ghost{ position:fixed; z-index:80; pointer-events:none; opacity:.92; transform-origin:center; filter:drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
 html.skin .cl-ghost{ translate:none !important; left:0 !important; top:0 !important; }
