@@ -166,7 +166,7 @@ function clLineSkin(S){
     <div class="cl-srow" aria-label="후보와 불펜">${row}</div>
     <p class="cl-lhint${CU.lmsg ? ' msg' : ''}" role="status">${esc(hint)}</p>
     <div class="cl-tbar"><div class="cl-chips">${tabs}</div>
-      ${auto ? `<button type="button" class="cl-tbtn pri" data-sk="opt" data-n="${auto.n}">${hubIco('enh')}<b>자동 배치</b></button>` : ''}${ord ? `<button type="button" class="cl-tbtn" data-sk="opt" data-n="${ord.n}">${hubIco('list')}<b>타순 바꾸기</b></button>` : ''}</div>
+      <div class="cl-tbtns">${auto ? `<button type="button" class="cl-tbtn pri" data-sk="opt" data-n="${auto.n}">${hubIco('enh')}<b>자동 배치</b></button>` : ''}${ord ? `<button type="button" class="cl-tbtn" data-sk="opt" data-n="${ord.n}">${hubIco('list')}<b>타순 바꾸기</b></button>` : ''}</div></div>
     <div class="cl-tray">${tray || '<p class="cl-lhint">카드가 없습니다.</p>'}</div></div>`;
 }
 // 끌어다 놓기: 목록 카드는 위로(가로로는 목록이 넘어감), 경기장 카드는 어느 쪽으로든 끌면 따라오는 그림이 생기고, 놓은 곳의 자리에 들어감
