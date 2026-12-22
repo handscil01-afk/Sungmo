@@ -517,7 +517,11 @@ voiceUI();
       L.forEach(c => { if(c.kind === 'p'){ if(pi < 5) clubPut({ k:'p', i:pi++ }, c.id); } else if(bi < 9) clubPut({ k:'b', i:bi++ }, c.id); else if(bi < 13) clubPut({ k:'k', i:(bi++) - 9 }, c.id); });
       clubSave();
     }
+    if(/[?&]empty=1/.test(q)){ CLUB.bat[1].id = null; CLUB.bench[0] = null; CLUB.pit[2] = null; clubSave(); }   // 빈 자리 모양 보기
     go(lineupScreen, 'click');
+    // ts=1.3: 휴대폰의 글꼴 크기 설정처럼 화면 글자를 모두 그 배율로 키워 봄
+    const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
+    if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
   } catch(e){ console.error(e); } }, 600));
   // cine=win|up|wo|retire: 큰 장면 영상을 바로 띄워 봄 (자동 시험 브라우저에서도 보이게 __cine를 켬)
   const cn = (q.match(/[?&]cine=(\w+)/) || [])[1];
