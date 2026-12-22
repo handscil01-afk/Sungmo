@@ -4,6 +4,9 @@
 const clOpt = (S, k) => hubOpt(S, k);
 const POS_SHORT = { C:'포수', '1B':'1루', '2B':'2루', '3B':'3루', SS:'유격', LF:'좌익', CF:'중견', RF:'우익', DH:'지명', SP:'선발', RP:'불펜' };
 // 투수·타자 대표 그림: img/card-pitcher.webp · img/card-batter.webp (선수만 오려 낸 투명 그림, 높이 760). 등급 색은 그림이 아니라 뒤 등급 판·테두리·빛에 입힘
+// 구단 표시: 로고 그림은 쓰지 않고 구단 대표 색 바탕에 줄인 이름 (가상 유망주는 회색)
+const CL_TEAM = { LG:'#c30452', '한화':'#fc4e00', SSG:'#ce0e2d', '삼성':'#074ca1', NC:'#315288', KT:'#1a1a1a', KIA:'#ea0029', '롯데':'#041e42', '두산':'#131230', '키움':'#820024' };
+const clTeam = c => `<span class="clc-team" style="--tm:${c.fic ? '#6b7280' : CL_TEAM[c.team] || '#475569'}">${esc(c.fic ? '유망주' : c.team)}</span>`;
 const clFig = kind => `<img class="clc-fig ${kind === 'p' ? 'p' : 'b'}" src="img/card-${kind === 'p' ? 'pitcher' : 'batter'}.webp" alt="" decoding="async">`;
 function clCardHTML(id, o = {}){
   const c = CARD[id]; if(!c) return '';
@@ -14,7 +17,7 @@ function clCardHTML(id, o = {}){
   return `<div class="clc l-${c.letter} k-${c.kind}${o.flip ? ' flip' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}" style="--gc:${L.color};--fd:${(o.i || 0) * 0.12}s" aria-hidden="true">
     <div class="clc-in">
       <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">${esc(c.letter)}</b><small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
-        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span>${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</div>
+        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span></div>
       <div class="clc-id"><b class="clc-nm">${esc(c.name)}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)} · ${esc(grName(c.gr))}</small></div>
       ${o.mini ? '' : `<div class="clc-bars">${bars.join('')}</div>`}
       ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? '<em class="clc-dup pity">보장</em>' : ''}</div></div>`;
