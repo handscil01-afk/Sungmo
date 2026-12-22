@@ -273,6 +273,7 @@ html.skin.gl-img .cl-fx .fx-ltr{ display:none; }
 html.skin.gl-img .cl-fx .fx-gi{ display:block; position:absolute; left:50%; top:10%; width:min(46vw, 260px); aspect-ratio:1; translate:-50% 0; z-index:3; opacity:0;
   animation:fxLtr calc(var(--d) * .45) cubic-bezier(.2,1.6,.5,1) both calc(var(--d) * .55); }
 @media (prefers-reduced-motion: reduce){ html.skin.gl-img .clc.l-SS .clc-gi{ animation:none; } }
+html.skin.gl-img .cl-fx.fx-vid .fx-gi{ top:max(1%, calc(50% - max(28.1vw, 18vh) - min(46vw, 260px) + 10px)); animation:fxLtr .5s cubic-bezier(.2,1.6,.5,1) both var(--hit); }
 
 /* ===== 사용자가 만든 그림 (12-22): 배경 · 코인 · 카드팩 · 카드 뒷면 · 카드팩 여는 장면 ===== */
 html.skin.sk-menu[data-skind="cl-home"] body, html.skin.sk-menu[data-skind="cl-cards"] body, html.skin.sk-menu[data-skind="cl-card"] body, html.skin.sk-menu[data-skind="cl-up"] body, html.skin.sk-menu[data-skind="cl-dup"] body, html.skin.sk-menu[data-skind="cl-line"] body{
