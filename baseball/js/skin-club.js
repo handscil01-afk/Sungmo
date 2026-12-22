@@ -135,4 +135,69 @@ function clFirstSkin(S){
       ${(S.say || []).length ? `<div class="cl-note">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : `<p class="cl-ghint">${left ? '반짝이는 카드팩을 눌러 열어 보세요' : '이제 명단을 만들 차례입니다'}</p>`}</div>
     ${clBtns([[op, 'shop', '카드팩 열기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'make'), 'list', '명단 만들기'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
 }
-Object.assign(CAREER_SK, { 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });
+/* ---------- 편성: 위는 경기장(빈 카드 자리), 아래는 카드 목록. 카드를 위로 끌어 자리에 놓거나, 카드를 누르고 자리를 누름 ---------- */
+const FIELD_XY = { C:[50, 90], '1B':[76, 60], '2B':[63, 41], SS:[37, 41], '3B':[24, 60], LF:[16, 19], CF:[50, 9], RF:[84, 19], DH:[86, 89] };
+function clTok(slot, id, label, o = {}){
+  const c = CARD[id], sel = CU.lslot === slot, lv = c && CLUB.cards[id] ? CLUB.cards[id].lv : 0;
+  const L = c ? LETTER[c.letter] || LETTER.C : null;
+  const inner = c ? `<span class="tk-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="tk-l">${esc(c.letter)}</b></span><b class="tk-o">${cardOvr(c, lv)}</b><span class="tk-n">${esc(c.name)}</span>`
+    : '<span class="tk-plus" aria-hidden="true">+</span>';
+  return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
+    style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${c.name}, ${c.grade}등급, 종합 ${cardOvr(c, lv)}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">
+    ${o.no ? `<i class="tk-no">${o.no}</i>` : ''}<em class="tk-pos">${esc(o.pos || label)}</em>${inner}</button>`;
+}
+function clLineSkin(S){
+  const C = CLUB; if(!C) return null;
+  const f = CU.lf || 'b', sel = CU.lsel;
+  const field = C.bat.map((b, i) => FIELD_XY[b.pos] ? clTok('b' + i, b.id, `${i + 1}번 ${POS_KO(b.pos)}`, { xy: FIELD_XY[b.pos], no: i + 1, pos: POS_SHORT[b.pos] || b.pos, off: b.id && CARD[b.id] && b.pos !== 'DH' && !canPlay(CARD[b.id], b.pos) }) : '').join('')
+    + clTok('p0', C.pit[0], PIT_SLOT[0], { xy:[50, 62], pos:'선발' });
+  const row = [...C.bench.map((id, i) => clTok('k' + i, id, `후보 ${i + 1}`, { small:true, pos:`후보${i + 1}` })), ...C.pit.slice(1).map((id, i) => clTok('p' + (i + 1), id, PIT_SLOT[i + 1], { small:true, pos: PIT_SLOT[i + 1].replace('불펜 ', '불펜') }))].join('');
+  const inR = id => C.bat.some(b => b.id === id) || C.bench.includes(id) || C.pit.includes(id);
+  const ov = id => cardOvr(CARD[id], C.cards[id].lv);
+  const own = Object.keys(C.cards).filter(id => CARD[id] && (f === 'all' || CARD[id].kind === f)).sort((a, b) => inR(a) - inR(b) || ov(b) - ov(a));
+  const tray = own.map(id => `<button type="button" class="cl-tcard${sel === id ? ' sel' : ''}${inR(id) ? ' used' : ''}" data-card="${id}" data-sk="set" data-k="sel" data-v="${id}" aria-label="${esc(`${CARD[id].name}, ${CARD[id].grade}등급, ${POS_KO(CARD[id].pos)}, 종합 ${ov(id)}${inR(id) ? ', 명단에 있음' : ''}`)}">${clCardHTML(id, { mini:true })}${inR(id) ? '<em class="tc-in">명단</em>' : ''}</button>`).join('');
+  const FN = { b:'타자', p:'투수', all:'전체' };
+  const tabs = ['b', 'p', 'all'].map(k => `<button type="button" class="cl-chip${k === f ? ' on' : ''}" data-sk="set" data-k="f" data-v="${k}" aria-pressed="${k === f}">${FN[k]}</button>`).join('');
+  const auto = clOpt(S, 'auto'), ord = clOpt(S, 'order');
+  const hint = CU.lmsg || (sel ? `${CARD[sel] ? CARD[sel].name : ''} 선수를 넣을 자리를 누르세요` : CU.lslot ? '이 자리에 넣을 카드를 아래에서 누르세요' : '카드를 위로 끌어 자리에 놓거나, 카드를 누른 뒤 자리를 누르세요');
+  return `<div class="cl-lw">
+    <div class="cl-field" aria-label="수비 자리">${field}</div>
+    <div class="cl-srow" aria-label="후보와 불펜">${row}</div>
+    <p class="cl-lhint${CU.lmsg ? ' msg' : ''}" role="status">${esc(hint)}</p>
+    <div class="cl-tbar"><div class="cl-chips">${tabs}</div>
+      ${auto ? `<button type="button" class="cl-tbtn pri" data-sk="opt" data-n="${auto.n}">${hubIco('enh')}<b>자동 배치</b></button>` : ''}${ord ? `<button type="button" class="cl-tbtn" data-sk="opt" data-n="${ord.n}">${hubIco('list')}<b>타순 바꾸기</b></button>` : ''}</div>
+    <div class="cl-tray">${tray || '<p class="cl-lhint">카드가 없습니다.</p>'}</div></div>`;
+}
+// 끌어다 놓기: 목록 카드는 위로(가로로는 목록이 넘어감), 경기장 카드는 어느 쪽으로든 끌면 따라오는 그림이 생기고, 놓은 곳의 자리에 들어감
+(function clDrag(){
+  if(typeof document === 'undefined') return;
+  let st = null, ghost = null, block = false;
+  const end = () => { if(ghost) ghost.remove(); ghost = null; document.querySelectorAll('.cl-tok.drop').forEach(x => x.classList.remove('drop')); st = null; };
+  document.addEventListener('pointerdown', e => {
+    const el = e.target.closest && e.target.closest('#skBody .cl-lw [data-card]'); if(!el || e.button > 0) return;
+    st = { el, id: el.dataset.card, from: el.dataset.slot || '', x: e.clientX, y: e.clientY, tray: !!el.closest('.cl-tray'), on:false };
+  });
+  document.addEventListener('pointermove', e => {
+    if(!st) return; const dx = e.clientX - st.x, dy = e.clientY - st.y;
+    if(!st.on){
+      if(Math.hypot(dx, dy) < 10) return;
+      if(st.tray && Math.abs(dx) > Math.abs(dy)){ st = null; return; }   // 옆으로 밀면 목록 넘기기
+      st.on = true; ghost = st.el.cloneNode(true); ghost.className += ' cl-ghost'; ghost.removeAttribute('data-sk');
+      const r = st.el.getBoundingClientRect(); ghost.style.width = r.width + 'px'; ghost.style.left = '0'; ghost.style.top = '0'; document.body.appendChild(ghost);
+    }
+    e.preventDefault();
+    ghost.style.transform = `translate(${e.clientX - ghost.offsetWidth / 2}px, ${e.clientY - ghost.offsetHeight * 0.6}px)`;
+    const t = document.elementFromPoint(e.clientX, e.clientY), slot = t && t.closest && t.closest('#skBody .cl-tok');
+    document.querySelectorAll('.cl-tok.drop').forEach(x => x !== slot && x.classList.remove('drop')); if(slot) slot.classList.add('drop');
+  }, { passive:false });
+  document.addEventListener('pointerup', e => {
+    if(!st) return; const was = st.on, id = st.id, from = st.from;
+    const t = was ? document.elementFromPoint(e.clientX, e.clientY) : null, slot = t && t.closest && t.closest('#skBody .cl-tok');
+    end(); if(!was) return;
+    block = true; setTimeout(() => { block = false; }, 0);
+    if(slot && slot.dataset.slot !== from && UI.S && UI.S.set){ UI.S.set('put', `${slot.dataset.slot}|${id}`); rerender(); }
+  });
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);   // 끌기가 끝난 뒤 따라오는 누르기는 무시
+})();
+Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });

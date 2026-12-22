@@ -148,14 +148,22 @@ const slotLine = (id, pos) => { const c = CARD[id]; if(!c) return '비어 있음
 const PIT_SLOT = ['선발', '마무리', '불펜 1', '불펜 2', '불펜 3'];
 function lineupScreen(){
   const C = CLUB;
-  return { kind:'cl-line', list:true, q:'편성입니다. 바꿀 자리를 고르세요.', back: v => go(clubHomeScreen, v),
+  // 화면 보며 하기(skin-club.js clLineSkin): 경기장 자리에 카드를 끌어다 놓거나, 카드를 누른 뒤 자리를 누름. 소리와 글로 하기는 아래 목록 그대로
+  const set = (k, v) => {
+    if(k !== 'put') CU.lmsg = '';
+    if(k === 'f'){ CU.lf = v; return; }
+    if(k === 'put'){ const [slot, id] = String(v).split('|'); CU.lmsg = lineDrop(slot, id); CU.lsel = CU.lslot = null; return; }
+    if(k === 'sel'){ if(CU.lslot){ CU.lmsg = lineDrop(CU.lslot, v); CU.lsel = CU.lslot = null; } else CU.lsel = CU.lsel === v ? null : v; return; }
+    if(k === 'slot'){ if(CU.lsel){ CU.lmsg = lineDrop(v, CU.lsel); CU.lsel = CU.lslot = null; } else CU.lslot = CU.lslot === v ? null : v; }
+  };
+  return { kind:'cl-line', list:true, set, q:'편성입니다. 바꿀 자리를 고르세요.', back: v => { CU.lsel = CU.lslot = null; CU.lmsg = ''; go(clubHomeScreen, v); },
     note:['낯선 자리에 세우면 수비가 떨어집니다. 다치거나 출장 정지인 선수는 경기 때 후보가 대신 나갑니다.'],
     opts:[
       ...C.bat.map((b, i) => ({ n: i + 1, key:'b' + i, t:`${i + 1}번 ${POS_KO(b.pos)}: ${CARD[b.id] ? CARD[b.id].name : '비어 있음'}`, s: slotLine(b.id, b.pos), act: v => { CU.pick = { k:'b', i }; CU.page = 0; go(clubPickScreen, v); } })),
       ...C.bench.map((id, i) => ({ n: 11 + i, key:'k' + i, t:`후보 ${i + 1}: ${CARD[id] ? CARD[id].name : '비어 있음'}`, s: CARD[id] ? `${POS_KO(CARD[id].pos)}, ${slotLine(id)}` : '', act: v => { CU.pick = { k:'k', i }; CU.page = 0; go(clubPickScreen, v); } })),
       ...C.pit.map((id, i) => ({ n: 21 + i, key:'p' + i, t:`${PIT_SLOT[i]}: ${CARD[id] ? CARD[id].name : '비어 있음'}`, s: CARD[id] ? `${CARD[id].starter ? '선발형' : '불펜형'}, ${slotLine(id)}` : '', act: v => { CU.pick = { k:'p', i }; CU.page = 0; go(clubPickScreen, v); } })),
       { n:31, key:'order', t:'타순 바꾸기', s:'두 타순을 차례로 골라 자리를 맞바꿉니다. 수비 자리도 함께 옮겨 갑니다.', act: v => { CU.sw = null; go(orderScreen, v); } },
-      { n:32, key:'auto', t:'자동으로 채우기', s:'가진 카드 가운데 자리마다 종합 점수가 높은 선수로 채웁니다.', act: v => { clubAutoFill(); go(lineupScreen, v, ['자리마다 가장 좋은 선수로 채웠습니다.']); } },
+      { n:32, key:'auto', t:'자동으로 채우기', s:'가진 카드 가운데 자리마다 종합 점수가 높은 선수로 채웁니다.', act: v => { clubAutoFill(); CU.lsel = CU.lslot = null; CU.lmsg = '자리마다 가장 좋은 선수로 채웠습니다.'; go(lineupScreen, v, [CU.lmsg]); } },
       { n:0, key:'back', t:'돌아가기', act: v => go(clubHomeScreen, v) },
     ] };
 }
@@ -180,6 +188,16 @@ function clubPickScreen(){
       { n:10, t:'앞 쪽', hide: pg <= 0, act: v => { CU.page = pg - 1; go(clubPickScreen, v); } },
       { n:0, t:'돌아가기', act: v => go(lineupScreen, v) },
     ] };
+}
+// 끌어 놓기·눌러 놓기: slot은 'b3'(3번째 타순 자리)·'k1'(후보)·'p0'(투수). 투수 카드는 투수 자리에만, 타자 카드는 타자·후보 자리에만
+function lineDrop(slot, id){
+  const C = CLUB, c = CARD[id], k = String(slot)[0], i = +String(slot).slice(1);
+  if(!c || !C.cards[id] || !['b', 'k', 'p'].includes(k) || !(i >= 0)) return '';
+  if((k === 'p') !== (c.kind === 'p')) return k === 'p' ? `${c.name} 선수는 타자라서 투수 자리에 넣을 수 없습니다.` : `${c.name} 선수는 투수라서 타자 자리에 넣을 수 없습니다.`;
+  const cur = k === 'b' ? (C.bat[i] || {}).id : k === 'k' ? C.bench[i] : C.pit[i];
+  if(cur === id) return '';
+  const t = clubPut({ k, i }, id), off = k === 'b' && C.bat[i].pos !== 'DH' && !canPlay(c, C.bat[i].pos);
+  return t + (off ? ' 낯선 자리라 수비가 떨어집니다.' : '');
 }
 // 자리에 카드 넣기: 이미 명단에 있던 카드면 서로 자리를 바꿈
 function clubPut(P, id){
