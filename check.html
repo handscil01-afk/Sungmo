@@ -2,5 +2,5 @@
 <style>body{margin:0;background:#222;display:flex;gap:10px;padding:10px;flex-wrap:wrap}iframe{border:0;background:#000}</style>
 <script>
 const p=new URLSearchParams(location.search), w=+(p.get('w')||390), h=+(p.get('h')||860);
-document.write('<iframe id="f" width="'+w+'" height="'+h+'" src="'+(p.get('live')?'https://handscil01-afk.github.io/Sungmo':'https://raw.githack.com/handscil01-afk/Sungmo/'+(p.get('ref')||'baseball-lineup-names'))+'/baseball/index.html?dbg=1&scr=line&fs='+(p.get('fs')||1)+(p.get('long')?'&long=1':'')+'"></iframe>');
+document.write('<iframe id="f" width="'+w+'" height="'+h+'" src="'+(p.get('live')?'https://handscil01-afk.github.io/Sungmo':'https://raw.githack.com/handscil01-afk/Sungmo/'+(p.get('ref')||'baseball-lineup-names'))+'/baseball/index.html?dbg=1&scr=line&fs='+(p.get('fs')||1)+(p.get('long')?'&long=1':'')+(p.get('empty')?'&empty=1':'')+(p.get('ts')?'&ts='+p.get('ts'):'')+'"></iframe>');
 </script>
