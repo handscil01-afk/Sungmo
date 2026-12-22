@@ -17,7 +17,7 @@ function clCardHTML(id, o = {}){
   const bar = (k, v, max = 99, min = 0) => `<span class="clb"><i>${esc(k)}</i><em><u style="width:${Math.max(4, Math.min(100, Math.round((v - min) / (max - min) * 100)))}%"></u></em><b>${v}</b></span>`;
   const bars = c.kind === 'b' ? [bar('컨택', s.con), bar('파워', s.pow), bar('선구안', s.eye), bar('스피드', s.spd), bar('수비', s.def)]
     : [bar('구속', s.vel, 160, 130), bar('제구', s.ctl), bar('구위', s.stf), bar('체력', s.sta, c.starter ? 115 : 45, 0)];
-  return `<div class="clc l-${c.letter} k-${c.kind}${o.flip ? ' flip' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}" style="--gc:${L.color};--fd:${(o.i || 0) * 0.12}s" aria-hidden="true">
+  return `<div class="clc l-${c.letter} k-${c.kind}${o.flip ? ' flip' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}" style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
     <div class="clc-in">
       <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">${esc(c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
         <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span></div>
@@ -26,7 +26,8 @@ function clCardHTML(id, o = {}){
       ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? '<em class="clc-dup pity">보장</em>' : ''}</div></div>`;
 }
 const clBtns = list => { const l = list.filter(x => x[0]); return l.length ? `<div class="cl-act">${hubBtns(l, Math.min(3, l.length))}</div>` : ''; };
-const clCoin = () => `<span class="cl-coin"><i aria-hidden="true">C</i><b>${coins()}</b><small>코인</small></span>`;
+const clCoin = () => `<span class="cl-coin"><img src="img/coin.webp" alt="" aria-hidden="true"><b>${coins()}</b><small>코인</small></span>`;
+const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pack-pos.webp', gift:'img/pack-gift.webp' };   // 카드팩 그림 (사용자가 나노바나나로 만든 그림, 바탕을 지움)
 
 /* ---------- 구단 첫 화면 ---------- */
 function clHomeSkin(S){
@@ -44,7 +45,7 @@ function clHomeSkin(S){
 function clDrawSkin(S){
   const LT = { L:'SS', E:'S', R:'A', N:'B·C·D' }, LC = { L:LETTER.SS.color, E:LETTER.S.color, R:LETTER.A.color, N:LETTER.B.color };   // 확률 막대: 글자 등급만
   const odds = `<div class="cl-odds">${GR_ORDER.slice().reverse().map(g => `<span class="g-${g}" style="--gc:${LC[g]};flex:${Math.max(GRADE[g].p, 5)}"><b>${LT[g]}</b><i>${GRADE[g].p}%</i></span>`).join('')}</div>`;
-  const pk = (k, name, price, desc) => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-pack p-${k}" data-sk="opt" data-n="${o.n}"><span class="cl-pk-art" aria-hidden="true">${k === 'ten' ? '10' : k === 'pos' ? '★' : '1'}</span><span class="tx"><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>${price}<i>코인</i></strong></button>` : ''; };
+  const pk = (k, name, price, desc) => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-pack p-${k}" data-sk="opt" data-n="${o.n}"><img class="cl-pk-img" src="${PACK_IMG[k]}" alt="" aria-hidden="true"><span class="tx"><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>${price}<i>코인</i></strong></button>` : ''; };
   return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>SS등급은 ${pityLeft()}장 안에 보장</small></span></div>${odds}
     <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}</div>
     ${clBtns([[clOpt(S, 'back'), 'back', '돌아가기']])}`;
@@ -61,11 +62,19 @@ function clFxHTML(res){
     <img class="cl-gif" src="img/fx/${k}-${t}.gif" alt="" onerror="this.remove()">
     <b class="fx-ltr" aria-hidden="true">${esc(c.letter)}</b><span class="fx-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}" aria-hidden="true"></span><span class="fx-name">${esc(c.name)}</span><small class="fx-skip">누르면 넘어갑니다</small></div>`;
 }
+const FX_DUR = { a:1.4, s:2.8, ss:3.6 }, OPEN_DUR = 1.5;
 function clRevealSkin(S){
-  const L = S.cards || [], one = L.length === 1;
+  const L = S.cards || [], one = L.length === 1, res = CU.res || {};
   const sorted = one ? L : L.slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr));
   const lines = (S.say || []).slice(one ? 1 : 0, one ? 3 : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
-  return `${clFxHTML(CU.res)}<div class="cl-rev${one ? ' one' : ''}">${sorted.map((x, i) => clCardHTML(x.id, { flip:true, i, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
+  const first = !(res.fxAt && Date.now() - res.fxAt > 400);
+  const fx = clFxHTML(res), best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
+  const ft = fx && best ? FX_DUR[FX_T[best.gr]] : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
+  // 처음 그릴 때만: 카드팩이 흔들리다 터짐(img/fx/pack-open.webp, 1.6초) → 등급 장면 → 카드가 뒷면에서 앞면으로 뒤집힘
+  const open = first ? `<div class="cl-open p-${pk}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="카드팩 여는 장면 건너뛰기"><img src="img/fx/pack-open.webp?${res.fxAt || ''}" alt="" onerror="this.remove()"><small class="fx-skip">누르면 넘어갑니다</small></div>` : '';
+  if(first && fx) setTimeout(() => { const h = document.querySelector('#skBody .cl-fxhost'); if(h && !h.dataset.done && CU.res === res && res.fxAt > 1){ h.dataset.done = 1; h.innerHTML = fx; } }, OPEN_DUR * 1000);
+  const d0 = first ? OPEN_DUR + ft : 0;
+  return `${open}<div class="cl-fxhost"></div><div class="cl-rev${one ? ' one' : ''}">${sorted.map((x, i) => clCardHTML(x.id, { flip:true, i, d0, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
     <div class="cl-note">${lines}</div>
     ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), 'again', CU.free ? '다음 카드팩' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : '뽑기 화면']])}`;
 }
@@ -115,10 +124,15 @@ function clDupSkin(S){
   return `<div class="cl-one">${clCardHTML(id, { big:true, dup:true })}</div>${menuOpts({ ...S, card:undefined })}`;
 }
 function clFirstSkin(S){
-  const left = CLUB ? CLUB.free || 0 : 0;
-  const packs = Array.from({ length: FREE_PACKS }, (_, i) => `<span class="cl-gift${i < FREE_PACKS - left ? ' done' : ''}" aria-hidden="true">${i < FREE_PACKS - left ? '✓' : '10'}</span>`).join('');
-  return `<div class="cl-head panel" style="--tc:${CLUB.color}"><span class="cl-hd"><b>${esc(CLUB.name)}</b><small>선물 카드팩 ${left}개 남음</small></span>${clCoin()}</div>
-    <div class="cl-gifts">${packs}</div>${(S.say || []).length ? `<div class="cl-note">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : ''}
-    ${clBtns([[clOpt(S, 'open'), 'shop', '카드팩 열기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'make'), 'list', '명단 만들기'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
+  const left = CLUB ? CLUB.free || 0 : 0, used = FREE_PACKS - left, op = clOpt(S, 'open');
+  // 선물 카드팩을 크게: 다음에 열 팩만 살아 움직이고, 누르면 바로 열림. 연 팩은 흐리게
+  const packs = Array.from({ length: FREE_PACKS }, (_, i) => { const done = i < used, next = i === used && op;
+    const img = `<img src="${PACK_IMG.gift}" alt="" aria-hidden="true">`;
+    return next ? `<button type="button" class="cl-gp next" data-sk="opt" data-n="${op.n}" aria-label="${esc(op.t)}" style="--i:${i}">${img}<b>열기</b></button>`
+      : `<span class="cl-gp${done ? ' done' : ''}" style="--i:${i}" aria-hidden="true">${img}${done ? '<b>✓</b>' : ''}</span>`; }).join('');
+  return `<div class="cl-head panel" style="--tc:${CLUB.color}"><span class="cl-hd"><b>${esc(CLUB.name)}</b><small>${left ? `선물 카드팩 ${left}개 남음 · 한 팩에 10장, A등급 이상 1장 보장` : '선물 카드팩을 모두 열었습니다'}</small></span>${clCoin()}</div>
+    <div class="cl-gstage"><div class="cl-gpacks">${packs}</div>
+      ${(S.say || []).length ? `<div class="cl-note">${S.say.map(l => `<p>${esc(l.s || l)}</p>`).join('')}</div>` : `<p class="cl-ghint">${left ? '반짝이는 카드팩을 눌러 열어 보세요' : '이제 명단을 만들 차례입니다'}</p>`}</div>
+    ${clBtns([[op, 'shop', '카드팩 열기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'make'), 'list', '명단 만들기'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
 }
 Object.assign(CAREER_SK, { 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });

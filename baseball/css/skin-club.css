@@ -259,3 +259,42 @@ html.skin.gl-img .cl-fx .fx-ltr{ display:none; }
 html.skin.gl-img .cl-fx .fx-gi{ display:block; position:absolute; left:50%; top:10%; width:min(46vw, 260px); aspect-ratio:1; translate:-50% 0; z-index:3; opacity:0;
   animation:fxLtr calc(var(--d) * .45) cubic-bezier(.2,1.6,.5,1) both calc(var(--d) * .55); }
 @media (prefers-reduced-motion: reduce){ html.skin.gl-img .clc.l-SS .clc-gi{ animation:none; } }
+
+/* ===== 사용자가 만든 그림 (12-22): 배경 · 코인 · 카드팩 · 카드 뒷면 · 카드팩 여는 장면 ===== */
+html.skin.sk-menu[data-skind="cl-home"] body, html.skin.sk-menu[data-skind="cl-cards"] body, html.skin.sk-menu[data-skind="cl-card"] body, html.skin.sk-menu[data-skind="cl-up"] body, html.skin.sk-menu[data-skind="cl-dup"] body, html.skin.sk-menu[data-skind="cl-line"] body{
+  background:#0d1436 url(../img/bg-club.webp) center top / cover no-repeat fixed; }
+html.skin.sk-menu[data-skind="cl-draw"] body, html.skin.sk-menu[data-skind="cl-reveal"] body, html.skin.sk-menu[data-skind="cl-first"] body{
+  background:#0b1440 url(../img/bg-draw.webp) center top / cover no-repeat fixed; }
+html.skin.sk-menu[data-skind="cl-market"] body{ background:#0e1540 url(../img/bg-market.webp) center top / cover no-repeat fixed; }
+html.skin .cl-coin img{ width:1.5rem; height:1.5rem; margin:-4px 0; filter:drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+html.skin .cl-pack .cl-pk-img{ width:3.4rem; height:auto; margin:-6px 0; filter:drop-shadow(0 3px 3px rgba(0,0,0,.35)); transition:transform .2s; }
+html.skin .cl-pack:hover .cl-pk-img, html.skin .cl-pack:focus-visible .cl-pk-img{ transform:rotate(-6deg) scale(1.08); }
+/* 선물 카드팩 화면: 빈 곳 없이 무대 가운데에 팩 셋 */
+html.skin.sk-menu[data-skind="cl-first"] .sk-body{ display:flex; flex-direction:column; }
+html.skin .cl-gstage{ flex:1; min-height:0; display:grid; align-content:center; justify-items:center; gap:10px; padding:6px 0; }
+html.skin .cl-gpacks{ display:flex; justify-content:center; align-items:flex-end; gap:2%; width:100%; }
+html.skin .cl-gp{ position:relative; display:grid; place-items:center; width:min(31%, 210px); padding:0; border:0; background:none; font:inherit; color:#fff; }
+html.skin .cl-gp img{ width:100%; height:auto; max-height:44vh; object-fit:contain; filter:drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+html.skin .cl-gp.done img{ filter:grayscale(.9) brightness(.55); }
+html.skin .cl-gp.done b{ position:absolute; inset:auto auto 40% 50%; translate:-50% 0; display:grid; place-items:center; width:2.6rem; height:2.6rem; border-radius:50%; background:#16a34a; font-size:1.4rem; font-weight:900; box-shadow:0 2px 0 #0d6b31; }
+html.skin .cl-gp.next{ cursor:pointer; z-index:1; width:min(38%, 250px); animation:gpBob 1.6s ease-in-out infinite; }
+html.skin .cl-gp.next img{ filter:drop-shadow(0 0 18px rgba(255,214,90,.85)) drop-shadow(0 8px 10px rgba(0,0,0,.45)); }
+html.skin .cl-gp.next b{ position:absolute; bottom:-4px; padding:6px 18px; border-radius:999px; background:linear-gradient(180deg, #fff6b0, #ffd34d); color:#4a2a00; border:2px solid #c28a00; box-shadow:0 3px 0 #a06f00; font-size:1rem; font-weight:900; }
+html.skin .cl-gp.next:focus-visible{ outline:3px solid #ffd84d; outline-offset:4px; border-radius:16px; }
+@keyframes gpBob{ 0%, 100%{ transform:translateY(0) rotate(-2deg); } 50%{ transform:translateY(-8px) rotate(2deg); } }
+html.skin .cl-ghint{ margin:0; color:#fff; font-weight:900; font-size:.95rem; text-shadow:0 2px 4px rgba(0,0,0,.6); }
+html.skin .cl-gstage .cl-note{ width:100%; }
+/* 카드 뒷면: 뒤집히기 전에는 뒷면이 보이다가 반쯤 돌며 앞면으로 */
+html.skin .clc.flip{ position:relative; }
+html.skin .clc-bk{ position:absolute; inset:0; z-index:3; border-radius:14px; background:url(../img/card-back.webp) center / 100% 100% no-repeat; pointer-events:none;
+  animation:clBack .3s ease-in both; animation-delay:var(--fd); }
+html.skin .clc.mini .clc-bk{ border-radius:10px; }
+@keyframes clBack{ 0%{ transform:none; opacity:1; } 99%{ transform:rotateY(90deg); opacity:1; } 100%{ transform:rotateY(90deg); opacity:0; visibility:hidden; } }
+html.skin .clc.flip .clc-in{ animation-delay:calc(var(--fd) + .28s); }
+@media (prefers-reduced-motion: reduce){ html.skin .clc-bk{ display:none; } html.skin .cl-gp.next{ animation:none; } }
+/* 카드팩 여는 장면 (1.5초): 검은 바탕은 빛만 남게 겹침. 기본 팩 그림이라 다른 팩은 색만 돌림 */
+html.skin .cl-open{ position:fixed; inset:0; z-index:61; display:grid; place-items:center; background:rgba(2,5,16,.88); cursor:pointer; animation:fxOut .3s ease-in forwards 1.45s; }
+html.skin .cl-open img{ width:min(86vw, 460px); height:auto; mix-blend-mode:screen; }
+html.skin .cl-open.p-ten img{ filter:hue-rotate(62deg); } html.skin .cl-open.p-pos img{ filter:hue-rotate(185deg) saturate(1.3); } html.skin .cl-open.p-gift img{ filter:hue-rotate(215deg) saturate(1.2) brightness(1.1); }
+html.skin .cl-open .fx-skip{ position:absolute; right:12px; top:10px; color:#fff; opacity:.7; font-size:.72rem; font-weight:800; }
+@media (prefers-reduced-motion: reduce){ html.skin .cl-open{ display:none; } }

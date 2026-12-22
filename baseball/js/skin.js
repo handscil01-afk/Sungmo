@@ -114,6 +114,7 @@ function skinRender(S){
   const root = document.documentElement, game = isGame(S);
   root.classList.toggle('sk-game', game);
   root.classList.toggle('sk-menu', !game);
+  root.dataset.skind = S.kind || '';   // 화면마다 배경 그림을 고르는 데 씀 (skin-club.css 등)
   const scene = S.kind === 'cr-talk' ? null : S.scene;   // 대화 장면은 그림판 대신 배경 그림 위에 사람을 세움(skin-career.js crTalk)
   root.classList.toggle('sk-scene', !game && !!scene);
   root.classList.toggle('sk-hero', !game && !!S.hero);
