@@ -143,7 +143,7 @@ function clTok(slot, id, label, o = {}){
   const ov = c ? cardOvr(c, lv) : 0;
   const top = `<span class="lt-top">${o.no ? `<i class="lt-no">${o.no}</i>` : ''}<em class="lt-pos">${esc(o.pos || label)}</em>${c ? `<span class="lt-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="lt-l">${esc(c.letter)}</b></span>` : ''}</span>`;
   const inner = c ? `<span class="lt-n">${esc(c.name)}</span><span class="lt-o">종합 <b>${ov}</b></span>` : '<span class="lt-plus" aria-hidden="true">+</span>';
-  return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
+  return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}${c && c.name.length >= 5 ? ' nl' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
     style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${c.name}, ${c.grade}등급, 종합 능력치 ${ov}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">
     ${top}${inner}</button>`;
 }
@@ -160,7 +160,7 @@ function clLineSkin(S){
   const FN = { b:'타자', p:'투수', all:'전체' };
   const tabs = ['b', 'p', 'all'].map(k => `<button type="button" class="cl-chip${k === f ? ' on' : ''}" data-sk="set" data-k="f" data-v="${k}" aria-pressed="${k === f}">${FN[k]}</button>`).join('');
   const auto = clOpt(S, 'auto'), ord = clOpt(S, 'order');
-  const hint = CU.lmsg || (sel ? `${CARD[sel] ? CARD[sel].name : ''} 선수를 넣을 자리를 누르세요` : CU.lslot ? '이 자리에 넣을 카드를 아래에서 누르세요' : '카드를 위로 끌어 자리에 놓거나, 카드를 누른 뒤 자리를 누르세요');
+  const hint = CU.lmsg || (sel ? `${CARD[sel] ? CARD[sel].name : ''} 선수를 넣을 자리를 누르세요` : CU.lslot ? '이 자리에 넣을 카드를 아래에서 누르세요' : '카드를 끌어 놓거나, 카드를 누른 뒤 자리를 누르세요');
   return `<div class="cl-lw">
     <div class="cl-field" aria-label="수비 자리">${field}</div>
     <div class="cl-srow" aria-label="후보와 불펜">${row}</div>
