@@ -52,14 +52,27 @@ function clDrawSkin(S){
 }
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
 const FX_T = { R:'a', E:'s', L:'ss' };
+// 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
+const FX_VID = { a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] };
+function clFxVid(k){ return k === 'pitch' && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine); }
+function clFxDur(c, t){ return clFxVid(c.kind === 'p' ? 'pitch' : 'bat') ? FX_VID[t][0] : FX_DUR[t]; }
+// 영상이 실제로 돌기 시작하면 글자·번쩍임 시간을 맞춰 풀어 줌. 2.5초 안에 못 틀면 영상을 빼고 그림 장면으로
+function clFxVidGo(v){
+  const fx = v.closest('.cl-fx'); if(!fx || fx.classList.contains('go')) return; fx.classList.add('go');
+}
+function clFxVidBad(v){
+  const fx = v.closest('.cl-fx'); if(!fx) return; v.remove(); fx.classList.remove('fx-vid'); fx.classList.add('go'); fx.style.removeProperty('--d'); fx.style.removeProperty('--hit');
+}
 function clFxHTML(res){
   if(!res || (res.fxAt && Date.now() - res.fxAt > 400)) return ''; res.fxAt ||= Date.now();   // 같은 결과를 다시 그릴 때는 보여 주지 않음
   const best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
   const t = best && FX_T[best.gr]; if(!t) return '';
   const c = CARD[best.id], k = c.kind === 'p' ? 'pitch' : 'bat', L = LETTER[c.letter] || LETTER.C;
-  return `<div class="cl-fx fx-${t} fx-${k}" style="--gc:${L.color}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="등장 장면 건너뛰기">
+  const vid = clFxVid(k) ? FX_VID[t] : null;
+  return `<div class="cl-fx fx-${t} fx-${k}${vid ? ' fx-vid' : ''}" style="--gc:${L.color}${vid ? `;--d:${vid[0]}s;--hit:${vid[1]}s` : ''}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="등장 장면 건너뛰기">
     <span class="fx-rays" aria-hidden="true"></span><span class="fx-ground" aria-hidden="true"></span>${clFig(c.kind)}<span class="fx-ball" aria-hidden="true"></span><span class="fx-trail" aria-hidden="true"></span>
-    <img class="cl-gif" src="img/fx/${k}-${t}.gif" alt="" onerror="this.remove()">
+    ${vid ? `<video class="cl-vid" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" onplaying="clFxVidGo(this)" onerror="clFxVidBad(this)"></video>`
+      : `<img class="cl-gif" src="img/fx/${k}-${t}.gif" alt="" onerror="this.remove()">`}
     <b class="fx-ltr" aria-hidden="true">${esc(c.letter)}</b><span class="fx-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}" aria-hidden="true"></span><span class="fx-name">${esc(c.name)}</span><small class="fx-skip">누르면 넘어갑니다</small></div>`;
 }
 const FX_DUR = { a:1.4, s:2.8, ss:3.6 }, OPEN_DUR = 1.5;
@@ -69,10 +82,11 @@ function clRevealSkin(S){
   const lines = (S.say || []).slice(one ? 1 : 0, one ? 3 : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
   const first = !(res.fxAt && Date.now() - res.fxAt > 400);
   const fx = clFxHTML(res), best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
-  const ft = fx && best ? FX_DUR[FX_T[best.gr]] : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
+  const ft = fx && best ? clFxDur(CARD[best.id], FX_T[best.gr]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
   // 처음 그릴 때만: 카드팩이 흔들리다 터짐(img/fx/pack-open.webp, 1.6초) → 등급 장면 → 카드가 뒷면에서 앞면으로 뒤집힘
   const open = first ? `<div class="cl-open p-${pk}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="카드팩 여는 장면 건너뛰기"><img src="img/fx/pack-open.webp?${res.fxAt || ''}" alt="" onerror="this.remove()"><small class="fx-skip">누르면 넘어갑니다</small></div>` : '';
-  if(first && fx) setTimeout(() => { const h = document.querySelector('#skBody .cl-fxhost'); if(h && !h.dataset.done && CU.res === res && res.fxAt > 1){ h.dataset.done = 1; h.innerHTML = fx; } }, OPEN_DUR * 1000);
+  if(first && fx) setTimeout(() => { const h = document.querySelector('#skBody .cl-fxhost'); if(h && !h.dataset.done && CU.res === res && res.fxAt > 1){ h.dataset.done = 1; h.innerHTML = fx;
+    const v = h.querySelector('.cl-vid'); if(v){ const p = v.play && v.play(); if(p && p.catch) p.catch(() => clFxVidBad(v)); setTimeout(() => { if(v.isConnected && !v.closest('.go')) clFxVidBad(v); }, 2500); } } }, OPEN_DUR * 1000);
   const d0 = first ? OPEN_DUR + ft : 0;
   return `${open}<div class="cl-fxhost"></div><div class="cl-rev${one ? ' one' : ''}">${sorted.map((x, i) => clCardHTML(x.id, { flip:true, i, d0, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
     <div class="cl-note">${lines}</div>

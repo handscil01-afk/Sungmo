@@ -523,6 +523,20 @@ voiceUI();
     const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
     if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
   } catch(e){ console.error(e); } }, 600));
+  // scr=fx&g=L|E|R(&k=p|b): 그 등급 카드 1장을 뽑은 것처럼 등장 장면을 바로 띄움 (투수는 영상 장면)
+  if(/[?&]scr=fx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    window.__cine = true; setView('gfx');
+    if(!CLUB){ clubNew({ name:'시험 구단' }); clubFinishSetup(); }
+    const g = (q.match(/[?&]g=([LER])/) || [])[1] || 'L', k = (q.match(/[?&]k=([pb])/) || [])[1] || 'p';
+    const id = CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
+    CU.res = { cards:[{ id, gr:g }] }; CU.pack = 'one'; CU.pos = null; CU.free = false;
+    go(revealScreen, 'click', revealLines(CU.res.cards));
+    // vt=8.2: 장면이 시작되면 그 초에서 영상과 움직임을 멈춰 둠(화면 확인용)
+    const vt = +((q.match(/[?&]vt=([\d.]+)/) || [])[1] || -1);
+    if(vt >= 0){ const iv = setInterval(() => { const fx = document.querySelector('.cl-fx'); if(!fx || (fx.classList.contains('fx-vid') && !fx.classList.contains('go'))) return; clearInterval(iv);
+      const v = fx.querySelector('video'); const t0 = performance.now(), stop = () => { fx.getAnimations({ subtree:true }).forEach(a => { a.pause(); a.currentTime = vt * 1000; }); };
+      if(v){ v.pause(); v.currentTime = vt; v.addEventListener('seeked', stop, { once:true }); } else stop(); }, 50); }
+  } catch(e){ console.error(e); } }, 600));
   // cine=win|up|wo|retire: 큰 장면 영상을 바로 띄워 봄 (자동 시험 브라우저에서도 보이게 __cine를 켬)
   const cn = (q.match(/[?&]cine=(\w+)/) || [])[1];
   if(cn){ window.__cine = true; window.__cineHold = /[?&]hold=1/.test(q); window.addEventListener('load', () => setTimeout(() => { if(typeof cinePlay === 'function') cinePlay(cn, '시험으로 띄운 장면'); }, 600)); }
