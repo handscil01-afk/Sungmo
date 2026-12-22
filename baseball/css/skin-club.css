@@ -311,15 +311,15 @@ html.skin .cl-tok{ position:absolute; z-index:1; translate:-50% -50%; width:min(
 html.skin .cl-tok > *{ flex:none; }
 html.skin .cl-tok.empty{ background:rgba(255,255,255,.12); border:2px dashed rgba(255,255,255,.8); box-shadow:none; }
 html.skin .cl-tok .lt-top{ display:block; padding:0 .55rem; text-align:center; }
-html.skin .cl-tok .lt-pos{ display:block; overflow:hidden; text-overflow:clip; white-space:nowrap; font-style:normal; font-size:.6rem; font-weight:900; line-height:1.1; opacity:.9; }
+html.skin .cl-tok .lt-pos{ display:block; overflow:hidden; text-overflow:clip; white-space:nowrap; font-style:normal; font-size:min(.6rem, 2.7cqw); font-weight:900; line-height:1.1; opacity:.9; }
 html.skin .cl-tok .lt-no{ position:absolute; left:-7px; top:-7px; display:grid; place-items:center; width:1.05rem; height:1.05rem; border-radius:50%; background:#ffd84d; color:#3a2600; font-style:normal; font-size:.62rem; font-weight:900; line-height:1; box-shadow:0 1px 0 #a06f00; }
 html.skin .cl-tok .lt-g{ position:absolute; right:-6px; top:-7px; display:grid; place-items:center; width:1.2rem; height:1.2rem; }
 html.skin .cl-tok .lt-g .clc-gi{ width:100%; transform:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
 html.skin .cl-tok .lt-l{ font:900 .75rem/1 'Arial Black', Arial, sans-serif; color:var(--gc); -webkit-text-stroke:1px #fff; paint-order:stroke fill; }
 html.skin.gl-img .cl-tok .lt-l{ display:none; } html.skin.gl-img .cl-tok .lt-g .clc-gi{ display:block; }
 html.skin .cl-tok .lt-n{ display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; text-align:center; font-size:min(.86rem, 3.5cqw); font-weight:900; line-height:1.25; letter-spacing:-.05em; text-shadow:0 1px 2px rgba(0,0,0,.7); }
-html.skin .cl-tok .lt-o{ align-self:center; padding:0 6px; border-radius:999px; background:rgba(0,0,0,.45); font-size:.56rem; font-weight:800; line-height:1.35; white-space:nowrap; }
-html.skin .cl-tok .lt-o b{ font-size:.66rem; font-weight:900; color:#ffe58a; }
+html.skin .cl-tok .lt-o{ align-self:center; padding:0 6px; border-radius:999px; background:rgba(0,0,0,.45); font-size:min(.56rem, 2.6cqw); font-weight:800; line-height:1.35; white-space:nowrap; }
+html.skin .cl-tok .lt-o b{ font-size:min(.66rem, 3cqw); font-weight:900; color:#ffe58a; }
 html.skin .cl-tok .lt-plus{ text-align:center; font-size:1.3rem; font-weight:900; opacity:.85; line-height:1; }
 html.skin .cl-tok.off{ box-shadow:0 0 0 2px #ff5a5a, 0 3px 6px rgba(0,0,0,.4); }
 html.skin .cl-tok.sel, html.skin .cl-tok.drop{ outline:3px solid #ffd84d; outline-offset:2px; transform:scale(1.08); }
