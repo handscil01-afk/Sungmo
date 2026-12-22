@@ -24,11 +24,19 @@ for(let i = 0; i < N; i++) cnt[rollGrade()]++;
 GR_ORDER.forEach(g => { const p = cnt[g] / N * 100; ok(Math.abs(p - GRADE[g].p) < Math.max(0.3, GRADE[g].p * 0.05), `${GRADE[g].name} 확률 ${p.toFixed(2)}% (정한 값 ${GRADE[g].p}%)`); });
 
 // 3. 구단 만들기와 팩 열기
-clubNew();
+clubNew({ name:'시험 구단' });
+ok(CLUB.name === '시험 구단' && CLUB.free === 3 && !clubReady(), '처음엔 이름만 정하고 선물 팩 3개');
+for(let i = 0; i < 3; i++){ const r = openPack('ten', null, true); ok(r.cards && r.cards.length === 10, `선물 팩 ${i + 1} 열기`); }
+ok(openPack('ten', null, true).err, '선물 팩은 3개까지');
+global.outNow = global.outNow || outNow;
+vm.runInThisContext(fs.readFileSync(path.join(dir, 'club-ui.js'), 'utf8').replace(/^'use strict';/, ''), { filename:'club-ui.js' });
+const msg = clubFinishSetup(); console.log('   ', msg);
+ok(clubReady(), '명단 만들기 뒤 경기 준비 끝');
 ok(CLUB.bat.length === 9 && CLUB.bench.length === 4 && CLUB.pit.length === 5, '기본 명단 9 + 4 + 5');
-ok(CLUB.bat.every(b => CARD[b.id] && canPlay(CARD[b.id], b.pos)), '기본 명단 타자가 모두 제 자리');
-ok(CARD[CLUB.pit[0]].starter, '기본 선발은 선발형 투수');
-ok(coins() === 1000, `처음 코인 ${coins()}`);
+ok(CLUB.bat.filter(b => CARD[b.id] && canPlay(CARD[b.id], b.pos)).length >= 6, `제 자리 타자 ${CLUB.bat.filter(b => canPlay(CARD[b.id], b.pos)).length}명`);
+ok(CARD[CLUB.pit[0]].starter, '선발은 선발형 투수');
+ok(coins() === 1000, `처음 코인 ${coins()} (선물 팩은 코인을 쓰지 않음)`);
+ok(Object.values(CARD).every(c => LETTER[c.letter]), '모든 카드에 글자 등급');
 coinAdd(1e7, '시험');
 // 보장: 레전드가 안 나오게 막고 50장째 확인
 const realRand = Math.random; let calls = 0;

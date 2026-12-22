@@ -15,38 +15,72 @@ html.skin .cl-act .hb-b{ min-height:3.1rem; grid-auto-flow:column; justify-conte
 html.skin .cl-act .hb-b b{ font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.skin .cl-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
 
-/* 카드 */
-html.skin .clc{ --gc:#94a3b8; perspective:600px; min-width:0; }
-html.skin .clc-in{ position:relative; display:grid; gap:1px; padding:7px 8px 8px; border-radius:12px; color:#fff; text-align:left; overflow:hidden;
-  background:linear-gradient(160deg, color-mix(in srgb, var(--gc) 85%, #fff), color-mix(in srgb, var(--gc) 55%, #0b1f4d)); border:2px solid color-mix(in srgb, var(--gc) 60%, #000); box-shadow:0 3px 0 rgba(0,0,0,.25); }
-html.skin .clc.g-L .clc-in{ box-shadow:0 0 0 2px #fff4c2, 0 0 14px 2px rgba(251,191,36,.8); }
-html.skin .clc.g-E .clc-in{ box-shadow:0 0 10px 1px rgba(192,132,252,.7); }
-html.skin .clc-gr{ justify-self:start; padding:1px 7px; border-radius:999px; background:rgba(0,0,0,.28); font-size:.6rem; font-weight:900; letter-spacing:.02em; }
-html.skin .clc-top{ display:flex; align-items:baseline; gap:6px; }
-html.skin .clc-ovr{ font-size:1.5rem; font-weight:900; line-height:1; text-shadow:0 2px 0 rgba(0,0,0,.25); font-variant-numeric:tabular-nums; }
-html.skin .clc-pos{ font-size:.72rem; font-weight:900; opacity:.95; }
-html.skin .clc-nm{ font-size:.95rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 0 rgba(0,0,0,.3); }
-html.skin .clc-tm{ font-size:.64rem; font-weight:800; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-html.skin .clc-st{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; margin-top:4px; }
-html.skin .clc-st span{ display:grid; justify-items:center; padding:2px 0; border-radius:7px; background:rgba(0,0,0,.22); }
-html.skin .clc-st i{ font-style:normal; font-size:.56rem; font-weight:800; opacity:.9; }
-html.skin .clc-st b{ font-size:.82rem; font-weight:900; font-variant-numeric:tabular-nums; }
-html.skin .clc-dup{ position:absolute; right:6px; top:6px; font-style:normal; padding:1px 6px; border-radius:999px; background:#fff; color:#1d3f7a; font-size:.56rem; font-weight:900; }
-html.skin .clc-dup.pity{ top:auto; bottom:6px; background:#ffd84d; color:#4a2a00; }
-html.skin .clc.big{ width:min(240px, 70vw); justify-self:center; }
-html.skin .clc.big .clc-in{ padding:12px 14px 14px; border-radius:18px; }
-html.skin .clc.big .clc-ovr{ font-size:2.6rem; }
-html.skin .clc.big .clc-nm{ font-size:1.35rem; }
-html.skin .clc.big .clc-st b{ font-size:1.05rem; }
+/* 카드: 뒤에 빛나는 큰 등급 판(SS·S·A·B·C), 앞에 선수 그림, 아래 능력치 막대. 등급 색(--gc)은 판·테두리·빛에만 입힘 */
+html.skin .clc{ --gc:#0f9fa8; perspective:700px; min-width:0; }
+html.skin .clc-in{ position:relative; display:grid; gap:0; padding:6px; border-radius:14px; color:#fff; overflow:hidden; isolation:isolate;
+  background:radial-gradient(90% 60% at 50% 30%, color-mix(in srgb, var(--gc) 40%, #0d1424), #070b16 80%); border:3px solid var(--gc);
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.1), 0 0 10px 0 color-mix(in srgb, var(--gc) 55%, transparent), 0 3px 0 rgba(0,0,0,.35); }
+html.skin .clc-stage{ position:relative; aspect-ratio:1/1.08; }
+/* 등급 판: 반투명 색 판 + 밝은 테두리 + 펠트 글자 */
+html.skin .clc-plate{ position:absolute; left:8%; right:8%; top:3%; bottom:6%; display:grid; place-items:center; align-content:center; border-radius:6px;
+  background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 55%, transparent), color-mix(in srgb, var(--gc) 25%, transparent));
+  border:2px solid color-mix(in srgb, var(--gc) 50%, #fff); box-shadow:0 0 14px 2px color-mix(in srgb, var(--gc) 70%, transparent), inset 0 0 18px color-mix(in srgb, var(--gc) 60%, transparent); }
+html.skin .clc-plate::after{ content:''; position:absolute; left:10%; right:10%; bottom:7%; height:18%; border-radius:3px;
+  background:repeating-linear-gradient(180deg, rgba(255,255,255,.55) 0 2px, transparent 2px 6px); opacity:.45; }
+html.skin .clc-ltr{ font-family:'Arial Black', 'Arial', sans-serif; font-size:4.2rem; line-height:.9; font-weight:900; letter-spacing:-.06em; color:var(--gc);
+  -webkit-text-stroke:4px #fff; paint-order:stroke fill; text-shadow:0 0 0 #fff, 0 4px 0 rgba(0,0,0,.35); transform:translateY(-12%); }
+html.skin .clc-plate small{ position:absolute; left:8%; bottom:28%; font-size:.6rem; font-weight:900; color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.5); }
+html.skin .clc-fig{ position:absolute; bottom:0; left:50%; transform:translateX(-50%); height:94%; width:auto; max-width:100%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(0 0 6px color-mix(in srgb, var(--gc) 60%, transparent)); z-index:1; }
+html.skin .clc-ovr{ position:absolute; left:4%; top:4%; z-index:2; display:grid; justify-items:center; padding:2px 6px; border-radius:8px; background:rgba(0,0,0,.55); border:1px solid color-mix(in srgb, var(--gc) 60%, #fff); }
+html.skin .clc-ovr b{ font-size:1.05rem; font-weight:900; line-height:1; font-variant-numeric:tabular-nums; } html.skin .clc-ovr i{ font-style:normal; font-size:.5rem; font-weight:800; opacity:.85; }
+html.skin .clc-lv{ position:absolute; right:4%; top:4%; z-index:2; padding:1px 6px; border-radius:999px; background:#22c55e; font-size:.62rem; font-weight:900; }
+html.skin .clc-id{ position:relative; z-index:2; display:grid; margin-top:-6px; padding:4px 6px; border-radius:8px; background:linear-gradient(90deg, color-mix(in srgb, var(--gc) 75%, #000), transparent); }
+html.skin .clc-nm{ font-size:.95rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-shadow:0 1px 0 rgba(0,0,0,.5); }
+html.skin .clc-tm{ font-size:.6rem; font-weight:800; opacity:.9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .clc-bars{ display:grid; gap:3px; margin-top:5px; padding:6px 8px; border-radius:6px; background:color-mix(in srgb, var(--gc) 45%, #0b1020); border:1px solid color-mix(in srgb, var(--gc) 60%, #fff); }
+html.skin .clb{ display:grid; grid-template-columns:3em minmax(0, 1fr) 1.8em; align-items:center; gap:5px; }
+html.skin .clb i{ font-style:normal; font-size:.6rem; font-weight:800; white-space:nowrap; }
+html.skin .clb em{ height:.45rem; border-radius:2px; background:rgba(0,0,0,.4); overflow:hidden; }
+html.skin .clb u{ display:block; height:100%; background:linear-gradient(90deg, rgba(255,255,255,.8), #fff); }
+html.skin .clb b{ font-size:.72rem; font-weight:900; text-align:right; font-variant-numeric:tabular-nums; }
+/* SS: 금빛 판과 금속 글자, 반짝임 */
+html.skin .clc.l-SS .clc-in{ border-color:#f5c542; background:radial-gradient(90% 60% at 50% 30%, #5a3d00, #140d02 80%); box-shadow:0 0 0 2px #fff3c4, 0 0 18px 4px rgba(245,197,66,.7); }
+html.skin .clc.l-SS .clc-plate{ background:linear-gradient(160deg, rgba(255,226,130,.55), rgba(150,100,0,.35)); border:3px solid #ffd765; box-shadow:0 0 20px 6px rgba(255,200,60,.75), inset 0 0 24px rgba(255,220,120,.6); }
+html.skin .clc.l-SS .clc-ltr{ color:transparent; -webkit-text-stroke:2px #fff3c4; background:linear-gradient(180deg, #fff8dc 0%, #ffd34d 35%, #b07800 55%, #ffe38a 80%, #fff3c4 100%); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 0 8px rgba(255,214,90,.95)); }
+html.skin .clc.l-SS .clc-stage::after{ content:''; position:absolute; inset:0; background:linear-gradient(110deg, transparent 35%, rgba(255,245,200,.45) 50%, transparent 65%); background-size:250% 100%; animation:clShine 3s ease-in-out infinite; pointer-events:none; z-index:3; mix-blend-mode:screen; }
+@keyframes clShine{ 0%{ background-position:120% 0; } 70%, 100%{ background-position:-120% 0; } }
+html.skin .clc.l-SS .clc-bars{ background:linear-gradient(180deg, #7a5500, #3d2a00); border-color:#ffd765; }
+html.skin .clc.l-SS .clc-id{ background:linear-gradient(90deg, #8a6200, transparent); }
+html.skin .clc-dup{ position:absolute; left:6px; bottom:6px; z-index:3; font-style:normal; padding:1px 6px; border-radius:999px; background:#fff; color:#1d3f7a; font-size:.56rem; font-weight:900; }
+html.skin .clc-dup.pity{ left:auto; right:6px; background:#ffd84d; color:#4a2a00; }
+/* 작은 카드 (구단 첫 화면, 10장 결과) */
+html.skin .clc.mini .clc-in{ padding:4px; border-width:2px; border-radius:10px; }
+html.skin .clc.mini .clc-ltr{ font-size:2.1rem; -webkit-text-stroke-width:2px; }
+html.skin .clc.mini .clc-plate small, html.skin .clc.mini .clc-ovr i{ display:none; }
+html.skin .clc.mini .clc-ovr{ padding:1px 4px; } html.skin .clc.mini .clc-ovr b{ font-size:.75rem; }
+html.skin .clc.mini .clc-id{ margin-top:-4px; padding:2px 4px; } html.skin .clc.mini .clc-nm{ font-size:.72rem; } html.skin .clc.mini .clc-tm{ font-size:.5rem; }
+/* 큰 카드 (한 장 결과, 카드 보기) */
+html.skin .clc.big{ width:min(270px, 74vw); justify-self:center; }
+html.skin .clc.big .clc-in{ padding:8px; border-width:4px; border-radius:18px; }
+html.skin .clc.big .clc-ltr{ font-size:7.5rem; -webkit-text-stroke-width:6px; }
+html.skin .clc.big .clc-plate small{ font-size:.8rem; }
+html.skin .clc.big .clc-ovr b{ font-size:1.5rem; }
+html.skin .clc.big .clc-nm{ font-size:1.35rem; } html.skin .clc.big .clc-tm{ font-size:.74rem; }
+html.skin .clc.big .clb i{ font-size:.74rem; } html.skin .clc.big .clb b{ font-size:.9rem; } html.skin .clc.big .clb em{ height:.55rem; }
 html.skin .clc.flip .clc-in{ animation:clFlip .55s ease-out both; animation-delay:var(--fd); }
 @keyframes clFlip{ 0%{ transform:rotateY(90deg) scale(.9); filter:brightness(2); } 60%{ transform:rotateY(-8deg) scale(1.03); } 100%{ transform:none; filter:none; } }
-@media (prefers-reduced-motion: reduce){ html.skin .clc.flip .clc-in{ animation:none; } }
+@media (prefers-reduced-motion: reduce){ html.skin .clc.flip .clc-in, html.skin .clc.l-SS .clc-stage::after{ animation:none; } }
+
+/* 선물 카드팩 */
+html.skin .cl-gifts{ display:flex; justify-content:center; gap:10px; padding:8px 0; }
+html.skin .cl-gift{ display:grid; place-items:center; width:4.2rem; height:5.6rem; border-radius:12px; background:linear-gradient(160deg, #e9b6ff, #8b3fd1); border:3px solid #5b1f94; color:#fff; font-size:1.4rem; font-weight:900; box-shadow:0 4px 0 #3d1466; animation:fxCont 2.4s ease-in-out infinite; }
+html.skin .cl-gift.done{ background:#7d8798; border-color:#4b5563; box-shadow:none; animation:none; }
 
 /* 뽑기 결과 */
 html.skin .cl-rev{ display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:5px; }
 html.skin .cl-rev.one{ grid-template-columns:1fr; padding:6px 0; }
 html.skin .cl-rev:not(.one) .clc-in{ padding:5px 5px 6px; }
-html.skin .cl-rev:not(.one) .clc-ovr{ font-size:1.1rem; }
+
 html.skin .cl-rev:not(.one) .clc-nm{ font-size:.74rem; }
 html.skin .cl-one{ display:grid; padding:4px 0; }
 @media (max-width:420px){ html.skin .cl-rev:not(.one){ grid-template-columns:repeat(4, minmax(0, 1fr)); } }

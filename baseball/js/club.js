@@ -15,6 +15,8 @@ const GRADE = {
   L:{ name:'레전드', p:1,  dupe:1000, buy:9000, up:1000, color:'#fbbf24' },
 };
 const GR_ORDER = ['N', 'R', 'E', 'L'];
+// 카드에 붙는 글자 등급: 레전드 SS · 에픽 S · 레어 A · 일반은 능력에 따라 B와 C (같은 일반 카드 가운데 위쪽 절반이 B)
+const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#a855f7', name:'S' }, A:{ color:'#dc2626', name:'A' }, B:{ color:'#ea7a1a', name:'B' }, C:{ color:'#0f9fa8', name:'C' } };
 const GR_CAP = { N:75, R:82, E:90, L:99 };   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
 const PITY_N = 50;                            // 50장 동안 레전드가 없으면 50번째는 레전드
 const UP_MAX = 5;                             // 강화 단계 0~5
@@ -55,7 +57,9 @@ const cardOf = id => CARD[id] || null;
 const grName = g => GRADE[g] ? GRADE[g].name : '';
 const POS_KO = p => ({ SP:'선발 투수', RP:'불펜 투수', OF:'외야수' })[p] || POS[p] || p;
 // 카드 한 줄 이름: "KIA 김도영 (3루수, 레전드)"
-const cardLabel = (c, withGr = true) => c ? `${c.fic ? '가상 유망주' : c.team} ${c.name} (${POS_KO(c.pos)}${withGr ? `, ${grName(c.gr)}` : ''})` : '';
+const cardLabel = (c, withGr = true) => c ? `${c.fic ? '가상 유망주' : c.team} ${c.name} (${POS_KO(c.pos)}${withGr ? `, ${cardGrade(c)}` : ''})` : '';
+// "SS등급 레전드"처럼 글자 등급과 뽑기 등급을 함께
+const cardGrade = c => c ? `${c.letter || ''}등급 ${grName(c.gr)}` : '';
 // 강화를 더한 능력치. 등급 최고값을 넘지 않음
 const UP_STATS = { b:['con', 'pow', 'eye'], p:['ctl', 'stf'] };
 function cardStats(c, lv = 0){
@@ -70,6 +74,11 @@ function cardOvr(c, lv = 0){
   return c.kind === 'b' ? Math.round(s.con * 0.28 + s.pow * 0.28 + s.eye * 0.18 + s.spd * 0.12 + s.def * 0.14)
     : Math.round(s.ctl * 0.38 + s.stf * 0.42 + (s.vel - 120) * 0.6);
 }
+(function letters(){
+  const med = kind => { const v = CARD_IDS.filter(id => CARD[id].gr === 'N' && CARD[id].kind === kind).map(id => cardOvr(CARD[id])).sort((a, b) => a - b); return v.length ? v[Math.floor(v.length / 2)] : 0; };
+  const mb = med('b'), mp = med('p');
+  CARD_IDS.forEach(id => { const c = CARD[id]; c.letter = c.gr === 'L' ? 'SS' : c.gr === 'E' ? 'S' : c.gr === 'R' ? 'A' : cardOvr(c) >= (c.kind === 'b' ? mb : mp) ? 'B' : 'C'; });
+})();
 // 카드가 그 자리를 볼 수 있는지 (지명타자는 누구나)
 const canPlay = (c, pos) => !!c && c.kind === 'b' && (pos === 'DH' || c.pos === pos || (c.alt || []).includes(pos) || (pos === 'OF' && ['LF', 'CF', 'RF'].includes(c.pos)));
 // 2026 기록 한 줄
@@ -217,18 +226,26 @@ const rint01 = (a, b) => a + Math.floor(rnd01() * (b - a + 1));
 // 카드 하나를 내 것으로 (계약은 20~40경기)
 function clubGive(id){ if(!CLUB.cards[id]) CLUB.cards[id] = { lv:0, mat:0, got:Date.now(), ct: rint01(20, 40) }; }
 // 처음 시작: 일반 카드로 기본 명단을 채워 줌 (자리마다 한 명, 후보 4명, 투수 5명)
-function clubNew(){
-  CLUB = { v:1, name:'내 구단', short:'구단', color: CLUB_COLORS[0][1], made:Date.now(), cards:{}, bat:[], bench:[], pit:[], games:0, w:0, l:0, d:0, pity:0, nextMarket: MARKET_EVERY, st:{}, news:[], log:[], market:null, play:{ mode:'simple', unit:'pitch', inn:3, diff:1, first:1 } };
-  const used = new Set(), N = CARD_IDS.filter(id => CARD[id].gr === 'N' && !CARD[id].fic);
-  const take = f => { const l = N.filter(id => !used.has(id) && f(CARD[id])); const id = l.length ? pickR(l) : null; if(id){ used.add(id); clubGive(id); } return id; };
-  const order = ['CF', '2B', 'RF', '1B', 'DH', '3B', 'LF', 'C', 'SS'];
-  order.forEach(pos => { const id = take(c => c.kind === 'b' && (pos === 'DH' ? true : c.pos === pos)) || take(c => c.kind === 'b'); CLUB.bat.push({ id, pos }); });
-  for(let i = 0; i < 4; i++) CLUB.bench.push(take(c => c.kind === 'b'));
-  CLUB.pit.push(take(c => c.kind === 'p' && c.starter));
-  for(let i = 0; i < 4; i++) CLUB.pit.push(take(c => c.kind === 'p' && !c.starter) || take(c => c.kind === 'p'));
-  CLUB.log.unshift(`${new Date().toLocaleDateString('ko-KR')} 구단을 만들었습니다. 일반 카드 18장으로 기본 명단을 채웠습니다.`);
+// 처음 시작: 이름·줄인 이름·색을 정해 만들고, 선물 묶음 팩 3개(카드 30장)를 직접 열어 명단을 꾸림
+const FREE_PACKS = 3;
+function clubNew(o = {}){
+  CLUB = { v:1, name: o.name || '내 구단', short: o.short || (o.name || '구단').slice(0, 3), color: o.color || CLUB_COLORS[0][1], made:Date.now(), cards:{}, bat:[], bench:[], pit:[], free: FREE_PACKS,
+    games:0, w:0, l:0, d:0, pity:0, nextMarket: MARKET_EVERY, st:{}, news:[], log:[], market:null, play:{ mode:'simple', unit:'pitch', inn:3, diff:1, first:1 } };
+  CLUB.log.unshift(`${new Date().toLocaleDateString('ko-KR')} ${josa(CLUB.name, "을", "를")} 만들었습니다. 선물 카드팩 ${FREE_PACKS}개를 받았습니다.`);
   clubSave();
   return CLUB;
+}
+// 경기에 나갈 명단이 다 찼는지
+const clubReady = () => !!CLUB && CLUB.bat.length === 9 && CLUB.bat.every(b => CARD[b.id]) && CLUB.pit.filter(id => CARD[id]).length >= 1;
+// 선물 팩을 다 연 뒤 명단 만들기: 타자 13명·투수 5명이 모자라면 일반 카드를 더 주고, 자리마다 좋은 선수로 채움. 돌려주는 값: 안내 문장
+function clubFinishSetup(){
+  const own = Object.keys(CLUB.cards).filter(id => CARD[id]), nb = own.filter(id => CARD[id].kind === 'b').length, np = own.filter(id => CARD[id].kind === 'p').length, extra = [];
+  const give = f => { const id = pickCard('N', c => !CLUB.cards[c.id] && f(c)); if(id){ clubGive(id); extra.push(CARD[id].name); } };
+  for(let i = nb; i < 13; i++) give(c => c.kind === 'b');
+  for(let i = np; i < 5; i++) give(c => c.kind === 'p');
+  if(!own.concat(Object.keys(CLUB.cards)).some(id => CARD[id] && CARD[id].kind === 'p' && CARD[id].starter)) give(c => c.kind === 'p' && c.starter);
+  clubAutoFill();
+  return `명단을 만들었습니다. 자리마다 가진 카드 가운데 가장 좋은 선수를 넣었습니다.${extra.length ? ` 자리가 모자라 일반 카드 ${extra.length}장(${extra.join(', ')})을 더 드렸습니다.` : ''} 편성에서 바꿀 수 있습니다.`;
 }
 clubLoad();
 
@@ -249,11 +266,12 @@ function pickCard(gr, f){
   return pickR(CARD_IDS.filter(id => f(CARD[id])));
 }
 // 팩 열기: 코인을 내고 카드를 받음. 돌려주는 값: { cards:[{ id, dup, pity }], err }
-function openPack(kind, pos){
+function openPack(kind, pos, free){
   const P = PACKS[kind]; if(!P || !CLUB) return { err:'팩을 열 수 없습니다.' };
-  if(coins() < P.price) return { err:`코인이 모자랍니다. ${P.name}은 ${P.price}코인이고, 가진 코인은 ${coins()}입니다.` };
+  if(free){ if(!(CLUB.free > 0) || kind !== 'ten') return { err:'선물 카드팩이 남아 있지 않습니다.' }; CLUB.free--; }
+  else if(coins() < P.price) return { err:`코인이 모자랍니다. ${P.name}은 ${P.price}코인이고, 가진 코인은 ${coins()}입니다.` };
   if(kind === 'pos' && !PACK_POS.some(x => x[0] === pos)) return { err:'포지션을 먼저 고르세요.' };
-  coinAdd(-P.price, `${P.name}${kind === 'pos' ? ` (${POS_KO(pos)})` : ''}`);
+  if(!free) coinAdd(-P.price, `${P.name}${kind === 'pos' ? ` (${POS_KO(pos)})` : ''}`);
   const f = packFilter(kind === 'pos' ? pos : null), out = [];
   for(let i = 0; i < P.n; i++){
     CLUB.pity = (CLUB.pity || 0) + 1;
@@ -265,7 +283,7 @@ function openPack(kind, pos){
     if(!dup) clubGive(id);
     out.push({ id, gr:c.gr, dup, pity: force === 'pity' });
   }
-  CLUB.log.unshift(`${P.name}을 열어 ${out.map(x => `${CARD[x.id].name}(${grName(x.gr)})`).join(', ')}을 받았습니다.`);
+  CLUB.log.unshift(`${free ? '선물 ' : ''}${P.name}을 열어 ${out.map(x => `${CARD[x.id].name}(${CARD[x.id].letter})`).join(', ')}을 받았습니다.`);
   CLUB.log = CLUB.log.slice(0, 60);
   clubSave();
   return { cards: out };
@@ -405,7 +423,7 @@ function clubEvent(){
     if(!inId) return '';
     const from = pickR(COMP_TEAMS());
     addNews({ k:'trade', id, inId, from });
-    return `${from}에서 ${c.name} 선수와 ${CARD[inId].name} 선수(${grName(CARD[inId].gr)})를 맞바꾸자고 합니다. 받아들일지 정해 주세요.`;
+    return `${from}에서 ${c.name} 선수와 ${CARD[inId].name} 선수(${cardGrade(CARD[inId])})를 맞바꾸자고 합니다. 받아들일지 정해 주세요.`;
   }
   return '';
 }
