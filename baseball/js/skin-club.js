@@ -8,6 +8,9 @@ const POS_SHORT = { C:'포수', '1B':'1루', '2B':'2루', '3B':'3루', SS:'유�
 const CL_TEAM = { LG:'#c30452', '한화':'#fc4e00', SSG:'#ce0e2d', '삼성':'#074ca1', NC:'#315288', KT:'#1a1a1a', KIA:'#ea0029', '롯데':'#041e42', '두산':'#131230', '키움':'#820024' };
 const clTeam = c => `<span class="clc-team" style="--tm:${c.fic ? '#6b7280' : CL_TEAM[c.team] || '#475569'}">${esc(c.fic ? '유망주' : c.team)}</span>`;
 const clFig = kind => `<img class="clc-fig ${kind === 'p' ? 'p' : 'b'}" src="img/card-${kind === 'p' ? 'pitcher' : 'batter'}.webp" alt="" decoding="async">`;
+// 등급 글자 그림: img/grade-letters.webp 한 장(4칸 × 2줄: SS S A B / C D + -), 오바로크 자수 느낌. 그림이 있으면 글자 대신 씀(html.gl-img)
+const GL_CELL = { SS:[0, 0], S:[1, 0], A:[2, 0], B:[3, 0], C:[0, 1], D:[1, 1], '+':[2, 1], '-':[3, 1] };
+(function glLoad(){ if(typeof Image === 'undefined' || typeof document === 'undefined') return; const im = new Image(); im.onload = () => document.documentElement.classList.add('gl-img'); im.src = 'img/grade-letters.webp'; })();
 function clCardHTML(id, o = {}){
   const c = CARD[id]; if(!c) return '';
   const lv = CLUB && CLUB.cards[id] ? CLUB.cards[id].lv : 0, s = cardStats(c, lv), L = LETTER[c.letter] || LETTER.C;
@@ -16,9 +19,9 @@ function clCardHTML(id, o = {}){
     : [bar('구속', s.vel, 160, 130), bar('제구', s.ctl), bar('구위', s.stf), bar('체력', s.sta, c.starter ? 115 : 45, 0)];
   return `<div class="clc l-${c.letter} k-${c.kind}${o.flip ? ' flip' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}" style="--gc:${L.color};--fd:${(o.i || 0) * 0.12}s" aria-hidden="true">
     <div class="clc-in">
-      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">${esc(c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b><small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">${esc(c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
         <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span></div>
-      <div class="clc-id"><b class="clc-nm">${esc(c.name)}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)} · ${esc(grName(c.gr))}</small></div>
+      <div class="clc-id"><b class="clc-nm">${esc(c.name)}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}</small></div>
       ${o.mini ? '' : `<div class="clc-bars">${bars.join('')}</div>`}
       ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? '<em class="clc-dup pity">보장</em>' : ''}</div></div>`;
 }
@@ -39,10 +42,10 @@ function clHomeSkin(S){
 }
 /* ---------- 뽑기 ---------- */
 function clDrawSkin(S){
-  const LT = { L:'SS', E:'S', R:'A', N:'B·C·D' }, LC = { L:LETTER.SS.color, E:LETTER.S.color, R:LETTER.A.color, N:LETTER.B.color };
-  const odds = `<div class="cl-odds">${GR_ORDER.slice().reverse().map(g => `<span class="g-${g}" style="--gc:${LC[g]};flex:${Math.max(GRADE[g].p, 5)}"><b>${LT[g]} ${esc(GRADE[g].name)}</b><i>${GRADE[g].p}%</i></span>`).join('')}</div>`;
+  const LT = { L:'SS', E:'S', R:'A', N:'B·C·D' }, LC = { L:LETTER.SS.color, E:LETTER.S.color, R:LETTER.A.color, N:LETTER.B.color };   // 확률 막대: 글자 등급만
+  const odds = `<div class="cl-odds">${GR_ORDER.slice().reverse().map(g => `<span class="g-${g}" style="--gc:${LC[g]};flex:${Math.max(GRADE[g].p, 5)}"><b>${LT[g]}</b><i>${GRADE[g].p}%</i></span>`).join('')}</div>`;
   const pk = (k, name, price, desc) => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-pack p-${k}" data-sk="opt" data-n="${o.n}"><span class="cl-pk-art" aria-hidden="true">${k === 'ten' ? '10' : k === 'pos' ? '★' : '1'}</span><span class="tx"><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>${price}<i>코인</i></strong></button>` : ''; };
-  return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>레전드까지 ${pityLeft()}장 안에 보장</small></span></div>${odds}
+  return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>SS등급은 ${pityLeft()}장 안에 보장</small></span></div>${odds}
     <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}</div>
     ${clBtns([[clOpt(S, 'back'), 'back', '돌아가기']])}`;
 }
@@ -56,7 +59,7 @@ function clFxHTML(res){
   return `<div class="cl-fx fx-${t} fx-${k}" style="--gc:${L.color}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="등장 장면 건너뛰기">
     <span class="fx-rays" aria-hidden="true"></span><span class="fx-ground" aria-hidden="true"></span>${clFig(c.kind)}<span class="fx-ball" aria-hidden="true"></span><span class="fx-trail" aria-hidden="true"></span>
     <img class="cl-gif" src="img/fx/${k}-${t}.gif" alt="" onerror="this.remove()">
-    <b class="fx-ltr" aria-hidden="true">${esc(c.letter)}</b><span class="fx-name">${esc(c.name)}</span><small class="fx-skip">누르면 넘어갑니다</small></div>`;
+    <b class="fx-ltr" aria-hidden="true">${esc(c.letter)}</b><span class="fx-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}" aria-hidden="true"></span><span class="fx-name">${esc(c.name)}</span><small class="fx-skip">누르면 넘어갑니다</small></div>`;
 }
 function clRevealSkin(S){
   const L = S.cards || [], one = L.length === 1;

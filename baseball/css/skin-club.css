@@ -236,3 +236,26 @@ html.skin .cl-fx.fx-s.fx-bat .clc-fig, html.skin .cl-fx.fx-ss.fx-bat .clc-fig{ a
 html.skin .cl-fx .cl-gif{ mix-blend-mode:normal; object-fit:contain; z-index:1; }
 html.skin .cl-fx:has(.cl-gif) .clc-fig, html.skin .cl-fx:has(.cl-gif) .fx-ball, html.skin .cl-fx:has(.cl-gif) .fx-trail, html.skin .cl-fx:has(.cl-gif) .fx-ground{ display:none; }
 html.skin .cl-fx .fx-ltr, html.skin .cl-fx .fx-name, html.skin .cl-fx .fx-skip{ z-index:3; }
+
+/* ===== 등급 색 (12-22): SS 번쩍이는 금색 · S 금색(번쩍임 없음) · A 짙은 빨강 · B 청록 · C 주황 · D 회색 ===== */
+html.skin .clc.l-S .clc-in{ border-color:#d9a21b; background:radial-gradient(90% 60% at 50% 30%, #4a3300, #120c02 80%); box-shadow:0 0 0 2px #f3dd9a, 0 0 10px 2px rgba(217,162,27,.45); }
+html.skin .clc.l-S .clc-plate{ background:linear-gradient(160deg, rgba(240,200,90,.45), rgba(120,80,0,.3)); border:3px solid #e2b23c; }
+html.skin .clc.l-S .clc-ltr{ color:transparent; -webkit-text-stroke:2px #f6e7b8; background:linear-gradient(180deg, #fbeec2 0%, #e2b23c 40%, #8a5e00 60%, #f0cf72 100%); -webkit-background-clip:text; background-clip:text; }
+html.skin .clc.l-S .clc-bars{ background:linear-gradient(180deg, #5e4300, #2e2000); border-color:#e2b23c; }
+html.skin .clc.l-S .clc-id{ background:linear-gradient(90deg, #6e4e00, transparent); }
+html.skin .clc.l-A .clc-in{ border-color:#b3122e; background:radial-gradient(90% 60% at 50% 30%, #4a0612, #12030a 80%); box-shadow:0 0 0 2px #f2b8c2, 0 0 10px 2px rgba(179,18,46,.45); }
+html.skin .clc.l-A .clc-id{ background:linear-gradient(90deg, #6e0a1d, transparent); }
+html.skin .clc.l-D .clc-in{ border-color:#9aa5b4; }
+
+/* ===== 등급 글자 그림 (img/grade-letters.webp 가 있을 때만) ===== */
+html.skin .clc-gi, html.skin .clc-gs, html.skin .fx-gi{ display:none; background:url(../img/grade-letters.webp) no-repeat; background-size:400% 200%;
+  background-position:calc(var(--gx) * 100% / 3) calc(var(--gy) * 100%); }
+html.skin.gl-img .clc-ltr{ display:none; }
+html.skin.gl-img .clc-gi{ display:block; width:78%; aspect-ratio:1; transform:translateY(-12%); filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)); }
+html.skin.gl-img .clc-gs{ display:block; position:absolute; right:6%; top:6%; width:26%; aspect-ratio:1; filter:drop-shadow(0 2px 1px rgba(0,0,0,.45)); }
+html.skin.gl-img .clc.l-SS .clc-gi{ animation:glShine 2.4s ease-in-out infinite; }
+@keyframes glShine{ 0%, 70%, 100%{ filter:drop-shadow(0 3px 2px rgba(0,0,0,.45)) brightness(1); } 80%{ filter:drop-shadow(0 0 10px #ffe58a) brightness(1.35); } }
+html.skin.gl-img .cl-fx .fx-ltr{ display:none; }
+html.skin.gl-img .cl-fx .fx-gi{ display:block; position:absolute; left:50%; top:10%; width:min(46vw, 260px); aspect-ratio:1; translate:-50% 0; z-index:3; opacity:0;
+  animation:fxLtr calc(var(--d) * .45) cubic-bezier(.2,1.6,.5,1) both calc(var(--d) * .55); }
+@media (prefers-reduced-motion: reduce){ html.skin.gl-img .clc.l-SS .clc-gi{ animation:none; } }

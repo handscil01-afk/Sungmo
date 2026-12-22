@@ -9,21 +9,22 @@
 /* ---------- 등급 ---------- */
 // p: 뽑기 확률(%) · dupe: 같은 카드를 코인으로 바꿀 때 · buy: 이적시장 값 · up: 코인 강화 한 번 값(단계마다 곱함)
 const GRADE = {
-  N:{ name:'일반',   p:70, dupe:30,   buy:400,  up:150,  color:'#94a3b8' },
-  R:{ name:'레어',   p:22, dupe:100,  buy:1200, up:300,  color:'#38bdf8' },
-  E:{ name:'에픽',   p:7,  dupe:300,  buy:3500, up:600,  color:'#c084fc' },
-  L:{ name:'레전드', p:1,  dupe:1000, buy:9000, up:1000, color:'#fbbf24' },
+  N:{ name:'B·C·D',  p:70, dupe:30,   buy:400,  up:150,  color:'#94a3b8' },
+  R:{ name:'A',      p:22, dupe:100,  buy:1200, up:300,  color:'#38bdf8' },
+  E:{ name:'S',      p:7,  dupe:300,  buy:3500, up:600,  color:'#c084fc' },
+  L:{ name:'SS',     p:1,  dupe:1000, buy:9000, up:1000, color:'#fbbf24' },
 };
 const GR_ORDER = ['N', 'R', 'E', 'L'];
-// 카드에 붙는 글자 등급: 레전드 SS · 에픽 S · 레어 A · 일반은 능력에 따라 B·C·D, 글자마다 +와 - (아래 letters)
-const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#a855f7', name:'S' }, A:{ color:'#dc2626', name:'A' }, B:{ color:'#ea7a1a', name:'B' }, C:{ color:'#0f9fa8', name:'C' }, D:{ color:'#64748b', name:'D' } };
+// 화면에는 글자 등급만 씀(사용자 요청 12-22: 일반·레어 같은 이름 없이). GRADE의 N·R·E·L은 뽑기 확률과 값을 나누는 속 구분: L은 SS, E는 S, R은 A, N은 능력에 따라 B·C·D, 글자마다 +와 -
+// 색: SS 번쩍이는 금색 · S 금색 · A 짙은 빨강 · B 청록 · C 주황 · D 회색
+const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#d9a21b', name:'S' }, A:{ color:'#b3122e', name:'A' }, B:{ color:'#0f9fa8', name:'B' }, C:{ color:'#ea7a1a', name:'C' }, D:{ color:'#7c8796', name:'D' } };
 const GR_CAP = { N:75, R:82, E:90, L:99 };   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
 const PITY_N = 50;                            // 50장 동안 레전드가 없으면 50번째는 레전드
 const UP_MAX = 5;                             // 강화 단계 0~5
 const MARKET_EVERY = 10;                      // 이적시장은 경기 10번마다
 const PACKS = {
   one:   { name:'기본 팩', price:300,  n:1,  desc:'카드 1장' },
-  ten:   { name:'묶음 팩', price:2700, n:10, desc:'카드 10장, 그 가운데 레어 이상 1장은 꼭 나옵니다' },
+  ten:   { name:'묶음 팩', price:2700, n:10, desc:'카드 10장, 그 가운데 A등급 이상 1장은 꼭 나옵니다' },
   pos:   { name:'포지션 팩', price:500, n:1, desc:'고른 포지션의 카드 1장' },
 };
 const PACK_POS = [['C', '포수'], ['1B', '1루수'], ['2B', '2루수'], ['3B', '3루수'], ['SS', '유격수'], ['OF', '외야수'], ['SP', '선발 투수'], ['RP', '불펜 투수']];
@@ -59,7 +60,7 @@ const POS_KO = p => ({ SP:'선발 투수', RP:'불펜 투수', OF:'외야수' })
 // 카드 한 줄 이름: "KIA 김도영 (3루수, 레전드)"
 const cardLabel = (c, withGr = true) => c ? `${c.fic ? '가상 유망주' : c.team} ${c.name} (${POS_KO(c.pos)}${withGr ? `, ${cardGrade(c)}` : ''})` : '';
 // "SS등급 레전드"처럼 글자 등급과 뽑기 등급을 함께
-const cardGrade = c => c ? `${c.grade || c.letter || ''}등급 ${grName(c.gr)}` : '';
+const cardGrade = c => c ? `${c.grade || c.letter || ''}등급` : '';
 // 강화를 더한 능력치. 등급 최고값을 넘지 않음
 const UP_STATS = { b:['con', 'pow', 'eye'], p:['ctl', 'stf'] };
 function cardStats(c, lv = 0){
@@ -250,7 +251,7 @@ function clubFinishSetup(){
   for(let i = np; i < 5; i++) give(c => c.kind === 'p');
   if(!own.concat(Object.keys(CLUB.cards)).some(id => CARD[id] && CARD[id].kind === 'p' && CARD[id].starter)) give(c => c.kind === 'p' && c.starter);
   clubAutoFill();
-  return `명단을 만들었습니다. 자리마다 가진 카드 가운데 가장 좋은 선수를 넣었습니다.${extra.length ? ` 자리가 모자라 일반 카드 ${extra.length}장(${extra.join(', ')})을 더 드렸습니다.` : ''} 편성에서 바꿀 수 있습니다.`;
+  return `명단을 만들었습니다. 자리마다 가진 카드 가운데 가장 좋은 선수를 넣었습니다.${extra.length ? ` 자리가 모자라 낮은 등급 카드 ${extra.length}장(${extra.join(', ')})을 더 드렸습니다.` : ''} 편성에서 바꿀 수 있습니다.`;
 }
 clubLoad();
 
@@ -297,7 +298,7 @@ function openPack(kind, pos, free){
 function dupKeep(id){ const o = CLUB.cards[id]; if(!o) return; o.mat = (o.mat || 0) + 1; clubSave(); }
 function dupCoin(id){ const c = CARD[id]; coinAdd(GRADE[c.gr].dupe, `같은 카드 ${c.name}`); }
 const pityLeft = () => Math.max(1, PITY_N - (CLUB ? CLUB.pity || 0 : 0));
-const oddsText = () => `확률: ${GR_ORDER.map(g => `${GRADE[g].name} ${GRADE[g].p}%`).join(', ')}.`;
+const oddsText = () => `확률: ${GR_ORDER.slice().reverse().map(g => `${GRADE[g].name}등급 ${GRADE[g].p}%`).join(', ')}.`;
 
 /* ---------- 강화 · 팔기 ---------- */
 const upCost = id => { const c = CARD[id], o = CLUB.cards[id]; return GRADE[c.gr].up * ((o ? o.lv : 0) + 1); };
@@ -325,7 +326,7 @@ function clubDrop(id, inId){
     const own = Object.keys(CLUB.cards).filter(x => CARD[x] && CARD[x].kind === kind && !inRoster(x) && f(CARD[x])).sort((a, b) => cardOvr(CARD[b], CLUB.cards[b].lv) - cardOvr(CARD[a], CLUB.cards[a].lv));
     if(own.length) return own[0];
     const nw = pickCard('N', x => x.kind === kind && !CLUB.cards[x.id] && f(x)); clubGive(nw);
-    CLUB.log.unshift(`빈자리를 채우려고 ${CARD[nw].name} 선수(일반)를 데려왔습니다.`);
+    CLUB.log.unshift(`빈자리를 채우려고 ${CARD[nw].name} 선수(${CARD[nw].grade}등급)를 데려왔습니다.`);
     return nw;
   };
   const bi = CLUB.bat.findIndex(b => b.id === id);

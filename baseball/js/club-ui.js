@@ -50,7 +50,7 @@ function clubMakeScreen(){
 function firstPackScreen(){
   const C = CLUB, left = C.free || 0, pd = (C.pendDup || []).length;
   if(!left && clubReady()) return clubHomeScreen();
-  return { kind:'cl-first', q: left ? `선물 카드팩 ${FREE_PACKS}개 가운데 ${FREE_PACKS - left + 1}번째를 열어 주세요. 한 팩에 카드 10장이고, 레어 이상 1장이 꼭 나옵니다.` : pd ? '같은 카드를 먼저 정해 주세요.' : '선물 카드팩을 모두 열었습니다. 뽑은 카드로 명단을 만듭니다.',
+  return { kind:'cl-first', q: left ? `선물 카드팩 ${FREE_PACKS}개 가운데 ${FREE_PACKS - left + 1}번째를 열어 주세요. 한 팩에 카드 10장이고, A등급 이상 1장이 꼭 나옵니다.` : pd ? '같은 카드를 먼저 정해 주세요.' : '선물 카드팩을 모두 열었습니다. 뽑은 카드로 명단을 만듭니다.',
     back: v => go(homeScreen, v), note:[oddsText()], opts:[
     { n:1, key:'open', t:`선물 카드팩 열기 (${left}개 남음)`, hide: !left || !!pd, act: v => doPack('ten', null, v, true) },
     { n:2, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, act: v => go(dupScreen, v) },
@@ -79,8 +79,8 @@ function clubHomeScreen(){
 
 /* ---------- 뽑기 ---------- */
 function drawScreen(){
-  return { kind:'cl-draw', q:`선수 뽑기입니다. ${oddsText()} 레전드는 ${pityLeft()}장 안에 꼭 나옵니다. 가진 코인 ${coins()}개.`, back: v => go(clubHomeScreen, v),
-    note:['같은 카드가 나오면 강화 재료로 두거나 코인으로 바꿉니다.', '레전드 보장은 어느 팩이든 뽑은 카드 수를 함께 셉니다.'],
+  return { kind:'cl-draw', q:`선수 뽑기입니다. ${oddsText()} SS등급은 ${pityLeft()}장 안에 꼭 나옵니다. 가진 코인 ${coins()}개.`, back: v => go(clubHomeScreen, v),
+    note:['같은 카드가 나오면 강화 재료로 두거나 코인으로 바꿉니다.', 'SS등급 보장은 어느 팩이든 뽑은 카드 수를 함께 셉니다.'],
     opts:[
       { n:1, key:'one', t:`${PACKS.one.name}: ${PACKS.one.price}코인`, s: PACKS.one.desc, act: v => doPack('one', null, v) },
       { n:2, key:'ten', t:`${PACKS.ten.name}: ${PACKS.ten.price}코인`, s: PACKS.ten.desc, act: v => doPack('ten', null, v) },
@@ -104,11 +104,11 @@ function doPack(kind, pos, via, free){
 function revealLines(list){
   if(list.length === 1){
     const x = list[0], c = CARD[x.id];
-    return [`${cardGrade(c)}${c.gr === 'L' ? '!' : ''} ${cardLabel(c, false)}.${x.pity ? ' 레전드 보장으로 나왔습니다.' : ''}`, `${cardStatText(c, (CLUB.cards[x.id] || {}).lv || 0)}.`, cardRecord(c), x.dup ? '이미 가진 카드입니다. 강화 재료로 둘지 코인으로 바꿀지 정해 주세요.' : '새 카드입니다.'].filter(Boolean);
+    return [`${cardGrade(c)}${c.gr === 'L' ? '!' : ''} ${cardLabel(c, false)}.${x.pity ? ' SS등급 보장으로 나왔습니다.' : ''}`, `${cardStatText(c, (CLUB.cards[x.id] || {}).lv || 0)}.`, cardRecord(c), x.dup ? '이미 가진 카드입니다. 강화 재료로 둘지 코인으로 바꿀지 정해 주세요.' : '새 카드입니다.'].filter(Boolean);
   }
   const s = list.slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr));
-  const cnt = GR_ORDER.slice().reverse().map(g => [g, list.filter(x => x.gr === g).length]).filter(x => x[1]).map(([g, n]) => `${GRADE[g].name} ${n}장`).join(', ');
-  return [`카드 ${list.length}장: ${cnt}.`, ...s.map(x => `${cardGrade(CARD[x.id])}: ${cardLabel(CARD[x.id], false)}${x.dup ? ', 이미 가진 카드' : ''}${x.pity ? ', 레전드 보장' : ''}.`)];
+  const cnt = GR_ORDER.slice().reverse().map(g => [g, list.filter(x => x.gr === g).length]).filter(x => x[1]).map(([g, n]) => `${GRADE[g].name}등급 ${n}장`).join(', ');
+  return [`카드 ${list.length}장: ${cnt}.`, ...s.map(x => `${cardGrade(CARD[x.id])}: ${cardLabel(CARD[x.id], false)}${x.dup ? ', 이미 가진 카드' : ''}${x.pity ? ', SS등급 보장' : ''}.`)];
 }
 function revealScreen(){
   const r = CU.res || { cards:[] }, pd = (CLUB.pendDup || []).length, P = PACKS[CU.pack] || PACKS.one;
@@ -249,7 +249,7 @@ function cardsScreen(){
 function cardDetail(id){
   const c = CARD[id], o = CLUB.cards[id] || { lv:0 }, s = cardStats(c, o.lv), st = statusText(id), r = c.st, f3 = x => x.toFixed(3).replace(/^0/, '');
   const info = [['구단', c.fic ? '가상 유망주' : c.team], ['포지션', POS_KO(c.pos) + ((c.alt || []).length ? ` (${c.alt.map(POS_KO).join('·')}도 봄)` : '')],
-    [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${c.grade}등급 ${grName(c.gr)} (최고값 ${GR_CAP[c.gr]})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
+    [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${c.grade}등급 (능력 최고값 ${GR_CAP[c.gr]})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
     ['계약', o.ct != null ? `${o.ct}경기 남음` : '-'], ['지금', inRoster(id) ? whereIs(id).replace(/^지금 /, '') : '명단에 없음'], ...(st ? [['상태', st]] : [])];
   const rec = !r ? [] : c.kind === 'b' ? [['경기', r.G], ['타율', f3(r.AVG)], ['홈런', r.HR], ['타점', r.RBI], ['도루', r.SB], ['출루율', f3(r.OBP)], ['장타율', f3(r.SLG)], ['OPS', f3(r.OPS)]]
     : [['경기', r.G], ['이닝', r.IP], ['승', r.W], ['패', r.L], ['세이브', r.SV], ['홀드', r.HLD], ['삼진', r.SO], ['평균자책점', r.ERA.toFixed(2)], ['WHIP', r.WHIP.toFixed(2)]];
