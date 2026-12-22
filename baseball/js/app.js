@@ -523,6 +523,15 @@ voiceUI();
     const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
     if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
   } catch(e){ console.error(e); } }, 600));
+  // scr=fx&g=L|E|R(&k=p|b): 그 등급 카드 1장을 뽑은 것처럼 등장 장면을 바로 띄움 (투수는 영상 장면)
+  if(/[?&]scr=fx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    window.__cine = true; setView('gfx');
+    if(!CLUB){ clubNew({ name:'시험 구단' }); clubFinishSetup(); }
+    const g = (q.match(/[?&]g=([LER])/) || [])[1] || 'L', k = (q.match(/[?&]k=([pb])/) || [])[1] || 'p';
+    const id = CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
+    CU.res = { cards:[{ id, gr:g }] }; CU.pack = 'one'; CU.pos = null; CU.free = false;
+    go(revealScreen, 'click', revealLines(CU.res.cards));
+  } catch(e){ console.error(e); } }, 600));
   // cine=win|up|wo|retire: 큰 장면 영상을 바로 띄워 봄 (자동 시험 브라우저에서도 보이게 __cine를 켬)
   const cn = (q.match(/[?&]cine=(\w+)/) || [])[1];
   if(cn){ window.__cine = true; window.__cineHold = /[?&]hold=1/.test(q); window.addEventListener('load', () => setTimeout(() => { if(typeof cinePlay === 'function') cinePlay(cn, '시험으로 띄운 장면'); }, 600)); }
