@@ -199,3 +199,8 @@ html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
 html.skin.gl-img .rv-card.leg .rv-ltr{ display:block !important; }
 html.skin .rv-rib{ opacity:0; transform:translateY(12px); transition:opacity .35s, transform .35s; }
 html.skin .rv-card.p-name .rv-rib{ opacity:1; transform:none; }
+/* 도감: 레전드별은 어두운 금빛 칸, 시즌별은 크림색 옛 종이 칸 (카드와 같은 느낌) */
+html.skin .dx-grid.by-leg .dx-tile{ background:radial-gradient(120% 90% at 30% 20%, #3a2a08, #0d0904 80%); color:#fff3c4; border:2px solid #c9a227; border-left:6px solid var(--tc); box-shadow:0 0 0 1px #3d2c06, 0 0 10px rgba(201,162,39,.35); }
+html.skin .dx-grid.by-leg .dx-tile .dx-n{ color:#e9d9a6; } html.skin .dx-grid.by-leg .dx-tile .dx-n em{ color:#fff; }
+html.skin .dx-grid.by-season .dx-tile{ background:linear-gradient(180deg, #fff8e4, #efe0b8); color:#4a3010; border-color:#b08a4a; }
+html.skin .dx-grid.by-season .dx-tile .dx-n, html.skin .dx-grid.by-season .dx-tile .dx-n em{ color:#5a3a12; }
