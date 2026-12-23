@@ -85,3 +85,11 @@ html.skin .dx-rws{ grid-auto-rows:minmax(0, 4rem); }
 html.skin.sk-menu[data-skind="cl-years"] body{ background:#0d1436 url(../img/bg-club.webp) center top / cover no-repeat fixed; }
 html.skin .yr-none{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:22px 16px; text-align:center; }
 html.skin .yr-none b{ font-size:1.05rem; font-weight:900; } html.skin .yr-none small{ font-size:.8rem; font-weight:700; color:var(--ink2, #4a5568); }
+
+/* 큰 글씨: 감독실 수치 이름, 연도별 기록 표가 잘리거나 줄바꿈되지 않게 */
+html[data-fs="3"].skin .lgm small{ font-size:.56rem; letter-spacing:-.04em; }
+html[data-fs="3"].skin .yr-tb{ font-size:.64rem; }
+html[data-fs="3"].skin .yr-tb th{ font-size:.54rem; }
+html[data-fs="3"].skin .yr-tb td{ padding:5px 1px; }
+html.skin .yr-b{ white-space:nowrap; }
+html[data-fs="3"].skin .yr-t{ display:none; }
