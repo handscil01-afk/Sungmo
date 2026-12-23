@@ -8,8 +8,8 @@ const PICK_PIC = [
   [/^공 하나씩/, 'icons-play', 2], [/^타석 한 번에/, 'icons-op', 9],
   [/^먼저 공격/, 'icons-play', 0], [/^나중에 공격/, 'icons-ui', 15], [/^무작위/, 'icons-life', 15],
   [/^쉬움/, 'icons-life', 2], [/^보통$/, 'icons-life', 6], [/^어려움/, 'icons-op', 6],
-  [/^화면 보며/, 'icons-play', 3], [/^소리와 글로|화면 낭독기|다시 듣기/, 'ear'],
-  [/^게임 방법/, 'icons-saga', 5], [/^키 안내/, 'key'], [/^투수가 되었을|^투수$/, 'icons-ui', 15], [/^타자가 되었을|^타자$/, 'icons-menu', 0],
+  [/^화면 보며/, 'icons-play', 3], [/^소리와 글로|화면 낭독기|다시 듣기/, 'icons-ext', 0],
+  [/^게임 방법/, 'icons-saga', 5], [/^키 안내/, 'icons-ext', 1], [/^투수가 되었을|^투수$/, 'icons-ui', 15], [/^타자가 되었을|^타자$/, 'icons-menu', 0],
   [/^결과를 바꾸는/, 'icons-life', 15], [/팀 고르기와 순위표|^순위표/, 'icons-ui', 2], [/^온라인 대전/, 'icons-menu', 2],
   [/^내 구단과 선수 뽑기/, 'img:img/pack-one.webp'], [/^감독 모드/, 'icons-play', 7], [/^리그$/, 'icons-menu', 3], [/^선수 육성/, 'icons-saga', 1],
   [/^화면 방식/, 'icons-play', 3], [/^앞으로 만들/, 'icons-ui', 9],
@@ -17,10 +17,10 @@ const PICK_PIC = [
   [/^교타자/, 'icons-play', 2], [/^거포/, 'icons-play', 1], [/^호타준족/, 'icons-play', 5], [/^수비형/, 'items', 4],
   [/^정밀 모드/, 'icons-play', 6], [/^간단 모드/, 'icons-play', 0],
   [/^구단 만들기/, 'icons-play', 8], [/^코인 얻는|^시험 코인/, 'img:img/coin.webp'],
-  [/^백업 파일 내려받기/, 'icons-menu', 8], [/^백업 파일 불러오기/, 'upload'], [/^구단 지우기/, 'icons-op', 8],
+  [/^백업 파일 내려받기/, 'icons-menu', 8], [/^백업 파일 불러오기/, 'icons-ext', 3], [/^구단 지우기/, 'icons-op', 8],
   [/^직구 계열/, 'icons-op', 6], [/^변화구/, 'icons-op', 7], [/^구종 노리지/, 'icons-play', 3],
   [/^새로 고침/, 'icons-play', 10], [/^내 팀 고르기/, 'icons-menu', 4], [/^채팅과 음성/, 'icons-saga', 4],
-  [/^직접 쓰기/, 'icons-saga', 5], [/^음성 대화/, 'mic'], [/^방식 바꾸기/, 'icons-play', 10],
+  [/^직접 쓰기/, 'icons-saga', 5], [/^음성 대화/, 'icons-ext', 2], [/^방식 바꾸기/, 'icons-play', 10],
   [/그대로 (두기|쓰기)/, 'icons-op', 10],
 ];
 // 그림이 아직 없는 것: 선 그림으로 대신 (사용자에게 그림을 부탁해 둠)

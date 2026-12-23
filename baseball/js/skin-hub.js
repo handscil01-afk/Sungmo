@@ -33,7 +33,7 @@ const HUB_ICO = {
   go:['s', '<path d="M9.5 5.5 16 12l-6.5 6.5"/>'],
 };
 // 그림 아이콘 시트(칸 수: 가로, 세로). 단추 아이콘은 그림이 있으면 그림, 없으면 아래 선 그림
-const PIC_SHEET = { 'icons-ui':[4, 4], 'icons-play':[4, 3], 'icons-life':[4, 4], 'icons-saga':[3, 3], awards:[4, 2], trophies:[4, 2], 'icons-menu':[3, 3], 'icons-op':[4, 4], items:[5, 4], 'cr-props2':[4, 2], badges:[6, 4] };
+const PIC_SHEET = { 'icons-ui':[4, 4], 'icons-play':[4, 3], 'icons-life':[4, 4], 'icons-saga':[3, 3], awards:[4, 2], trophies:[4, 2], 'icons-menu':[3, 3], 'icons-op':[4, 4], items:[5, 4], 'cr-props2':[4, 2], badges:[6, 4], 'icons-ext':[4, 1] };
 const sheetPic = (sheet, i, cls = '') => { const [c, r] = PIC_SHEET[sheet];
   return `<span class="pic ${cls}" style="background-image:url(img/${sheet}.png);background-size:${c * 100}% ${r * 100}%;background-position:${c > 1 ? (i % c) * 100 / (c - 1) : 0}% ${r > 1 ? Math.floor(i / c) * 100 / (r - 1) : 0}%" aria-hidden="true"></span>`; };
 // 단추 이름표 → 그림 (icons-ui.png는 GPT로 그린 전용 아이콘, 나머지는 있는 그림 가운데 가장 가까운 것)
