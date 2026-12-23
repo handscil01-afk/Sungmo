@@ -93,3 +93,7 @@ html[data-fs="3"].skin .yr-tb th{ font-size:.54rem; }
 html[data-fs="3"].skin .yr-tb td{ padding:5px 1px; }
 html.skin .yr-b{ white-space:nowrap; }
 html[data-fs="3"].skin .yr-t{ display:none; }
+
+/* 도전의 탑 큰 글씨: 쪽 단추 숫자가 두 줄로 갈리지 않게, 우두머리 표가 팀 이름을 가리지 않게 */
+html[data-fs="3"].skin .tw-pc{ font-size:.58rem; letter-spacing:-.05em; white-space:nowrap; }
+html[data-fs="3"].skin .tw-bs{ left:auto; right:42px; top:-10px; font-size:.56rem; padding:0 6px; }
