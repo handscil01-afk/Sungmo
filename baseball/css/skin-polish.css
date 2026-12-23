@@ -481,3 +481,6 @@ html.skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.
 html.skin .mx-gal .dx-card .wt-tag{ top:0; padding:1px 8px; font-size:.66rem; }
 /* 카드 강화 화면: 선수 머리까지 보이게 */
 html.skin .cl-upc .clc-fig{ height:84%; }
+html.skin .mx-gal .dx-card{ flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; padding-top:0; }
+html.skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 3.1rem) / 1.08)); }
+html.skin .mx-gal .dx-card .wt-tag{ position:static; transform:none; order:-1; flex:none; }
