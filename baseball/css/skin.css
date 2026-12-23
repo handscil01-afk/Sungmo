@@ -1418,6 +1418,7 @@ html.skin.sk-game .tiles.split .tcol > .mn .pico{ width:1.6rem; height:1.6rem; f
 /* 인물 자리 고정: 대화 상자·선택지 높이가 글 길이에 따라 바뀌어도 인물은 화면(.vn)에 붙어 같은 자리·같은 크기 */
 html.skin .vn-stage:not(.cg){ position:static; }
 html.skin .vn-stage:not(.cg) > .vn-them{ position:absolute; left:0; right:0; top:3.4rem; bottom:31%; height:auto; z-index:0; overflow:hidden; overflow:clip; }
+@media (orientation:landscape){ html.skin .vn-stage:not(.cg) > .vn-them{ right:55.5%; top:.5rem; bottom:0; } }   /* 가로: 인물은 왼쪽 칸, 대화는 오른쪽 칸 */
 /* 경기 결과 글 칸 높이 고정: 글이 한 줄이든 세 줄이든(뜸 들이는 동안 짧아져도) 아래 조작판이 위아래로 움직이지 않음.
    작은 줄 하나 + 결과 세 줄 자리. 더 길면 칸 안에서만 스크롤 */
 html.sk-game .sk-tick{ height:calc(.72rem * 1.35 + var(--fs-m) * 1.35 * 3 + 16px); min-height:0; overflow-y:auto; overscroll-behavior:contain; scrollbar-width:none; }

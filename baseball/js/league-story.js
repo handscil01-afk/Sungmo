@@ -449,7 +449,7 @@ function lgTalkSkin(S0){
   const L = LG(), S = lgS(L); if(!S) return null;
   const col = teamInfo(L.my).color, w = (typeof WHO === 'object' && WHO[S0.who]) || [], nm = w[2] || '';
   const bg = typeof bgUrl === 'function' ? bgUrl(S0.bg || 'office') : '';
-  const opts = (S0.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}${/성공 \d+%/.test(o.s || '') ? ' pc' : ''}" data-sk="opt" data-n="${o.n}"><span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('');
+  const opts = (S0.opts || []).filter(o => !o.hide).map(o => `<button type="button" class="vn-o${o.n === 9 ? ' back' : ''}${/성공 \d+%/.test(o.s || '') ? ' lgpc' : ''}" data-sk="opt" data-n="${o.n}"><span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`).join('');
   const chips = (S0.chips || []).length ? `<div class="vn-chips">${S0.chips.map(c => `<span class="${/-\d/.test(c) ? 'dn' : ''}">${esc(c)}</span>`).join('')}</div>` : '';
   return `<div class="vn lgt" style="background-image:url(${bg})"><div class="vn-top">${lgMeterHTML(S)}</div>
     <div class="vn-stage"><span class="vn-them">${typeof talkChar === 'function' ? talkChar({ who:S0.who }, L, col) : ''}</span></div>
