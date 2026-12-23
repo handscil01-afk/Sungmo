@@ -9,9 +9,9 @@
 const TOWER_N = 30;
 const TW_BOSS = f => f % 5 === 0;
 // 상대 능력 (시험에서 층별 이길 확률을 재서 맞춘 값). 타자 평균 = bat0 + batK × (층 − 1), 투수 제구·구위, 최고 구속
-const TWP = { bat0:40, batK:0.75, pit0:40, pitK:0.75, vel0:139, velK:0.4, boss:3 };
+const TWP = { bat0:34, batK:0.75, pit0:34, pitK:0.75, vel0:139, velK:0.4, boss:3 };
 // 층마다 더하는 맞춤값 (규칙이 까다로운 층은 낮춰서 층별 이길 확률을 곧게 내림. tests/club-tower.js fit 으로 구함)
-const TW_ADJ = new Array(31).fill(0);
+const TW_ADJ = [0, -1.1, 4.4, -0.1, -3.9, 0.9, 1.9, -0.4, 2.5, -4.4, 4.2, 3.3, 4.6, 2.2, -2.3, -1.5, -1.7, -1.7, -3.1, -3.2, -0.4, 4.9, -5.9, -0.3, -6.8, -0.4, 1.8, -2.3, -4.5, 0.3, 0.8];
 
 /* ---------- 층 자료 ---------- */
 // [이름, 줄인 이름, 색, 팀 성격(STYLES 키), 소개]
@@ -63,7 +63,7 @@ const TW_RULE = {
 // 층별 규칙
 const TW_SET = ['home', 'away', 'behind1', 'speedy', 'fastball', 'sluggers', 'inn1', 'breaking', 'behind1', 'breaking',
   'away', 'inn5', 'breaking', 'speedy', 'sluggers', 'behind2', 'inn1', 'speedy', 'fastball', 'sluggers',
-  'inn5', 'speedy', 'sluggers', 'behind2', 'fastball', 'sluggers', 'behind2', 'fastball', 'breaking', 'behind2'];
+  'inn5', 'speedy', 'sluggers', 'behind2', 'fastball', 'sluggers', 'speedy', 'fastball', 'breaking', 'inn5'];
 // 별 조건: 종류마다 [층 조건 수, 추가 목표 수]를 이닝별로
 const TW_GOAL = {
   margin:{ 1:[2, 3], 3:[3, 5], 5:[3, 5], t:n => `${n}점 이상 차이로 이기기` },
@@ -146,7 +146,7 @@ const twRewardText = (c, pk) => [c ? `${c}코인` : '', pk ? `묶음 팩 ${pk}�
 function towerSub(){
   if(!CLUB) return '';
   const t = towerState(), n = twMsReady().length + (t.pk.ten > 0 ? 1 : 0);
-  return `${t.best >= TOWER_N ? '30층을 모두 이겼습니다' : `${towerCur()}층에 도전`}, 별 ${towerStars()}/${TOWER_N * 3}개${n ? `, 받을 보상 ${n}개` : ''}`;
+  return `${t.best >= TOWER_N ? '30층 모두 이김' : `${towerCur()}층 도전`}, 별 ${towerStars()}/${TOWER_N * 3}${n ? `, 보상 ${n}개` : ''}`;
 }
 const towerDot = () => { if(!CLUB) return false; const t = towerState(); return t.pk.ten > 0 || twMsReady().length > 0; };
 

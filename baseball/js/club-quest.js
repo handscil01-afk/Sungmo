@@ -199,7 +199,7 @@ const questDot = () => { try{ return !!CLUB && (qClaimable().length > 0 || (ques
 function questSub(){
   if(!CLUB) return '';
   const q = questState(), n = qClaimable().length, pk = q.pk.ten + q.pk.one;
-  return `오늘 ${q.d.filter(qDone).length}/${q.d.length}, 이번 주 ${q.w.filter(qDone).length}/${q.w.length}${n ? `, 받을 보상 ${n}개` : ''}${pk ? `, 받을 팩 ${pk}개` : ''}`;
+  return `오늘 ${q.d.filter(qDone).length}/${q.d.length}, 이번 주 ${q.w.filter(qDone).length}/${q.w.length}${n + pk ? `, 보상 ${n + pk}개` : ''}`;
 }
 
 /* ---------- 화면 ---------- */

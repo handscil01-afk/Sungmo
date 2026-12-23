@@ -17,9 +17,18 @@ vm.runInThisContext(`var TUI = null, TSAY = []; function go(make, via, lines){ T
 let fail = 0;
 const ok = (c, m) => { if(!c){ fail++; console.log('실패:', m); } else console.log('통과:', m); };
 
-clubNew({ name:'시험 구단' });
-for(let i = 0; i < 3; i++) openPack('ten', null, true);
-clubFinishSetup();
+// 구단은 씨앗을 고정해 만듦 (같은 시험이 늘 같은 구단으로). 기준 구단 셋: A 선물 팩 3개로 만든 명단, B 묶음 팩 4개를 더 열어 다시 짠 명단
+const withSeed = (seed, fn) => { const real = Math.random; let a = seed >>> 0; Math.random = () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; try{ return fn(); } finally { Math.random = real; } };
+const clone = x => JSON.parse(JSON.stringify(x));
+const buildClub = (seed, extra) => withSeed(seed, () => {
+  clubNew({ name:'시험 구단' }); for(let i = 0; i < 3; i++) openPack('ten', null, true); clubFinishSetup();
+  const A = clone(clubRoster('club', false).R); let B = null;
+  if(extra){ coinAdd(1e6, '시험'); for(let i = 0; i < 4; i++) openPack('ten'); clubAutoFill(); B = clone(clubRoster('club', false).R); }
+  return { A, B };
+});
+const BASE = mode0() ? [11, 22, 33].map(sd => buildClub(sd, true)) : [];
+function mode0(){ return ['cal', 'fit'].includes(process.argv[2]); }
+buildClub(11, false);   // 아래 계산 시험은 이 구단으로
 const mode = process.argv[2];
 
 function playFloor(f, seed, me, R, extra = {}){
@@ -30,23 +39,26 @@ function playFloor(f, seed, me, R, extra = {}){
   return G;
 }
 
+const rs = r => `타자 컨택·파워·선구안 평균 ${Math.round(r.bat.reduce((s, b) => s + (b.con + b.pow + b.eye) / 3, 0) / 9)}, 선발 구위 ${r.pit[0].stf}`;
 if(mode === 'cal'){
-  const N = +process.argv[3] || 100, R = clubRoster('club', false).R;
-  console.log(`내 구단 기준: 선물 팩 3개로 만든 기본 명단 (타자 종합 ${Math.round(R.bat.reduce((s, b) => s + (b.con + b.pow + b.eye) / 3, 0) / 9)}, 투수 구위 ${R.pit[0].stf}). 컴퓨터끼리 ${N}경기씩.`);
-  console.log('층 | 규칙 | 이닝 | 이김% | 별2% | 별3% | 평균 득점 대 실점');
+  const N = +process.argv[3] || 90, per = Math.ceil(N / 3);
+  console.log(`기준 A (선물 팩 3개로 만든 기본 명단, 구단 3개): ${BASE.map(b => rs(b.A)).join(' / ')}`);
+  console.log(`기준 B (묶음 팩 4개를 더 연 구단, 같은 3개): ${BASE.map(b => rs(b.B)).join(' / ')}`);
+  console.log(`컴퓨터끼리 층마다 구단 하나에 ${per}경기씩, A·B 각각 ${per * 3}경기.`);
+  console.log('| 층 | 규칙 | 이닝 | A 이김% | B 이김% | A 별2% | A 별3% | A 평균 득점 대 실점 |'); console.log('|---|---|---|---|---|---|---|---|');
   for(let f = 1; f <= TOWER_N; f++){
-    const F = twFloor(f); let w = 0, s2 = 0, s3 = 0, us = 0, them = 0;
-    for(let i = 0; i < N; i++){ const me = F.side != null ? F.side : i % 2, G = playFloor(f, (f * 100003 + i * 7919 + 17) >>> 0, me, R), j = twJudge(G, me, f); if(j.win) w++; if(j.stars[1]) s2++; if(j.stars[2]) s3++; us += j.us; them += j.them; }
-    console.log(`${String(f).padStart(2)}층 | ${TW_RULE[F.rule].n} | ${F.inn} | ${(w / N * 100).toFixed(0)}% | ${(s2 / N * 100).toFixed(0)}% | ${(s3 / N * 100).toFixed(0)}% | ${(us / N).toFixed(1)} 대 ${(them / N).toFixed(1)}`);
+    const F = twFloor(f); let w = 0, w2 = 0, s2 = 0, s3 = 0, us = 0, them = 0, n = 0;
+    BASE.forEach((cl, k) => { for(let i = 0; i < per; i++){ const me = F.side != null ? F.side : i % 2, sd = (f * 100003 + i * 7919 + k * 104729 + 17) >>> 0, j = twJudge(playFloor(f, sd, me, cl.A), me, f); n++; if(j.win) w++; if(j.stars[1]) s2++; if(j.stars[2]) s3++; us += j.us; them += j.them; if(twJudge(playFloor(f, sd, me, cl.B), me, f).win) w2++; } });
+    console.log(`| ${f} | ${TW_RULE[F.rule].n}${F.boss ? ' (우두머리)' : ''} | ${F.inn} | ${(w / n * 100).toFixed(0)} | ${(w2 / n * 100).toFixed(0)} | ${(s2 / n * 100).toFixed(0)} | ${(s3 / n * 100).toFixed(0)} | ${(us / n).toFixed(1)} 대 ${(them / n).toFixed(1)} |`);
   }
   process.exit(0);
 }
 if(mode === 'fit'){
-  // 층별 목표 이긴 비율(1층 88에서 30층 24까지 곧게, 우두머리 층은 조금 더 어렵게)에 맞추도록 TW_ADJ를 되풀이해서 구함
-  const N = +process.argv[3] || 300, rounds = +process.argv[4] || 8, R = clubRoster('club', false).R, target = f => 88 - 2.2 * (f - 1) - (f >= 10 && TW_BOSS(f) ? 3 : 0);
+  // 층별 목표 이긴 비율(1층 88에서 30층 24까지 곧게, 우두머리 층은 조금 더 어렵게)에 맞추도록 TW_ADJ를 되풀이해서 구함. 기준 A 구단 셋의 평균
+  const N = +process.argv[3] || 300, rounds = +process.argv[4] || 8, per = Math.ceil(N / 3), target = f => 88 - 2.2 * (f - 1) - (f >= 10 && TW_BOSS(f) ? 3 : 0);
   for(let r = 0; r < rounds; r++){
     const obs = [];
-    for(let f = 1; f <= TOWER_N; f++){ const F = twFloor(f); let w = 0; for(let i = 0; i < N; i++){ const me = F.side != null ? F.side : i % 2; if(twJudge(playFloor(f, (f * 100003 + i * 7919 + r * 31 + 17) >>> 0, me, R), me, f).win) w++; } obs.push(w / N * 100); }
+    for(let f = 1; f <= TOWER_N; f++){ const F = twFloor(f); let w = 0, n = 0; BASE.forEach((cl, k) => { for(let i = 0; i < per; i++){ const me = F.side != null ? F.side : i % 2; n++; if(twJudge(playFloor(f, (f * 100003 + i * 7919 + k * 104729 + r * 31 + 17) >>> 0, me, cl.A), me, f).win) w++; } }); obs.push(w / n * 100); }
     for(let f = 1; f <= TOWER_N; f++) TW_ADJ[f] = Math.round((TW_ADJ[f] + (obs[f - 1] - target(f)) * 0.3) * 10) / 10;
     console.log(`회차 ${r + 1}: 평균 어긋남 ${(obs.reduce((s, o, i) => s + Math.abs(o - target(i + 1)), 0) / TOWER_N).toFixed(1)}%p`);
   }
@@ -78,7 +90,8 @@ for(let f = 1; f <= 30; f++){
 }
 ok(rosterOk, '30층 상대 명단 형식(타자 9·후보 4·투수 5)·능력치 범위가 맞고 늘 같음');
 ok(nameOk, '상대 선수 이름이 서로 겹치지 않고 카드 선수와도 다름');
-ok(avg(twRoster(30), 'con') > avg(twRoster(1), 'con') + 10 && twRoster(30).pit[0].stf > twRoster(1).pit[0].stf + 10, `30층이 1층보다 훨씬 강함 (컨택 ${avg(twRoster(1), 'con').toFixed(0)} → ${avg(twRoster(30), 'con').toFixed(0)})`);
+const power = f => { const R = twRoster(f); return (avg(R, 'con') + avg(R, 'pow') + avg(R, 'eye')) / 3 / 2 + (R.pit[0].ctl + R.pit[0].stf) / 4; };
+ok(power(30) > power(1) + 8 && power(15) > power(1) && power(30) > power(15), `상대는 위로 갈수록 강해짐 (종합 1층 ${power(1).toFixed(0)}, 15층 ${power(15).toFixed(0)}, 30층 ${power(30).toFixed(0)})`);
 const cmp = (rule, k, f1, f2) => { const a = avg(twRoster(f1), k), b = avg(twRoster(f2), k); return [a, b]; };
 { const sl = TW_FLOORS.filter(F => F.rule === 'sluggers').map(F => avg(twRoster(F.f), 'pow') - avg(twRoster(F.f), 'con')), ot = TW_FLOORS.filter(F => F.rule === 'inn5').map(F => avg(twRoster(F.f), 'pow') - avg(twRoster(F.f), 'con'));
   ok(Math.min(...sl) > Math.max(...ot) - 5 && sl.reduce((a, b) => a + b) / sl.length > ot.reduce((a, b) => a + b) / ot.length + 12, '거포 층은 파워가 컨택보다 훨씬 높음'); }
@@ -90,16 +103,16 @@ const cmp = (rule, k, f1, f2) => { const a = avg(twRoster(f1), k), b = avg(twRos
 /* ---------- 3. 경기: 지고 시작·점수판·끝까지 ---------- */
 {
   const R = clubRoster('club', false).R;
-  const g0 = playFloor(14, 5, 0, R), F14 = twFloor(14);
+  const FB = TW_FLOORS.find(F => F.rule === 'behind2').f, g0 = playFloor(FB, 5, 0, R), F14 = twFloor(FB);
   ok(g0.over && g0.teams[1].R[0] >= F14.head && F14.head === 2 && g0.log.some(l => /1회에 미리 2점/.test(l.s)), '2점 지고 시작: 상대가 1회에 2점을 먼저 얻고 기록 줄에도 나옴');
   const tot = g0.teams.map(T => T.R.reduce((a, b) => a + (b || 0), 0));
   ok(tot[0] === runsOf(g0.teams[0]) && tot[1] === runsOf(g0.teams[1]) && scoreboard(g0).every(l => /합계 \d+점/.test(l)), '점수판 합계가 runsOf와 같음');
   const g1 = newGame({ mode:'manager', innings:3, teams:['club', 'star'], ctrl:['cpu', 'cpu'], rosters:[R, twRoster(3)], head:[0, 1], seed:3 });
   ok(runsOf(g1.teams[1]) === 1 && runsOf(g1.teams[0]) === 0, '시작 때 점수 0 대 1');
   // 후공이 지고 시작해 끝까지 가는 경우, 1이닝 승부에서 비기면 연장
-  let ext = 0, bad = 0, over = 0;
-  for(let i = 0; i < 40; i++){ const G = playFloor(6, 1000 + i, i % 2, R); if(!G.over) bad++; else over++; if(G.inning > 1) ext++; }
-  ok(bad === 0 && over === 40, `1이닝 승부 40경기가 모두 끝남 (연장 ${ext}번)`);
+  let ext = 0, bad = 0, over = 0; const FI = TW_FLOORS.find(F => F.rule === 'inn1').f;
+  for(let i = 0; i < 40; i++){ const G = playFloor(FI, 1000 + i, i % 2, R); if(!G.over) bad++; else over++; if(G.inning > 1) ext++; }
+  ok(bad === 0 && over === 40 && twFloor(FI).inn === 1, `1이닝 승부(${FI}층) 40경기가 모두 끝남 (연장 ${ext}번)`);
   let allOk = true; for(let f = 1; f <= 30; f++) for(let me = 0; me < 2; me++){ const G = playFloor(f, f * 13 + me, me, R); if(!G.over || G.innings !== twFloor(f).inn) allOk = false; const j = twJudge(G, me, f); if(typeof j.win !== 'boolean') allOk = false; if(j.win && j.stars[0] !== true) allOk = false; }
   ok(allOk, '30층 모두, 선공·후공 양쪽으로 한 경기씩 끝까지 돌아감');
 }
@@ -107,7 +120,7 @@ const cmp = (rule, k, f1, f2) => { const a = avg(twRoster(f1), k), b = avg(twRos
 /* ---------- 4. 별·보상·저장 ---------- */
 {
   delete CLUB.tower; const t0 = towerState();
-  ok(t0.best === 0 && towerStars() === 0 && towerCur() === 1 && /1층에 도전/.test(towerSub()), '옛 저장(칸 없음)에서도 탑이 0층에서 시작');
+  ok(t0.best === 0 && towerStars() === 0 && towerCur() === 1 && /1층 도전/.test(towerSub()), '옛 저장(칸 없음)에서도 탑이 0층에서 시작');
   const mk = (f, win, extra = {}) => {   // 경기를 만들어 결과를 억지로 정하고 훅을 부름
     const R = clubRoster('club', false).R, F = twFloor(f), me = F.side != null ? F.side : 0, G = playFloor(f, 77, me, R);
     Object.assign(G.teams[me].bat[0].st, { hr: extra.hr || 0 }); G.teams[me].pit.forEach(p => { p.st.k = 0; }); G.teams[me].pit[0].st.k = extra.k || 0; G.teams[me].H = extra.hits || 0;
