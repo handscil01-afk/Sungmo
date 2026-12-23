@@ -510,3 +510,9 @@ html.skin .sgw-sum .gold b{ color:#6a4300; } html.skin .sgw-sum .silver b{ color
 /* 2026-12-12 b: 흰 카드 위 등번호와 노란 등급 글씨가 안 보이던 것 */
 html.skin .pc-num{ color:#0b2a66; -webkit-text-stroke:0; border-bottom:3px solid var(--tc); line-height:1.1; padding:0 2px; }
 html.skin .g.g-C{ color:#2e2000; } html.skin .g.g-B{ background:#e0600c; }
+/* 가로 휴대폰: 훈련 고르기를 네 칸씩 낮게 (여섯 칸이 두 줄이면 아래가 넘침) */
+@media (orientation:landscape) and (max-height:480px){
+  html.skin .k-cr-train.f2 .trg{ grid-template-columns:repeat(4, minmax(0, 1fr)); min-height:0 !important; gap:5px; }
+  html.skin .k-cr-train.f2 .trt{ padding:.25rem .5rem; } html.skin .k-cr-train.f2 .trt .tico{ width:2.2rem; height:2.2rem; }
+  html.skin .k-cr-train.f3 .trgd-b{ min-height:2.4rem; padding:.2rem .5rem; } html.skin .k-cr-train.f3 .trgd-b small{ display:none; }
+}
