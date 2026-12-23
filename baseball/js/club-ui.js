@@ -168,7 +168,7 @@ function lineupScreen(){
     if(k === 'slot'){ if(CU.lsel){ CU.lmsg = lineDrop(v, CU.lsel); CU.lsel = CU.lslot = null; } else CU.lslot = CU.lslot === v ? null : v; }
   };
   return { kind:'cl-line', list:true, set, q:'편성입니다. 바꿀 자리를 고르세요.', back: v => { CU.lsel = CU.lslot = null; CU.lmsg = ''; go(clubHomeScreen, v); },
-    note:['낯선 자리에 세우면 수비가 떨어집니다. 다치거나 출장 정지인 선수는 경기 때 후보가 대신 나갑니다.'],
+    note:['낯선 자리에 세우면 수비가 떨어집니다. 다치거나 출장 정지인 선수는 경기 때 후보가 대신 나갑니다.', ...(typeof dxLineNote === 'function' ? [dxLineNote()] : [])],
     opts:[
       ...C.bat.map((b, i) => ({ n: i + 1, key:'b' + i, t:`${i + 1}번 ${POS_KO(b.pos)}: ${CARD[b.id] ? CARD[b.id].name : '비어 있음'}`, s: slotLine(b.id, b.pos), act: v => { CU.pick = { k:'b', i }; CU.page = 0; go(clubPickScreen, v); } })),
       ...C.bench.map((id, i) => ({ n: 11 + i, key:'k' + i, t:`후보 ${i + 1}: ${CARD[id] ? CARD[id].name : '비어 있음'}`, s: CARD[id] ? `${POS_KO(CARD[id].pos)}, ${slotLine(id)}` : '', act: v => { CU.pick = { k:'k', i }; CU.page = 0; go(clubPickScreen, v); } })),
