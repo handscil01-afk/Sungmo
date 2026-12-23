@@ -731,7 +731,7 @@ document.addEventListener('pointerdown', e => { if(SK.tm && e.target.closest && 
 // 일반 메뉴 단추의 선 아이콘(skin-hub.js HUB_ICO) 고르기
 function menuKey(t){
   const L = [[/순위표|팀 순위/, 'stand'], [/기록 순위|통산/, 'lead'], [/일정|지난 결과|포스트시즌/, 'sched'], [/사무실|트레이드|드래프트|FA/, 'office'], [/명예|기록실|우승|시상/, 'arch'],
-    [/돌아가기|그만두기|취소/, 'back'], [/처음 화면/, 'home'], [/넘기기|건너뛰/, 'sim'], [/채팅|음성/, 'chat'], [/나가기|지우기|은퇴/, 'exit'], [/경기 하기|시작|이어/, 'play'],
+    [/돌아가기|그만두기|취소|^뒤로$/, 'back'], [/처음 화면/, 'home'], [/넘기기|건너뛰/, 'sim'], [/채팅|음성/, 'chat'], [/나가기|지우기|은퇴/, 'exit'], [/경기 하기|시작|이어/, 'play'],
     [/기록|목록|명단|선수/, 'list'], [/만들기|새 /, 'rec'], [/백업|불러오기|저장/, 'bag'], [/다시/, 'again']];
   const m = L.find(([re]) => re.test(t)); return m ? m[1] : 'go';
 }
