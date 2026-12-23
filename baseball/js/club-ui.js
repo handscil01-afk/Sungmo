@@ -170,7 +170,7 @@ function revealScreen(){
       { n:4, key:'back', t:'나중에 열기', hide: !!pd || !left, act: v => go(homeScreen, v) },
     ] };
   }
-  if(CU.pack === 'syn') return { kind:'cl-reveal', set: () => { r.fxAt = 1; }, cards: r.cards, q: pd ? '합성 결과입니다. 같은 카드를 먼저 정해 주세요.' : r.ok ? '합성 성공! 무엇을 할까요?' : `합성 실패. 다음 확률은 ${r.next}%입니다. 무엇을 할까요?`, back: pd ? null : v => go(cardsScreen, v), opts:[
+  if(CU.pack === 'syn') return { kind:'cl-reveal', skTitle: pd ? '합성 결과' : r.ok ? '합성 성공!' : '합성 실패', set: () => { r.fxAt = 1; }, cards: r.cards, q: pd ? '합성 결과입니다. 같은 카드를 먼저 정해 주세요.' : r.ok ? '합성 성공! 무엇을 할까요?' : `합성 실패. 다음 확률은 ${r.next}%입니다. 무엇을 할까요?`, back: pd ? null : v => go(cardsScreen, v), opts:[
     { n:1, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, act: v => go(dupScreen, v) },
     { n:2, key:'again', t:`또 합성하기: ${SYN_NAME[r.g] || ''}등급, 성공 ${synRate(r.g || 'N')}%`, hide: !!pd, act: v => goMat('syn', null, v) },
     { n:3, key:'line', t:'편성하러 가기', hide: !!pd, act: v => go(lineupScreen, v) },

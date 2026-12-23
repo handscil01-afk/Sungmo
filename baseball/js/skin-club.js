@@ -243,7 +243,7 @@ function rvSkipAll(){
 }
 function clRevealSkin(S){
   const L = S.cards || [], one = L.length === 1, res = CU.res || {};
-  const lines = (S.say || []).slice(one ? 1 : 0, one ? 3 : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
+  const syn = CU.pack === 'syn' && !clOpt(S, 'dup'), lines = (S.say || []).slice(one && !syn ? 1 : 0, one ? (syn ? 2 : 3) : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
   // 처음 그릴 때만 한 장씩 공개 (같은 결과를 나중에 다시 열면 모두 보인 채로)
   if(!res.rv) res.rv = { i:0, done:[], end: clStill() || !L.length || !!(res.fxAt && Date.now() - res.fxAt > 400) };
   res.fxAt ||= Date.now();
