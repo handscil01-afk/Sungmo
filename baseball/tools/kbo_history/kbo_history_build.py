@@ -29,8 +29,20 @@ REAL = json.load(open(os.path.join(HERE, 'source', 'real_obp.json'), encoding='u
 for l in open(os.path.join(HERE, 'source', 'real_ja.txt'), encoding='utf-8'):
     if l.strip() and l[0] != '#':
         nm, y, pa, ob = l.split(); REAL.setdefault(nm, {})[y] = (int(pa), float(ob))
-# 2026 카드의 손 표시가 틀린 선수: pid -> 바른 손
-HAND = {'ka66424': 'L'}  # 류현진: 왼손 투수
+# 2026 카드의 손 표시가 많이 틀려서 공개 자료로 확인한 손(source/hand.txt)을 씀. HAND[pid] = 'L'·'R'·'S'(양손)
+def load_hands():
+    m, kind, h = {}, None, None
+    for l in open(os.path.join(HERE, 'source', 'hand.txt'), encoding='utf-8'):
+        l = l.strip()
+        if not l or l[0] == '#': continue
+        if l[0] == '[': kind, h = ('pit' if l[1] == '투' else 'bat'), l[4]; continue
+        for w in l.split():
+            ids = [w[2:]] if w[:2] == 'k:' else [r[0] for r in KBO[kind] if r[1] == w]
+            assert ids, w
+            for i in ids: assert i not in m, w; m[i] = h
+    return m
+HAND = load_hands()
+def hand_of(c): h = HAND.get(c[0]); return h if h in ('L', 'R') else c[6]   # 양손이거나 확인 못 한 선수는 카드 값 그대로
 BC = 'G AB R H D2 D3 HR TB RBI SB BB HBP SO'.split()
 PC = 'ERA G W L SV HLD BF IP H HR BB HBP SO R ER'.split()
 
@@ -122,7 +134,7 @@ def main():
             PA = rpa or PA0; OBP = robp if robp is not None else OBP0
             AVG = d['H'] / d['AB'] if d['AB'] else None; SLG = d['TB'] / d['AB'] if d['AB'] else None
             ops = r3(OBP + (SLG or 0)); g = grade_b(ops, PA, y); i = f'{c[0]}-{y}'
-            rb.append([i, c[0], y, p['name'], t, c[3], c[4], g, c[6], *bat_ab(d, PA, OBP, c[3], g), d['G'], rpa,
+            rb.append([i, c[0], y, p['name'], t, c[3], c[4], g, hand_of(c), *bat_ab(d, PA, OBP, c[3], g), d['G'], rpa,
                        None if AVG is None else r3(AVG), d['HR'], d['RBI'], d['SB'], robp, None if SLG is None else r3(SLG),
                        None if robp is None or SLG is None else r3(robp + r3(SLG))])
             if rpa is None or robp is None: est[i] = [PA, r3(OBP), ops]
@@ -133,7 +145,7 @@ def main():
             if y == 2026: chk.append(('2026p', p['name'], d['G'], c[12], float(d['ERA']), c[19], d['IP'], c[13])); continue
             if n == 0: chk.append(('이닝0', p['name'], y)); continue
             if abs(d['ER'] * 9 / n - float(d['ERA'])) > .0101: chk.append(('자책', p['name'], y, round(d['ER'] * 9 / n, 2), d['ERA']))
-            st = 1 if n / d['G'] >= 3 else 0; hand = HAND.get(c[0], c[6]); w = round((d['H'] + d['BB']) / n + 1e-9, 2); e = float(d['ERA']); g = grade_p(e, w, n, st, y)
+            st = 1 if n / d['G'] >= 3 else 0; hand = hand_of(c); w = round((d['H'] + d['BB']) / n + 1e-9, 2); e = float(d['ERA']); g = grade_p(e, w, n, st, y)
             v, ct, sf, sa = pit_ab(d, n, st, g)
             pt = c[11] if st == c[3] else c[11][:4] if not st else c[11]
             rp.append([f'{c[0]}-{y}', c[0], y, p['name'], t, st, '마무리' if d['SV'] >= 10 else '', g, hand, v, ct, sf, sa, pt,
@@ -146,10 +158,10 @@ def main():
         k, nm, tm, y, t, vals, sr = l.strip().split('|'); c = card(k, dict(name=nm, card=tm, pid=None)); i = f'{c[0]}-{y}'
         assert i not in {r[0] for r in rb + rp}, i
         v = vals.split()
-        if k == 'bat': assert len(v) == 9; row = [i, c[0], int(y), nm, t, c[3], c[4], None, c[6]] + [None] * 6 + [num(x) for x in v]
+        if k == 'bat': assert len(v) == 9; row = [i, c[0], int(y), nm, t, c[3], c[4], None, hand_of(c)] + [None] * 6 + [num(x) for x in v]
         else:
             assert len(v) == 9; ipv = None if v[1] == '-' else v[1]
-            row = [i, c[0], int(y), nm, t, c[3], '마무리' if v[4] != '-' and int(v[4]) >= 10 else '', None, c[6]] + [None] * 4 + [c[11], num(v[0]), ipv] + [num(x) for x in v[2:]]
+            row = [i, c[0], int(y), nm, t, c[3], '마무리' if v[4] != '-' and int(v[4]) >= 10 else '', None, hand_of(c)] + [None] * 4 + [c[11], num(v[0]), ipv] + [num(x) for x in v[2:]]
         part[k].append(row); psrc[i] = sr
     order = {r[0]: i for i, r in enumerate(KBO['bat'] + KBO['pit'])}
     for L in (rb, rp, part['bat'], part['pit']): L.sort(key=lambda r: (order[r[1]], r[2]))
@@ -178,6 +190,18 @@ def main():
         f"# KBO 지난 시즌 자료: 빠진 것과 확인이 필요한 것\n\n{READ}에 한국어·일본어 위키백과를 읽고 만든 목록입니다.\n\n"
         f"## 지난 시즌 기록이 없는 선수\n\n타자 {len(miss['bat'])}명: {', '.join(miss['bat'])}\n\n투수 {len(miss['pit'])}명: {', '.join(miss['pit'])}\n\n" + U.strip() +
         f"\n\n## 위키 표의 오타를 바로잡은 칸 ({len(fx)}칸)\n\n같은 표의 루타, 타율, 평균자책점, 통산 줄과 맞는 값으로만 고쳤습니다.\n\n" + '\n'.join(fx) + '\n')
+    # 2026 카드에서 손을 바꿀 선수 목록 (kbo-data.js는 여기서 고치지 않음)
+    HT = dict(l.strip().split('|') for l in open(os.path.join(HERE, 'source', 'hand_titles.txt'), encoding='utf-8') if l.strip() and l[0] != '#')
+    fixh, keep = [], []
+    for k in ('bat', 'pit'):
+        for c in KBO[k]:
+            h = HAND.get(c[0]); s_ = HT.get(c[0]) or ('한국어 위키백과 ' + src[c[0]] if c[0] in src else '한국어 위키백과 ' + c[1])
+            row = dict(id=c[0], name=c[1], team=T[c[2]], kind='치는 손' if k == 'bat' else '던지는 손', now=c[6], right=h, source=s_)
+            if h in ('L', 'R') and h != c[6]: fixh.append(row)
+            elif h not in ('L', 'R'): keep.append(row)
+    json.dump(dict(note='kbo-data.js의 손(7번째 칸)이 틀린 선수. now=지금 값, right=바른 값 (L 왼손, R 오른손). keep은 양손 타자나 확인 못 한 선수라 그대로 둠(S 양손).', read=READ, fix=fixh, keep=keep),
+              open(os.path.join(HERE, 'kbo-2026-hand-fix.json'), 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print('손 확인', len(HAND), '바꿀 선수', len(fixh), '그대로', [r['name'] for r in keep])
     from collections import Counter
     print('타자', len({r[1] for r in rb}), '명', len(rb), '시즌', Counter(r[7] for r in rb)); print('투수', len({r[1] for r in rp}), '명', len(rp), '시즌', Counter(r[7] for r in rp)); print(min(ys), max(ys))
 main()
