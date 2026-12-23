@@ -32,7 +32,7 @@ function startGame(opts, via){
   G = newGame(opts);
   if(opts.custom) G.custom = true;
   if(opts.keyOnly) G.keyOnly = true;   // 직접 하되 중요한 순간만 (내 구단 경기)
-  if(opts.club) G.club = { side: opts.club.side, done:false };   // 내 구단 경기 (club-ui.js)   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
+  if(opts.club) G.club = { ...opts.club, done:false };   // 내 구단 경기 (club-ui.js)   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
   G.night = nightPick();
   GS.opts = opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
   UI.logG = null;
@@ -751,6 +751,7 @@ function endScreen(){
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
   ] };
+  if(G.club && typeof CLUB_HOOK !== 'undefined') for(const f of CLUB_HOOK.end){ const s = f(G); if(s) return s; }
   if(G.club) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'내 구단으로', act: v => { G = null; go(clubHomeScreen, v); } },
     { n:6, t:'같은 설정으로 한 판 더', s:'명단은 지금 편성대로 다시 짭니다.', act: v => { G = null; clubStartGame(v); } },

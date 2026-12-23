@@ -291,7 +291,7 @@ html.skin .zd{ pointer-events:none; } html.skin .zd circle{ stroke:#000; stroke-
 html.skin .zb{ pointer-events:none; } html.skin .zb circle{ fill:#fff; stroke:#000; stroke-width:2; } html.skin .zb path{ fill:none; stroke:#e33; stroke-width:1.6; }
 html.skin .zl{ position:absolute; bottom:0; font-size:.72rem; font-weight:900; color:var(--c-ink); background:#fff; border:2px solid var(--c-quiet); border-radius:8px; padding:0 5px; pointer-events:none; }   /* 몸쪽·바깥쪽: 가로 글씨로 존 아래 양쪽 */
 html.skin .zl.left{ left:0; } html.skin .zl.right{ right:0; }
-html.skin .zbat{ position:absolute; top:0; font-size:.72rem; font-weight:900; color:#fff; background:#e2501a; border-radius:6px; padding:1px 4px; }
+html.skin .zbat{pointer-events:none; position:absolute; top:0; font-size:.72rem; font-weight:900; color:#fff; background:#e2501a; border-radius:6px; padding:1px 4px; }
 html.skin .zbat.left{ left:0; } html.skin .zbat.right{ right:0; }
 html.skin .pc-side{ display:grid; gap:5px; align-content:center; }
 html.skin .seg-l{ font-size:.66rem; font-weight:900; color:var(--ink2); margin:0 0 -3px 3px; }

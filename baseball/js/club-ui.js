@@ -58,6 +58,13 @@ function firstPackScreen(){
     { n:9, key:'back', t:'처음 화면으로', s:'나중에 이어서 열 수 있습니다.', act: v => go(homeScreen, v) },
   ] };
 }
+// 구단 첫 화면에 더하는 메뉴 (파일이 없으면 저절로 빠짐). s: 지금 상태 한 줄, dot: 받을 것·할 것이 있으면 참
+const CLUB_ADD = [
+  { n:21, key:'tower', t:'도전의 탑', scr:() => typeof towerScreen === 'function' && towerScreen, s:() => typeof towerSub === 'function' ? towerSub() : '', dot:() => false },
+  { n:22, key:'quest', t:'임무', scr:() => typeof questScreen === 'function' && questScreen, s:() => typeof questSub === 'function' ? questSub() : '', dot:() => typeof questDot === 'function' && questDot() },
+  { n:23, key:'dex', t:'카드 도감', scr:() => typeof dexScreen === 'function' && dexScreen, s:() => typeof dexSub === 'function' ? dexSub() : '', dot:() => typeof dexDot === 'function' && dexDot() },
+  { n:24, key:'town', t:'구단 키우기', scr:() => typeof townScreen === 'function' && townScreen, s:() => typeof townSub === 'function' ? townSub() : '', dot:() => typeof townDot === 'function' && townDot() },
+];
 function clubHomeScreen(){
   if(!CLUB) return clubIntroScreen();
   if(!clubReady()) return firstPackScreen();
@@ -69,6 +76,7 @@ function clubHomeScreen(){
     { n:2, key:'line', t:'편성', s:`타순 9명, 후보 4명, 투수 5명을 정합니다.`, act: v => go(lineupScreen, v) },
     { n:3, key:'cards', t:`내 카드 (${Object.keys(C.cards).length}장)`, s:'카드를 보고 강화하거나 팝니다.', act: v => { CU.page = 0; CU.fromHome = false; go(cardsScreen, v); } },
     { n:4, key:'play', t:'경기 하기', s:`컴퓨터 팀과 겨룹니다. 지금까지 ${C.w}승 ${C.l}패${C.d ? ` ${C.d}무` : ''}.`, act: v => go(clubPlayScreen, v) },
+    ...CLUB_ADD.filter(x => typeof x.scr() === 'function').map(x => ({ n:x.n, key:x.key, t:x.t, s: x.s(), act: v => go(x.scr(), v) })),
     { n:5, key:'market', t:'이적시장', hide: !mk, s:`선수 ${mk}명이 나와 있습니다.`, act: v => go(marketScreen, v) },
     { n:6, key:'news', t: nn ? `구단 소식 (답할 것 ${nn}건)` : '구단 소식', s: nn ? '고를 일이 있는 소식부터 봅니다.' : '최근 일어난 일을 봅니다.', act: v => go(newsScreen, v) },
     { n:7, key:'name', t:'구단 이름과 색', s:`${C.name}, ${clubColorName(C.color)}`, act: v => go(clubNameScreen, v) },
@@ -349,7 +357,7 @@ function clubPlayScreen(){
     ] };
 }
 function clubStartGame(via){
-  const C = CLUB, p = clubPlayCfg(), r = clubRoster('club'); if(!r) return;
+  const C = CLUB, p = clubPlayCfg(), r = clubRoster('club', true); if(!r) return;
   const opp = p.opp || TEAMS[Math.floor(Math.random() * TEAMS.length)].key, me = p.first === 1 ? 0 : 1;
   const teams = me === 0 ? ['club', opp] : [opp, 'club'], ctrl = me === 0 ? ['human', 'cpu'] : ['cpu', 'human'], rosters = me === 0 ? [r.R, null] : [null, r.R];
   const mgr = p.who === 'mgr', mode = mgr ? 'manager' : p.style === 'detail' ? 'detail' : 'simple', unit = p.style === 'pa' ? 'pa' : 'pitch';
@@ -365,7 +373,7 @@ function clubOnGameEnd(G){
       const a = runsOf(G.teams[my]), b = runsOf(G.teams[1 - my]), res = a > b ? 'W' : a < b ? 'L' : 'D';
       const id = `${NET.code}/${G.at}`, first = !(coinState().seen || []).includes(id);   // 같은 경기는 한 번만
       line(coinOnline(id, res));
-      if(first && G.teams[my].grown === 'club' && CLUB) clubAfterGame(res).forEach(line);
+      if(first && G.teams[my].grown === 'club' && CLUB) clubAfterGame(res, { G, side: my, online:true }).forEach(line);
       return out;
     }
     if(G.league || G.career || G.allstar){ coinDaily(); coinSync().lines.forEach(line); return out; }   // 육성·리그: 늘어난 기록만큼 코인
@@ -373,7 +381,7 @@ function clubOnGameEnd(G){
     if(hi < 0 || G.ctrl.filter(x => x === 'human').length !== 1) return out;
     const a = runsOf(G.teams[hi]), b = runsOf(G.teams[1 - hi]), res = a > b ? 'W' : a < b ? 'L' : 'D';
     line(coinSolo(res, !!(G.club && CLUB)));
-    if(G.club && CLUB) clubAfterGame(res).forEach(line);
+    if(G.club && CLUB) clubAfterGame(res, { G, side: hi, online:false }).forEach(line);
   }catch(e){ console.warn('코인·구단 기록 실패', e); }
   return out;
 }
@@ -391,9 +399,9 @@ function marketScreen(){
 function newsScreen(){
   const C = CLUB;
   if(C.news.length){
-    const n = C.news[0], c = CARD[n.id];
-    const yes = n.k === 'contract' ? `재계약하기: ${n.cost}코인` : n.k === 'leave' ? `붙잡기: ${n.keep}코인` : '트레이드 받아들이기';
-    const no = n.k === 'contract' ? '내보내기' : n.k === 'leave' ? `보내기: 이적료 ${n.gain}코인 받음` : '거절하기';
+    const n = C.news[0], c = CARD[n.id], H = CLUB_HOOK.news[n.k];
+    const yes = H ? H.yes(n) : n.k === 'contract' ? `재계약하기: ${n.cost}코인` : n.k === 'leave' ? `붙잡기: ${n.keep}코인` : '트레이드 받아들이기';
+    const no = H ? H.no(n) : n.k === 'contract' ? '내보내기' : n.k === 'leave' ? `보내기: 이적료 ${n.gain}코인 받음` : '거절하기';
     return { kind:'cl-news', q:`${newsText(n)} 어떻게 할까요?${C.news.length > 1 ? ` 답할 소식 ${C.news.length}건 가운데 첫째입니다.` : ''}`, back: v => go(clubHomeScreen, v),
       say: c ? [`${cardLabel(c)}: ${cardStatText(c, (C.cards[n.id] || {}).lv || 0)}.`, ...(n.k === 'trade' && CARD[n.inId] ? [`${cardLabel(CARD[n.inId])}: ${cardStatText(CARD[n.inId])}. ${cardRecord(CARD[n.inId])}`] : [])] : [],
       opts:[{ n:1, t: yes, act: v => go(newsScreen, v, [newsAnswer(0, true)]) }, { n:2, t: no, act: v => go(newsScreen, v, [newsAnswer(0, false)]) }, { n:9, t:'나중에 정하기', act: v => go(clubHomeScreen, v) }] };

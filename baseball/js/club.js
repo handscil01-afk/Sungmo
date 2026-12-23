@@ -6,6 +6,16 @@
    - 실존 선수에게는 부상·슬럼프·깜짝 활약·이적 요청·계약 만료·트레이드만 생김. 사건·징계 이벤트는 가상 유망주에게만 생김
    - 경기에 나갈 때는 경기용 명단 R = { key:'club', grown:'club', info:{ name, short, color, style }, bat:[9], bench:[], pit:[] } (engine.js rosterTeam) */
 
+/* ---------- 덧붙이는 곳 (club-tower·club-quest·club-dex·club-town.js가 씀) ----------
+   boost: [(선수, 카드, 자리) => 선수를 고침] 혼자 하는 내 구단 경기에서만 (온라인·리그 명단에는 넣지 않음)
+   after: [(결과 'W·L·D', { G, side, online }) => 안내 문장들]  경기 한 번 뒤
+   event: [{ k, w:확률 무게, ok:() => 참이면 나올 수 있음, run:() => 안내 문장 }]  경기 뒤 소식
+   news:  { k: { text:n => 글, yes:n => 단추 글, no:n => 단추 글, answer:(n, yes) => 안내 문장 (null이면 소식을 그대로 둠) } }  답이 필요한 소식 (addNews({ k, … }))
+   end:   [G => 끝 화면 정의 또는 null]  내 구단 경기 끝 화면 바꾸기
+   act:   [(이름, 값) => …]  pack(카드 수) · upgrade(카드 번호) · sell · market · mini · game({ res, G, side, online }) */
+const CLUB_HOOK = { boost:[], after:[], event:[], news:{}, end:[], act:[] };
+const clubFire = (ev, d) => CLUB_HOOK.act.forEach(f => { try{ f(ev, d); }catch(e){ console.warn('구단 기록 실패', ev, e); } });
+
 /* ---------- 등급 ---------- */
 // p: 뽑기 확률(%) · dupe: 같은 카드를 코인으로 바꿀 때 · buy: 이적시장 값 · up: 코인 강화 한 번 값(단계마다 곱함)
 const GRADE = {
@@ -135,7 +145,7 @@ function coinSolo(res = 'W', club = false){
   return `${win ? '승리' : '경기'} 코인 ${d}개를 받았습니다 (오늘 ${c.solo}/${COIN_RULE.soloMax}번째). 가진 코인 ${n}.`;
 }
 function coinMini(){
-  coinDaily();
+  coinDaily(); clubFire('mini');
   const c = coinState();
   if(c.mini >= COIN_RULE.miniMax) return '';
   c.mini++; ls.set('bb_coin', c);
@@ -294,7 +304,7 @@ function openPack(kind, pos, free){
   }
   CLUB.log.unshift(`${free ? '선물 ' : ''}${P.name}을 열어 ${out.map(x => `${CARD[x.id].name}(${CARD[x.id].grade})`).join(', ')}을 받았습니다.`);
   CLUB.log = CLUB.log.slice(0, 60);
-  clubSave();
+  clubSave(); clubFire('pack', out.length);
   return { cards: out };
 }
 // 같은 카드: 강화 재료로 두거나 코인으로 바꿈
@@ -310,7 +320,7 @@ function upgrade(id, how){
   if(o.lv >= UP_MAX) return `${c.name} 카드는 이미 가장 높은 ${UP_MAX}단계입니다.`;
   if(how === 'mat'){ if(!o.mat) return '강화 재료(같은 카드)가 없습니다.'; o.mat--; }
   else { const k = upCost(id); if(coins() < k) return `코인이 모자랍니다. ${k}코인이 듭니다.`; coinAdd(-k, `${c.name} 강화`); }
-  o.lv++; clubSave();
+  o.lv++; clubSave(); clubFire('upgrade', id);
   return `${c.name} 카드를 ${o.lv}단계로 강화했습니다. ${cardStatText(c, o.lv)}.`;
 }
 const inRoster = id => !!CLUB && (CLUB.bat.some(b => b.id === id) || CLUB.bench.includes(id) || CLUB.pit.includes(id));
@@ -318,7 +328,7 @@ const sellPrice = id => GRADE[CARD[id].gr].dupe * (1 + (CLUB.cards[id] ? CLUB.ca
 function sellCard(id){
   if(inRoster(id)) return '명단에 든 선수는 팔 수 없습니다. 먼저 편성에서 빼 주세요.';
   const c = CARD[id], k = sellPrice(id);
-  delete CLUB.cards[id]; delete CLUB.st[id]; clubSave(); coinAdd(k, `${c.name} 카드 팔기`);
+  delete CLUB.cards[id]; delete CLUB.st[id]; clubSave(); coinAdd(k, `${c.name} 카드 팔기`); clubFire('sell', id);
   return `${c.name} 카드를 ${k}코인에 팔았습니다.`;
 }
 // 카드가 명단에서 빠질 때 (이적·트레이드·계약 끝): 빈자리는 가진 카드로, 없으면 일반 카드를 새로 데려와 채움
@@ -354,7 +364,7 @@ function playerFromCard(id, pos){
     sta: c.starter ? s.sta : Math.min(45, s.sta), pitches: c.pitches.map((t, i) => ({ t, g: Math.max(20, Math.min(99, i ? g - 3 + (i % 3) * 3 : s.stf)) })), cond:0, ...(c.role ? { role:c.role } : {}) };
 }
 // 다친 선수·출장 정지 선수는 빼고, 그 자리는 후보에서 채움. 돌려주는 값: { R, notes }
-function clubRoster(key = 'club'){
+function clubRoster(key = 'club', boost = false){
   if(!CLUB) return null;
   const notes = [], benchFree = CLUB.bench.filter(id => id && !outNow(id));
   const bat = CLUB.bat.map(b => {
@@ -371,6 +381,7 @@ function clubRoster(key = 'club'){
   const P = pit.map(id => playerFromCard(id));
   P[0] = { ...P[0], starter:true, sta: Math.max(P[0].sta, CARD[pit[0]].starter ? P[0].sta : 55) };
   if(P[1]) P[1].role = '마무리';
+  if(boost) CLUB_HOOK.boost.forEach(f => { [...bat, ...bench, ...P].forEach(p => { try{ f(p, CARD[p.id], p.pos); }catch(e){ console.warn('구단 효과 실패', e); } }); });
   return { R:{ key, grown:'club', info: clubInfo(), bat, bench, pit:P }, notes };
 }
 
@@ -384,7 +395,7 @@ const FIC_CASE = [
 ];
 function addNews(n){ CLUB.news.push({ at:Date.now(), ...n }); }
 // 경기 한 번 뒤: 상태 줄이기 · 계약 줄이기 · 이벤트 · 이적시장. 돌려주는 값: 안내 문장들
-function clubAfterGame(res){
+function clubAfterGame(res, ctx = {}){
   if(!CLUB) return [];
   const out = [];
   CLUB.games++; CLUB[res === 'W' ? 'w' : res === 'L' ? 'l' : 'd']++;
@@ -402,6 +413,8 @@ function clubAfterGame(res){
     if(o.ct <= 0 && !CLUB.news.some(n => n.k === 'contract' && n.id === id)){ o.ct = 0; addNews({ k:'contract', id, cost: Math.round(GRADE[CARD[id].gr].buy * 0.3) }); out.push(`${CARD[id].name} 선수의 계약이 끝났습니다. 재계약할지 정해 주세요.`); } });
   // 이벤트 (경기마다 35%)
   if(rnd01() < 0.35){ const t = clubEvent(); if(t) out.push(t); }
+  CLUB_HOOK.after.forEach(f => { try{ out.push(...(f(res, ctx) || [])); }catch(e){ console.warn('경기 뒤 기록 실패', e); } });
+  clubFire('game', { res, ...ctx });
   // 이적시장
   if(CLUB.games >= (CLUB.nextMarket || MARKET_EVERY)){ CLUB.nextMarket = CLUB.games + MARKET_EVERY; CLUB.market = marketMake(); out.push(`경기 ${CLUB.games}번째를 마쳐 이적시장이 열렸습니다. 다음 경기 전까지 열려 있습니다.`); }
   CLUB.log = [...out.map(t => `${CLUB.games}경기 뒤: ${t}`), ...CLUB.log].slice(0, 60);
@@ -412,9 +425,10 @@ function clubEvent(){
   const act = activeIds().filter(id => CARD[id] && !outNow(id));
   if(!act.length) return '';
   const fic = act.filter(id => CARD[id].fic);
-  const kinds = [['inj', 20], ['slump', 15], ['hot', 15], ['leave', 8], ['trade', 10], ...(fic.length ? [['case', 6]] : [])];
+  const kinds = [['inj', 20], ['slump', 15], ['hot', 15], ['leave', 8], ['trade', 10], ...(fic.length ? [['case', 6]] : []), ...CLUB_HOOK.event.filter(e => !e.ok || e.ok()).map(e => ['+' + e.k, e.w])];
   let x = rnd01() * kinds.reduce((s, k) => s + k[1], 0), k = kinds[0][0];
   for(const [kk, w] of kinds){ x -= w; if(x < 0){ k = kk; break; } }
+  if(k[0] === '+') return CLUB_HOOK.event.find(e => '+' + e.k === k).run() || '';
   const id = k === 'case' ? pickR(fic) : pickR(act), c = CARD[id], st = CLUB.st[id] || (CLUB.st[id] = {});
   if(k === 'inj'){ st.inj = rint01(2, 5); return `${c.name} 선수가 훈련 중 다쳐 ${st.inj}경기 동안 쉽니다.`; }
   if(k === 'slump' || k === 'hot'){ const n = rint01(3, 5), d = k === 'hot' ? 6 : -6; st.form = { d, n }; return k === 'hot' ? `${c.name} 선수가 컨디션이 아주 좋습니다. ${n}경기 동안 능력치가 조금 오릅니다.` : `${c.name} 선수가 슬럼프에 빠졌습니다. ${n}경기 동안 능력치가 조금 내려갑니다.`; }
@@ -439,6 +453,8 @@ function clubEvent(){
 // 고를 일이 있는 소식에 답하기. 돌려주는 값: 안내 문장
 function newsAnswer(i, yes){
   const n = CLUB.news[i]; if(!n) return '';
+  const H = CLUB_HOOK.news[n.k];
+  if(H){ const r = H.answer(n, yes); if(r == null) return H.short ? H.short(n) : '지금은 고를 수 없습니다.'; const j = CLUB.news.indexOf(n); if(j >= 0) CLUB.news.splice(j, 1); CLUB.log = [r, ...CLUB.log].slice(0, 60); clubSave(); return r; }
   const c = CARD[n.id];
   CLUB.news.splice(i, 1);
   let t = '';
@@ -458,6 +474,7 @@ function newsAnswer(i, yes){
   return t;
 }
 const newsText = n => {
+  if(CLUB_HOOK.news[n.k]) return CLUB_HOOK.news[n.k].text(n);
   const c = CARD[n.id]; if(!c) return '지난 소식';
   if(n.k === 'contract') return `${c.name} 선수 계약이 끝났습니다. 재계약은 ${n.cost}코인입니다.`;
   if(n.k === 'leave') return `${n.loyal ? '"뼈를 묻겠다"던 ' : ''}${c.name} 선수가 ${n.from}로 가겠다고 합니다. 붙잡기 ${n.keep}코인, 보내면 이적료 ${n.gain}코인.`;
@@ -477,7 +494,7 @@ function marketBuy(id){
   if(CLUB.cards[id]) return '이미 가진 선수입니다.';
   const k = GRADE[c.gr].buy; if(coins() < k) return `코인이 모자랍니다. ${c.name} 선수는 ${k}코인입니다.`;
   coinAdd(-k, `이적시장 ${c.name}`); clubGive(id); CLUB.market.list = CLUB.market.list.filter(x => x !== id);
-  CLUB.log.unshift(`이적시장에서 ${c.name} 선수를 ${k}코인에 데려왔습니다.`); clubSave();
+  CLUB.log.unshift(`이적시장에서 ${c.name} 선수를 ${k}코인에 데려왔습니다.`); clubSave(); clubFire('market', id);
   return `${c.name} 선수를 ${k}코인에 데려왔습니다. 편성에서 명단에 넣을 수 있습니다.`;
 }
 
