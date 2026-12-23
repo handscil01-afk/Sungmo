@@ -580,3 +580,7 @@ html[data-fs="2"].skin .cl-flipbox{ width:min(280px, 68vw, max(190px, calc((100d
   html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib b, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib b{ font-size:.8rem; }
   html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib span, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib span{ font-size:.58rem; }
 }
+@media (max-height:700px){
+  html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, max(182px, calc((100dvh - 290px) / 1.9))); }
+  html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .cl-tb{ padding-top:3px; padding-bottom:3px; min-height:0; }
+}
