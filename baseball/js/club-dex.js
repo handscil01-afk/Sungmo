@@ -265,10 +265,11 @@ function dxHomeSkin(S){
     <div class="dx-grid c3${S.groups.length < 7 ? ' few' : ''}${S.by === 'leg' ? ' by-leg' : S.by === 'season' ? ' by-season' : ''}">${tiles}</div>${dxNav(S)}${dxBackBtn(S)}`;
 }
 function dxListSkin(S){
-  const rows = S.cards.map((x, i) => { const c = CARD[x.id], o = dxOpt(S, 'c' + i), L = LETTER[c.letter] || LETTER.C;
-    return `<button type="button" class="dx-row st-${x.st}" data-sk="opt" data-n="${o.n}" style="--gc:${L.color}" aria-label="${dxE(`${o.t}`)}"><span class="dx-gr" aria-hidden="true">${dxE(c.leg ? c.grade : c.letter)}${c.sign ? `<small>${c.sign === '-' ? '−' : '+'}</small>` : ''}</span><span class="dx-nm"><b>${c.year && c.year !== KBO_YEAR && c.pname && cardName(c).endsWith(c.pname) ? `<i class="dx-ny">${dxE(cardName(c).slice(0, -c.pname.length))}</i>${dxE(c.pname)}` : dxE(cardName(c))}</b><small>${dxE(c.fic ? '유망주' : c.team)} · ${dxE(POS_SHORT[c.pos] || c.pos)}</small></span><em class="dx-st">${x.st === 'have' ? '보유' : x.st === 'past' ? '보냄' : '없음'}</em></button>`; }).join('');
+  // 카드 모음과 같은 카드 그림으로 보임. 없는 카드는 흑백으로 흐리게, 보낸 카드는 반쯤 흐리게 (글자 표시도 붙임)
+  const cards = S.cards.map((x, i) => { const o = dxOpt(S, 'c' + i); if(!o) return '';
+    return `<button type="button" class="cl-gcell dx-card st-${x.st}" data-sk="opt" data-n="${o.n}" aria-label="${dxE(o.t)}">${typeof clCardHTML === 'function' ? clCardHTML(x.id, { mini:true, i }) : ''}${x.st === 'have' ? '' : `<em class="dx-tag" aria-hidden="true">${x.st === 'past' ? '보냄' : '없음'}</em>`}</button>`; }).join('');
   return `<div class="dx-sum panel"><span><b>${dxE(S.gname)}</b> <b>${S.have}</b> / ${S.total}장</span>${dxBar(S.have, S.total)}</div>
-    ${dxChips(S.fltList, S.flt, 'flt')}<div class="dx-rows">${rows || '<p class="dx-empty panel">이 보기에 해당하는 카드가 없습니다.</p>'}</div>${dxNav(S)}${dxBackBtn(S, '도감으로')}`;
+    ${dxChips(S.fltList, S.flt, 'flt')}${cards ? `<div class="dx-gal">${cards}</div>` : '<p class="dx-empty panel">이 보기에 해당하는 카드가 없습니다.</p>'}${dxNav(S)}${dxBackBtn(S, '도감으로')}`;
 }
 function dxFxSkin(S){
   const rows = S.rows.map((r, i) => { const o = dxOpt(S, 'e' + i);
