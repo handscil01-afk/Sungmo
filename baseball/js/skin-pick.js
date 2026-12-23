@@ -47,7 +47,7 @@ const PK_POS = { '포수':[50, 95], '1루수':[82, 61], '2루수':[65, 39], '유
 function pkField(want){
   const field = want.filter(o => PK_POS[o.t]), rest = want.filter(o => !PK_POS[o.t]);
   const svg = `<svg class="pk-fsvg" viewBox="0 0 100 120" aria-hidden="true">
-    <path d="M50 118 L-1 67 Q50 -14 101 67 Z" class="pk-grass"/><path d="M50 114 L83 81 L50 48 L17 81 Z" class="pk-dirt"/>
+    <path d="M50 118 L-1 67 Q50 -42 101 67 Z" class="pk-grass"/><path d="M50 114 L83 81 L50 48 L17 81 Z" class="pk-dirt"/>
     <path d="M50 114 L83 81 L50 48 L17 81 Z" class="pk-line"/><circle cx="50" cy="83" r="5" class="pk-mound"/>
     <rect x="48" y="46" width="4" height="4" transform="rotate(45 50 48)" class="pk-base"/><rect x="81" y="79" width="4" height="4" transform="rotate(45 83 81)" class="pk-base"/><rect x="15" y="79" width="4" height="4" transform="rotate(45 17 81)" class="pk-base"/><path d="M48 112h4v2l-2 2-2-2z" class="pk-base"/></svg>`;
   return `<div class="pk-field">${svg}${field.map(o => { const [x, y] = PK_POS[o.t];
