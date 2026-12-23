@@ -221,3 +221,5 @@ html[data-fs="3"].skin .cl-xp{ gap:5px; } html[data-fs="3"].skin .cl-xpk{ paddin
 html[data-fs="3"].skin .cl-xpk b{ font-size:.72rem; } html[data-fs="3"].skin .cl-xpk small{ font-size:.54rem; } html[data-fs="3"].skin .cl-xpk strong{ font-size:.74rem; }
 html[data-fs="3"].skin p.cl-xodds{ font-size:.54rem; line-height:1.3; padding:4px 8px; }
 html[data-fs="3"].skin .cl-odds{ height:1.8rem; } html[data-fs="3"].skin .cl-odds b{ font-size:.5rem; } html[data-fs="3"].skin .cl-odds i{ font-size:.58rem; }
+/* 뽑기 확률 막대: 1%·7% 칸이 너무 좁아 글자가 잘리지 않게 최소 너비 */
+html.skin .cl-odds span{ min-width:2.3rem; flex-shrink:0; } html.skin .cl-odds span:last-child{ flex-shrink:1; }
