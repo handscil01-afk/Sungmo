@@ -237,19 +237,30 @@ html.skin .cl-fx .cl-gif{ mix-blend-mode:normal; object-fit:contain; z-index:1; 
 html.skin .cl-fx:has(.cl-gif) .clc-fig, html.skin .cl-fx:has(.cl-gif) .fx-ball, html.skin .cl-fx:has(.cl-gif) .fx-trail, html.skin .cl-fx:has(.cl-gif) .fx-ground{ display:none; }
 html.skin .cl-fx .fx-ltr, html.skin .cl-fx .fx-name, html.skin .cl-fx .fx-skip{ z-index:3; }
 
-/* 투수 영상 장면(12-23): 영상이 장면을 맡고, 글자·이름·금빛은 불공이 터지는 때(--hit)에 맞춰 나옴. 영상이 돌기 전(.go 전)에는 모두 멈춰 기다림 */
+/* 투수 영상 장면(12-23): 영상이 장면을 맡음. 불공이 화면을 덮을 때(--hit) 번쩍 → 등급 글자가 가운데 크게 → .end 때 영상이 걷히고 글자는 카드 자리로(js clFxEnd)
+   영상이 돌기 전(.go 전)에는 모두 멈춰 기다림 */
+html.skin .cl-fx.fx-vid{ background:none; animation:none; }
+html.skin .cl-fx.fx-vid .fx-ground{ display:block; position:absolute; inset:0; left:0; bottom:0; width:auto; height:auto; translate:none; border-radius:0; opacity:1; z-index:0;
+  background:radial-gradient(120% 80% at 50% 55%, color-mix(in srgb, var(--gc) 30%, #061024), #02050d 75%); }
 html.skin .cl-fx .cl-vid{ position:absolute; left:0; top:50%; translate:0 -50%; width:100%; height:max(56.25vw, 36vh); max-height:100%; object-fit:cover; z-index:1; pointer-events:none; background:#02050d;
   -webkit-mask:linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent); mask:linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent); }
-html.skin .cl-fx.fx-vid .clc-fig, html.skin .cl-fx.fx-vid .fx-ball, html.skin .cl-fx.fx-vid .fx-trail, html.skin .cl-fx.fx-vid .fx-ground{ display:none; }
-html.skin .cl-fx.fx-vid:not(.go), html.skin .cl-fx.fx-vid:not(.go) *, html.skin .cl-fx.fx-vid:not(.go)::after{ animation-play-state:paused; }
-html.skin .cl-fx.fx-vid{ background:radial-gradient(120% 80% at 50% 55%, color-mix(in srgb, var(--gc) 30%, #061024), #02050d 75%); }
-html.skin .cl-fx.fx-vid::before{ display:none; }
-html.skin .cl-fx.fx-vid .fx-rays{ animation:fxRaysV calc(var(--d) - var(--hit)) linear both var(--hit); }
-@keyframes fxRaysV{ 0%{ opacity:0; rotate:0deg; } 20%{ opacity:.35; } 100%{ opacity:.22; rotate:30deg; } }
-html.skin .cl-fx.fx-vid .fx-ltr{ top:max(4%, calc(50% - max(28.1vw, 18vh) - 7.4rem)); animation:fxLtr .5s cubic-bezier(.2,1.6,.5,1) both var(--hit); }
-html.skin .cl-fx.fx-vid .fx-name{ bottom:max(4%, calc(50% - max(28.1vw, 18vh) - 3.4rem)); animation:fxLtr .4s ease-out both calc(var(--hit) + .35s); }
-html.skin .cl-fx.fx-vid.fx-ss::after{ z-index:2; animation:fxGoldV calc(var(--d) - var(--hit)) linear both var(--hit); }
+html.skin .cl-fx.fx-vid .clc-fig, html.skin .cl-fx.fx-vid .fx-ball, html.skin .cl-fx.fx-vid .fx-trail, html.skin .cl-fx.fx-vid .fx-name{ display:none; }
+html.skin .cl-fx.fx-vid:not(.go), html.skin .cl-fx.fx-vid:not(.go) *, html.skin .cl-fx.fx-vid:not(.go)::before, html.skin .cl-fx.fx-vid:not(.go)::after{ animation-play-state:paused; }
+/* 번쩍: 공이 화면을 덮기 직전부터 */
+html.skin .cl-fx.fx-vid::before{ content:''; display:block; position:absolute; inset:0; background:#fff; opacity:0; pointer-events:none; z-index:2; animation:fxFlashV .6s ease-out both calc(var(--hit) - .12s); }
+@keyframes fxFlashV{ 0%{ opacity:0; } 22%{ opacity:.95; } 100%{ opacity:0; } }
+html.skin .cl-fx.fx-vid .fx-rays{ z-index:1; animation:fxRaysV 3s linear both var(--hit); }
+@keyframes fxRaysV{ 0%{ opacity:0; rotate:0deg; } 15%{ opacity:.4; } 100%{ opacity:.3; rotate:30deg; } }
+/* 등급 글자: 가운데 크게 */
+html.skin .cl-fx.fx-vid .fx-ltr{ top:50%; translate:-50% -50%; font-size:min(42vw, 13rem); z-index:3; animation:fxBig .55s cubic-bezier(.2,1.5,.5,1) both var(--hit); }
+html.skin.gl-img .cl-fx.fx-vid .fx-gi{ top:50%; width:min(78vw, 440px); translate:-50% -50%; z-index:3; filter:drop-shadow(0 0 22px var(--gc)) drop-shadow(0 0 6px #fff); animation:fxBig .55s cubic-bezier(.2,1.5,.5,1) both var(--hit); }
+@keyframes fxBig{ 0%{ opacity:0; transform:scale(2.4); } 55%{ opacity:1; transform:scale(.92); } 100%{ opacity:1; transform:none; } }
+html.skin .cl-fx.fx-vid.fx-ss::after{ z-index:2; animation:fxGoldV 3s linear both var(--hit); }
 @keyframes fxGoldV{ 0%{ opacity:0; transform:translateY(-10%); } 15%{ opacity:1; } 100%{ opacity:.8; transform:translateY(10%); } }
+/* 끝: 영상·바탕·빛이 걷히고(글자는 js가 카드 자리로 옮김), 아래 카드가 보임 */
+html.skin .cl-fx.fx-vid.end{ pointer-events:none; }
+html.skin .cl-fx.fx-vid.end .cl-vid, html.skin .cl-fx.fx-vid.end .fx-ground, html.skin .cl-fx.fx-vid.end .fx-rays, html.skin .cl-fx.fx-vid.end .fx-skip, html.skin .cl-fx.fx-vid.end::after{ opacity:0 !important; transition:opacity .4s ease-out; animation:none; }
+html.skin .cl-rev.wait .clc-in{ animation-play-state:paused; }
 
 /* ===== 등급 색 (12-22): SS 번쩍이는 금색 · S 금색(번쩍임 없음) · A 짙은 빨강 · B 청록 · C 주황 · D 회색 ===== */
 html.skin .clc.l-S .clc-in{ border-color:#d9a21b; background:radial-gradient(90% 60% at 50% 30%, #4a3300, #120c02 80%); box-shadow:0 0 0 2px #f3dd9a, 0 0 10px 2px rgba(217,162,27,.45); }
@@ -273,7 +284,6 @@ html.skin.gl-img .cl-fx .fx-ltr{ display:none; }
 html.skin.gl-img .cl-fx .fx-gi{ display:block; position:absolute; left:50%; top:10%; width:min(46vw, 260px); aspect-ratio:1; translate:-50% 0; z-index:3; opacity:0;
   animation:fxLtr calc(var(--d) * .45) cubic-bezier(.2,1.6,.5,1) both calc(var(--d) * .55); }
 @media (prefers-reduced-motion: reduce){ html.skin.gl-img .clc.l-SS .clc-gi{ animation:none; } }
-html.skin.gl-img .cl-fx.fx-vid .fx-gi{ top:max(1%, calc(50% - max(28.1vw, 18vh) - min(46vw, 260px) + 10px)); animation:fxLtr .5s cubic-bezier(.2,1.6,.5,1) both var(--hit); }
 
 /* ===== 사용자가 만든 그림 (12-22): 배경 · 코인 · 카드팩 · 카드 뒷면 · 카드팩 여는 장면 ===== */
 html.skin.sk-menu[data-skind="cl-home"] body, html.skin.sk-menu[data-skind="cl-cards"] body, html.skin.sk-menu[data-skind="cl-card"] body, html.skin.sk-menu[data-skind="cl-up"] body, html.skin.sk-menu[data-skind="cl-dup"] body, html.skin.sk-menu[data-skind="cl-line"] body{
