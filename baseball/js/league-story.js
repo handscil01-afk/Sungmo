@@ -342,6 +342,7 @@ function lgEval(L, S){
 
 /* ---------- 첫 화면에서 해야 할 일 (목표 고르기 · 결산 보기 · 마지막 기회) ---------- */
 function lgDue(L){
+  if(typeof window !== 'undefined' && window.SAGA_OFF) return null;   // 시험에서 이야기 장면을 끌 때 (육성 이야기와 같은 스위치)
   const S = lgS(L); if(!S) return null;
   if(L.phase === 'done' && S.recap && S.recap.season === L.season && !S.recap.seen) return 'recap';
   if(S.crisis && !S.crisis.done && (L.phase === 'done' || L.phase === 'season')) return 'crisis';
