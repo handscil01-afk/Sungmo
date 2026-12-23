@@ -599,3 +599,13 @@ html.skin .cl-flipbox:not(.on) .cl-ov{ display:none; }
   html[data-fs="3"].skin .cl-ov h4{ font-size:.58rem; }
   html[data-fs="3"].skin .cl-ov .cl-rec span{ padding:2px 1px; } html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.66rem; } html[data-fs="3"].skin .cl-ov .cl-rec small{ font-size:.48rem; }
 }
+/* 좁은 화면 큰 글씨: 카드 뒷면(자세히) 글이 카드 밖으로 넘치지 않게 두 칸으로 */
+@media (max-width:360px){
+  html[data-fs="2"].skin .cl-ov .cl-info, html[data-fs="3"].skin .cl-ov .cl-info{ grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:6px; }
+  html[data-fs="2"].skin .cl-ov .cl-info div, html[data-fs="3"].skin .cl-ov .cl-info div{ grid-template-columns:minmax(0, 1fr); gap:0; padding:1px 0; }
+  html[data-fs="2"].skin .cl-ov .cl-rec, html[data-fs="3"].skin .cl-ov .cl-rec{ grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; }
+  html[data-fs="2"].skin .cl-ov, html[data-fs="3"].skin .cl-ov{ gap:3px; padding:8px; }
+  html[data-fs="2"].skin .cl-ov .cl-info dt, html[data-fs="2"].skin .cl-ov .cl-info dd, html[data-fs="2"].skin .cl-ov p{ font-size:.6rem; line-height:1.25; }
+  html[data-fs="3"].skin .cl-ov .cl-info dt, html[data-fs="3"].skin .cl-ov .cl-info dd, html[data-fs="3"].skin .cl-ov p{ font-size:.52rem; line-height:1.22; }
+  html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.6rem; } html[data-fs="3"].skin .cl-ov .cl-rec small, html[data-fs="3"].skin .cl-ov .cl-rec i{ font-size:.44rem; }
+}
