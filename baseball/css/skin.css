@@ -1464,5 +1464,5 @@ html.skin .vn-tile:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px;
 @media (orientation:portrait){
   html.sk-game.sq .sk-stage{ height:min(calc(100vw * 224 / 256), 33svh); background:transparent; box-shadow:none; }
   html.sk-game.sq .sk-stage .gfxwrap{ min-width:0; width:auto; border-radius:18px; overflow:hidden; box-shadow:0 4px 16px rgba(20,30,60,.16); }   /* 그림을 자르지 않고 비율대로 줄임 */
-  html.sk-game.sq .sk-tick{ height:calc(.72rem * 1.35 + var(--fs-m) * 1.35 * 2 + 10px); }
+  html.sk-game.sq .sk-tick{ height:calc(.72rem * 1.35 + var(--fs-m) * 1.35 * 2 + 2px); }
 }

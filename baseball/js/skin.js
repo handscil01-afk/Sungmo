@@ -409,7 +409,7 @@ function splitHTML(main, side, minor){
     return `<button type="button" class="tile lv${lv}" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th"><span class="icw">${optIcon(o)}</span><b>${esc(o.t)}</b>${meter}</span>${pc || (o.s ? `<small>${esc(firstSentence(o.s))}</small>` : '')}${more ? `<small>${esc(more)}</small>` : ''}</button>`;
   };
   const sm = o => `<button type="button" class="tile sd" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th"><span class="icw">${optIcon(o)}</span><b>${esc(o.t)}</b></span>${o.s ? `<small>${esc(firstSentence(o.s))}</small>` : ''}</button>`;
-  return `<div class="tiles split${main.length < 3 ? ' few' : ''}" style="--rows:${Math.max(main.length, side.length)}"><div class="tcol">${main.map(big).join('')}</div><div class="tcol">${side.map(sm).join('')}${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · '))}</span></button>`).join('')}</div></div>`;   // 맡기기·더 보기·지금 상황 확인도 오른쪽 아래에 (아래 줄을 따로 두지 않아 자리를 아낌)
+  return `<div class="tiles split${main.length < 3 ? ' few' : ''}" style="--rows:${Math.max(main.length, side.length)}"><div class="tcol">${main.map(big).join('')}</div><div class="tcol">${side.map(sm).join('')}${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · ').replace(/^지금 상황 확인$/, '지금 상황'))}</span></button>`).join('')}</div></div>`;   // 맡기기·더 보기·지금 상황 확인도 오른쪽 아래에 (아래 줄을 따로 두지 않아 자리를 아낌)
 }
 // 정해진 자리에 놓는 선택지(코스·높이·붙이기)
 function gridHTML(S){
