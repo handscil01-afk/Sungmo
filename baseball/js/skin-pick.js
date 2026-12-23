@@ -42,14 +42,14 @@ const pkBtn = (o, cls, inner, st = '') => `<button type="button" class="card ${c
 const pkBack = list => list.length ? `<div class="pk-back">${list.map(o => `<button type="button" class="gb b" data-sk="opt" data-n="${o.n}">${skIco(/나가기|지우기/.test(o.t) ? 'x' : 'back')}${esc(o.t)}</button>`).join('')}</div>` : '';
 
 // 야구장 그림 위 자리 [가로 %, 세로 %]
-const PK_POS = { '포수':[50, 90], '1루수':[79, 58], '2루수':[63, 40], '유격수':[37, 40], '3루수':[21, 58], '좌익수':[17, 17], '중견수':[50, 8], '우익수':[83, 17],
-  '외야수':[50, 13], '지명타자':[15, 90], '선발 투수':[33, 70], '불펜 투수':[67, 70] };
+const PK_POS = { '포수':[50, 95], '1루수':[82, 61], '2루수':[65, 39], '유격수':[35, 39], '3루수':[18, 61], '좌익수':[17, 21], '중견수':[50, 9], '우익수':[83, 21],
+  '외야수':[50, 17], '지명타자':[14, 95], '선발 투수':[31, 76], '불펜 투수':[69, 76] };
 function pkField(want){
   const field = want.filter(o => PK_POS[o.t]), rest = want.filter(o => !PK_POS[o.t]);
-  const svg = `<svg class="pk-fsvg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M50 99 L-4 45 Q50 -18 104 45 Z" class="pk-grass"/><path d="M50 95 L80 64 L50 34 L20 64 Z" class="pk-dirt"/>
-    <path d="M50 95 L80 64 L50 34 L20 64 Z" class="pk-line"/><circle cx="50" cy="66" r="4.5" class="pk-mound"/>
-    <rect x="48.4" y="32.4" width="3.2" height="3.2" class="pk-base"/><rect x="78.4" y="62.4" width="3.2" height="3.2" class="pk-base"/><rect x="18.4" y="62.4" width="3.2" height="3.2" class="pk-base"/><path d="M48.3 93.5h3.4v1.6L50 96.6l-1.7-1.5z" class="pk-base"/></svg>`;
+  const svg = `<svg class="pk-fsvg" viewBox="0 0 100 120" aria-hidden="true">
+    <path d="M50 118 L-1 67 Q50 -14 101 67 Z" class="pk-grass"/><path d="M50 114 L83 81 L50 48 L17 81 Z" class="pk-dirt"/>
+    <path d="M50 114 L83 81 L50 48 L17 81 Z" class="pk-line"/><circle cx="50" cy="83" r="5" class="pk-mound"/>
+    <rect x="48" y="46" width="4" height="4" transform="rotate(45 50 48)" class="pk-base"/><rect x="81" y="79" width="4" height="4" transform="rotate(45 83 81)" class="pk-base"/><rect x="15" y="79" width="4" height="4" transform="rotate(45 17 81)" class="pk-base"/><path d="M48 112h4v2l-2 2-2-2z" class="pk-base"/></svg>`;
   return `<div class="pk-field">${svg}${field.map(o => { const [x, y] = PK_POS[o.t];
     return `<button type="button" class="pk-pos${/투수/.test(o.t) ? ' p' : ''}" style="left:${x}%;top:${y}%" data-sk="opt" data-n="${o.n}"><b>${esc(o.t)}</b></button>`; }).join('')}</div>${pkBack(rest)}`;
 }
