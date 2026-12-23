@@ -316,7 +316,8 @@ function clubAutoFill(){
 
 /* ---------- 내 카드 ---------- */
 // 내 카드: 화면 보며 하기는 카드가 쭉 깔리는 모음(skin-club.js), 소리와 글로 하기는 목록. 한 쪽에 12장
-const CARDS_PER = 9;   // 한 쪽 3×3 (12-23: 휴대폰·큰 글씨에서도 스크롤 없이 카드가 크게)
+// 한 쪽 3×3, 꾸민 화면의 가장 큰 글씨는 3×2 (12-23: 스크롤 없이, 이름이 잘리지 않게)
+const cardsPer = () => { const d = typeof document !== 'undefined' && document.documentElement; return d && d.dataset && d.dataset.fs === '3' && d.classList && d.classList.contains('skin') ? 6 : 9; };
 const CARD_SORT = [['grade', '등급 순'], ['ovr', '종합 순'], ['pos', '포지션 순'], ['new', '새로 받은 순']];
 function cardsList(){
   const C = CLUB, f = CU.filter, srt = CU.sort || 'grade', POS_I = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH', 'SP', 'RP'];
@@ -327,7 +328,7 @@ function cardsList(){
 }
 function cardsScreen(){
   const C = CLUB, f = CU.filter, own = cardsList(), srt = CU.sort || 'grade';
-  const pages = Math.max(1, Math.ceil(own.length / CARDS_PER)), pg = Math.min(CU.page, pages - 1), show = own.slice(pg * CARDS_PER, pg * CARDS_PER + CARDS_PER);
+  const per = cardsPer(), pages = Math.max(1, Math.ceil(own.length / per)), pg = Math.min(CU.page, pages - 1), show = own.slice(pg * per, pg * per + per);
   const FN = { all:'전체', b:'타자', p:'투수' };
   return { kind:'cl-cards', set: (k, v) => { if(k === 'f' && FN[v]){ CU.filter = v; CU.page = 0; } }, cards: show, filter: f, pg, pages, q:`내 카드 ${own.length}장 (${FN[f]}, ${CARD_SORT.find(x => x[0] === srt)[1]}).${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''} 카드를 고르면 크게 보고 자세히 봅니다.`, back: v => go(clubHomeScreen, v),
     opts:[

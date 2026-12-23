@@ -433,3 +433,9 @@ html.skin .mx-more{ white-space:nowrap; }
 /* 한 장 결과(레전드 팩·합성): 가장 큰 글씨에서도 스크롤 없이 */
 html[data-fs="3"].skin .cl-rev.one .clc.big{ width:min(240px, 62vw, 40vh); }
 html[data-fs="3"].skin .cl-rev.one{ padding:2px 0; }
+/* 12-23: 가장 큰 글씨 카드 모음은 3×2 (이름이 잘리지 않게) */
+html[data-fs="3"].skin[data-skind="cl-cards"] .cl-gal{ grid-template-rows:repeat(2,1fr); }
+/* 합성·재료 칸의 작은 카드 이름: 칸 너비에 맞는 글씨 */
+html.skin .mx-slot .clc.mini .clc-nm, html.skin .mx-slot .clc .clc-nm{ font-size:.6rem; text-overflow:clip; }
+html.skin .mx-slot .clc.mini .clc-id, html.skin .mx-slot .clc .clc-id{ padding:1px 2px; }
+html.skin .mx-more{ flex:none; white-space:nowrap; }
