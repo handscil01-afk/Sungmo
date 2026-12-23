@@ -495,3 +495,11 @@ html.skin .rv-card.p-fly .rv-bg, html.skin .rv-card.p-fly .rv-rays, html.skin .r
 html.skin .rv-card.p-fly .rv-cen{ opacity:0; }
 html.skin .rv-root:has(.p-fly) .rv-tap, html.skin .rv-root:has(.rv-open) .rv-tap{ visibility:hidden; }
 @media (prefers-reduced-motion: reduce){ html.skin .rv-root{ display:none; } }
+/* 같은 카드 화면: 큰 글씨(3단계)·좁은 화면에서 카드가 단추를 덮거나 단추 글이 밖으로 나가지 않게 */
+html.skin .cl-dact, html.skin .cl-dall{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); }
+html.skin[data-fs="3"] .cl-dcard .clc.big{ zoom:.74; width:min(250px, 70vw, calc((100svh - 330px) * .9)); }
+html.skin[data-fs="3"] .cl-dq b{ font-size:.92rem; } html.skin[data-fs="3"] .cl-dq small{ font-size:.72rem; }
+html.skin[data-fs="3"] .cl-db{ min-height:5rem; padding:.45rem .3rem; }
+html.skin[data-fs="3"] .cl-db .gico, html.skin[data-fs="3"] .cl-db .cl-dci{ width:2.2rem; height:2.2rem; }
+html.skin[data-fs="3"] .cl-db b{ font-size:.92rem; } html.skin[data-fs="3"] .cl-db small{ font-size:.66rem; }
+html.skin[data-fs="3"] .cl-ds b{ font-size:.7rem; } html.skin[data-fs="3"] .cl-ds .gico, html.skin[data-fs="3"] .cl-ds .cl-dci{ width:1.2rem; height:1.2rem; }
