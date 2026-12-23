@@ -95,6 +95,30 @@ function clWantSkin(S){
     <form class="wt-find" id="wtFind" autocomplete="off" role="search"><input id="wtIn" type="search" maxlength="12" value="${esc(S.find || '')}" placeholder="선수 이름 찾기" aria-label="선수 이름 찾기" enterkeyhint="search"><button type="submit">찾기</button></form>
     ${chips}${cards ? `<div class="dx-gal">${cards}</div>` : '<p class="dx-empty panel">찾는 선수가 없습니다.</p>'}${nav}${clBtns([[clOpt(S, 'back'), 'back', '뽑기로']])}`;
 }
+// 안 쓰는 카드로 강화 · 카드 합성 (12-23): 위는 강화할 카드와 값 막대(또는 합성 등급과 확률), 가운데 고른 카드 칸, 아래 넣을 카드 4×2
+// 그림 자리: 단추 아이콘은 HUB_PIC의 syn·auto·clr (사용자가 새 아이콘을 주면 그 자리만 바꿈)
+function clMatSkin(S){
+  const up = S.mode === 'up', op = k => clOpt(S, k), lv = up ? (CLUB.cards[S.target] || {}).lv || 0 : 0;
+  let top;
+  if(up){ const P = S.plan, pct = Math.min(100, Math.round(P.v / P.need * 100));
+    top = `<div class="mx-top up panel"><span class="mx-tc">${clCardHTML(S.target, { mini:true })}</span><div class="mx-sum"><b>${esc(CARD[S.target].name)} <span>${lv} › ${lv + 1}단계</span></b>
+      <div class="mx-bar${P.over ? ' over' : ''}" aria-hidden="true"><i style="width:${pct}%"></i></div><p>재료 값 <em>${P.v}</em> / ${P.need}</p><p class="mx-coin">${P.coin ? `${hubIco('buy')}코인 ${P.coin}개 더` : '코인 없이 강화'}${P.over ? ` · 남는 값 ${P.over}` : ''}</p></div></div>`;
+  } else {
+    const chips = MX_G.map(g => g === S.g ? `<button type="button" class="cl-chip on" aria-pressed="true" tabindex="-1">${esc(SYN_NAME[g])}</button>` : `<button type="button" class="cl-chip" data-sk="set" data-k="g" data-v="${g}" aria-pressed="false">${esc(SYN_NAME[g])}</button>`).join('');
+    const to = S.g === 'L' ? '레전드' : SYN_NAME[SYN_TO[S.g]];
+    top = `<div class="mx-top syn panel"><div class="cl-chips mx-chips">${chips}</div><div class="mx-rate"><span class="mx-from">${esc(SYN_NAME[S.g])} ×${MATX.synN}</span><i aria-hidden="true">›</i><b class="mx-to${S.g === 'L' ? ' leg' : ''}">${esc(to)}</b><em>성공 ${S.rate}%</em></div></div>`;
+  }
+  const rm = id => { const j = S.picked.indexOf(id); return op('x' + j); };
+  const slotCard = (id, k) => { const o = rm(id); return `<button type="button" class="mx-slot on" ${o ? `data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}"` : 'tabindex="-1"'}>${clCardHTML(id, { mini:true })}${k > 1 ? `<em class="mx-k">×${k}</em>` : ''}</button>`; };
+  const slots = up ? (S.picked.length ? S.picked.slice(0, 5).map(id => slotCard(id, CU.mx.sel[id])).join('') + (S.picked.length > 5 ? `<span class="mx-more">+${S.picked.length - 5}</span>` : '') : '<span class="mx-hint">아래 카드를 누르면 재료로 들어갑니다</span>')
+    : Array.from({ length: MATX.synN }, (_, i) => S.items[i] ? slotCard(S.items[i].id, 1) : '<span class="mx-slot"><i>+</i></span>').join('');
+  const cards = S.cards.map((x, i) => { const o = op('m' + i); return o ? `<button type="button" class="cl-gcell dx-card mx-card${x.k ? ' on' : ''}" data-sk="opt" data-n="${o.n}" aria-pressed="${!!x.k}" aria-label="${esc(o.t)}">${clCardHTML(x.id, { mini:true, i })}${x.k ? `<em class="wt-tag">${x.av > 1 ? `${x.k}/${x.av}` : '넣음'}</em>` : x.av > 1 ? `<em class="wt-n">${x.av}장</em>` : ''}</button>` : ''; }).join('');
+  const nav = S.pages > 1 ? `<div class="cl-pg dx-pg"><button type="button" class="pg-b" ${op('prev') ? `data-sk="opt" data-n="${op('prev').n}"` : 'disabled'} aria-label="앞 쪽">${skIco('back')}</button><span>${S.pg + 1} / ${S.pages}</span><button type="button" class="pg-b" ${op('next') ? `data-sk="opt" data-n="${op('next').n}"` : 'disabled'} aria-label="다음 쪽">${skIco('next1')}</button></div>` : '';
+  const run = op('run');
+  return `${top}<div class="mx-slots${up ? ' up' : ''}">${slots}</div>
+    ${cards ? `<div class="dx-gal mx-gal">${cards}</div>` : `<p class="dx-empty panel">${up ? '재료로 쓸 수 있는 카드가 없습니다. 명단에 든 카드와 레전드 카드는 재료로 못 씁니다.' : `넣을 수 있는 ${esc(SYN_NAME[S.g])}등급 카드가 없습니다.`}</p>`}${nav}
+    <div class="cl-tools mx-tools">${clTool(op('auto'), 'auto', '알아서', '고르기')}${clTool(op('clr'), 'clr', '모두 빼기', '')}${run ? `<button type="button" class="cl-tb mx-run" data-sk="opt" data-n="${run.n}">${hubIco(up ? 'enh' : 'syn')}<b>${up ? '강화하기' : '합성하기'}</b><small>${up ? (S.plan.coin ? `${S.plan.coin}코인 더` : '재료만') : `성공 ${S.rate}%`}</small></button>` : `<span class="cl-tb mx-run off" aria-hidden="true">${hubIco(up ? 'enh' : 'syn')}<b>${up ? '강화하기' : '합성하기'}</b><small>${up ? '재료를 고르세요' : `${S.n}/${MATX.synN}장`}</small></span>`}${clTool(op('back'), 'back', up ? '강화로' : '카드 모음', '')}</div>`;
+}
 if(typeof document !== 'undefined') document.addEventListener('submit', e => {
   if(!e.target || e.target.id !== 'wtFind') return; e.preventDefault();
   const v = (document.getElementById('wtIn') || {}).value || '';
@@ -226,7 +250,7 @@ function clRevealSkin(S){
   if(run) setTimeout(() => { if(CU.res === res && !res.rv.end) rvStart(res); }, 0);
   return `<div class="cl-rev${one ? ' one' : ''}">${L.map((x, i) => clCardHTML(x.id, { flip: run && !st.done.includes(i), hold: run && !st.done.includes(i), di:i, big: one, mini: !one, dup: x.dup, pity: x.pity, lp: x.lp })).join('')}</div>
     <div class="cl-note">${lines}</div>
-    ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), 'again', CU.free ? '다음 카드팩' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : '뽑기 화면']])}`;
+    ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), CU.pack === 'syn' ? 'syn' : 'again', CU.free ? '다음 카드팩' : CU.pack === 'syn' ? '또 합성' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : CU.pack === 'syn' ? '카드 모음' : '뽑기 화면']])}`;
 }
 // 카드 모음: 카드가 쭉 깔리고, 누르면 크게 (cl-card)
 function clCardsSkin(S){
@@ -234,7 +258,7 @@ function clCardsSkin(S){
   const tabs = `<div class="ld-tabs cl-tabs">${['all', 'b', 'p'].map(k => k === S.filter ? `<button type="button" class="on" aria-pressed="true" tabindex="-1">${FN[k]}</button>` : `<button type="button" data-sk="set" data-k="f" data-v="${k}" aria-pressed="false">${FN[k]}</button>`).join('')}${so ? `<button type="button" class="cl-sort" data-sk="opt" data-n="${so.n}">${esc(so.t.replace('차례: ', ''))}</button>` : ''}</div>`;
   const cards = (S.cards || []).map((id, i) => { const o = (S.opts || []).find(x => x.key === 'c' + i); return o ? `<button type="button" class="cl-gcell" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${clCardHTML(id, { mini:true, i })}</button>` : ''; }).join('');
   const nav = S.pages > 1 ? `<div class="cl-pg"><button type="button" class="pg-b" ${clOpt(S, 'prev') ? `data-sk="opt" data-n="${clOpt(S, 'prev').n}"` : 'disabled'} aria-label="앞 쪽">${skIco('back')}</button><span>${S.pg + 1} / ${S.pages}</span><button type="button" class="pg-b" ${clOpt(S, 'next') ? `data-sk="opt" data-n="${clOpt(S, 'next').n}"` : 'disabled'} aria-label="다음 쪽">${skIco('next1')}</button></div>` : '';
-  return `${tabs}${cards ? `<div class="cl-gal">${cards}</div>` : `<div class="ar-empty panel rk-empty"><p>카드가 없습니다.</p></div>`}${nav}${clBtns([[clOpt(S, 'back'), 'back', '구단으로']])}`;
+  return `${tabs}${cards ? `<div class="cl-gal">${cards}</div>` : `<div class="ar-empty panel rk-empty"><p>카드가 없습니다.</p></div>`}${nav}<div class="cl-tools">${clTool(clOpt(S, 'syn'), 'syn', '카드 합성', `같은 등급 ${MATX.synN}장`)}${clTool(clOpt(S, 'back'), 'back', '구단으로', '')}</div>`;
 }
 // 카드 크게: 스크롤 없이 한 화면. 카드를 누르면 카드가 흐려지며 그 위에 자세한 내용 (다시 누르면 카드)
 const clTool = (o, ico, label, sub) => o ? `<button type="button" class="cl-tb" data-sk="opt" data-n="${o.n}">${hubIco(ico)}<b>${esc(label)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</button>` : '';
@@ -267,7 +291,7 @@ function clUpSkin(S){
       <div class="cl-upd"><div class="cl-lv" aria-label="강화 ${S.lv}단계">${lv}</div>
         <div class="cl-cmp"><div class="cl-cmp-r hd"><i>종합</i><b>${S.ovr[0]}</b>${S.max ? '' : `<span aria-hidden="true">›</span><em>${S.ovr[1]}</em>`}</div>${rows}</div>
         ${msg ? `<div class="cl-upmsg">${msg}</div>` : ''}</div></div>
-    <div class="cl-tools">${clTool(clOpt(S, 'upm'), 'enh', '재료로', `같은 카드 1장`)}${clTool(clOpt(S, 'upc'), 'enh', '코인으로', `${upCost(id)}코인`)}${clTool(clOpt(S, 'back'), 'back', '카드로', '')}</div>`;
+    <div class="cl-tools">${clTool(clOpt(S, 'upm'), 'enh', '재료로', `같은 카드 1장`)}${clTool(clOpt(S, 'upc'), 'enh', '코인으로', `${upCost(id)}코인`)}${clTool(clOpt(S, 'upx'), 'syn', '다른 카드로', '재료 넣기')}${clTool(clOpt(S, 'back'), 'back', '카드로', '')}</div>`;
 }
 // 같은 카드: 카드 크게 + 큰 그림 단추 두 개(강화 재료 · 코인) + 남은 카드 한꺼번에 (12-23 사용자: 목록식 말고 예쁘게)
 function clDupSkin(S){
@@ -362,4 +386,4 @@ function clLineSkin(S){
   document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('#skBody .cl-lw')) e.preventDefault(); });   // 카드 그림이 브라우저 기본 끌기로 빠지지 않게
   document.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);   // 끌기가 끝난 뒤 따라오는 누르기는 무시
 })();
-Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin, 'cl-play':clPlaySkin, 'cl-want':clWantSkin });
+Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin, 'cl-play':clPlaySkin, 'cl-want':clWantSkin, 'cl-mat':clMatSkin });

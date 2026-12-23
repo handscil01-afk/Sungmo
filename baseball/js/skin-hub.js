@@ -43,6 +43,7 @@ const HUB_PIC = {
   retired:['icons-saga', 7], feats:['awards', 3], me:['icons-op', 11], play:['icons-menu', 6], sim:['icons-op', 15], skip:['icons-op', 9], sched:['icons-life', 11],
   chat:['icons-life', 12], again:['icons-op', 14], paper:['icons-ui', 14], wear:['icons-ui', 0], unwear:['icons-ui', 8], repair:['icons-ui', 9], enh:['icons-ui', 10],
   office:['icons-op', 12], list:['icons-op', 11], score:['icons-op', 11], exit:['icons-op', 8], go:['icons-play', 11],
+  syn:['icons-op', 14], auto:['icons-life', 15], clr:['icons-op', 8],   // 카드 합성·알아서 고르기·모두 빼기 (12-23 임시 그림: 사용자가 새 아이콘을 주면 바꿈)
   use:['items', 16], shop:['icons-ui', 11], buy:['icons-ui', 12], buyeq:['icons-ui', 13], mine:['icons-life', 10], pitch:['icons-ui', 15], watch:['icons-op', 15], skipday:['icons-life', 11],
 };
 // 글자로 고르는 그림: 메뉴 카드처럼 이름표가 없는 단추는 단추 글로 그림을 찾음 (선 아이콘보다 먼저)

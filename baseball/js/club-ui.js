@@ -170,6 +170,12 @@ function revealScreen(){
       { n:4, key:'back', t:'나중에 열기', hide: !!pd || !left, act: v => go(homeScreen, v) },
     ] };
   }
+  if(CU.pack === 'syn') return { kind:'cl-reveal', set: () => { r.fxAt = 1; }, cards: r.cards, q: pd ? '합성 결과입니다. 같은 카드를 먼저 정해 주세요.' : r.ok ? '합성 성공! 무엇을 할까요?' : `합성 실패. 다음 확률은 ${r.next}%입니다. 무엇을 할까요?`, back: pd ? null : v => go(cardsScreen, v), opts:[
+    { n:1, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, act: v => go(dupScreen, v) },
+    { n:2, key:'again', t:`또 합성하기: ${SYN_NAME[r.g] || ''}등급, 성공 ${synRate(r.g || 'N')}%`, hide: !!pd, act: v => goMat('syn', null, v) },
+    { n:3, key:'line', t:'편성하러 가기', hide: !!pd, act: v => go(lineupScreen, v) },
+    { n:4, key:'back', t:'카드 모음으로', hide: !!pd, act: v => go(cardsScreen, v) },
+  ] };
   return { kind:'cl-reveal', set: () => { r.fxAt = 1; }, cards: r.cards, q: pd ? '뽑기 결과입니다. 같은 카드를 먼저 정해 주세요.' : '뽑기 결과입니다. 무엇을 할까요?', back: pd ? null : v => go(drawScreen, v), opts:[
     { n:1, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, act: v => go(dupScreen, v) },
     { n:2, key:'again', t:`한 번 더: ${P.name} ${P.price}코인`, hide: !!pd, s:`가진 코인 ${coins()}개`, act: v => doPack(CU.pack, CU.pos, v) },
@@ -330,6 +336,7 @@ function cardsScreen(){
       { n:21, key:'next', t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.page = pg + 1; go(cardsScreen, v); } },
       { n:22, key:'prev', t:'앞 쪽', hide: pg <= 0, act: v => { CU.page = pg - 1; go(cardsScreen, v); } },
       { n:23, key:'filter', t:`보기: ${FN[f]}`, s:'전체, 타자, 투수 차례로 바뀝니다.', act: v => { CU.filter = f === 'all' ? 'b' : f === 'b' ? 'p' : 'all'; CU.page = 0; go(cardsScreen, v, [`${FN[CU.filter]} 카드를 봅니다.`]); } },
+      { n:25, key:'syn', t:'카드 합성', s:`같은 등급 ${MATX.synN}장을 모아 확률로 한 등급 위 카드를 받습니다.`, act: v => goMat('syn', null, v) },
       { n:24, key:'sort', t:`차례: ${CARD_SORT.find(x => x[0] === srt)[1]}`, s:'등급 순, 종합 순, 포지션 순, 새로 받은 순 차례로 바뀝니다.', act: v => { const k = CARD_SORT.map(x => x[0]); CU.sort = k[(k.indexOf(srt) + 1) % k.length]; CU.page = 0; go(cardsScreen, v, [`${CARD_SORT.find(x => x[0] === CU.sort)[1]}으로 봅니다.`]); } },
       { n:0, key:'back', t:'돌아가기', act: v => go(clubHomeScreen, v) },
     ] };
@@ -372,9 +379,90 @@ function upScreen(){
     back: v => go(cardScreen, v), opts:[
       { n:1, key:'upm', t:'재료로 강화: 같은 카드 1장', hide: max || !o.mat, s:`가진 재료 ${o.mat || 0}개`, act: v => done('mat', v) },
       { n:2, key:'upc', t:`코인으로 강화: ${upCost(id)}코인`, hide: max, s:`가진 코인 ${coins()}개`, act: v => done('coin', v) },
+      { n:3, key:'upx', t:'안 쓰는 카드로 강화', hide: max, s:'다른 카드를 재료로 넣어 코인을 덜 씁니다.', act: v => goMat('up', id, v) },
       { n:0, key:'back', t:'카드로 돌아가기', act: v => go(cardScreen, v) },
     ] };
 }
+
+/* ---------- 안 쓰는 카드로 강화 · 카드 합성 (12-23 사용자 요청) ----------
+   CU.mx = { mode:'up'(이 카드 강화) | 'syn'(합성), target(강화할 카드), g(합성 등급 N·R·E·L), sel:{카드: 장수}, page }
+   카드를 누르면 한 장 넣고(같은 카드 재료가 있으면 더 넣음), 다 넣은 카드를 다시 누르면 뺌. 쓰기 전에 사라질 카드를 다시 보여 주고 물음 */
+const MAT_PER = 8, MX_G = ['N', 'R', 'E', 'L'];
+const mxS = () => CU.mx || (CU.mx = { mode:'syn', g:'N', sel:{}, page:0 });
+const mxTarget = M => M.mode === 'up' ? M.target : null;
+function mxCands(M){
+  const t = mxTarget(M), C = CLUB, risky = id => !inRoster(id) && !(C.cards[id].mat > 0) && C.cards[id].lv > 0;
+  return Object.keys(C.cards).filter(id => matAvail(id, t) > 0 && (M.mode !== 'syn' || synGrOf(id) === M.g))
+    .sort((a, b) => risky(a) - risky(b) || GR_ORDER.indexOf(CARD[a].gr) - GR_ORDER.indexOf(CARD[b].gr) || cardOvr(CARD[a], C.cards[a].lv) - cardOvr(CARD[b], C.cards[b].lv));
+}
+const mxFull = M => M.mode === 'syn' ? matCount(M.sel) >= MATX.synN : matVal(M.sel, M.target) >= upCost(M.target);
+// 알아서 고르기: 모아 둔 재료와 강화 안 한 낮은 카드부터, 필요한 만큼만 (강화한 카드는 넣지 않음)
+function mxAuto(M){
+  M.sel = {}; const units = [];
+  mxCands(M).forEach(id => { const o = CLUB.cards[id], t = mxTarget(M); for(let i = 0; i < matAvail(id, t); i++){ const whole = i >= (o.mat || 0); if(whole && o.lv > 0) break; units.push({ id, v: matUnit(id) }); } });
+  units.sort((a, b) => a.v - b.v);
+  for(const u of units){ if(mxFull(M)) break; M.sel[u.id] = (M.sel[u.id] || 0) + 1; }
+  return matCount(M.sel);
+}
+function mxTap(M, id){
+  const cur = M.sel[id] || 0, av = matAvail(id, mxTarget(M)), c = CARD[id];
+  if(cur < av && !mxFull(M)){ M.sel[id] = cur + 1; return `${c.name}${cur ? ` ${cur + 1}장째` : ''}을 넣었습니다.`; }
+  if(cur){ delete M.sel[id]; return `${c.name}을 뺐습니다.`; }
+  return M.mode === 'syn' ? `${MATX.synN}장을 다 골랐습니다. 먼저 한 장을 빼 주세요.` : '이미 강화에 충분한 재료를 골랐습니다.';
+}
+function mxConfirm(M, v){
+  const up = M.mode === 'up', items = matItems(M.sel, mxTarget(M)), used = matText(items), hi = matUpgraded(items).map(id => `${CARD[id].name}(${CLUB.cards[id].lv}단계)`);
+  const lines = [`사라지는 카드: ${used}.`, ...(hi.length ? [`강화한 카드가 들어 있습니다: ${hi.join(', ')}. 강화한 단계도 함께 사라집니다.`] : [])];
+  if(up){ const P = matPlan(M.target, M.sel), c = CARD[M.target];
+    lines.unshift(`${c.name} 카드를 ${CLUB.cards[M.target].lv + 1}단계로 강화합니다.`);
+    lines.push(P.coin ? `재료 값 ${P.v}에 코인 ${P.coin}개를 더 씁니다.` : `재료 값 ${P.v}로 강화합니다. 코인은 들지 않습니다.`);
+    if(P.over) lines.push(`남는 재료 값 ${P.over}은 돌려받지 못합니다.`);
+    lines.push('되돌릴 수 없습니다.');
+    return openDlg('재료 카드로 강화', lines, [{ label:'강화하기', act: () => { const r = upgradeWith(M.target, M.sel); if(r.err){ go(matScreen, 'click', [r.err]); return; } M.sel = {}; CU.card = M.target; CU.upFx = { id:M.target, lv:r.lv, played:false }; go(upScreen, 'click', [r.msg]); } }, { label:'그만두기' }]);
+  }
+  lines.unshift(`${SYN_NAME[M.g]}등급 카드 ${MATX.synN}장을 합성합니다. 성공 확률 ${synRate(M.g)}%.`);
+  lines.push(`성공하면 ${M.g === 'L' ? '레전드' : SYN_NAME[SYN_TO[M.g]] + '등급'} 카드 1장, 실패하면 ${SYN_NAME[M.g]}등급 카드 1장이 나오고 다음 합성 확률이 ${MATX.synUp}% 오릅니다. 되돌릴 수 없습니다.`);
+  openDlg('카드 합성', lines, [{ label:'합성하기', act: () => mxRunSyn(M) }, { label:'그만두기' }]);
+}
+function mxRunSyn(M){
+  const r = synthesize(M.g, M.sel);
+  if(r.err){ go(matScreen, 'click', [r.err]); return; }
+  M.sel = {}; CU.res = r; CU.pack = 'syn'; CU.free = false;
+  const d = r.cards.filter(x => x.dup).map(x => x.id);
+  if(d.length){ CLUB.pendDup = [...(CLUB.pendDup || []), ...d]; clubSave(); }
+  if(r.ok) clubFx(topGrade(r.cards));
+  go(revealScreen, 'click', [r.ok ? '합성 성공!' : `합성 실패. 다음 ${SYN_NAME[r.g]}등급 합성 확률은 ${r.next}%입니다.`, ...revealLines(r.cards)]);
+}
+function matScreen(){
+  const M = mxS(), up = M.mode === 'up';
+  if(up && (!CARD[M.target] || !CLUB.cards[M.target])) return cardsScreen();
+  if(!up && !SYN_TO[M.g]) M.g = 'N';
+  Object.keys(M.sel).forEach(id => { const av = matAvail(id, mxTarget(M)); if(!av || (!up && synGrOf(id) !== M.g)) delete M.sel[id]; else if(M.sel[id] > av) M.sel[id] = av; });
+  const all = mxCands(M), pages = Math.max(1, Math.ceil(all.length / MAT_PER)), pg = Math.min(M.page || 0, pages - 1), show = all.slice(pg * MAT_PER, pg * MAT_PER + MAT_PER);
+  const n = matCount(M.sel), items = matItems(M.sel, mxTarget(M)), picked = Object.keys(M.sel);
+  const P = up ? matPlan(M.target, M.sel) : null, rate = up ? 0 : synRate(M.g), ready = up ? n > 0 && coins() >= P.coin : n === MATX.synN;
+  const tc = up ? CARD[M.target] : null;
+  const head = up ? `${tc.name} 카드를 다른 카드로 강화합니다. 강화 한 번에 ${P.need}코인 값이 들고, 고른 카드 값 ${P.v}${P.coin ? `, 모자란 ${P.coin}코인은 코인으로 냅니다` : '로 충분합니다'}.`
+    : `카드 합성: ${SYN_NAME[M.g]}등급 ${MATX.synN}장을 넣으면 ${rate}% 확률로 ${M.g === 'L' ? '레전드' : SYN_NAME[SYN_TO[M.g]] + '등급'} 카드가 나옵니다. ${n}장 골랐습니다.`;
+  const set = (k, v) => { if(k === 'g' && SYN_TO[v] && v !== M.g){ M.g = v; M.sel = {}; M.page = 0; } };
+  return { kind:'cl-mat', set, mode:M.mode, target:M.target, g:M.g, rate, plan:P, ready, n, items, picked,
+    cards: show.map(id => ({ id, k: M.sel[id] || 0, av: matAvail(id, mxTarget(M)) })), pg, pages, empty: !all.length,
+    q: `${head}${all.length ? '' : up ? ' 재료로 쓸 수 있는 카드가 없습니다.' : ` 넣을 수 있는 ${SYN_NAME[M.g]}등급 카드가 없습니다.`}`,
+    back: v => go(up ? upScreen : cardsScreen, v),
+    opts:[
+      ...show.map((id, i) => { const c = CARD[id], o = CLUB.cards[id], k = M.sel[id] || 0, av = matAvail(id, mxTarget(M));
+        return { n: 11 + i, key:'m' + i, t:`${c.name}: ${cardGrade(c)}, 종합 ${cardOvr(c, o.lv)}${k ? `, ${k}장 넣음` : ''}`, s:`${av > 1 ? `${av}장까지 넣을 수 있음` : '1장'}${o.mat ? `, 모아 둔 재료 ${o.mat}장 먼저` : ''}${o.lv ? `, 강화 ${o.lv}단계` : ''}${inRoster(id) ? ', 명단 선수라 재료만' : ''}. 값 ${matUnit(id)}`, act: v => stay(mxTap(M, id)) }; }),
+      ...picked.slice(0, 6).map((id, j) => ({ n: 31 + j, key:'x' + j, t:`빼기: ${CARD[id].name}${M.sel[id] > 1 ? ` ${M.sel[id]}장` : ''}`, act: () => { delete M.sel[id]; stay(`${CARD[id].name}을 뺐습니다.`); } })),
+      { n:1, key:'auto', t:'알아서 고르기', hide: !all.length, s:'모아 둔 재료와 강화하지 않은 낮은 카드부터 필요한 만큼 고릅니다.', act: () => { const k = mxAuto(M); stay(k ? `${k}장을 골랐습니다.${!up && k < MATX.synN ? ` ${MATX.synN}장이 안 됩니다.` : ''}` : '고를 카드가 없습니다.'); } },
+      { n:2, key:'clr', t:'모두 빼기', hide: !n, act: () => { M.sel = {}; stay('고른 카드를 모두 뺐습니다.'); } },
+      { n:3, key:'run', t: up ? `강화하기${P.coin ? `: 재료와 ${P.coin}코인` : ': 재료만'}` : `합성하기: 성공 ${rate}%`, hide: !ready, act: v => mxConfirm(M, v) },
+      { n:4, key:'g', t:`합성 등급: ${SYN_NAME[M.g]}`, hide: up, s:'B·C·D, A, S, SS 차례로 바뀝니다. 바꾸면 고른 카드는 빠집니다.', act: v => { M.g = MX_G[(MX_G.indexOf(M.g) + 1) % MX_G.length]; M.sel = {}; M.page = 0; go(matScreen, v, [`${SYN_NAME[M.g]}등급 카드를 합성합니다.`]); } },
+      { n:7, key:'prev', t:'앞 쪽', hide: pg <= 0, act: v => { M.page = pg - 1; go(matScreen, v); } },
+      { n:8, key:'next', t:'다음 쪽', hide: pg >= pages - 1, act: v => { M.page = pg + 1; go(matScreen, v); } },
+      { n:9, key:'back', t: up ? '강화 화면으로' : '카드 모음으로', act: v => go(up ? upScreen : cardsScreen, v) },
+    ] };
+}
+const goMat = (mode, target, v) => { CU.mx = { mode, target, g: (CU.mx && CU.mx.g) || 'N', sel:{}, page:0 }; go(matScreen, v); };
 
 /* ---------- 경기 하기 ---------- */
 // 내 구단 경기 설정 (12-23): 누가 경기를 하나(감독으로 작전만 / 직접) → 감독이면 작전을 묻는 때, 직접이면 언제 직접 할지와 방식

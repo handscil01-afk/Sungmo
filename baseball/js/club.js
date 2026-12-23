@@ -506,6 +506,76 @@ function sellCard(id){
   delete CLUB.cards[id]; delete CLUB.st[id]; clubSave(); coinAdd(k, `${c.name} 카드 팔기`); clubFire('sell', id);
   return `${c.name} 카드를 ${k}코인에 팔았습니다.`;
 }
+/* ---------- 안 쓰는 카드 쓰기 (12-23 사용자 요청: 다른 카드 강화 재료로, 같은 등급 여러 장을 모아 확률로 다음 등급) ----------
+   고르는 단위는 '한 장'. 카드마다 쓸 수 있는 장수 = 모아 둔 같은 카드 재료(o.mat) + 카드 자신(명단 밖일 때). 재료를 먼저 쓰고, 다 쓰면 카드 자신이 사라짐.
+   명단에 든 카드와 레전드 카드는 재료로 못 씀(명단 카드에 모아 둔 같은 카드 재료는 씀).
+   강화 재료 값: 한 장에 그 등급 '같은 카드 코인'의 1.5배. 카드 자신을 쓸 때는 강화 단계만큼 '같은 카드 코인'을 더함(팔 때와 같은 셈이라 강화→재료로 코인이 불어나지 않음).
+     강화 한 번에 드는 코인(upCost)에서 재료 값을 빼고 모자란 만큼만 코인. 한 번에 한 단계, 넘친 값은 돌려주지 않음(미리 알림).
+   합성: 같은 등급 5장 → 확률로 한 등급 위 카드 1장. B·C·D→A 60%, A→S 40%, S→SS 25%, SS→레전드 20%.
+     실패하면 넣은 등급 카드 1장이 나오고, 그 합성의 다음 확률이 10%p 오름(성공하면 처음으로). CLUB.synF에 셈(옛 저장은 0).
+     레전드가 나오면 레전드 팩과 같은 등급 확률·갖고 싶은 선수 두 배(레전드 팩 확정 셈 CLUB.legp에는 넣지 않음). */
+const MATX = { mul:1.5, syn:{ N:60, R:40, E:25, L:20 }, synUp:10, synN:5 };
+const SYN_TO = { N:'R', R:'E', E:'L', L:'LEG' };
+const SYN_NAME = { N:'B·C·D', R:'A', E:'S', L:'SS' };
+const matAvail = (id, target) => { const c = CARD[id], o = CLUB && CLUB.cards[id]; if(!c || !o || c.leg || id === target) return 0; return (o.mat || 0) + (inRoster(id) ? 0 : 1); };
+const matUnit = id => Math.round(GRADE[CARD[id].gr].dupe * MATX.mul);
+// 고른 것(sel: {카드: 장수}) → 한 장씩 [{id, whole(카드 자신), v(값)}]
+function matItems(sel, target){
+  const out = [];
+  Object.entries(sel || {}).forEach(([id, k]) => { const av = matAvail(id, target); k = Math.min(+k || 0, av); if(!k) return; const o = CLUB.cards[id], mats = o.mat || 0;
+    for(let i = 0; i < k; i++){ const whole = i >= mats; out.push({ id, whole, v: matUnit(id) + (whole ? GRADE[CARD[id].gr].dupe * (o.lv || 0) : 0) }); } });
+  return out;
+}
+const matVal = (sel, target) => matItems(sel, target).reduce((s, x) => s + x.v, 0);
+const matCount = sel => Object.values(sel || {}).reduce((s, k) => s + (+k || 0), 0);
+// 쓸 카드를 실제로 없앰 (부른 쪽에서 clubSave)
+function matUse(items){
+  items.forEach(x => { const o = CLUB.cards[x.id]; if(!o) return; if(!x.whole) o.mat = Math.max(0, (o.mat || 0) - 1); else { delete CLUB.cards[x.id]; delete CLUB.st[x.id]; } });
+}
+// 사라지는 카드를 사람이 읽을 글로 ("오스틴, 김도영 재료 1장, 문보경(2단계)")
+function matText(items){
+  const by = {}; items.forEach(x => { const b = by[x.id] || (by[x.id] = { m:0, w:false }); if(x.whole) b.w = true; else b.m++; });
+  return Object.entries(by).map(([id, b]) => { const c = CARD[id], lv = (CLUB.cards[id] || {}).lv || 0; return [b.w ? `${c.name}${lv ? `(${lv}단계)` : ''}` : '', b.m ? `${c.name} 재료 ${b.m}장` : ''].filter(Boolean).join(', '); }).join(', ');
+}
+const matUpgraded = items => [...new Set(items.filter(x => x.whole && (CLUB.cards[x.id] || {}).lv > 0).map(x => x.id))];
+function matPlan(target, sel){
+  const need = upCost(target), items = matItems(sel, target), v = items.reduce((s, x) => s + x.v, 0);
+  return { need, v, items, coin: Math.max(0, need - v), over: Math.max(0, v - need) };
+}
+function upgradeWith(target, sel){
+  const c = CARD[target], o = CLUB && CLUB.cards[target]; if(!c || !o) return { err:'이 카드가 없습니다.' };
+  if(o.lv >= UP_MAX) return { err:`${c.name} 카드는 이미 가장 높은 ${UP_MAX}단계입니다.` };
+  const P = matPlan(target, sel); if(!P.items.length) return { err:'재료로 쓸 카드를 먼저 골라 주세요.' };
+  if(P.items.length !== matCount(sel)) return { err:'고른 카드 가운데 지금 쓸 수 없는 카드가 있습니다. 다시 골라 주세요.' };
+  if(coins() < P.coin) return { err:`코인이 모자랍니다. 재료 말고 ${P.coin}코인이 더 듭니다. 가진 코인은 ${coins()}입니다.` };
+  const used = matText(P.items);
+  matUse(P.items); o.lv++;
+  CLUB.log.unshift(`${used}을(를) 재료로 써서 ${c.name} 카드를 ${o.lv}단계로 강화했습니다.`); CLUB.log = CLUB.log.slice(0, 60);
+  clubSave();
+  if(P.coin) coinAdd(-P.coin, `${c.name} 강화 (재료 카드 함께)`);
+  clubFire('upgrade', target);
+  return { msg:`${c.name} 카드를 ${o.lv}단계로 강화했습니다. 쓴 카드: ${used}.${P.coin ? ` 코인 ${P.coin}개를 더 썼습니다.` : ''} ${cardStatText(c, o.lv)}.`, lv:o.lv };
+}
+// 합성
+const synRate = g => Math.min(100, MATX.syn[g] + MATX.synUp * ((CLUB && CLUB.synF || {})[g] || 0));
+const synGrOf = id => CARD[id] && !CARD[id].leg ? CARD[id].gr : null;
+function pickGrCard(gr){ const l = LEGP_POOL().filter(id => CARD[id].gr === gr); return l.length ? pickR(l) : null; }
+function synthesize(g, sel){
+  if(!SYN_TO[g] || !CLUB) return { err:'합성할 등급을 먼저 골라 주세요.' };
+  const items = matItems(sel, null);
+  if(items.length !== matCount(sel) || items.length !== MATX.synN) return { err:`같은 등급 카드 ${MATX.synN}장을 골라 주세요. 지금 ${items.length}장입니다.` };
+  if(items.some(x => synGrOf(x.id) !== g)) return { err:`${SYN_NAME[g]}등급 카드만 넣을 수 있습니다.` };
+  const rate = synRate(g), ok = rnd01() * 100 < rate, used = matText(items);
+  let id = ok ? (g === 'L' ? pickLegendCard() : pickGrCard(SYN_TO[g])) : pickGrCard(g);
+  if(!id) return { err:'나올 카드가 없어 합성할 수 없습니다.' };
+  matUse(items);
+  CLUB.synF = CLUB.synF || {}; CLUB.synF[g] = ok ? 0 : (CLUB.synF[g] || 0) + 1;
+  const c = CARD[id], dup = !!CLUB.cards[id];
+  if(!dup) clubGive(id);
+  CLUB.log.unshift(`${used}을(를) 합성해 ${ok ? '성공! ' : ''}${c.name}(${c.grade}) 카드가 나왔습니다.`); CLUB.log = CLUB.log.slice(0, 60);
+  clubSave(); clubFire('syn', id);
+  return { ok, rate, g, next: synRate(g), used, cards:[{ id, gr:c.gr, dup, syn: ok ? 'ok' : 'fail' }] };
+}
 // 카드가 명단에서 빠질 때 (이적·트레이드·계약 끝): 빈자리는 가진 카드로, 없으면 일반 카드를 새로 데려와 채움
 function clubDrop(id, inId){
   const c = CARD[id]; delete CLUB.cards[id]; delete CLUB.st[id];
