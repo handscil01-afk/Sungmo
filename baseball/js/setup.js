@@ -11,8 +11,11 @@ const cyc = (list, cur, d = 1) => list[(Math.max(0, list.indexOf(cur)) + d + lis
 /* ---------- 리그 만들기 ---------- */
 const LG_MODES = [['manager', 'pitch', '감독'], ['detail', 'pitch', '정밀'], ['simple', 'pitch', '간단 · 공 하나씩'], ['simple', 'pa', '간단 · 타석 한 번에']];
 const lgModeIdx = () => Math.max(0, LG_MODES.findIndex(m => m[0] === NEW.mode && (m[0] !== 'simple' || m[1] === NEW.unit)));
+// 리그에 고를 수 있는 내 팀: 내 구단(KBO 선수 카드, 다 꾸렸으면) · 우리 센터 팀 · 열 팀
+const lgKeys = () => [...(typeof CLUB !== 'undefined' && CLUB && typeof clubReady === 'function' && clubReady() ? ['club'] : []), ...teamKeys()];
 function leagueSetupScreen(){
-  if(!teamKeys().includes(NEW.a)) NEW.a = teamKeys()[0];
+  const keys = lgKeys();
+  if(!keys.includes(NEW.a)) NEW.a = keys.includes('club') ? keys[1] : keys[0];
   if(![18, 36, 72, 144].includes(NEW.len)) NEW.len = 18;
   if(![3, 5, 9].includes(NEW.inn)) NEW.inn = 9;
   const set = (k, v) => {
@@ -22,8 +25,8 @@ function leagueSetupScreen(){
     else if(k === 'mode'){ const m = LG_MODES[Number(v)]; NEW.mode = m[0]; NEW.unit = m[1]; }
   };
   const m = LG_MODES[lgModeIdx()];
-  return { kind:'lg-setup', set, q:'새 리그를 정하세요. 다 고르면 리그 시작을 누르세요.', back: v => go(leagueHome, v), opts:[
-    { n:1, key:'a', t:`내 팀: ${teamInfo(NEW.a).name}`, act: () => { NEW.a = cyc(teamKeys(), NEW.a); stay(`내 팀 ${teamInfo(NEW.a).name}`); } },
+  return { kind:'lg-setup', set, keys, q:'새 리그를 정하세요. 다 고르면 리그 시작을 누르세요.', back: v => go(leagueHome, v), opts:[
+    { n:1, key:'a', t:`내 팀: ${teamInfo(NEW.a).name}`, act: () => { NEW.a = cyc(keys, NEW.a); stay(`내 팀 ${teamInfo(NEW.a).name}`); } },
     { n:2, key:'len', t:`시즌 길이: 팀당 ${NEW.len}경기`, act: () => { NEW.len = cyc([18, 36, 72, 144], NEW.len); stay(`팀당 ${NEW.len}경기`); } },
     { n:3, key:'mode', t:`우리 팀 경기 방식: ${m[2]}`, act: () => { const x = LG_MODES[(lgModeIdx() + 1) % LG_MODES.length]; NEW.mode = x[0]; NEW.unit = x[1]; stay(`경기 방식 ${x[2]}`); } },
     { n:4, key:'inn', t:`이닝: ${NEW.inn}이닝`, act: () => { NEW.inn = cyc([3, 5, 9], NEW.inn); stay(`${NEW.inn}이닝`); } },

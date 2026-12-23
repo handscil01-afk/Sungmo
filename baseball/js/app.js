@@ -33,7 +33,7 @@ const teamLabel = k => { const t = teamInfo(k); return `${t.name} (${STYLES[t.st
 // 지난번 설정으로 바로 시작: 혼자·둘이 하기·관전마다 마지막으로 시작한 경기 설정을 기기에 저장 (차례로 묻는 화면을 건너뜀)
 const LAST_KEYS = ['mode', 'unit', 'a', 'b', 'first', 'innings', 'diff'];
 function saveLastNew(){ if(!['1p', '2p', 'watch'].includes(NEW.kind)) return; const all = ls.get('bb_lastnew', {}); all[NEW.kind] = Object.fromEntries(LAST_KEYS.map(k => [k, NEW[k]])); ls.set('bb_lastnew', all); }
-function lastNew(){ const x = (ls.get('bb_lastnew', {}) || {})[NEW.kind]; if(!x || !MODE_NAME[x.mode]) return null; if([x.a, x.b].some(k => !k || (k === 'center' && typeof CENTER !== 'undefined' && !CENTER))) return null; return x; }   // 지운 우리 센터 팀이면 쓰지 않음
+function lastNew(){ const x = (ls.get('bb_lastnew', {}) || {})[NEW.kind]; if(!x || !MODE_NAME[x.mode]) return null; if([x.a, x.b].some(k => !k || (k === 'center' && typeof CENTER !== 'undefined' && !CENTER) || (k === 'club' && (typeof CLUB === 'undefined' || !CLUB)))) return null; return x; }   // 지운 우리 센터 팀이면 쓰지 않음
 function lastNewText(x){ return `${MODE_NAME[x.mode]}${x.mode === 'simple' ? (x.unit === 'pa' ? ' 타석 한 번에' : ' 공 하나씩') : ''}, ${x.innings}이닝, ${teamInfo(x.a).name} 대 ${teamInfo(x.b).name}`; }
 function modeScreen(){
   const last = NEW.kind === 'league' || NEW.kind === 'online' ? null : lastNew();
@@ -58,14 +58,15 @@ function teamScreen(which, page = 0){
           : (which ? '홈 팀을 고르세요.' : '원정 팀을 고르세요.');
   const taken = which ? NEW.a : null;
   // 우리 센터 팀(만들었으면)은 맨 앞에. 온라인 대전은 상대 기기에 팀 자료가 없어서 빼고, 리그·육성에서는 손잡다 핸즈 자리에 들어감
-  const list = [...(CENTER && NEW.kind !== 'online' ? [centerInfo()] : []), ...TEAMS].filter(t => t.key !== taken);
+  const clubOk = NEW.kind === 'league' && !which && typeof CLUB !== 'undefined' && CLUB && typeof clubReady === 'function' && clubReady();   // 리그: 내 구단(KBO 선수 카드)으로도 뜀
+  const list = [...(clubOk ? [clubInfo()] : []), ...(CENTER && NEW.kind !== 'online' ? [centerInfo()] : []), ...TEAMS].filter(t => t.key !== taken);
   let set = (k, v) => {
     if(NEW.quick){ if(which) NEW.b = k; else { NEW.a = k; if(NEW.b === k) NEW.b = null; } go(matchSetupScreen, v); return; }   // 한 화면 경기 설정에서 팀만 바꿈
     if(which){ NEW.b = k; go(NEW.kind === 'watch' ? inningsScreen : sideScreen, v); }
     else { NEW.a = k; go(NEW.kind === 'league' ? leagueLenScreen : NEW.kind === 'career' ? careerLenScreen : () => teamScreen(1), v); }
   };
   // 10팀이라 한 쪽에 8팀씩: 9번은 다음 쪽 / 앞 쪽
-  const desc = t => `${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}: ${parkInfo(t.key).desc}`;
+  const desc = t => t.key === 'club' ? '내 구단 (KBO 선수 카드). 리그를 만들 때의 편성으로 시즌을 치릅니다.' : `${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}: ${parkInfo(t.key).desc}`;
   // 화면 보며 하기: 한 화면에 모든 팀 (번호 키는 1~9, 그 뒤는 눌러서)
   if(VIEW.gfx){
     // 화면 보며 하기: 팀을 눌러 고른 뒤(TSEL) 아래의 "이 팀으로"를 눌러야 정해짐. 번호 키는 바로 정함
