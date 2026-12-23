@@ -194,3 +194,6 @@ html.skin .rv-card.yr .rv-rib{ background:linear-gradient(180deg, #fff6dc, #ead8
 html.skin .rv-card.leg .rv-rib{ background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 45%, #fff), var(--gc) 55%, color-mix(in srgb, var(--gc) 60%, #000)); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.5); }
 html.skin .rv-card.leg .rv-ltr{ font-size:min(26vw, 8rem); color:#fff; -webkit-text-stroke:5px var(--gc); }
 html.skin .rv-card.leg .rv-cen{ display:flex; flex-direction:column; align-items:center; }
+/* 레전드는 등급 글자 그림이 없으므로 글자(불멸·전설·명예)를 그대로 보여 줌 */
+html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
+html.skin.gl-img .rv-card.leg .rv-ltr{ display:block !important; }
