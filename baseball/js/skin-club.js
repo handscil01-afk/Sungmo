@@ -41,6 +41,24 @@ function clHomeSkin(S){
     ${clBtns([[clOpt(S, 'draw'), 'shop', '선수 뽑기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'line'), 'list', '편성'], [clOpt(S, 'cards'), 'bag', '내 카드'], [clOpt(S, 'play'), 'play', '경기 하기'],
       [clOpt(S, 'market'), 'office', '이적시장'], [clOpt(S, 'news'), 'paper', S.opts.find(o => o.key === 'news').t.replace('구단 소식 ', '소식 ')], [clOpt(S, 'name'), 'set', '이름과 색'], [clOpt(S, 'more'), 'cab', '코인·백업'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
 }
+/* ---------- 내 구단 경기 설정: 한 화면 (혼자 하기 설정과 같은 모양) ---------- */
+function clPlaySkin(S){
+  const C = CLUB, p = S.cfg; if(!C || !p) return null;
+  const o = key => (S.opts || []).find(x => x.key === key && !x.hide), mgr = p.who === 'mgr';
+  const seg = (label, key, list, cur) => `<div class="su-row"><span>${esc(label)}</span><div class="seg">${list.map(([v, t]) => `<button type="button" class="${String(v) === String(cur) ? 'on' : ''}" data-sk="set" data-k="${key}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${esc(t)}</button>`).join('')}</div></div>`;
+  const T = clubInfo(), O = p.opp ? teamInfo(p.opp) : { short:'?', name:'아무 팀', color:'#64748b' }, opp = o('opp'), start = o('go');
+  return `<div class="su-l"><div class="su-vs"><span class="su-t" style="--tc:${C.color}">${emb(T, 'big')}<b>${esc(T.short)}</b><small>내 구단</small></span><span class="vs-x">VS</span>
+      <button type="button" class="su-t" data-sk="opt" data-n="${opp.n}" style="--tc:${O.color}">${emb(O, 'big')}<b>${esc(p.opp ? O.short : '아무 팀')}</b><small>상대 · 바꾸기</small></button></div>
+    ${S.note && S.note.length ? `<p class="su-park">${esc(S.note.join(' '))}</p>` : ''}
+    <button type="button" class="crplay su-go" data-sk="opt" data-n="${start.n}"><span class="pp">▶</span><span><b>경기 시작</b><small>${esc(clubPlayText(p))} · ${p.inn}이닝</small></span></button></div>
+    <div class="su-r"><div class="su panel">
+      ${seg('누가 경기를 하나요', 'who', CL_WHO, p.who)}
+      ${mgr ? seg('작전을 묻는 때', 'ask', CL_ASK, p.ask) : seg('직접 하는 때', 'part', CL_PART, p.part) + seg('직접 하는 방식', 'style', CL_STYLE, p.style)}
+      ${seg('이닝', 'inn', [1, 3, 5, 7, 9].map(n => [n, n + '회']), p.inn)}
+      ${seg('공격 순서', 'first', [[1, '먼저 (원정)'], [2, '나중 (홈)']], p.first === 2 ? 2 : 1)}
+      ${seg('컴퓨터 수준', 'diff', [[0, '쉬움'], [1, '보통'], [2, '어려움']], p.diff)}
+    </div></div>`;
+}
 /* ---------- 뽑기 ---------- */
 function clDrawSkin(S){
   const LT = { L:'SS', E:'S', R:'A', N:'B·C·D' }, LC = { L:LETTER.SS.color, E:LETTER.S.color, R:LETTER.A.color, N:LETTER.B.color };   // 확률 막대: 글자 등급만
@@ -248,4 +266,4 @@ function clLineSkin(S){
   document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('#skBody .cl-lw')) e.preventDefault(); });   // 카드 그림이 브라우저 기본 끌기로 빠지지 않게
   document.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);   // 끌기가 끝난 뒤 따라오는 누르기는 무시
 })();
-Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });
+Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin, 'cl-play':clPlaySkin });

@@ -386,3 +386,9 @@ html.skin .cl-lw img{ -webkit-user-drag:none; user-select:none; -webkit-touch-ca
 html.skin .cl-lw .cl-tok, html.skin .cl-lw .cl-tcard{ user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 html.skin .cl-ghost{ position:fixed; z-index:80; pointer-events:none; opacity:.92; transform-origin:center; filter:drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
 html.skin .cl-ghost{ translate:none !important; left:0 !important; top:0 !important; }
+/* 내 구단 경기 설정 (12-23): 혼자 하기 설정과 같은 모양. 가로 화면에서는 두 칸 */
+@media (orientation:landscape) and (max-height:620px){
+  html.skin .sk-body.k-cl-play{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); align-items:stretch; column-gap:10px; }
+  html.skin .k-cl-play .su-t .emb.big{ width:2.6rem; height:2.6rem; }
+  html.skin .k-cl-play .su{ gap:4px; padding:7px; }
+}
