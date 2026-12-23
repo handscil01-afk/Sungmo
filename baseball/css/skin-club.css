@@ -12,7 +12,10 @@ html.skin .cl-note{ margin:0 4px; display:grid; gap:2px; }
 html.skin .cl-note p{ margin:0; font-size:.76rem; font-weight:800; color:#fff; text-shadow:0 1px 0 #0b3a8c; line-height:1.35; }
 html.skin .cl-act{ margin-top:auto; }
 html.skin .cl-act .hb-b{ min-height:3.1rem; grid-auto-flow:column; justify-content:center; gap:6px; }
-html.skin .cl-act .hb-b b{ font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-act{ container-type:inline-size; }
+html.skin .cl-act .hb-b{ padding-inline:4px; gap:min(6px, 1.2cqw); }
+html.skin .cl-act .hb-b b, html.skin.sk-menu .cl-act .hb-b b{ font-size:min(.82rem, 4cqw); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.02em; }
+html.skin .cl-act .hb-b .gico{ width:min(1.7rem, 7.5cqw); height:min(1.7rem, 7.5cqw); flex:none; }
 html.skin .cl-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
 /* 대표선수(12-23): 제목 한 줄 + 세 장, 누르면 카드 크게 */
 html.skin .cl-stars{ display:flex; flex-direction:column; gap:4px; }
@@ -405,3 +408,7 @@ html.skin .k-cl-play .su .seg button{ padding:.25rem .15rem; }
 html.skin .sk-body.k-cl-play.f1 .su .seg button{ min-height:1.8rem; } html.skin .sk-body.k-cl-play.f1 .su{ gap:3px; padding:6px 8px; }
 html.skin .sk-body.k-cl-play.f2 .su-t small{ display:none; } html.skin .sk-body.k-cl-play.f2 .su-t .emb.big{ width:2.2rem; height:2.2rem; } html.skin .sk-body.k-cl-play.f2 .su-row > span{ font-size:.66rem; }
 html.skin .sk-body.k-cl-play.f3 .su .seg button{ min-height:1.55rem; font-size:.72rem; } html.skin .sk-body.k-cl-play.f3 .su-vs .emb.big{ display:none; }
+/* 구단 머리: 큰 글씨에서도 이름이 다 보이게 */
+html.skin .cl-head{ container-type:inline-size; }
+html.skin .cl-head .cl-hd b{ font-size:min(1.05rem, 5.2cqw); } html.skin .cl-head .cl-hd small{ font-size:min(.72rem, 3.6cqw); }
+html.skin .cl-head .cl-coin{ padding:3px 8px; gap:3px; } html.skin .cl-head .cl-coin b{ font-size:min(1.05rem, 5cqw); } html.skin .cl-head .cl-coin small{ font-size:min(.66rem, 3cqw); } html.skin .cl-head .cl-coin img{ width:min(1.4rem, 6.5cqw); height:auto; }
