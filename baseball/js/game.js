@@ -197,16 +197,18 @@ function gameNext(via, res){
 }
 // 선수 육성에서 내 선수가 도루할 수 있는 베이스(0·1). 이번 타석에 이미 물었으면 없음
 function myRunBase(){
+  if(G && G.runStay){ const [i, b] = G.runStay.split('-').map(Number); if(G.bases[b] !== i || batIdx(G) !== G.focusTeam) G.runStay = null; }   // 그 루를 떠나면 다시 물음
   if(!G.focus || G.over || G.review || G.pendingThrow || G.pre || G.focusTeam == null || batIdx(G) !== G.focusTeam || G.outs >= 3) return null;
   const T = G.teams[G.focusTeam], k = stealCands(G).find(f => (f === 0 || f === 1) && G.bases[f] != null && T.bat[G.bases[f]].id === G.focus);
-  return k == null || G.runAsk === `${G.pa}-${k}` ? null : k;
+  if(k == null || G.runAsk === `${G.pa}-${k}`) return null;
+  return G.runStay === `${G.bases[k]}-${k}` ? null : k;   // 그대로 있기를 고르면 그 루에 있는 동안은 다시 묻지 않음
 }
 function runnerScreen(){
   const k = myRunBase(), T = G.teams[G.focusTeam], R = T.bat[G.bases[k]];
-  const later = v => { G.runAsk = `${G.pa}-${k}`; gameNext(v, { lines:[{ s:'이번 타석은 그대로 베이스에 있습니다.', k:'c' }], fx:[] }); };
+  const later = v => { G.runAsk = `${G.pa}-${k}`; G.runStay = `${G.bases[k]}-${k}`; gameNext(v, { lines:[{ s:`${k + 1}루에 그대로 있습니다.`, k:'c' }], fx:[] }); };
   return { board:true, q:`${k + 1}루 주자입니다. ${k + 2}루로 뛸까요?`, opts:[
-    { n:1, t:`${k + 2}루 도루`, s:`성공 가능성 약 ${stealOdds(G, k)}% (스피드 ${R.spd}). 실패하면 아웃입니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
-    { n:2, t:'그대로 있기', s:'이번 타석에는 다시 묻지 않습니다.', act: later },
+    { n:1, t:`${k + 2}루 도루`, s:`성공 가능성 약 ${stealOdds(G, k)}%. 실패하면 아웃입니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
+    { n:2, t:'그대로 있기', s:`${k + 1}루에 있는 동안은 다시 묻지 않습니다.`, act: later },
   ] };
 }
 function autoDone(){
