@@ -573,3 +573,10 @@ html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, max(190px, calc((100d
   html.skin .sk-body.k-cl-card .cl-tools .cl-tb b, html.skin .sk-body.k-cl-card .cl-tools .cl-tb small{ white-space:nowrap; }
 }
 @media (max-width:360px){ html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .gico{ display:none; } html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .cl-tb{ padding:5px 4px; } }
+html[data-fs="2"].skin .cl-flipbox{ width:min(280px, 68vw, max(190px, calc((100dvh - 290px) / 1.9))); }
+@media (max-height:700px){ html.skin .sk-body.k-cl-card .cl-hint{ display:none; } }
+@media (max-width:360px){
+  html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib{ left:5%; right:5%; padding:3px 8px; }
+  html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib b, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib b{ font-size:.8rem; }
+  html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib span, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib span{ font-size:.58rem; }
+}
