@@ -76,7 +76,7 @@ function clDrawSkin(S){
   return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>SS등급은 ${pityLeft()}장 안에 보장</small></span></div>${odds}
     <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}</div>
     ${['season', 'seasonyr', 'legend'].some(k => clOpt(S, k)) ? `<div class="cl-xp">${['season', 'seasonyr', 'legend'].map(k => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-xpk p-${k}" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}"><img src="${PACK_IMG[k]}" alt="" aria-hidden="true"><b>${esc(PACKS[k].name.replace(' (연도 고르기)', ''))}</b><small>${k === 'seasonyr' ? '연도 고르기' : k === 'season' ? '연도 무작위' : `확정까지 ${legLeft()}팩`}</small><strong>${PACKS[k].price}<i>코인</i></strong></button>` : ''; }).join('')}</div>
-    ${clWantRow(S)}<p class="cl-xodds">${S.xodds ? esc(S.xodds.join(' ')) : ''}</p>` : ''}
+    ${clWantRow(S)}<p class="cl-xodds">${S.xodds ? esc(S.xodds.filter(x => /^레전드/.test(x)).join(' ') || S.xodds.join(' ')) : ''}</p>` : ''}
     ${clBtns([[clOpt(S, 'back'), 'back', '돌아가기']])}`;
 }
 // 갖고 싶은 레전드 선수 3칸 (뽑기 화면): 누르면 고르는 화면
