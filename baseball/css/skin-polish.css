@@ -511,3 +511,18 @@ html.skin .mx-tools{ flex-wrap:nowrap; } html.skin .mx-tools .cl-tb{ flex:0 1 au
   html.skin .cl-upw + .cl-tools .cl-tb[data-n="0"]{ display:none; }
 }
 @media (max-width:340px){ html[data-fs="3"].skin .cl-upw + .cl-tools .cl-tb .gico{ display:none; } html[data-fs="3"].skin .cl-upw + .cl-tools .cl-tb{ padding:5px 4px; } }
+/* v227: 뽑기 화면: 남는 세로 자리를 팩 칸이 나눠 채우고, 팩 그림과 글씨도 함께 키움 */
+html.skin .sk-body.k-cl-draw .cl-packs{ flex:3 1 auto; min-height:0; grid-auto-rows:minmax(0, 1fr); }
+html.skin .sk-body.k-cl-draw .cl-xp{ flex:2 1 auto; min-height:0; }
+html.skin .sk-body.k-cl-draw .cl-xpk{ align-content:center; gap:2px; }
+html.skin .sk-body.k-cl-draw .cl-want{ flex:0 1 auto; }
+html.skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(3rem, 8vh, 4.8rem); margin:-6px 0; }
+html.skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(3.1rem, 10vh, 6rem); }
+html.skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:clamp(.98rem, 2.6vh, 1.25rem); }
+html.skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:clamp(.72rem, 1.9vh, .86rem); }
+html.skin .sk-body.k-cl-draw .cl-pack strong{ font-size:clamp(1.05rem, 2.8vh, 1.35rem); }
+html.skin .sk-body.k-cl-draw .cl-xpk b{ font-size:clamp(.82rem, 2.2vh, 1.05rem); } html.skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:clamp(.9rem, 2.4vh, 1.15rem); }
+html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(2.4rem, 6vh, 3.8rem); }
+html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(2.8rem, 8vh, 4.6rem); }
+html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:.86rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.58rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack strong{ font-size:.9rem; }
+html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.72rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:.74rem; }
