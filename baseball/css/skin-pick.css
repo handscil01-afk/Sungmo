@@ -86,3 +86,4 @@ html.skin .sk-body.f3 .pk-lv .card.pk-lvb b{ display:none; }
 html.skin .sk-body.f3 .pk-lv .card.pk-lvb{ min-height:3.8rem; }
 html.skin .sk-body.f3 .pk-pos{ min-width:0; padding:.4rem .5rem; } html.skin .sk-body.f3 .pk-pos b{ font-size:.8rem; }
 @media (prefers-color-scheme:dark){ html.skin.sk-menu .pk-b{ background:#1a202c; color:#eef1f6; } html.skin.sk-menu .pk-b:nth-child(even){ background:rgba(59,123,255,.2); } }
+html.skin .bar .ttl.long{ font-size:.94rem !important; letter-spacing:-.02em; } html.skin .bar .ttl.vlong{ font-size:.84rem !important; }
