@@ -31,7 +31,7 @@ const TW_STYLE_LIST = ['power', 'contact', 'pitching', 'speed', 'defense', 'bala
 function twEff(k, lv){
   const L = Math.max(0, Math.min(TW_MAX, lv)), pl = (o, nm) => Object.keys(o).map(s => `${nm[s]} +${o[s]}`).join(', ');
   const NB = { con:'컨택', pow:'파워', eye:'선구안' }, NP = { ctl:'제구', stf:'구위' };
-  if(k === 'ground') return L ? `홈 경기마다 기본 ${TW_GROUND.base[L]}코인에 팬 100명당 ${TW_GROUND.mult[L]}코인 (팬 1만 명까지). 이기면 그대로, 지거나 비기면 절반.` : '홈 경기 수입이 없습니다.';
+  if(k === 'ground') return L ? `홈 경기마다 기본 ${TW_GROUND.base[L]}코인에 팬 1000명당 ${Math.round(TW_GROUND.mult[L] * 10)}코인 (팬 1만 명까지). 이기면 그대로, 지거나 비기면 절반.` : '홈 경기 수입이 없습니다.';
   if(k === 'train') return L ? `혼자 하는 내 구단 경기에서 타자 ${pl(TW_TRAIN[L].b, NB)}${Object.keys(TW_TRAIN[L].p).length ? `, 투수 ${pl(TW_TRAIN[L].p, NP)}` : ''}.` : '능력치가 오르지 않습니다.';
   if(k === 'clinic') return L ? `새로 다친 선수가 쉬는 기간이 ${TW_CLINIC[L]}경기 줄어듭니다 (최소 1경기는 쉽니다).` : '부상 기간이 그대로입니다.';
   if(k === 'scout') return L ? `이적시장 값의 ${TW_SCOUT.refund[L]}%를 돌려받고, 이적시장 후보가 ${TW_SCOUT.extra[L]}명 늘어납니다.` : '이적시장은 그대로입니다.';
@@ -43,7 +43,7 @@ function twEff(k, lv){
 function twShort(k, lv){
   const L = Math.max(1, Math.min(TW_MAX, lv)), pl = (o, nm) => Object.keys(o).map(s => `${nm[s]} +${o[s]}`).join(' ');
   const NB = { con:'컨택', pow:'파워', eye:'선구안' }, NP = { ctl:'제구', stf:'구위' };
-  if(k === 'ground') return `홈 경기 기본 ${TW_GROUND.base[L]}코인 + 팬 100명당 ${TW_GROUND.mult[L]}코인`;
+  if(k === 'ground') return `홈 경기 기본 ${TW_GROUND.base[L]}코인 + 팬 1000명당 ${Math.round(TW_GROUND.mult[L] * 10)}코인`;
   if(k === 'train') return `타자 ${pl(TW_TRAIN[L].b, NB)}${Object.keys(TW_TRAIN[L].p).length ? ` / 투수 ${pl(TW_TRAIN[L].p, NP)}` : ''}`;
   if(k === 'clinic') return `부상 기간 ${TW_CLINIC[L]}경기 줄임`;
   if(k === 'scout') return `이적시장 값 ${TW_SCOUT.refund[L]}% 돌려받음, 후보 +${TW_SCOUT.extra[L]}명`;

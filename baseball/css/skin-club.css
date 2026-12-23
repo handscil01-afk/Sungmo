@@ -515,3 +515,10 @@ html.skin .cl-tile small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-or
 html.skin .cl-tile.t-tower{--t1:#7c2d12;--t2:#431407}html.skin .cl-tile.t-quest{--t1:#1e40af;--t2:#172554}html.skin .cl-tile.t-dex{--t1:#6b21a8;--t2:#3b0764}html.skin .cl-tile.t-town{--t1:#166534;--t2:#052e16}
 html.skin .cl-dot{position:absolute;top:-4px;right:-4px;width:14px;height:14px;border-radius:50%;background:#ef4444;border:2px solid #fff}
 @media (orientation:landscape) and (max-height:520px){html.skin .cl-add{grid-template-columns:repeat(4,1fr)}}
+/* 가로 휴대폰: 구단 첫 화면이 넘치지 않게 왼쪽에 대표선수, 오른쪽에 메뉴 */
+@media (orientation:landscape) and (max-height:520px){
+  html.skin .cl-hw{display:grid;grid-template-columns:minmax(0,34vw) minmax(0,1fr);gap:8px;align-items:start}
+  html.skin .cl-hw .cl-add{margin:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  html.skin .cl-hw .cl-tile{min-height:44px;padding:4px 6px;gap:5px}html.skin .cl-hw .cl-tile .gico{width:26px;height:26px}html.skin .cl-hw .cl-tile b{font-size:12.5px}html.skin .cl-hw .cl-tile small{display:none}
+  html.skin .cl-hw .cl-act .hb{min-height:42px}html.skin .cl-hw .cl-note{font-size:12px}
+}
