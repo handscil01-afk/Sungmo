@@ -402,7 +402,7 @@ function newsScreen(){
     const n = C.news[0], c = CARD[n.id], H = CLUB_HOOK.news[n.k];
     const yes = H ? H.yes(n) : n.k === 'contract' ? `재계약하기: ${n.cost}코인` : n.k === 'leave' ? `붙잡기: ${n.keep}코인` : '트레이드 받아들이기';
     const no = H ? H.no(n) : n.k === 'contract' ? '내보내기' : n.k === 'leave' ? `보내기: 이적료 ${n.gain}코인 받음` : '거절하기';
-    return { kind:'cl-news', q:`${newsText(n)} 어떻게 할까요?${C.news.length > 1 ? ` 답할 소식 ${C.news.length}건 가운데 첫째입니다.` : ''}`, back: v => go(clubHomeScreen, v),
+    return { kind:'cl-news', skTitle:'구단 소식', q:`${newsText(n)} 어떻게 할까요?${C.news.length > 1 ? ` 답할 소식 ${C.news.length}건 가운데 첫째입니다.` : ''}`, back: v => go(clubHomeScreen, v),
       say: c ? [`${cardLabel(c)}: ${cardStatText(c, (C.cards[n.id] || {}).lv || 0)}.`, ...(n.k === 'trade' && CARD[n.inId] ? [`${cardLabel(CARD[n.inId])}: ${cardStatText(CARD[n.inId])}. ${cardRecord(CARD[n.inId])}`] : [])] : [],
       opts:[{ n:1, t: yes, act: v => go(newsScreen, v, [newsAnswer(0, true)]) }, { n:2, t: no, act: v => go(newsScreen, v, [newsAnswer(0, false)]) }, { n:9, t:'나중에 정하기', act: v => go(clubHomeScreen, v) }] };
   }

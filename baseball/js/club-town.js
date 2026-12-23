@@ -39,6 +39,18 @@ function twEff(k, lv){
   if(k === 'lab') return L ? `혼자 하는 내 구단 경기에서 상대 성향에 맞춰 능력치 +${TW_LAB[L]}: 장타 팀 상대는 투수 제구, 교타 팀은 투수 구위, 투수력 팀은 타자 컨택, 기동력 팀은 타자 수비, 수비 팀은 타자 파워, 균형 팀은 타자 선구안.` : '상대에 맞춘 효과가 없습니다.';
   return '';
 }
+// 한 줄로 줄인 효과 (단계 표용)
+function twShort(k, lv){
+  const L = Math.max(1, Math.min(TW_MAX, lv)), pl = (o, nm) => Object.keys(o).map(s => `${nm[s]} +${o[s]}`).join(' ');
+  const NB = { con:'컨택', pow:'파워', eye:'선구안' }, NP = { ctl:'제구', stf:'구위' };
+  if(k === 'ground') return `홈 경기 기본 ${TW_GROUND.base[L]}코인 + 팬 100명당 ${TW_GROUND.mult[L]}코인`;
+  if(k === 'train') return `타자 ${pl(TW_TRAIN[L].b, NB)}${Object.keys(TW_TRAIN[L].p).length ? ` / 투수 ${pl(TW_TRAIN[L].p, NP)}` : ''}`;
+  if(k === 'clinic') return `부상 기간 ${TW_CLINIC[L]}경기 줄임`;
+  if(k === 'scout') return `이적시장 값 ${TW_SCOUT.refund[L]}% 돌려받음, 후보 +${TW_SCOUT.extra[L]}명`;
+  if(k === 'shop') return `하루 한 번 ${TW_SHOP[L]}코인`;
+  if(k === 'lab') return `상대 성향에 맞춰 능력치 +${TW_LAB[L]}`;
+  return '';
+}
 const twFac = k => TW_FAC.find(f => f.k === k);
 
 /* ---------- 팬 ---------- */
@@ -284,15 +296,15 @@ const TW_UI = { fac:'ground' };
 function townSub(){
   if(!CLUB) return '';
   const T = twEnsure(), tot = Object.values(T.lv).reduce((s, x) => s + x, 0);
-  return `팬 ${T.fans}명 · ${TW_STAGE[twStageOf(T.fans)][1]} · 시설 ${tot}/${TW_FAC.length * TW_MAX}단계${twShopReady() ? ' · 오늘 수입 받기' : ''}`;
+  return `팬 ${T.fans}명 · ${twShopReady() ? '수입 받기' : TW_STAGE[twStageOf(T.fans)][1]}`;
 }
 const townDot = () => !!CLUB && twShopReady();
 const twStars = lv => '★'.repeat(lv) + '☆'.repeat(TW_MAX - lv);
-function twNextTxt(f){ const lv = twLv(f.k); return lv >= TW_MAX ? '가장 높은 단계' : `다음 ${lv + 1}단계 ${f.cost[lv]}코인`; }
+function twNextTxt(f){ const lv = twLv(f.k); return lv >= TW_MAX ? '가장 높은 단계' : `올리기 ${f.cost[lv]}코인`; }
 function townScreen(){
   const T = twEnsure(), st = twStageOf(T.fans), nx = TW_STAGE[st + 1], me = TW_STAGE[st];
   const ready = twShopReady();
-  return { kind:'tw-home', fans:T.fans, stage:st, stageName:me[1], nextAt: nx ? nx[0] : 0, nextName: nx ? nx[1] : '', prevAt: me[0], coin:coins(), shopReady:ready,
+  return { kind:'tw-home', skTitle:'구단 키우기', fans:T.fans, stage:st, stageName:me[1], nextAt: nx ? nx[0] : 0, nextName: nx ? nx[1] : '', prevAt: me[0], coin:coins(), shopReady:ready,
     fac: TW_FAC.map(f => ({ k:f.k, name:f.name, ico:f.ico, lv:twLv(f.k), short:f.short, next:twNextTxt(f) })),
     q:`구단 키우기입니다. 팬 ${T.fans}명, 별명은 '${me[1]}'입니다. 가진 코인 ${coins()}개. 시설을 고르면 자세히 보고 올릴 수 있습니다.`, back: v => go(clubHomeScreen, v),
     note:[nx ? `다음 별명 '${nx[1]}'까지 팬 ${nx[0] - T.fans}명 남았습니다.` : '가장 높은 별명 \'전국구 구단\'입니다.', '이기면 팬이 늘고 지면 조금 줄어듭니다.'],
@@ -305,8 +317,8 @@ function townScreen(){
 }
 function townFacScreen(){
   const k = TW_UI.fac, f = twFac(k) || TW_FAC[0], lv = twLv(f.k), max = lv >= TW_MAX, cost = max ? 0 : f.cost[lv];
-  const levels = Array.from({ length:TW_MAX }, (_, i) => ({ lv:i + 1, cost:f.cost[i], eff:twEff(f.k, i + 1), done: lv >= i + 1 }));
-  return { kind:'tw-fac', fk:f.k, name:f.name, ico:f.ico, lv, max, cost, cur:twEff(f.k, lv), nextEff: max ? '' : twEff(f.k, lv + 1), levels, coin:coins(),
+  const levels = Array.from({ length:TW_MAX }, (_, i) => ({ lv:i + 1, cost:f.cost[i], eff:twShort(f.k, i + 1), done: lv >= i + 1 }));
+  return { kind:'tw-fac', skTitle:f.name, fk:f.k, name:f.name, ico:f.ico, lv, max, cost, cur:twEff(f.k, lv), nextEff: max ? '' : twEff(f.k, lv + 1), levels, coin:coins(),
     q:`${f.name} ${lv}단계입니다. ${twEff(f.k, lv)} ${max ? '가장 높은 단계입니다.' : `다음 ${lv + 1}단계는 ${cost}코인입니다. 가진 코인 ${coins()}개.`}`, back: v => go(townScreen, v),
     note: levels.map(x => `${x.lv}단계 (${x.cost}코인): ${x.eff}${x.done ? ' [올림]' : ''}`),
     opts:[
@@ -316,7 +328,7 @@ function townFacScreen(){
 }
 function townFansScreen(){
   const T = twEnsure(), st = twStageOf(T.fans);
-  return { kind:'tw-fans', fans:T.fans, stage:st, rows: TW_STAGE.map(([at, nm, coin, pack], i) => ({ i, at, nm, coin, pack, on: i <= st, now: i === st })),
+  return { kind:'tw-fans', skTitle:'팬 단계', fans:T.fans, stage:st, rows: TW_STAGE.map(([at, nm, coin, pack], i) => ({ i, at, nm, coin, pack, on: i <= st, now: i === st })),
     q:`팬 단계입니다. 지금 팬 ${T.fans}명, 별명은 '${TW_STAGE[st][1]}'입니다. 단계가 오르면 보상을 한 번 받습니다.`, back: v => go(townScreen, v),
     note: TW_STAGE.map(([at, nm, coin, pack], i) => `${i + 1}단계 ${nm}: 팬 ${at}명 이상${i ? `, 보상 ${coin}코인${pack ? `과 ${PACK_KO[pack]} 1개` : ''}` : ''}${i === st ? ' [지금]' : ''}`),
     opts:[{ n:9, key:'back', t:'구단 키우기로', act: v => go(townScreen, v) }] };
@@ -331,8 +343,8 @@ function twHomeSkin(S){
   const tiles = S.fac.map(f => { const o = twOpt(S, 'f-' + f.k);
     return `<button type="button" class="tw-tile" data-sk="opt" data-n="${o.n}" aria-label="${twE(`${o.t}. ${o.s}`)}">${hubIco(f.ico)}<b>${twE(f.name)}</b><span class="tw-st" aria-hidden="true">${twStars(f.lv)}</span><small>${twE(f.next)}</small></button>`; }).join('');
   const shop = twOpt(S, 'shop'), fans = twOpt(S, 'fans');
-  return `<div class="tw-fan panel"><div class="tw-ft"><span class="tw-fn"><b>${S.fans.toLocaleString('ko-KR')}</b><small>명</small></span><span class="tw-nm"><small>별명 ${S.stage + 1}/${TW_STAGE.length}단계</small><b>${twE(S.stageName)}</b></span>${clCoin()}</div>
-    ${twBar(S.fans - S.prevAt, S.nextAt ? S.nextAt - S.prevAt : 0)}<small class="tw-nx">${S.nextAt ? `다음 '${twE(S.nextName)}'까지 ${S.nextAt - S.fans}명` : '가장 높은 별명입니다'}</small></div>
+  return `<div class="tw-fan panel"><div class="tw-ft"><span class="tw-fn"><b>${S.fans.toLocaleString('ko-KR')}</b><small>명</small></span><span class="tw-nm"><small>별명 ${S.stage + 1}/${TW_STAGE.length}단계</small><b>${twE(S.stageName)}</b></span></div>
+    ${twBar(S.fans - S.prevAt, S.nextAt ? S.nextAt - S.prevAt : 0)}<div class="tw-fb"><small class="tw-nx">${S.nextAt ? `다음 '${twE(S.nextName)}'까지 ${S.nextAt - S.fans}명` : '가장 높은 별명입니다'}</small>${clCoin()}</div></div>
     <div class="tw-grid">${tiles}</div>
     <div class="tw-acts">${shop ? `<button type="button" class="tw-btn${S.shopReady ? ' pri' : ''}" data-sk="opt" data-n="${shop.n}">${hubIco('shop')}<b>${twE(S.shopReady ? '오늘 수입 받기' : '오늘 수입 받음')}</b></button>` : ''}<button type="button" class="tw-btn" data-sk="opt" data-n="${fans.n}">${hubIco('stand')}<b>팬 단계</b></button></div>${twBack(S)}`;
 }
@@ -348,8 +360,17 @@ function twFansSkin(S){
   return `<div class="tw-fh panel"><span><b>팬 ${S.fans.toLocaleString('ko-KR')}명</b><small>단계가 오르면 보상을 한 번 받습니다</small></span></div>
     <ol class="tw-lvs tw-stg">${S.rows.map(r => `<li class="${r.on ? 'on' : ''}${r.now ? ' nx' : ''}"><b>${twE(r.nm)}</b><span>팬 ${r.at.toLocaleString('ko-KR')}명 이상</span><em>${r.i ? `${r.coin}코인${r.pack ? ' + 팩' : ''}` : '시작'}</em></li>`).join('')}</ol>${twBack(S, '구단 키우기로')}`;
 }
+// 구단 소식(고를 일이 있는 소식): 이야기 글 아래에 선택지를 큰 단추로 (긴 확률 글도 잘리지 않게)
+function twNewsSkin(S){
+  const opts = (S.opts || []).filter(o => !o.hide && o.n !== 9), later = (S.opts || []).find(o => o.n === 9);
+  const card = o => { const i = o.t.indexOf(': '), a = i > 0 ? o.t.slice(0, i) : o.t, b = i > 0 ? o.t.slice(i + 2) : o.s || '';
+    return `<button type="button" class="tw-nopt" data-sk="opt" data-n="${o.n}" aria-label="${twE(o.t)}"><b>${twE(a)}</b>${b ? `<small>${twE(b)}</small>` : ''}</button>`; };
+  const say = (S.say || []).filter(l => typeof l === 'string' || (l && l.s)).map(l => `<p class="tw-nsay">${twE(l.s || l)}</p>`).join('');
+  return `<div class="tw-news panel"><p class="tw-nq">${twE(S.q)}</p>${say}</div><div class="tw-nopts">${opts.map(card).join('')}</div>
+    ${later ? `<button type="button" class="tw-btn tw-later" data-sk="opt" data-n="${later.n}"><b>${twE(later.t)}</b></button>` : ''}`;
+}
 function twRegister(){
   if(typeof CAREER_SK === 'undefined' || CAREER_SK['tw-home']) return;
-  Object.assign(CAREER_SK, { 'tw-home':twHomeSkin, 'tw-fac':twFacSkin, 'tw-fans':twFansSkin });
+  Object.assign(CAREER_SK, { 'tw-home':twHomeSkin, 'tw-fac':twFacSkin, 'tw-fans':twFansSkin, 'cl-news':twNewsSkin });
 }
 if(typeof window !== 'undefined') window.addEventListener('load', twRegister);

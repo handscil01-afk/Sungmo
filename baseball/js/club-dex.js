@@ -150,7 +150,7 @@ const dxPageOpts = (pg, pages, redo) => [
 function dexSub(){
   if(!CLUB) return '';
   const can = dxClaimable().length, pk = packQN();
-  return `카드 ${dxTotal()}/${CARD_IDS.length}장 · 묶음 효과 ${dxFxOn().length}개${can ? ` · 받을 보상 ${can}개` : ''}${pk ? ` · 카드팩 ${pk}개` : ''}`;
+  return `${dxTotal()}/${CARD_IDS.length}장 · 효과 ${dxFxOn().length}개${can ? ` · 보상 ${can}개` : pk ? ` · 카드팩 ${pk}` : ''}`;
 }
 const dexDot = () => !!CLUB && (dxClaimable().length > 0 || packQN() > 0);
 // 첫 화면: 구단 · 포지션 · 등급 별로 모은 수
@@ -158,7 +158,7 @@ function dexScreen(){
   dxEnsure(); DX.tab = 'cards';
   const gs = dxGroups(DX.by), by = DX_BY.find(x => x[0] === DX.by);
   const tot = dxTotal();
-  return { kind:'dx-home', tab:'cards', tabs:dxTabs, by:DX.by, byList:DX_BY, groups: gs.map(g => ({ id:g.id, name:g.name, have:dxHave(g), own:dxOwn(g), total:g.ids.length })),
+  return { kind:'dx-home', skTitle:'카드 도감', tab:'cards', tabs:dxTabs, by:DX.by, byList:DX_BY, groups: gs.map(g => ({ id:g.id, name:g.name, have:dxHave(g), own:dxOwn(g), total:g.ids.length })),
     set: (k, v) => { if(k === 'by' && DX_BY.some(x => x[0] === v)) DX.by = v; },
     q:`카드 도감입니다. 지금까지 ${tot}장을 모았고 전체는 ${CARD_IDS.length}장입니다. ${by[1]}별로 보고 있습니다. 한 번 가졌던 카드는 팔거나 떠나도 도감에 남습니다.`, back: v => go(clubHomeScreen, v),
     note:[`받을 수 있는 보상 ${dxClaimable().length}개, 받아 둔 카드팩 ${packQN()}개.`],
@@ -169,6 +169,7 @@ function dexScreen(){
 }
 // 한 묶음의 카드 목록: 가진 것 · 가졌던 것 · 아직 없는 것
 const DX_FLT = [['all', '전체'], ['have', '가진 것'], ['past', '가졌다가 보낸 것'], ['none', '아직 없는 것']];
+const DX_FLT_S = { all:'전체', have:'가짐', past:'보냄', none:'없음' };
 const dxCardState = id => CLUB.cards[id] ? 'have' : dxSeen(id) ? 'past' : 'none';
 const DX_ST = { have:'가지고 있음', past:'가졌다가 보냄', none:'아직 없음' };
 function dexListScreen(){
@@ -177,7 +178,7 @@ function dexListScreen(){
   const all = g.ids.filter(id => DX.flt === 'all' || dxCardState(id) === DX.flt), pages = Math.max(1, Math.ceil(all.length / DX_PER)), pg = Math.min(DX.page, pages - 1);
   const show = all.slice(pg * DX_PER, pg * DX_PER + DX_PER), fl = DX_FLT.find(x => x[0] === DX.flt);
   const cnt = s => g.ids.filter(id => dxCardState(id) === s).length;
-  return { kind:'dx-list', gname:g.name, have:dxHave(g), total:g.ids.length, flt:DX.flt, fltList:DX_FLT.map(([k, t]) => [k, t, k === 'all' ? g.ids.length : cnt(k)]), pg, pages,
+  return { kind:'dx-list', skTitle:`${g.name} 카드`, gname:g.name, have:dxHave(g), total:g.ids.length, flt:DX.flt, fltList:DX_FLT.map(([k]) => [k, DX_FLT_S[k], k === 'all' ? g.ids.length : cnt(k)]), pg, pages,
     cards: show.map(id => ({ id, st: dxCardState(id) })),
     set: (k, v) => { if(k === 'flt' && DX_FLT.some(x => x[0] === v)){ DX.flt = v; DX.page = 0; } },
     q:`${g.name} 카드 ${g.ids.length}장 가운데 ${dxHave(g)}장을 모았습니다. 보기: ${fl[1]}.${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''}`, back: v => go(dexScreen, v),
@@ -196,7 +197,7 @@ function dexFxScreen(){
   const st = dxFxState(), on = st.filter(x => x.on), near = st.filter(x => x.near), f = DX.fx;
   const list = f === 'now' ? on : f === 'near' ? near : st, pages = Math.max(1, Math.ceil(list.length / DX_FPER)), pg = Math.min(DX.fpage, pages - 1), show = list.slice(pg * DX_FPER, pg * DX_FPER + DX_FPER);
   const sTxt = x => x.on ? '걸려 있음' : x.near ? x.near : '아직 아님';
-  return { kind:'dx-fx', tab:'fx', tabs:dxTabs, nOn:on.length, nNear:near.length, nAll:st.length, f, fList:DX_FXF, pg, pages, rows: show.map(x => ({ k:x.e.k, name:x.e.name, d:x.e.d, fx:x.e.fx, on:x.on, near:x.near })),
+  return { kind:'dx-fx', skTitle:'묶음 효과', tab:'fx', tabs:dxTabs, nOn:on.length, nNear:near.length, nAll:st.length, f, fList:DX_FXF, pg, pages, rows: show.map(x => ({ k:x.e.k, name:x.e.name, d:x.e.d, fx:x.e.fx, on:x.on, near:x.near })),
     set: (k, v) => { if(k === 'f' && DX_FXF.some(x => x[0] === v)){ DX.fx = v; DX.fpage = 0; } },
     q:`묶음 효과입니다. 명단(타자 9명과 투수)에 함께 있으면 능력치가 조금 오릅니다. 지금 ${on.length}개가 걸려 있고, 아깝게 모자란 것은 ${near.length}개입니다.`, back: v => go(clubHomeScreen, v),
     note:[`혼자 하는 내 구단 경기에만 적용됩니다. 온라인·리그 경기에는 적용되지 않습니다. 능력치마다 +${DX_CAP}까지, 한 선수 합계 +${DX_SUM}까지 오릅니다.`],
@@ -214,7 +215,7 @@ function dexRewScreen(){
   const pages = Math.max(1, Math.ceil(list.length / DX_RPER)), pg = Math.min(DX.rpage, pages - 1), show = list.slice(pg * DX_RPER, pg * DX_RPER + DX_RPER), can = dxClaimable(), pk = packQN();
   const rowOf = r => ({ k:r.k, t:r.t, rew:dxRewText(r), st:dxState(r), have:Math.min(dxProg(r), r.need), need:r.need });
   const fin = (res, v) => go(dexRewScreen, v, [res]);
-  return { kind:'dx-rew', tab:'rew', tabs:dxTabs, f, fList:DX_RF.map(([k, t]) => [k, t, n(k)]), pg, pages, rows: show.map(rowOf), can:can.length, pk, packs:{ one:CLUB.packq.one || 0, ten:CLUB.packq.ten || 0 },
+  return { kind:'dx-rew', skTitle:'도감 보상', tab:'rew', tabs:dxTabs, f, fList:DX_RF.map(([k, t]) => [k, t, n(k)]), pg, pages, rows: show.map(rowOf), can:can.length, pk, packs:{ one:CLUB.packq.one || 0, ten:CLUB.packq.ten || 0 },
     set: (k, v) => { if(k === 'f' && DX_RF.some(x => x[0] === v)){ DX.rflt = v; DX.rpage = 0; } },
     q:`도감 보상입니다. 받을 수 있는 보상 ${can.length}개, 받아 둔 카드팩 ${pk}개. 보상은 하나에 한 번만 받습니다.`, back: v => go(clubHomeScreen, v),
     opts:[...dxTabOpts('rew'),
