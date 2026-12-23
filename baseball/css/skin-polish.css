@@ -358,3 +358,28 @@ html.skin .cl-want .cl-wslot .clc-nm{ font-size:.5rem; } html.skin .cl-want .cl-
 /* 뽑기 화면: 갖고 싶은 선수 줄이 들어갈 자리 (보통 글씨 360 폭에서 넘치지 않게) */
 html.skin .cl-packs{ gap:6px; } html.skin .cl-pack{ padding:6px 12px; } html.skin .cl-pack .cl-pk-img{ width:3rem; margin:-8px 0; }
 html.skin .cl-xpk img{ height:3.1rem; }
+/* 도감 첫 화면 (12-23): 묶음마다 구단(등급) 색 바탕에 대표 카드를 카드 뭉치 모양으로 */
+html.skin .dx-grid .dx-tile.dx-deck{ display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:4px 5px 5px; text-align:center; color:#fff; border:2px solid rgba(255,255,255,.55); border-radius:14px;
+  background:linear-gradient(165deg, color-mix(in srgb, var(--tc) 88%, #fff 12%), color-mix(in srgb, var(--tc) 62%, #000 38%)); box-shadow:0 3px 8px rgba(0,0,0,.3); overflow:hidden; }
+html.skin .dx-stack{ position:relative; flex:1 1 auto; min-height:0; container-type:size; }
+html.skin .dx-stack .bk{ position:absolute; left:50%; top:52%; height:84%; aspect-ratio:1 / 1.38; border-radius:6px; background:#1b2a55 url(../img/card-back.webp) center / cover no-repeat; box-shadow:0 2px 5px rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.5); }
+html.skin .dx-stack .b1{ transform:translate(-78%, -50%) rotate(-10deg); opacity:.85; }
+html.skin .dx-stack .b2{ transform:translate(-22%, -50%) rotate(9deg); opacity:.85; }
+html.skin .dx-stack .b0{ transform:translate(-50%, -50%); filter:grayscale(.6) brightness(.85); }
+html.skin .dx-stack > .clc{ position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:min(64cqw, calc(96cqh / 1.08)); filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+html.skin .dx-stack > .clc .clc-id, html.skin .dx-stack > .clc .clc-tr, html.skin .dx-stack > .clc .clc-rib, html.skin .dx-stack > .clc .clc-legm{ display:none; }
+html.skin .dx-stack > .clc .clc-in{ padding:3px; border-width:2px; }
+html.skin .dx-deck.empty .dx-stack .b1, html.skin .dx-deck.empty .dx-stack .b2{ opacity:.45; }
+html.skin .dx-lab{ flex:none; display:flex; align-items:baseline; justify-content:center; gap:5px; min-width:0; }
+html.skin .dx-grid .dx-deck .dx-lab b{ font-size:.82rem; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+html.skin .dx-grid .dx-deck .dx-n{ flex:none; font-size:.68rem; color:rgba(255,255,255,.85); } html.skin .dx-grid .dx-deck .dx-n em{ color:#fff; font-size:.8rem; }
+html.skin .dx-grid .dx-deck .dx-bar{ flex:none; height:5px; background:rgba(0,0,0,.35); }
+html.skin .dx-grid .dx-deck .dx-ok{ top:4px; right:4px; }
+html[data-fs="3"].skin .dx-grid .dx-deck .dx-lab{ gap:3px; } html[data-fs="3"].skin .dx-grid .dx-deck .dx-lab b{ font-size:.66rem; } html[data-fs="3"].skin .dx-grid .dx-deck .dx-n{ font-size:.56rem; } html[data-fs="3"].skin .dx-grid .dx-deck .dx-n em{ font-size:.64rem; }
+/* 없는 카드: 바탕은 불투명하게 두고 색만 빼서 어둡게, 이름은 또렷하게 */
+html.skin .dx-card.st-none .clc, html.skin .dx-card.st-past .clc{ opacity:1; filter:none; }
+html.skin .dx-card.st-none .clc-stage{ filter:grayscale(1) brightness(.62); }
+html.skin .dx-card.st-none .clc-in{ background:#3a3f4b; border-color:#7a808c; }
+html.skin .dx-card.st-none .clc-id{ filter:grayscale(1); }
+html.skin .dx-card.st-none .clc-nm, html.skin .dx-card.st-none .clc-tm{ color:#fff !important; opacity:1; }
+html.skin .dx-card.st-past .clc-stage{ filter:grayscale(.7) brightness(.85); }

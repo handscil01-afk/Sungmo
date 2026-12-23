@@ -165,7 +165,7 @@ function dexScreen(){
   if(!DX_BY.some(x => x[0] === DX.by)) DX.by = 'team';
   const all = dxGroups(DX.by), by = DX_BY.find(x => x[0] === DX.by), gpages = Math.max(1, Math.ceil(all.length / DX_GPER)), gpg = Math.min(DX.gpage || 0, gpages - 1), gs = all.slice(gpg * DX_GPER, gpg * DX_GPER + DX_GPER);
   const tot = dxTotal();
-  return { kind:'dx-home', skTitle:'카드 도감', tab:'cards', tabs:dxTabs, by:DX.by, byList:DX_BY, pg:gpg, pages:gpages, groups: gs.map(g => ({ id:g.id, name:g.name, have:dxHave(g), own:dxOwn(g), total:g.ids.length })),
+  return { kind:'dx-home', skTitle:'카드 도감', tab:'cards', tabs:dxTabs, by:DX.by, byList:DX_BY, pg:gpg, pages:gpages, groups: gs.map(g => ({ id:g.id, name:g.name, have:dxHave(g), own:dxOwn(g), total:g.ids.length, rep: g.ids.filter(id => CLUB.cards[id]).sort((a, b) => cardOvr(CARD[b], CLUB.cards[b].lv) - cardOvr(CARD[a], CLUB.cards[a].lv))[0] || null })),
     set: (k, v) => { if(k === 'by' && DX_BY.some(x => x[0] === v)){ DX.by = v; DX.gpage = 0; } },
     q:`카드 도감입니다. 지금까지 ${tot}장을 모았고 전체는 ${CARD_IDS.length}장입니다. ${by[1]}별로 보고 있습니다. 한 번 가졌던 카드는 팔거나 떠나도 도감에 남습니다.`, back: v => go(clubHomeScreen, v),
     note:[`받을 수 있는 보상 ${dxClaimable().length}개, 받아 둔 카드팩 ${packQN()}개.`],
@@ -259,7 +259,9 @@ const DX_TEAMCOL = { LG:'#c30452', '한화':'#fc4e00', SSG:'#ce0e2d', '삼성':'
 function dxHomeSkin(S){
   const tot = dxTotal(), isT = S.by === 'team' || S.by === 'leg';
   const tiles = S.groups.map((g, i) => { const o = dxOpt(S, 'g' + i), col = isT ? DX_TEAMCOL[g.id.slice(g.id.indexOf(':') + 1)] || '#475569' : (LETTER[g.id.slice(g.id.indexOf(':') + 1)] || {}).color || '#3b82f6', full = g.have === g.total;
-    return `<button type="button" class="dx-tile${full ? ' full' : ''}" data-sk="opt" data-n="${o.n}" style="--tc:${col}" aria-label="${dxE(`${o.t}. ${o.s || ''}`)}"><b>${dxE(g.name)}</b><span class="dx-n"><em>${g.have}</em>/${g.total}</span>${dxBar(g.have, g.total)}${full ? '<i class="dx-ok" aria-hidden="true">완성</i>' : ''}</button>`; }).join('');
+    // 묶음마다 대표 카드(가진 카드 가운데 가장 좋은 것)를 카드 뭉치 모양으로, 없으면 흐린 카드 뒷면 (12-23)
+    const deck = `<span class="dx-stack" aria-hidden="true"><i class="bk b1"></i><i class="bk b2"></i>${g.rep && typeof clCardHTML === 'function' ? clCardHTML(g.rep, { mini:true }) : '<i class="bk b0"></i>'}</span>`;
+    return `<button type="button" class="dx-tile dx-deck${full ? ' full' : ''}${g.rep ? '' : ' empty'}" data-sk="opt" data-n="${o.n}" style="--tc:${col}" aria-label="${dxE(`${o.t}. ${o.s || ''}`)}">${deck}<span class="dx-lab"><b>${dxE(g.name)}</b><span class="dx-n"><em>${g.have}</em>/${g.total}</span></span>${dxBar(g.have, g.total)}${full ? '<i class="dx-ok" aria-hidden="true">완성</i>' : ''}</button>`; }).join('');
   return `${dxTabsHTML(S)}<div class="dx-sum panel"><span><b>${tot}</b> / ${CARD_IDS.length}장</span>${dxBar(tot, CARD_IDS.length)}<small>한 번 가졌던 카드는 팔아도 남습니다</small></div>
     ${dxChips(S.byList.map(([k, t]) => [k, t + '별']), S.by, 'by')}
     <div class="dx-grid c3${S.groups.length < 7 ? ' few' : ''}${S.by === 'leg' ? ' by-leg' : S.by === 'season' ? ' by-season' : ''}">${tiles}</div>${dxNav(S)}${dxBackBtn(S)}`;
