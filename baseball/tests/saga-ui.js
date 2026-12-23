@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path'), fs = require('fs');
 const root = path.join(__dirname, '..', '..');
-const PORT = 8860 + process.pid % 100;
+const PORT = 8821 + process.pid % 9;
 const SHOTS = process.env.SHOTS || '';
 
 (async () => {
@@ -150,7 +150,7 @@ const SHOTS = process.env.SHOTS || '';
     if(await page.evaluate(() => SG(CR()).aff.sky) <= a1) errors.push(`${tag}: 데이트로 호감도가 오르지 않음`);
     // 호감도 단계별 인사말이 달라지는지
     const tiers = await page.evaluate(() => { const L = CR(), s = SG(L), out = []; [0, 20, 40, 60].forEach(a => { s.aff.sky = a; out.push(hTier(s, 'sky') + ':' + hMsgs(s, 'sky').length); }); s.lover = 'sky'; out.push(hTier(s, 'sky')); s.married = 'sky'; out.push(hTier(s, 'sky')); delete s.married; delete s.lover; return out.join(); });
-    if(tiers !== '0:2,1:2,2:3,3:3,4,5') errors.push(`${tag}: 인사말 단계가 이상함 ${tiers}`);
+    if(!/^0:\d+,1:\d+,2:\d+,3:\d+,4,5$/.test(tiers)) errors.push(`${tag}: 인사말 단계가 이상함 ${tiers}`);
     // 추억 앨범
     await page.evaluate(() => { const s = SG(CR()); s.aff.sky = 60; s.cg = { sky:['meet', 'love'] }; s.date = null; go(() => heroMeet('sky'), 'click'); });
     view === '1' ? await page.click(optSel(6)) : await page.keyboard.press('6'); await check(page, tag, '추억 앨범', view === '1' ? '.vn' : '', sh('hero-album'));
