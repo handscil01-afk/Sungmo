@@ -550,6 +550,11 @@ voiceUI();
     const id = CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
     const n = +((q.match(/[?&]n=(\d+)/) || [])[1] || 1), rest = CARD_IDS.filter(i => CARD[i].gr === 'N').slice(0, n - 1).map(i => ({ id:i, gr:'N' }));   // n=10: 10장 팩처럼
     CU.res = { cards:[...rest.slice(0, 4), { id, gr:g }, ...rest.slice(4)] }; CU.pack = n > 1 ? 'ten' : 'one'; CU.pos = null; CU.free = false;
+    if(/[?&]mix=1/.test(q)){   // 여러 등급이 섞인 10장 (깐 순서 그대로 보여 주는지 보기): B C A D S C B SS C A
+      const pick = (gr, kd, j = 0) => CARD_IDS.filter(i => CARD[i].gr === gr && (!kd || CARD[i].kind === kd))[j];
+      const N = CARD_IDS.filter(i => CARD[i].gr === 'N');
+      CU.res = { cards:[{ id:N[0], gr:'N' }, { id:N[40], gr:'N' }, { id:pick('R', 'b'), gr:'R' }, { id:N[80], gr:'N' }, { id:pick('E', 'p'), gr:'E' }, { id:N[120], gr:'N' }, { id:N[3], gr:'N' }, { id:pick('L', 'b'), gr:'L' }, { id:N[60], gr:'N' }, { id:pick('R', 'p', 1), gr:'R' }] }; CU.pack = 'ten';
+    }
     go(revealScreen, 'click', revealLines(CU.res.cards));
     // vt=8.2: 장면이 시작되면 그 초에서 영상과 움직임을 멈춰 둠(화면 확인용)
     const vt = +((q.match(/[?&]vt=([\d.]+)/) || [])[1] || -1);
