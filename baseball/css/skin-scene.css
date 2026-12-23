@@ -30,8 +30,6 @@
 .sc-sc{ display:flex; gap:10px; align-items:center; } .sc-sc span{ display:flex; flex-direction:column; align-items:center; } .sc-sc small{ font-size:.7rem; } .sc-sc b{ font-size:1.5rem; line-height:1; } .sc-sc em{ font-style:normal; font-weight:900; background:#fff; color:#0f3d24; border-radius:8px; padding:2px 6px; font-size:.78rem; }
 .sc-goal{ margin:0; padding:0 0 0 1rem; font-size:.84rem; } .sc-goal li{ margin:2px 0; }
 .sc-rw{ margin:0; font-size:.82rem; color:var(--cd-ink2,#3b4a68); }
-@media (prefers-color-scheme:dark){ :root:not([data-theme=light]) .sc-tile .sc-st{ color:#ffd27a; } }
-:root[data-theme=dark] .sc-tile .sc-st{ color:#ffd27a; }
 @media (min-width:700px) and (max-height:500px){ .sc-grid{ grid-template-columns:repeat(5,1fr); } }
 
 /* 상황 도전·리그 감독 이야기 */

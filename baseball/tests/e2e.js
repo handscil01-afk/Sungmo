@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
 const shots = process.argv[2] || null;
-const PORT = 8766;
+const PORT = +process.env.PORT || 8766;
 
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
