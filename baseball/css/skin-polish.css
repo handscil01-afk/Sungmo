@@ -286,3 +286,7 @@ html.skin .emb.tw{ background-image:url(../img/tower-emb.webp), radial-gradient(
 html.skin .emb.tw.sm{ width:1.9rem; height:1.9rem; border-width:1.5px; }
 html.skin .emb.tw.big{ width:3.4rem; height:3.4rem; border-width:3px; }
 html[data-fs="3"].skin .emb.tw.sm{ width:1.7rem; height:1.7rem; }
+html.skin .tw-tm .emb.tw{ width:2.6rem; height:2.6rem; }
+html.skin .tw-ch .emb.tw{ width:4rem; height:4rem; }
+html[data-fs="3"].skin .tw-tm .emb.tw{ width:2.2rem; height:2.2rem; }
+html[data-fs="3"].skin .tw-ch .emb.tw{ width:3.2rem; height:3.2rem; }
