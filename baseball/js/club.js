@@ -481,7 +481,7 @@ const legTierText = () => [3, 2, 1].map(n => { const k = CARD_LEG.filter(id => C
 const extraOddsText = kind => kind === 'legend' ? `레전드 팩 확률: 레전드 ${LEGP.leg}%, SS등급 ${LEGP.let[0][1]}%, S등급 ${LEGP.let[1][1]}%, A등급 ${LEGP.let[2][1]}%. ${LEGP.N - 1}팩을 연달아 열어도 레전드가 없으면 ${LEGP.N}번째 팩은 레전드가 확정입니다. 레전드가 나오면 명예 ${LEGP.tier[0][1]}%, 전설 ${LEGP.tier[1][1]}%, 불멸 ${LEGP.tier[2][1]}%이고, 그 등급 카드 가운데 하나를 받습니다. 갖고 싶은 선수로 고른 선수(${LEGP.want}명까지)의 카드는 다른 카드보다 나올 확률이 두 배입니다. 레전드 카드는 ${CARD_LEG.length}장(${legTierText()})입니다. SS·S·A 카드는 2026 카드와 시즌 카드에서 나옵니다.`
   : `${PACKS[kind].name} 확률: 등급은 기본 팩과 같습니다 (${GR_ORDER.slice().reverse().map(g => `${GRADE[g].name}등급 ${GRADE[g].p}%`).join(', ')}). 시즌 카드 ${CARD_SEASON.length}장 가운데 그 등급 카드 하나를 같은 확률로 받고, 그 등급이 없으면 한 단계 낮춥니다. SS등급 보장 셈에는 넣지 않습니다.`;
 // 화면 한 줄용 (자세한 글은 extraOddsText)
-const extraOddsShort = kind => kind === 'legend' ? `레전드 팩: 레전드 ${LEGP.leg}%, SS ${LEGP.let[0][1]}%, S ${LEGP.let[1][1]}%, A ${LEGP.let[2][1]}%. 레전드 확정까지 ${legLeft()}팩. 갖고 싶은 선수는 두 배.`: `시즌 팩: 등급 확률은 기본 팩과 같음 (SS 1%, S 7%, A 22%, B·C·D 70%).`;
+const extraOddsShort = kind => kind === 'legend' ? `레전드 팩: 레전드 ${LEGP.leg}%, SS ${LEGP.let[0][1]}%, S ${LEGP.let[1][1]}%, A ${LEGP.let[2][1]}%, ${LEGP.N}팩째 확정.`: `시즌 팩: 기본 팩과 같음.`;
 // 같은 카드: 강화 재료로 두거나 코인으로 바꿈
 function dupKeep(id){ const o = CLUB.cards[id]; if(!o) return; o.mat = (o.mat || 0) + 1; clubSave(); }
 function dupCoin(id){ const c = CARD[id]; coinAdd(GRADE[c.gr].dupe, `같은 카드 ${c.name}`); }
