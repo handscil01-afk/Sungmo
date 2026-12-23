@@ -442,3 +442,19 @@ html.skin .mx-more{ flex:none; white-space:nowrap; }
 html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.48rem; letter-spacing:-.02em; }
 html.skin .mx-slot .clc.mini .clc-nm, html.skin .mx-slot .clc .clc-nm{ font-size:.55rem; letter-spacing:-.03em; }
 html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.46rem; }
+/* 12-23: 카드 강화 화면, 휴대폰 폭에서는 카드 위·능력표 아래 (가장 큰 글씨에서 표가 밖으로 나가지 않게) */
+@media (max-width:520px){
+  html.skin .cl-upw{ grid-template-columns:1fr; gap:8px; justify-items:center; }
+  html.skin .cl-upc{ width:min(170px, 48vw, calc((100dvh - 440px) / 1.48)); }
+  html.skin .cl-upd{ width:100%; }
+  html.skin .cl-cmp{ grid-template-columns:1fr 1fr; column-gap:14px; }
+  html.skin .cl-cmp-r{ grid-template-columns:auto 1fr auto 1fr; column-gap:4px; }
+  html.skin .cl-cmp-r.hd{ grid-column:1 / -1; justify-self:center; min-width:60%; }
+}
+html.skin .cl-upc .clc.big .clc-nm{ font-size:1.1rem; }
+html[data-fs="3"].skin .cl-upc .clc.big .clc-nm{ font-size:.9rem; }
+/* 가장 큰 글씨 재료 칸: 종합 숫자는 빼고 이름만, 위 카드 이름도 맞춤 */
+html[data-fs="3"].skin .mx-slot .clc-ovr{ display:none; }
+html[data-fs="3"].skin .mx-slots{ gap:3px; } html[data-fs="3"].skin .mx-more{ font-size:.7rem; }
+html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.44rem; letter-spacing:-.04em; }
+html[data-fs="3"].skin .mx-top .clc.mini .clc-nm{ font-size:.55rem; }
