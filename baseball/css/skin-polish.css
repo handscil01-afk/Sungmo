@@ -278,3 +278,6 @@ html[data-fs="3"].skin .dx-row .dx-st{ display:none; }
 html[data-fs="3"].skin .dx-row{ gap:5px; padding:4px 6px; }
 html[data-fs="3"].skin .dx-gr{ width:1.7rem; height:1.7rem; font-size:.66rem; }
 html[data-fs="3"].skin .dx-nm small{ font-size:.56rem; }
+/* 보통 글씨에서도 도감 줄은 연도를 이름 위 작은 줄로 (이름이 "1995 …"처럼 잘리지 않게) */
+html.skin .dx-nm b:has(.dx-ny){ display:grid; line-height:1.1; white-space:normal; }
+html.skin .dx-nm b .dx-ny{ font-size:.6rem; font-weight:800; opacity:.75; }
