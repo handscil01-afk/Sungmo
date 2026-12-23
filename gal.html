@@ -1,0 +1,7 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<style>body{margin:0;background:#222;display:flex;gap:8px;padding:8px;flex-wrap:wrap;font:12px sans-serif;color:#ccc}iframe{border:0;background:#000}div{display:flex;flex-direction:column;gap:2px}</style>
+<script>
+// 여러 화면을 한꺼번에 보는 시험용 페이지: gal.html?ref=<커밋>&w=360&h=740&fs=1&fn=a,b,c  (각 칸: scr=fn&fn=이름)
+const p=new URLSearchParams(location.search), w=+(p.get('w')||360), h=+(p.get('h')||740), base='https://raw.githack.com/handscil01-afk/Sungmo/'+(p.get('ref')||'main')+'/baseball/index.html?dbg=1&test=1&';
+(p.get('fn')||'homeScreen').split(',').forEach((f,i)=>{ const q=f.includes('=')?f:'scr=fn&fn='+f; document.write('<div><span>'+f+'</span><iframe width="'+w+'" height="'+h+'" src="'+base+q+'&fs='+(p.get('fs')||1)+'&k='+i+'"></iframe></div>'); });
+</script>
