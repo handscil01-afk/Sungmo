@@ -78,13 +78,14 @@ function clFxEnd(fx){
   fx.classList.add('end');
   if(el){
     const r0 = el.getBoundingClientRect(); el.style.animation = 'none'; el.style.opacity = 1;
-    el.style.transition = 'transform .55s cubic-bezier(.5,0,.3,1), opacity .25s ease-in .45s';
+    const k = window.__flyK || 1;   // 시험 주소 fly=10: 열 배 느리게
+    el.style.transition = `transform ${.55 * k}s cubic-bezier(.5,0,.3,1), opacity ${.25 * k}s ease-in ${.45 * k}s`;
     requestAnimationFrame(() => requestAnimationFrame(() => {
       if(tgt) el.style.transform = `translate(${(tgt.left + tgt.width / 2) - (r0.left + r0.width / 2)}px, ${(tgt.top + tgt.height / 2) - (r0.top + r0.height / 2)}px) scale(${tgt.width / r0.width})`;
       el.style.opacity = 0;
     }));
   }
-  setTimeout(() => { if(fx.isConnected) fx.remove(); }, 800);
+  setTimeout(() => { if(fx.isConnected) fx.remove(); }, 800 * (window.__flyK || 1));
 }
 function clFxVidBad(v){
   const fx = v.closest('.cl-fx'); if(!fx || fx.dataset.end) return; v.remove(); fx.classList.remove('fx-vid'); fx.classList.add('go'); fx.style.removeProperty('--d'); fx.style.removeProperty('--hit');
