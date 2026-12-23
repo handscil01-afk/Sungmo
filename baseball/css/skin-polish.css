@@ -129,3 +129,8 @@ html.skin .vn-ini.bust .bd{ fill:var(--ic); stroke:#fff; stroke-width:3; }
 html.skin .vn-ini.bust .hd{ fill:color-mix(in srgb, var(--ic) 45%, #fff); stroke:#fff; stroke-width:3; }
 html.skin .vn-ini.bust .cl{ fill:none; stroke:#fff; stroke-width:4; stroke-linejoin:round; }
 html.skin .vn-ini.bust b{ position:absolute; left:50%; bottom:9%; translate:-50% 0; display:grid; place-items:center; width:2.7rem; height:2.7rem; border-radius:50%; background:#fff; color:var(--ic); font-size:1.35rem; font-weight:900; border:3px solid var(--ic); }
+/* 미니게임 시작 화면 큰 글씨: 큰 단추 설명은 두 줄까지, 아래 단추 셋은 2칸 + 넓은 1칸 */
+html[data-fs="3"].skin .sk-body.k-mg-start .crplay small{ white-space:normal; overflow:visible; text-overflow:clip; font-size:.62rem; line-height:1.2; }
+html[data-fs="3"].skin .sk-body.k-mg-start .hb.c3{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+html[data-fs="3"].skin .sk-body.k-mg-start .hb.c3 > :nth-child(3):last-child{ grid-column:1 / -1; }
+html[data-fs="3"].skin .sk-body.k-mg-start .hb.c3 .hb-b b{ white-space:nowrap; }
