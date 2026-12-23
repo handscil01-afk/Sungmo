@@ -375,7 +375,7 @@ function upScreen(){
   const NM = c.kind === 'b' ? [['con', '컨택'], ['pow', '파워'], ['eye', '선구안'], ['spd', '스피드'], ['def', '수비']] : [['vel', '구속'], ['ctl', '제구'], ['stf', '구위'], ['sta', '체력']];
   const diff = NM.filter(([k]) => b[k] > a[k]).map(([k, n]) => `${n} ${a[k]}에서 ${b[k]}`);
   const done = (how, v) => { const lv0 = o.lv, msg = upgrade(id, how); if(o.lv > lv0) CU.upFx = { id, lv:o.lv, played:false }; go(upScreen, v, [msg]); };
-  return { kind:'cl-up', card:id, lv:o.lv, max, cmp: NM.map(([k, n]) => [n, a[k], b[k]]), ovr:[cardOvr(c, o.lv), cardOvr(c, Math.min(UP_MAX, o.lv + 1))],
+  return { kind:'cl-up', skTitle:'카드 강화', card:id, lv:o.lv, max, cmp: NM.map(([k, n]) => [n, a[k], b[k]]), ovr:[cardOvr(c, o.lv), cardOvr(c, Math.min(UP_MAX, o.lv + 1))],
     q: max ? `${c.name} 카드는 가장 높은 ${UP_MAX}단계입니다.` : `${c.name} 카드 강화. 지금 ${o.lv}단계, 다음 ${o.lv + 1}단계. 오르는 능력: ${diff.join(', ') || '없음(등급 최고값)'}.`,
     back: v => go(cardScreen, v), opts:[
       { n:1, key:'upm', t:'재료로 강화: 같은 카드 1장', hide: max || !o.mat, s:`가진 재료 ${o.mat || 0}개`, act: v => done('mat', v) },

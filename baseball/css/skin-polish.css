@@ -440,3 +440,5 @@ html.skin .mx-slot .clc.mini .clc-nm, html.skin .mx-slot .clc .clc-nm{ font-size
 html.skin .mx-slot .clc.mini .clc-id, html.skin .mx-slot .clc .clc-id{ padding:1px 2px; }
 html.skin .mx-more{ flex:none; white-space:nowrap; }
 html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.48rem; letter-spacing:-.02em; }
+html.skin .mx-slot .clc.mini .clc-nm, html.skin .mx-slot .clc .clc-nm{ font-size:.55rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.46rem; }
