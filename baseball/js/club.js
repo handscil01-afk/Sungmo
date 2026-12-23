@@ -173,7 +173,7 @@ const COIN_PLAY = {
 };
 const BADGE_BIG = ['champ', 'mvp', 'hof', 'perfect', 'nohit', 'cycle'];
 const awardCoin = a => { const m = COIN_PLAY.aw.find(([re]) => re.test(a)); return m ? m[1] : 0; };
-const badgeCoin = B => Object.keys(B || {}).reduce((t, id) => t + (BADGE_BIG.includes(id) ? COIN_PLAY.badgeBig : COIN_PLAY.badge), 0);
+const badgeCoin = B => Object.keys(B || {}).reduce((t, id) => { const b = typeof badgeOf === 'function' ? badgeOf(id) : null; return t + (BADGE_BIG.includes(id) ? COIN_PLAY.badgeBig : b && b.coin != null ? b.coin : COIN_PLAY.badge); }, 0);   // 새 배지는 BADGES_MORE의 coin(50)
 // 저장마다 바뀌지 않는 번호 (처음 볼 때 붙여 저장)
 function saveCid(L, src){
   if(!L.cid){ L.cid = Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); try{ ls.set(src === 'career' ? 'bb_career' : 'bb_league', L); }catch(e){} }

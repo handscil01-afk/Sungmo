@@ -230,3 +230,4 @@ document.addEventListener('pointerdown', e => {
 if(typeof UI_GLYPHS !== 'undefined') UI_GLYPHS.unshift([/^미니게임/, 'o', '<path d="M4 20 14.5 9.5a2.2 2.2 0 0 1 3.1 3.1L7 23"/><circle cx="18.5" cy="5" r="2.5"/><path d="M3 4.5h4M5 2.5v4"/>']);
 if(typeof SK_ICON !== 'undefined') Object.assign(SK_ICON, { bunt: SK_ICON.bunt || '<path d="M3 15h18M8 15v4M16 15v4"/><circle cx="12" cy="9" r="3"/>' });
 Object.assign(CAREER_SK, { 'mg-home':mgHomeSkin, 'mg-start':mgStartSkin, 'mg-play':mgPlaySkin, 'mg-res':mgResSkin });
+if(typeof mg2SkinInit === 'function') mg2SkinInit();   // 새 미니게임(과녁·뜬공·퀴즈) 그림 (mini2.js)
