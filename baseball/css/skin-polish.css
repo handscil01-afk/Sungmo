@@ -290,3 +290,6 @@ html.skin .tw-tm .emb.tw{ width:2.6rem; height:2.6rem; }
 html.skin .tw-ch .emb.tw{ width:4rem; height:4rem; }
 html[data-fs="3"].skin .tw-tm .emb.tw{ width:2.2rem; height:2.2rem; }
 html[data-fs="3"].skin .tw-ch .emb.tw{ width:3.2rem; height:3.2rem; }
+/* 시즌·연도·레전드 팩 새 그림: 칸 안에서 더 크게 */
+html.skin .cl-xpk img{ height:3.6rem; filter:drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+html[data-fs="3"].skin .cl-xpk img{ height:2.8rem; }
