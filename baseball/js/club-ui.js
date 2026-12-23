@@ -388,7 +388,7 @@ function upScreen(){
 /* ---------- 안 쓰는 카드로 강화 · 카드 합성 (12-23 사용자 요청) ----------
    CU.mx = { mode:'up'(이 카드 강화) | 'syn'(합성), target(강화할 카드), g(합성 등급 N·R·E·L), sel:{카드: 장수}, page }
    카드를 누르면 한 장 넣고(같은 카드 재료가 있으면 더 넣음), 다 넣은 카드를 다시 누르면 뺌. 쓰기 전에 사라질 카드를 다시 보여 주고 물음 */
-const MAT_PER = 8, MX_G = ['N', 'R', 'E', 'L'];
+const matPer = () => { const d = typeof document !== 'undefined' && document.documentElement; return d && d.classList && d.classList.contains('skin') && typeof matchMedia === 'function' && matchMedia('(max-width:520px)').matches ? 6 : 8; }, MX_G = ['N', 'R', 'E', 'L'];
 const mxS = () => CU.mx || (CU.mx = { mode:'syn', g:'N', sel:{}, page:0 });
 const mxTarget = M => M.mode === 'up' ? M.target : null;
 function mxCands(M){
@@ -440,7 +440,7 @@ function matScreen(){
   if(up && (!CARD[M.target] || !CLUB.cards[M.target])) return cardsScreen();
   if(!up && !SYN_TO[M.g]) M.g = 'N';
   Object.keys(M.sel).forEach(id => { const av = matAvail(id, mxTarget(M)); if(!av || (!up && synGrOf(id) !== M.g)) delete M.sel[id]; else if(M.sel[id] > av) M.sel[id] = av; });
-  const all = mxCands(M), pages = Math.max(1, Math.ceil(all.length / MAT_PER)), pg = Math.min(M.page || 0, pages - 1), show = all.slice(pg * MAT_PER, pg * MAT_PER + MAT_PER);
+  const all = mxCands(M), per = matPer(), pages = Math.max(1, Math.ceil(all.length / per)), pg = Math.min(M.page || 0, pages - 1), show = all.slice(pg * per, pg * per + per);
   const n = matCount(M.sel), items = matItems(M.sel, mxTarget(M)), picked = Object.keys(M.sel);
   const P = up ? matPlan(M.target, M.sel) : null, rate = up ? 0 : synRate(M.g), ready = up ? n > 0 && coins() >= P.coin : n === MATX.synN;
   const tc = up ? CARD[M.target] : null;
