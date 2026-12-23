@@ -270,3 +270,11 @@ html.skin .clc.lt3 .clc-ovr{ background:#000; border-color:#fff; }
 /* 연도 띠가 있는 카드(시즌·레전드): 작은 카드와 가장 큰 글씨에서는 이름 줄의 연도를 감춰 이름이 끝까지 보이게 (연도는 바로 위 띠에 있음, 소리 읽기는 단추 이름이 따로 읽음) */
 html.skin .clc-ny{ font-style:normal; }
 html.skin .clc.mini .clc-ny, html[data-fs="3"].skin .clc:not(.big) .clc-ny{ display:none; }
+/* 도감 카드 줄(가장 큰 글씨): 연도를 이름 위 작은 줄로 올리고 '보유·없음' 글자는 감춰(줄 색과 단추 이름으로 알 수 있음) 이름이 끝까지 보이게 */
+html.skin .dx-ny{ font-style:normal; }
+html[data-fs="3"].skin .dx-nm b{ display:grid; line-height:1.1; white-space:normal; }
+html[data-fs="3"].skin .dx-ny{ font-size:.56rem; font-weight:800; opacity:.75; }
+html[data-fs="3"].skin .dx-row .dx-st{ display:none; }
+html[data-fs="3"].skin .dx-row{ gap:5px; padding:4px 6px; }
+html[data-fs="3"].skin .dx-gr{ width:1.7rem; height:1.7rem; font-size:.66rem; }
+html[data-fs="3"].skin .dx-nm small{ font-size:.56rem; }

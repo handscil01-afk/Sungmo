@@ -266,7 +266,7 @@ function dxHomeSkin(S){
 }
 function dxListSkin(S){
   const rows = S.cards.map((x, i) => { const c = CARD[x.id], o = dxOpt(S, 'c' + i), L = LETTER[c.letter] || LETTER.C;
-    return `<button type="button" class="dx-row st-${x.st}" data-sk="opt" data-n="${o.n}" style="--gc:${L.color}" aria-label="${dxE(`${o.t}`)}"><span class="dx-gr" aria-hidden="true">${dxE(c.leg ? c.grade : c.letter)}${c.sign ? `<small>${c.sign === '-' ? '−' : '+'}</small>` : ''}</span><span class="dx-nm"><b>${dxE(cardName(c))}</b><small>${dxE(c.fic ? '유망주' : c.team)} · ${dxE(POS_SHORT[c.pos] || c.pos)}</small></span><em class="dx-st">${x.st === 'have' ? '보유' : x.st === 'past' ? '보냄' : '없음'}</em></button>`; }).join('');
+    return `<button type="button" class="dx-row st-${x.st}" data-sk="opt" data-n="${o.n}" style="--gc:${L.color}" aria-label="${dxE(`${o.t}`)}"><span class="dx-gr" aria-hidden="true">${dxE(c.leg ? c.grade : c.letter)}${c.sign ? `<small>${c.sign === '-' ? '−' : '+'}</small>` : ''}</span><span class="dx-nm"><b>${c.year && c.year !== KBO_YEAR && c.pname && cardName(c).endsWith(c.pname) ? `<i class="dx-ny">${dxE(cardName(c).slice(0, -c.pname.length))}</i>${dxE(c.pname)}` : dxE(cardName(c))}</b><small>${dxE(c.fic ? '유망주' : c.team)} · ${dxE(POS_SHORT[c.pos] || c.pos)}</small></span><em class="dx-st">${x.st === 'have' ? '보유' : x.st === 'past' ? '보냄' : '없음'}</em></button>`; }).join('');
   return `<div class="dx-sum panel"><span><b>${dxE(S.gname)}</b> <b>${S.have}</b> / ${S.total}장</span>${dxBar(S.have, S.total)}</div>
     ${dxChips(S.fltList, S.flt, 'flt')}<div class="dx-rows">${rows || '<p class="dx-empty panel">이 보기에 해당하는 카드가 없습니다.</p>'}</div>${dxNav(S)}${dxBackBtn(S, '도감으로')}`;
 }
