@@ -17,7 +17,7 @@ function clCardHTML(id, o = {}){
   const bar = (k, v, max = 99, min = 0) => `<span class="clb"><i>${esc(k)}</i><em><u style="width:${Math.max(4, Math.min(100, Math.round((v - min) / (max - min) * 100)))}%"></u></em><b>${v}</b></span>`;
   const bars = c.kind === 'b' ? [bar('컨택', s.con), bar('파워', s.pow), bar('선구안', s.eye), bar('스피드', s.spd), bar('수비', s.def)]
     : [bar('구속', s.vel, 160, 130), bar('제구', s.ctl), bar('구위', s.stf), bar('체력', s.sta, c.starter ? 115 : 45, 0)];
-  return `<div class="clc l-${c.letter} k-${c.kind}${o.flip ? ' flip' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}" style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
+  return `<div class="clc l-${c.letter} k-${c.kind}${o.flip ? ' flip' : ''}${o.hold ? ' hold' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}"${o.di != null ? ` data-i="${o.di}"` : ''} style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
     <div class="clc-in">
       <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">${esc(c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
         <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span></div>
@@ -76,71 +76,113 @@ const FX_VID = { pitch:{ a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] },
 const FX_TALL = { bat:true };   // 세로로 찍은 영상: 화면을 가득 채움
 function clFxVid(k){ return !!FX_VID[k] && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine) && !clStill(); }
 function clStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
-// 영상이 실제로 돌기 시작하면 번쩍임·글자 시간을 맞춰 풀어 줌. 2.5초 안에 못 틀면 영상을 빼고 그림 장면으로
-// 불공이 화면을 덮을 때 번쩍 → 등급 글자가 가운데 크게 → FX_HOLD초 뒤 영상이 걷히며 글자가 카드의 등급 자리로 날아가 앉고, 그때 카드가 뒤집혀 나옴
-const FX_HOLD = 1.0;
-function clRevGo(){ const r = document.querySelector('#skBody .cl-rev.wait'); if(r) r.classList.remove('wait'); }
-function clFxVidGo(v){
-  const fx = v.closest('.cl-fx'); if(!fx || fx.classList.contains('go')) return; fx.classList.add('go');
-  const hit = parseFloat(fx.style.getPropertyValue('--hit')) || 0;
-  const tick = () => { if(!fx.isConnected || fx.dataset.end) return; if(v.ended || v.currentTime >= hit + FX_HOLD) clFxEnd(fx); else requestAnimationFrame(tick); };
-  requestAnimationFrame(tick);
+/* ---------- 뽑기 결과: 깐 순서대로 한 장씩 (12-23 사용자 요청) ----------
+   한 장마다: (A 이상은 투수·타자 영상, 그 밖은 카드 뒷면이 흔들림) → 화면이 하얗게 번쩍 → 등급 글자 → 조금 뒤 이름 → 둘이 작아지며 그 카드 자리로 들어가고 카드가 뒤집힘.
+   화면을 누르면 지금 카드만 넘김. 오른쪽 위 '건너뛰기'는 남은 카드를 모두 넘기되 S·SS는 번쩍 장면부터 보여 줌 */
+const RV = { res:null, i:0, timers:[], root:null, skip:false, busy:false };
+const RV_BIG = gr => gr === 'E' || gr === 'L';   // S·SS
+function rvClear(){ RV.timers.forEach(clearTimeout); RV.timers = []; }
+function rvAt(sec, fn){ RV.timers.push(setTimeout(fn, sec * 1000)); }
+function rvAlive(){ return RV.res && CU.res === RV.res && UI.S && UI.S.kind === 'cl-reveal' && RV.root && RV.root.isConnected; }
+function rvSlot(i){ return document.querySelector(`#skBody .cl-rev .clc[data-i="${i}"]`); }
+function rvShow(i, now){   // 그 자리 카드를 뒤집음 (now: 애니메이션 없이 바로)
+  const c = rvSlot(i), st = RV.res && RV.res.rv; if(st && !st.done.includes(i)) st.done.push(i);
+  if(!c) return; c.style.setProperty('--fd', '0s');
+  if(now){ c.classList.remove('hold', 'flip'); const b = c.querySelector('.clc-bk'); if(b) b.remove(); } else c.classList.remove('hold');
 }
-function clFxEnd(fx){
-  if(!fx || fx.dataset.end) return; fx.dataset.end = 1;
-  const rev = document.querySelector('#skBody .cl-rev'), el = [fx.querySelector('.fx-gi'), fx.querySelector('.fx-ltr')].find(e => e && e.offsetWidth);
-  let tgt = null;
-  if(rev){
-    const ci = rev.querySelector('.clc-in');
-    if(ci){ ci.style.animation = 'none'; const g = [ci.querySelector('.clc-gi'), ci.querySelector('.clc-ltr')].find(e => e && e.offsetWidth); const r = g && g.getBoundingClientRect(); if(r && r.width > 8) tgt = r; ci.style.animation = ''; }
-    rev.classList.remove('wait');
-  }
-  fx.classList.add('end');
-  if(el){
-    const r0 = el.getBoundingClientRect(); el.style.animation = 'none'; el.style.opacity = 1;
-    const k = window.__flyK || 1;   // 시험 주소 fly=10: 열 배 느리게
-    el.style.transition = `transform ${.55 * k}s cubic-bezier(.5,0,.3,1), opacity ${.25 * k}s ease-in ${.45 * k}s`;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      if(tgt) el.style.transform = `translate(${(tgt.left + tgt.width / 2) - (r0.left + r0.width / 2)}px, ${(tgt.top + tgt.height / 2) - (r0.top + r0.height / 2)}px) scale(${tgt.width / r0.width})`;
-      el.style.opacity = 0;
-    }));
-  }
-  setTimeout(() => { if(fx.isConnected) fx.remove(); }, 800 * (window.__flyK || 1));
+function rvStart(res){
+  if(RV.res === res && RV.root && RV.root.isConnected) return;
+  rvClear(); if(RV.root) RV.root.remove();
+  RV.res = res; RV.i = res.rv.i || 0; RV.skip = false;
+  const root = document.createElement('div'); root.className = 'rv-root'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '카드 공개');
+  root.innerHTML = `<div class="rv-bar"><span class="rv-cnt"></span><button type="button" class="rv-skip">건너뛰기<span aria-hidden="true"> ›</span></button></div><div class="rv-stage"></div><small class="rv-tap">화면을 누르면 다음 카드</small>`;
+  root.addEventListener('click', e => { if(e.target.closest('.rv-skip')) rvSkipAll(); else rvTap(); });
+  document.body.appendChild(root); RV.root = root;
+  // 처음: 카드팩이 흔들리다 터짐 (1.5초)
+  const pk = CU.free ? 'gift' : CU.pack || 'one';
+  if(!res.rv.opened){
+    res.rv.opened = true;
+    root.querySelector('.rv-stage').innerHTML = `<div class="rv-open p-${pk}"><img src="img/fx/pack-open.webp?${Date.now()}" alt="" onerror="this.remove()"></div>`;
+    RV.busy = 'open'; rvAt(1.5, () => rvCard());
+  } else rvCard();
 }
-function clFxVidBad(v){
-  const fx = v.closest('.cl-fx'); if(!fx || fx.dataset.end) return; v.remove(); fx.classList.remove('fx-vid'); fx.classList.add('go'); fx.style.removeProperty('--d'); fx.style.removeProperty('--hit');
-  const t = ['ss', 's', 'a'].find(x => fx.classList.contains('fx-' + x)) || 'a';
-  setTimeout(clRevGo, FX_DUR[t] * 1000);   // 그림 장면이 끝날 때 카드를 뒤집음
+function rvEnd(){
+  rvClear(); const st = RV.res && RV.res.rv; if(st) st.end = true;
+  (RV.res ? RV.res.cards : []).forEach((x, i) => rvShow(i, true));
+  if(RV.root){ const r = RV.root; r.classList.add('out'); setTimeout(() => r.remove(), 300); }
+  RV.root = null; RV.busy = false;
 }
-function clFxHTML(res){
-  if(!res || (res.fxAt && Date.now() - res.fxAt > 400)) return ''; res.fxAt ||= Date.now();   // 같은 결과를 다시 그릴 때는 보여 주지 않음
-  const best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
-  const t = best && FX_T[best.gr]; if(!t) return '';
-  const c = CARD[best.id], k = c.kind === 'p' ? 'pitch' : 'bat', L = LETTER[c.letter] || LETTER.C;
-  const vid = clFxVid(k) ? FX_VID[k][t] : null;
-  return `<div class="cl-fx fx-${t} fx-${k}${vid ? ' fx-vid' : ''}" style="--gc:${L.color}${vid ? `;--d:${vid[0]}s;--hit:${vid[1]}s` : ''}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="등장 장면 건너뛰기">
-    <span class="fx-rays" aria-hidden="true"></span><span class="fx-ground" aria-hidden="true"></span>${clFig(c.kind)}<span class="fx-ball" aria-hidden="true"></span><span class="fx-trail" aria-hidden="true"></span>
-    ${vid ? `<video class="cl-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" onplaying="clFxVidGo(this)" onerror="clFxVidBad(this)"></video>`
-      : `<img class="cl-gif" src="img/fx/${k}-${t}.gif" alt="" onerror="this.remove()">`}
-    <b class="fx-ltr" aria-hidden="true">${esc(c.letter)}</b><span class="fx-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}" aria-hidden="true"></span><span class="fx-name">${esc(c.name)}</span><small class="fx-skip">누르면 넘어갑니다</small></div>`;
+function rvCnt(){ const n = RV.res.cards.length, el = RV.root && RV.root.querySelector('.rv-cnt'); if(el) el.textContent = n > 1 ? `${Math.min(RV.i + 1, n)} / ${n}` : ''; }
+// 다음 카드로 (건너뛰는 중이면 S·SS만 보여 주고 나머지는 바로 뒤집음)
+function rvCard(){
+  if(!RV.res) return; rvClear();
+  const L = RV.res.cards;
+  if(RV.skip) while(RV.i < L.length && !RV_BIG(L[RV.i].gr)){ rvShow(RV.i, true); RV.i++; }
+  RV.res.rv.i = RV.i;
+  if(RV.i >= L.length || !rvAlive()){ rvEnd(); return; }
+  rvCnt();
+  const x = L[RV.i], c = CARD[x.id], i = RV.i, Lt = LETTER[c.letter] || LETTER.C, t = FX_T[x.gr], k = c.kind === 'p' ? 'pitch' : 'bat';
+  const vid = t && clFxVid(k) ? FX_VID[k][t] : null;
+  const sg = c.sign ? `<span class="rv-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span><i class="rv-sg">${c.sign === '-' ? '−' : '+'}</i>` : '';
+  const stage = RV.root.querySelector('.rv-stage');
+  stage.innerHTML = `<div class="rv-card g-${c.letter} ${t ? 'rv-' + t : 'rv-n'}" style="--gc:${Lt.color}">
+    <span class="rv-bg"></span><span class="rv-rays"></span>
+    ${vid ? `<video class="rv-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>` : `<span class="rv-back"></span>`}
+    <span class="rv-flash"></span>
+    <div class="rv-cen"><span class="rv-g"><b class="rv-ltr">${esc(c.letter)}</b><span class="rv-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${sg}</span>
+      <span class="rv-nm"><b>${esc(c.name)}</b><small>${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}${x.dup ? ' · 같은 카드' : ''}</small></span></div></div>`;
+  const el = stage.firstElementChild, big = RV_BIG(x.gr), hold = big ? 1.0 : t ? .75 : .55;
+  RV.busy = 'lead';
+  const flash = () => {
+    if(RV.i !== i || el.dataset.f) return; el.dataset.f = 1; RV.busy = 'show';
+    el.classList.add('p-flash');
+    rvAt(.3, () => el.classList.add('p-grade'));
+    rvAt(.3 + hold, () => el.classList.add('p-name'));
+    rvAt(.3 + hold + (big ? 1.3 : .9), () => rvFly(el, i));
+  };
+  if(vid){
+    const v = el.querySelector('video'), hit = vid[1];
+    if(RV.skip) v.currentTime = Math.max(0, hit - 1.2);   // 건너뛸 때 S·SS: 번쩍 조금 전부터
+    let ok = false;
+    const tick = () => { if(RV.i !== i || !el.isConnected) return; if(v.currentTime > 0.05) ok = true; if(v.ended || v.currentTime >= hit - .08) flash(); else requestAnimationFrame(tick); };
+    const p = v.play && v.play(); if(p && p.catch) p.catch(() => {});
+    requestAnimationFrame(tick);
+    rvAt(2.5, () => { if(!ok && !el.dataset.f){ v.remove(); el.classList.add('novid'); flash(); } });   // 영상을 못 틀면 바로 번쩍
+  } else rvAt(big ? .9 : .5, flash);
 }
-const FX_DUR = { a:1.4, s:2.8, ss:3.6 }, OPEN_DUR = 1.5;
+// 등급·이름이 작아지며 그 카드 자리로 들어감 → 카드가 뒤집힘 → 다음 카드
+function rvFly(el, i){
+  if(RV.i !== i) return; RV.busy = 'fly'; RV.flyI = i;
+  const cen = el.querySelector('.rv-cen'), slot = rvSlot(i), r0 = cen.getBoundingClientRect();
+  el.classList.add('p-fly');
+  if(slot){ const r = slot.getBoundingClientRect(), sc = Math.max(.08, Math.min(r.width / r0.width, r.height / r0.height));
+    cen.style.transform = `translate(${(r.left + r.width / 2) - (r0.left + r0.width / 2)}px, ${(r.top + r.height / 2) - (r0.top + r0.height / 2)}px) scale(${sc})`; }
+  rvAt(.42, () => { rvShow(i); RV.i = i + 1; RV.res.rv.i = RV.i; });
+  rvAt(.7, rvCard);
+}
+// 화면을 누름: 여는 장면이면 첫 카드로, 카드 장면이면 그 카드만 바로 뒤집고 다음 카드로
+function rvTap(){
+  if(!RV.res) return;
+  if(RV.busy === 'open'){ rvCard(); return; }
+  if(RV.busy === 'fly'){ rvClear(); rvShow(RV.flyI, true); RV.i = RV.flyI + 1; RV.res.rv.i = RV.i; rvCard(); return; }   // 들어가는 중이면 바로 다음 카드
+  rvClear(); rvShow(RV.i, true); RV.i++; RV.res.rv.i = RV.i; rvCard();
+}
+function rvSkipAll(){
+  if(!RV.res) return; RV.skip = true;
+  const L = RV.res.cards, cur = L[RV.i];
+  if(RV.busy === 'open' || !cur){ rvCard(); return; }
+  if(RV_BIG(cur.gr)) return;   // 지금 S·SS를 보는 중이면 끝까지 보여 줌 (그다음부터 건너뜀)
+  rvClear(); rvShow(RV.i, true); RV.i++; rvCard();
+}
 function clRevealSkin(S){
   const L = S.cards || [], one = L.length === 1, res = CU.res || {};
-  const sorted = one ? L : L.slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr));
   const lines = (S.say || []).slice(one ? 1 : 0, one ? 3 : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
-  const first = !(res.fxAt && Date.now() - res.fxAt > 400);
-  const fx = clFxHTML(res), best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
-  const vid = !!fx && clFxVid(CARD[best.id].kind === 'p' ? 'pitch' : 'bat'), ft = fx ? (vid ? FX_VID[CARD[best.id].kind === 'p' ? 'pitch' : 'bat'][FX_T[best.gr]][1] + FX_HOLD : FX_DUR[FX_T[best.gr]]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
-  // 처음 그릴 때만: 카드팩이 흔들리다 터짐(img/fx/pack-open.webp, 1.6초) → 등급 장면 → 카드가 뒷면에서 앞면으로 뒤집힘
-  const open = first ? `<div class="cl-open p-${pk}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="카드팩 여는 장면 건너뛰기"><img src="img/fx/pack-open.webp?${res.fxAt || ''}" alt="" onerror="this.remove()"><small class="fx-skip">누르면 넘어갑니다</small></div>` : '';
-  if(first && fx) setTimeout(() => { const h = document.querySelector('#skBody .cl-fxhost'); if(h && !h.dataset.done && CU.res === res && res.fxAt > 1){ h.dataset.done = 1; h.innerHTML = fx;
-    const v = h.querySelector('.cl-vid'); if(v){ const p = v.play && v.play(); if(p && p.catch) p.catch(() => clFxVidBad(v)); setTimeout(() => { if(v.isConnected && !v.closest('.go')) clFxVidBad(v); }, 2500); } } }, OPEN_DUR * 1000);
-  // 영상 장면: 카드는 장면이 끝날 때(clFxEnd) 뒤집힘. 무슨 일이 있어도 너무 오래 기다리지 않게 한 번 더 풀어 줌
-  const wait = first && vid;
-  if(wait) setTimeout(clRevGo, (OPEN_DUR + ft + 6) * 1000);
-  const d0 = first && !wait ? OPEN_DUR + ft : 0;
-  return `${open}<div class="cl-fxhost"></div><div class="cl-rev${one ? ' one' : ''}${wait ? ' wait' : ''}">${sorted.map((x, i) => clCardHTML(x.id, { flip:true, i, d0, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
+  // 처음 그릴 때만 한 장씩 공개 (같은 결과를 나중에 다시 열면 모두 보인 채로)
+  if(!res.rv) res.rv = { i:0, done:[], end: clStill() || !L.length || !!(res.fxAt && Date.now() - res.fxAt > 400) };
+  res.fxAt ||= Date.now();
+  const st = res.rv, run = !st.end;
+  if(run) setTimeout(() => { if(CU.res === res && !res.rv.end) rvStart(res); }, 0);
+  return `<div class="cl-rev${one ? ' one' : ''}">${L.map((x, i) => clCardHTML(x.id, { flip: run && !st.done.includes(i), hold: run && !st.done.includes(i), di:i, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
     <div class="cl-note">${lines}</div>
     ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), 'again', CU.free ? '다음 카드팩' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : '뽑기 화면']])}`;
 }
@@ -185,9 +227,19 @@ function clUpSkin(S){
         ${msg ? `<div class="cl-upmsg">${msg}</div>` : ''}</div></div>
     <div class="cl-tools">${clTool(clOpt(S, 'upm'), 'enh', '재료로', `같은 카드 1장`)}${clTool(clOpt(S, 'upc'), 'enh', '코인으로', `${upCost(id)}코인`)}${clTool(clOpt(S, 'back'), 'back', '카드로', '')}</div>`;
 }
+// 같은 카드: 카드 크게 + 큰 그림 단추 두 개(강화 재료 · 코인) + 남은 카드 한꺼번에 (12-23 사용자: 목록식 말고 예쁘게)
 function clDupSkin(S){
-  const id = S.card; if(!CARD[id]) return null;
-  return `<div class="cl-one">${clCardHTML(id, { big:true, dup:true })}</div>${menuOpts({ ...S, card:undefined })}`;
+  const id = S.card, c = CARD[id]; if(!c) return null;
+  const o = CLUB.cards[id] || {}, n = (CLUB.pendDup || []).length, op = k => (S.opts || []).find(x => x.n === k && !x.hide);
+  const coinI = '<img class="cl-dci" src="img/coin.webp" alt="" aria-hidden="true">';
+  const big = (x, ico, t, sub, cls) => x ? `<button type="button" class="cl-db ${cls}" data-sk="opt" data-n="${x.n}" aria-label="${esc(x.t + (x.s ? '. ' + x.s : ''))}">${ico}<b>${esc(t)}</b><small>${esc(sub)}</small></button>` : '';
+  const sm = (x, ico, t) => x ? `<button type="button" class="cl-ds" data-sk="opt" data-n="${x.n}" aria-label="${esc(x.t + (x.s ? '. ' + x.s : ''))}">${ico}<b>${esc(t)}</b></button>` : '';
+  const allCoin = (CLUB.pendDup || []).reduce((t, x) => t + (CARD[x] ? GRADE[CARD[x].gr].dupe : 0), 0);
+  return `<div class="cl-dupw" style="--gc:${(LETTER[c.letter] || LETTER.C).color}">
+    <div class="cl-dcard">${clCardHTML(id, { big:true })}</div>
+    <div class="cl-dside"><p class="cl-dq"><b>같은 카드가 나왔습니다</b>${n > 1 ? `<small>남은 같은 카드 ${n}장</small>` : ''}</p>
+      <div class="cl-dact">${big(op(1), hubIco('enh'), '강화 재료로', `재료 ${o.mat || 0}개 · 강화 ${o.lv || 0}단계`, 'k')}${big(op(2), coinI, '코인으로', `${GRADE[c.gr].dupe}코인 받기`, 'c')}</div>
+      ${op(3) || op(4) ? `<div class="cl-dall">${sm(op(3), hubIco('enh'), `모두 재료로`)}${sm(op(4), coinI, `모두 ${allCoin}코인`)}</div>` : ''}</div></div>`;
 }
 function clFirstSkin(S){
   const left = CLUB ? CLUB.free || 0 : 0, used = FREE_PACKS - left, op = clOpt(S, 'open');
