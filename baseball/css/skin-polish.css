@@ -470,3 +470,4 @@ html[data-fs="3"].skin .mx-top .clc.mini .clc-nm{ font-size:.55rem; }
   html.skin .cl-upc .clc.leg .clc-rib span::before{ content:none; }
   html.skin .cl-upc .clc-rib{ left:4%; right:4%; padding:2px 4px; }
 }
+html[data-fs="3"].skin .mx-top .clc-tr{ display:none; }
