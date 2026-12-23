@@ -1415,7 +1415,7 @@ function spTrainScreen(msg){
   ensureGrowth(L, p);
   const cap = k => Math.min(potCap(k), p.pot[k] ?? 99);
   return { kind:'sg-up', title:'능력치 올리기', q:`능력 포인트 ${s.sp}. 어떤 능력을 올릴까요?`, say: msg,
-    note:['능력 포인트는 나이나 피로와 상관없이 한 번에 1씩 올립니다. 다만 선수마다 정해진 한계는 넘지 못합니다.', '훈련으로 오르는 성장 점수는 한계에 가까울수록 천천히 쌓입니다. 그래서 높은 능력치일수록 훈련보다 포인트가 쓸모 있습니다.'],
+    note:[`남은 능력 포인트 ${s.sp}.`, '능력 포인트는 나이나 피로와 상관없이 한 번에 1씩 올립니다. 다만 선수마다 정해진 한계는 넘지 못합니다.', '훈련으로 오르는 성장 점수는 한계에 가까울수록 천천히 쌓입니다. 그래서 높은 능력치일수록 훈련보다 포인트가 쓸모 있습니다.'],
     back: v => go(sagaMenu, v), opts:[
     ...statKeys(p).map((k, i) => ({ n: i + 1, stat:k, t: ABIL_NAME[k], s: p[k] >= cap(k) ? `지금 ${p[k]}, 한계에 닿음` : `지금 ${p[k]}, 한계 ${cap(k)}`, act: () => {
       if(s.sp < 1){ stay('능력 포인트가 모자랍니다.'); return; }
