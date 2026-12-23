@@ -33,7 +33,7 @@ const teamLabel = k => { const t = teamInfo(k); return `${t.name} (${STYLES[t.st
 // 지난번 설정으로 바로 시작: 혼자·둘이 하기·관전마다 마지막으로 시작한 경기 설정을 기기에 저장 (차례로 묻는 화면을 건너뜀)
 const LAST_KEYS = ['mode', 'unit', 'a', 'b', 'first', 'innings', 'diff'];
 function saveLastNew(){ if(!['1p', '2p', 'watch'].includes(NEW.kind)) return; const all = ls.get('bb_lastnew', {}); all[NEW.kind] = Object.fromEntries(LAST_KEYS.map(k => [k, NEW[k]])); ls.set('bb_lastnew', all); }
-function lastNew(){ const x = (ls.get('bb_lastnew', {}) || {})[NEW.kind]; if(!x || !MODE_NAME[x.mode]) return null; if([x.a, x.b].some(k => !k || (k === 'center' && typeof CENTER !== 'undefined' && !CENTER))) return null; return x; }   // 지운 우리 센터 팀이면 쓰지 않음
+function lastNew(){ const x = (ls.get('bb_lastnew', {}) || {})[NEW.kind]; if(!x || !MODE_NAME[x.mode]) return null; if([x.a, x.b].some(k => !k || (k === 'center' && typeof CENTER !== 'undefined' && !CENTER) || (k === 'club' && (typeof CLUB === 'undefined' || !CLUB)))) return null; return x; }   // 지운 우리 센터 팀이면 쓰지 않음
 function lastNewText(x){ return `${MODE_NAME[x.mode]}${x.mode === 'simple' ? (x.unit === 'pa' ? ' 타석 한 번에' : ' 공 하나씩') : ''}, ${x.innings}이닝, ${teamInfo(x.a).name} 대 ${teamInfo(x.b).name}`; }
 function modeScreen(){
   const last = NEW.kind === 'league' || NEW.kind === 'online' ? null : lastNew();
@@ -58,14 +58,15 @@ function teamScreen(which, page = 0){
           : (which ? '홈 팀을 고르세요.' : '원정 팀을 고르세요.');
   const taken = which ? NEW.a : null;
   // 우리 센터 팀(만들었으면)은 맨 앞에. 온라인 대전은 상대 기기에 팀 자료가 없어서 빼고, 리그·육성에서는 손잡다 핸즈 자리에 들어감
-  const list = [...(CENTER && NEW.kind !== 'online' ? [centerInfo()] : []), ...TEAMS].filter(t => t.key !== taken);
+  const clubOk = NEW.kind === 'league' && !which && typeof CLUB !== 'undefined' && CLUB && typeof clubReady === 'function' && clubReady();   // 리그: 내 구단(KBO 선수 카드)으로도 뜀
+  const list = [...(clubOk ? [clubInfo()] : []), ...(CENTER && NEW.kind !== 'online' ? [centerInfo()] : []), ...TEAMS].filter(t => t.key !== taken);
   let set = (k, v) => {
     if(NEW.quick){ if(which) NEW.b = k; else { NEW.a = k; if(NEW.b === k) NEW.b = null; } go(matchSetupScreen, v); return; }   // 한 화면 경기 설정에서 팀만 바꿈
     if(which){ NEW.b = k; go(NEW.kind === 'watch' ? inningsScreen : sideScreen, v); }
     else { NEW.a = k; go(NEW.kind === 'league' ? leagueLenScreen : NEW.kind === 'career' ? careerLenScreen : () => teamScreen(1), v); }
   };
   // 10팀이라 한 쪽에 8팀씩: 9번은 다음 쪽 / 앞 쪽
-  const desc = t => `${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}: ${parkInfo(t.key).desc}`;
+  const desc = t => t.key === 'club' ? '내 구단 (KBO 선수 카드). 리그를 만들 때의 편성으로 시즌을 치릅니다.' : `${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}: ${parkInfo(t.key).desc}`;
   // 화면 보며 하기: 한 화면에 모든 팀 (번호 키는 1~9, 그 뒤는 눌러서)
   if(VIEW.gfx){
     // 화면 보며 하기: 팀을 눌러 고른 뒤(TSEL) 아래의 "이 팀으로"를 눌러야 정해짐. 번호 키는 바로 정함
@@ -522,6 +523,17 @@ voiceUI();
     // ts=1.3: 휴대폰의 글꼴 크기 설정처럼 화면 글자를 모두 그 배율로 키워 봄
     const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
     if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
+  } catch(e){ console.error(e); } }, 600));
+  // scr=run: 육성 선수(타자)가 1루에 나가 있는 2군 경기 화면 / scr=up: 능력치 올리기 화면 (능력 포인트 3). 육성 저장을 덮으므로 test=1과 함께 씀
+  if(/[?&]scr=(run|up)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    LSRC = 'career'; NEW.mode = 'simple'; NEW.len = 18; NEW.a = TEAMS[0].key;
+    Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG());
+    const L = LG(), p = myP(L); p.spd = 72; p.con = 95;
+    if(/[?&]scr=up/.test(q)){ spGive(L, 3, '시험'); saveLeague(); go(spTrainScreen, 'click'); return; }
+    careerMinorPlay('click');
+    const T = G.teams[G.focusTeam], i = T.bat.findIndex(b => b.id === G.focus); G.bases = [i, null, null]; G.outs = 1; G.top = G.focusTeam === 0; T.bi = (i + 1) % 9; G.pa++;
+    gameNext('click', { lines:[{ s:'시험: 내 선수를 1루에 두었습니다.', k:'i' }], fx:[] });
   } catch(e){ console.error(e); } }, 600));
   // scr=fx&g=L|E|R(&k=p|b): 그 등급 카드 1장을 뽑은 것처럼 등장 장면을 바로 띄움 (투수는 영상 장면)
   if(/[?&]scr=fx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {

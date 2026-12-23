@@ -15,11 +15,12 @@ function leaguePlayer(p, role){
   return q;
 }
 // 예전에 만든 리그를 불러올 때 빠진 값 채우기
-function leagueFix(L){ Object.values(L.teams).forEach(T => allPlayers(T).forEach(p => giveAge(L, p))); }
+function leagueFix(L){ Object.values(L.teams).forEach(T => allPlayers(T).forEach(p => giveAge(L, p))); if(L.clubInfo && typeof TEAM_EXTRA !== 'undefined' && !TEAM_EXTRA.club) TEAM_EXTRA.club = L.clubInfo; }   // 내 구단을 지웠어도 리그에서는 그때 이름·색으로
 // 처음 만든 리그의 선수 나이: 21~34세
 function giveAge(L, p){ if(!p.age) p.age = 21 + Math.floor(rnd(L) * 14); }
 function leagueTeam(L, key){
   if(key === 'center' && CENTER) return leagueCenterTeam(L);
+  if(key === 'club' && typeof CLUB !== 'undefined' && CLUB) return leagueClubTeam(L);
   const S = STYLES[teamInfo(key).style];
   const bat = bestOrder([...Array(9)].map((_, i) => leaguePlayer(makeBatter(L, S, i, 0))));
   const bench = BENCH_ROLES.map(b => leaguePlayer(makeBench(L, S, b, 0)));
@@ -45,13 +46,30 @@ function leagueCenterTeam(L){
   allPlayers(T).forEach(p => giveAge(L, p));
   return T;
 }
-// 리그에 드는 팀: 우리 센터 팀으로 하면 손잡다 핸즈 자리에 들어감
-const leagueKeys = my => TEAMS.map(t => t.key === 'star' && my === 'center' ? 'center' : t.key);
+// 내 구단의 리그 명단 (12-23): 편성 화면의 타순 9명·후보·투수 5명(KBO 선수 카드)으로, 모자라는 선발·불펜·벤치는 컴퓨터가 채움
+//   리그를 만들 때의 명단과 능력치로 시즌을 치름 (센터 팀과 같은 방식)
+function leagueClubTeam(L){
+  const r = clubRoster('club').R, S = STYLES.balance;
+  const bat = r.bat.map((c, i) => leaguePlayer({ ...makeBatter(L, S, i, 0), ...c }));
+  const bench = BENCH_ROLES.map((b, i) => leaguePlayer(r.bench[i] ? { ...makeBench(L, S, b, 0), ...r.bench[i], role: b.role || r.bench[i].role } : makeBench(L, S, b, 0)));
+  const ps = r.pit.map((c, i) => ({ c, st: i === 0 || c.starter }));
+  const sp = ps.filter(x => x.st).map(x => leaguePlayer({ ...makePitcher(L, S, true, 0), ...x.c, starter:true }, '선발'));
+  while(sp.length < 5) sp.push(leaguePlayer(makePitcher(L, S, true, 0), '선발'));
+  const rp = ps.filter(x => !x.st).map((x, i) => leaguePlayer({ ...makePitcher(L, S, false, 0), ...x.c, starter:false }, i === 0 ? '마무리' : '불펜'));
+  while(rp.length < 6) rp.push(leaguePlayer(makePitcher(L, S, false, 0), '불펜'));
+  if(!rp.some(p => p.role === '마무리')) rp[0].role = '마무리';
+  const T = { key:'club', bat, bench, sp: sp.slice(0, 5), rp: rp.slice(0, 6), rot:0, w:0, l:0, d:0, rs:0, ra:0, last:[] };
+  allPlayers(T).forEach(p => giveAge(L, p));
+  return T;
+}
+// 리그에 드는 팀: 우리 센터 팀이나 내 구단으로 하면 손잡다 핸즈 자리에 들어감
+const leagueKeys = my => TEAMS.map(t => t.key === 'star' && (my === 'center' || my === 'club') ? my : t.key);
 // o: { my:내 팀, len:팀당 경기 수, mode, unit, inn:이닝, seed }
 function leagueNew(o){
   const L = { v:1, rng: (o.seed >>> 0) || 1, names:[], season:1, my:o.my, len:o.len, mode:o.mode, unit:o.unit || 'pitch', inn:o.inn || 9,
     day:0, phase:'season', teams:{}, sched:[], post:null, awards:null, champ:null, news:[] };
   leagueKeys(o.my).forEach(k => { L.teams[k] = leagueTeam(L, k); });
+  if(o.my === 'club' && typeof clubInfo === 'function' && typeof CLUB !== 'undefined' && CLUB) L.clubInfo = clubInfo();
   L.sched = makeSchedule(L);
   return L;
 }

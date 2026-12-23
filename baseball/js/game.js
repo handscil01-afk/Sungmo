@@ -170,13 +170,15 @@ function gameNext(via, res){
     gameNext(via, { lines: [...(res ? res.lines : []), ...keep], fx: more.fx, events: more.events });
     return;
   }
+  // 선수 육성: 내 선수가 주자로 나가 있고 다음 베이스가 비었으면 도루할지 물음 (타석마다 한 번)
+  if(myRunBase() != null){ go(runnerScreen, via, lines); return; }
   // 선수 육성: 내 선수 차례가 올 때까지 빠르게 진행하고, 점수가 난 장면과 이닝 소식만 읽어 줌
   // 건너뛴 장면의 소리는 내지 않고, '내 차례까지 넘어갔다'는 알림과 지금 상황만 알려 줌 (그림 모드는 카드)
   if(G.focus && !needs(off) && !needs(def)){
     const snap = typeof snapOf === 'function' ? snapOf(G) : null, from = `${G.inning}회${G.top ? '초' : '말'} ${G.outs}아웃`;
     const myFx = (res && res.skip ? res.skip.fx : res && res.fx) || [], myEv = (res && res.skip ? res.skip.events : res && res.events) || [];
     const runs0 = G.teams.map(runsOf);
-    const more = runSteps(() => needs(batIdx(G)) || needs(1 - batIdx(G)) || G.over);
+    const more = runSteps(() => needs(batIdx(G)) || needs(1 - batIdx(G)) || G.over || myRunBase() != null);
     const scored = G.teams.map((T, i) => runsOf(T) - runs0[i]);
     const big = more.lines.filter(l => l.k === 'i' && /대기록|교체/.test(l.s));
     const sum = G.over ? [{ s:`내 차례 없이 경기가 끝까지 진행되었습니다.`, k:'c' }] : [
@@ -192,6 +194,20 @@ function gameNext(via, res){
   if(twoP() && GS.holder !== turn){ go(() => handoffScreen(turn), via, lines); return; }
   GS.holder = turn;
   go(turn === def ? defMain : offMain, via, lines);
+}
+// 선수 육성에서 내 선수가 도루할 수 있는 베이스(0·1). 이번 타석에 이미 물었으면 없음
+function myRunBase(){
+  if(!G.focus || G.over || G.review || G.pendingThrow || G.pre || G.focusTeam == null || batIdx(G) !== G.focusTeam || G.outs >= 3) return null;
+  const T = G.teams[G.focusTeam], k = stealCands(G).find(f => (f === 0 || f === 1) && G.bases[f] != null && T.bat[G.bases[f]].id === G.focus);
+  return k == null || G.runAsk === `${G.pa}-${k}` ? null : k;
+}
+function runnerScreen(){
+  const k = myRunBase(), T = G.teams[G.focusTeam], R = T.bat[G.bases[k]];
+  const later = v => { G.runAsk = `${G.pa}-${k}`; gameNext(v, { lines:[{ s:'이번 타석은 그대로 베이스에 있습니다.', k:'c' }], fx:[] }); };
+  return { board:true, q:`${k + 1}루 주자입니다. ${k + 2}루로 뛸까요?`, opts:[
+    { n:1, t:`${k + 2}루 도루`, s:`스피드 ${R.spd}. 실패하면 아웃입니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
+    { n:2, t:'그대로 있기', s:'이번 타석에는 다시 묻지 않습니다.', act: later },
+  ] };
 }
 function autoDone(){
   const a = GS.auto; if(!a) return true;
@@ -450,7 +466,7 @@ function doPick(base, v){
 }
 // 도루: 갈 수 있는 주자가 여럿이면(더블 스틸·홈스틸 포함) 고름. go(fn)으로 고른 값을 넘김
 function stealOpt(n, sub, fn){
-  const c = stealCands(G);
+  const c = G.focus ? [] : stealCands(G);   // 선수 육성: 내 선수가 치는 동안 다른 주자를 뛰게 하지 않음 (내가 주자일 때 따로 물음)
   return { n, t:'도루', hide: !c.length, s: c.length === 1 ? `${stealLabel(G, c[0])}. ${sub}` : `주자 가운데 누구를 뛰게 할지 고릅니다. ${sub}`,
     act: v => c.length === 1 ? fn(c[0], v) : go(() => stealScreen(fn), v) };
 }

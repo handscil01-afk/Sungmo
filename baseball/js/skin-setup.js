@@ -14,14 +14,14 @@ function suTeams(keys, cur, key = 'a'){
 // 고른 팀 소개 한 줄 카드
 function suTeamCard(k, lab){
   const T = teamInfo(k), P = parkInfo(k);
-  return `<div class="su-tcard" style="--tc:${T.color}">${emb(T, 'big')}<span><small>${esc(lab)}</small><b>${esc(T.name)}</b><em>${esc(STYLES[T.style].name)} · ${esc(P.name)}</em></span></div>`;
+  return `<div class="su-tcard" style="--tc:${T.color}">${emb(T, 'big')}<span><small>${esc(lab)}</small><b>${esc(T.name)}</b><em>${k === 'club' ? '내 구단 · KBO 선수 카드' : `${esc(STYLES[T.style].name)} · ${esc(P.name)}`}</em></span></div>`;
 }
 
 /* ---------- 리그 만들기 ---------- */
 function lgSetupSkin(S){
   const mi = lgModeIdx();
   return `<div class="su-l">${suTeamCard(NEW.a, '내 팀')}
-    ${suTeams(suKeys(true), NEW.a)}
+    ${suTeams(S.keys || suKeys(true), NEW.a)}
     ${suGo(suOpt(S, 'start'), `${teamInfo(NEW.a).short} · ${NEW.len}경기 · ${NEW.inn}이닝`)}</div>
     <div class="su-r"><div class="su panel">
       ${suSeg('시즌 길이 (팀당)', 'len', [18, 36, 72, 144].map(n => [n, n + '경기']), NEW.len)}
@@ -81,7 +81,7 @@ function wz3Skin(S){
   const types = NEWC.pit ? PIT_TYPES : BAT_TYPES;
   return `<div class="su-l">${wzSteps(3)}
     ${suTeamCard(NEW.a, '입단할 팀')}
-    ${suTeams(suKeys(true), NEW.a)}</div>
+    ${suTeams(S.keys || suKeys(true), NEW.a)}</div>
     <div class="su-r"><div class="su panel">
       ${suSeg('시즌 길이 (팀당)', 'len', [18, 36, 72, 144].map(n => [n, n + '경기']), NEW.len)}
       ${suSeg('내 차례 방식', 'mode', [['detail', '정밀', '공마다 고르기'], ['simple', '간단', '주사위로 빠르게']], NEW.mode)}
