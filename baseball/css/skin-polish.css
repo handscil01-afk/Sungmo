@@ -293,3 +293,18 @@ html[data-fs="3"].skin .tw-ch .emb.tw{ width:3.2rem; height:3.2rem; }
 /* 시즌·연도·레전드 팩 새 그림: 칸 안에서 더 크게 */
 html.skin .cl-xpk img{ height:3.6rem; filter:drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
 html[data-fs="3"].skin .cl-xpk img{ height:2.8rem; }
+/* 편성 야구장: 자리 카드 크기를 글씨 크기와 상관없이 야구장 너비에 맞춤 (큰 글씨에서 잘리거나 서로 가리지 않게) */
+html.skin .cl-field .cl-tok{ min-height:0; height:min(3.3rem, 17cqw); min-width:min(20cqw, 5.2rem); max-width:min(27cqw, 7rem); padding:3px 3px 3px; gap:1px; }
+html.skin .cl-field .cl-tok .lt-no{ width:min(1.05rem, 5.2cqw); height:min(1.05rem, 5.2cqw); left:-5px; top:-5px; font-size:min(.62rem, 3.2cqw); }
+html.skin .cl-field .cl-tok .lt-g{ width:min(1.2rem, 5.6cqw); height:min(1.2rem, 5.6cqw); right:-5px; top:-5px; }
+html.skin .cl-field .cl-tok .lt-g.lg{ right:-6px; top:-6px; }
+html.skin .cl-field .cl-tok .lt-g.lg .lt-l{ font-size:min(.58rem, 2.8cqw); }
+/* 도감 목록 줄: 칸을 꽉 채우고 간격을 고르게 */
+html.skin .dx-rows{ gap:8px; }
+html.skin .dx-rows .dx-row{ height:100%; max-height:5.6rem; gap:10px; padding:6px 10px; }
+html.skin .dx-rows .dx-gr{ width:2.5rem; height:2.5rem; font-size:.95rem; border-radius:12px; }
+html.skin .dx-rows .dx-nm{ gap:2px; }
+html.skin .dx-rows .dx-nm b{ font-size:1rem; }
+html[data-fs="3"].skin .dx-rows .dx-row{ gap:6px; padding:5px 7px; }
+html[data-fs="3"].skin .dx-rows .dx-gr{ width:2rem; height:2rem; font-size:.72rem; }
+html[data-fs="3"].skin .dx-rows .dx-nm b{ font-size:.86rem; }

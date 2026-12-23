@@ -275,7 +275,7 @@ function clFirstSkin(S){
     ${clBtns([[op, 'shop', '카드팩 열기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'make'), 'list', '명단 만들기'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
 }
 /* ---------- 편성: 위는 경기장(빈 카드 자리), 아래는 카드 목록. 카드를 위로 끌어 자리에 놓거나, 카드를 누르고 자리를 누름 ---------- */
-const FIELD_XY = { C:[50, 87], '1B':[76, 60], '2B':[63, 41], SS:[37, 41], '3B':[24, 60], LF:[16, 24], CF:[50, 13], RF:[84, 24], DH:[85, 87] };
+const FIELD_XY = { C:[50, 87], '1B':[78, 62], '2B':[64, 37.5], SS:[36, 37.5], '3B':[22, 62], LF:[15, 16], CF:[50, 13], RF:[85, 16], DH:[85, 87] };   // 네 줄(외야·키스톤·코너와 선발·포수)로 나눠 큰 글씨에서도 겹치지 않게
 function clTok(slot, id, label, o = {}){
   const c = CARD[id], sel = CU.lslot === slot, lv = c && CLUB.cards[id] ? CLUB.cards[id].lv : 0;
   const L = c ? LETTER[c.letter] || LETTER.C : null;
