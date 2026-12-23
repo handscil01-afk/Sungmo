@@ -419,3 +419,6 @@ html.skin .mx-run{ background:linear-gradient(180deg, #ffd76a, #f59e0b); color:#
 html[data-fs="3"].skin .mx-top.up .mx-tc{ width:3rem; } html[data-fs="3"].skin .mx-sum b{ font-size:.78rem; } html[data-fs="3"].skin .mx-sum p{ font-size:.62rem; }
 html[data-fs="3"].skin .mx-slot{ width:2.5rem; } html[data-fs="3"].skin .mx-slots{ min-height:3.7rem; }
 html[data-fs="3"].skin .mx-tools .cl-tb b{ font-size:.7rem; } html[data-fs="3"].skin .mx-tools .cl-tb small{ font-size:.54rem; } html[data-fs="3"].skin .mx-tools .cl-tb .gico{ width:24px; height:24px; }
+html.skin .mx-gal{ align-content:center; gap:6px 6px; }
+html.skin .mx-slots{ min-height:5rem; } html.skin .mx-slot{ width:3.5rem; }
+html[data-fs="3"].skin .mx-slots{ min-height:4.2rem; } html[data-fs="3"].skin .mx-slot{ width:2.9rem; }

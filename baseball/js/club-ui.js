@@ -445,7 +445,7 @@ function matScreen(){
   const head = up ? `${tc.name} 카드를 다른 카드로 강화합니다. 강화 한 번에 ${P.need}코인 값이 들고, 고른 카드 값 ${P.v}${P.coin ? `, 모자란 ${P.coin}코인은 코인으로 냅니다` : '로 충분합니다'}.`
     : `카드 합성: ${SYN_NAME[M.g]}등급 ${MATX.synN}장을 넣으면 ${rate}% 확률로 ${M.g === 'L' ? '레전드' : SYN_NAME[SYN_TO[M.g]] + '등급'} 카드가 나옵니다. ${n}장 골랐습니다.`;
   const set = (k, v) => { if(k === 'g' && SYN_TO[v] && v !== M.g){ M.g = v; M.sel = {}; M.page = 0; } };
-  return { kind:'cl-mat', set, mode:M.mode, target:M.target, g:M.g, rate, plan:P, ready, n, items, picked,
+  return { kind:'cl-mat', skTitle: up ? '다른 카드로 강화' : '카드 합성', set, mode:M.mode, target:M.target, g:M.g, rate, plan:P, ready, n, items, picked,
     cards: show.map(id => ({ id, k: M.sel[id] || 0, av: matAvail(id, mxTarget(M)) })), pg, pages, empty: !all.length,
     q: `${head}${all.length ? '' : up ? ' 재료로 쓸 수 있는 카드가 없습니다.' : ` 넣을 수 있는 ${SYN_NAME[M.g]}등급 카드가 없습니다.`}`,
     back: v => go(up ? upScreen : cardsScreen, v),
