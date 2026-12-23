@@ -331,7 +331,9 @@ const many = CARD_SEASON.length; ok(Math.ceil(many / YR_PER) >= 1, '쪽 넘기�
     ok(k > 0 && !CU.mx.sel[hi] && matVal(CU.mx.sel, t2) >= upCost(t2) && matVal(CU.mx.sel, t2) - upCost(t2) < 300, `알아서 고르기 ${k}장, 강화한 카드 빼고 필요한 만큼`);
     const sc = matScreen(); ok(sc.kind === 'cl-mat' && new Set(sc.opts.map(o => o.n)).size === sc.opts.length && sc.opts.some(o => o.key === 'run' && !o.hide), '재료 강화 화면: 단추 번호 겹침 없음, 강화하기 보임');
     dlg = null; mxConfirm(CU.mx); ok(dlg && dlg.lines.some(l => /사라지는 카드/.test(l)) && dlg.lines.some(l => /되돌릴 수 없/.test(l)), '쓰기 전에 사라질 카드를 보여 주고 물음');
-    mxTap(CU.mx, Object.keys(CU.mx.sel)[0]); ok(true, '누르면 빼기'); }
+    mxTap(CU.mx, Object.keys(CU.mx.sel)[0]); ok(true, '누르면 빼기');
+    const hs = giveN('E', 1)[0]; CU.mx.sel[hs] = 1; CLUB.cards[hs].lv = 2; dlg = null; mxConfirm(CU.mx);
+    ok(dlg && dlg.lines.some(l => /높은 등급 카드가 들어 있습니다/.test(l) && l.includes(CARD[hs].name)) && dlg.lines.some(l => /강화한 카드가 들어 있습니다/.test(l)), `S등급·강화한 카드를 넣으면 확인 창에 따로 알림: ${dlg && dlg.lines.slice(0, 3).join(' / ')}`); delete CU.mx.sel[hs]; }
   // 합성 확률
   const trial = (g, n) => { let s = 0; for(let i = 0; i < n; i++){ CLUB.synF = {}; const l = free(g).slice(0, 5); if(l.length < 5) break; l.forEach(id => clubGive(id)); const sl = {}; l.forEach(id => sl[id] = 1); const rr = synthesize(g, sl); if(rr.err){ console.log(rr.err); return -1; } if(rr.ok) s++; const out = rr.cards[0].id; if(!rr.cards[0].dup && !inRoster(out)) { delete CLUB.cards[out]; } } return s / n * 100; };
   const pN = trial('N', 1500); ok(Math.abs(pN - 60) < 5, `B·C·D 합성 성공 ${pN.toFixed(1)}% (60%)`);
