@@ -20,14 +20,15 @@ const SHOTS = process.env.SHOTS || '';
   const startCareer = async (page, view, pit) => {
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press(view);
     await page.evaluate(pit => { LSRC = 'career'; NEWC.name = '시험'; NEWC.pit = pit; NEWC.pos = 'SS'; NEWC.role = 'sp'; NEWC.type = (pit ? PIT_TYPES : BAT_TYPES)[0].key; NEWC.face = 3; NEW.a = TEAMS[1].key; NEW.len = 36; NEW.mode = 'detail'; NEWC.team = NEW.a;
-      setLG(careerNew()); leagueNews(LG()); const L = LG(); L.career.money = 5000; L.career.event = null; saveLeague(); go(careerHome, 'click'); }, !!pit);
+      setLG(careerNew()); leagueNews(LG()); const L = LG(); L.career.money = 5000; L.career.event = null; SG(CR()).scDay = null; saveLeague(); go(careerHome, 'click'); }, !!pit);
   };
   const run = async (name, w, h, view, body) => {
+    if(process.env.ONLY && !name.includes(process.env.ONLY)) return;   // 묶음 하나만: ONLY=가로
     const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: view === '1' });
     const page = await ctx.newPage(), tag = `${name}(${view === '1' ? '화면' : '소리와 글'})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`${tag} console: ${m.text()}`); });
-    try { await body(page, tag); } catch(e){ errors.push(`${tag}: 시험 중단 ${e.message.split('\n')[0]}`); }
+    try { await body(page, tag); } catch(e){ errors.push(`${tag}: 시험 중단 ${e.message.split('\n')[0]} ${(e.stack.match(/saga-ui.js:\d+/) || [''])[0]}`); }
     await ctx.close();
   };
   const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -69,9 +70,10 @@ const SHOTS = process.env.SHOTS || '';
       const [k, saga] = await kinds(page);
       if(!(k === 'cr-talk' && saga)) break;
       if(view === '1'){
+        await page.evaluate(() => document.querySelectorAll('[class*="fx-card"], .fc').forEach(e => e.click()));   // 시즌 결산 창이 떠 있으면 닫음
         await check(page, tag, `이야기 장면 ${n + 1}`, '.vn .vn-box', n === 0 ? shot : '');
-        await page.click('.vn-opts .vn-o');
-        for(let j = 0; j < 4 && (await kinds(page))[2]; j++) await page.click('.vn-opts .vn-o');   // 결과 화면은 '계속'
+        await page.click('.vn-opts .vn-o, .vn-tiles button');
+        for(let j = 0; j < 4 && (await kinds(page))[2]; j++) await page.click('.vn-opts .vn-o, .vn-tiles button');   // 결과 화면은 '계속'
       } else {
         await check(page, tag, `이야기 장면 ${n + 1}`, '');
         await page.keyboard.press('1');
@@ -131,7 +133,7 @@ const SHOTS = process.env.SHOTS || '';
     await check(page, tag, '국가대표·해외(기록 있음)', view === '1' ? '.sgw-m' : '', sh('saga-world'));
     await page.evaluate(() => { const c = CR().career; c.abT = 0; delete c.ab; SG(CR()).medals = []; SG(CR()).mil = false; });
     // 3. 사람 만나기: 히로인 만나기 장면 → 이야기 나누기 → 선물 → 데이트 → 추억 앨범
-    await page.evaluate(() => { const L = CR(); meet(L, 'sky'); meet(L, 'jiyu'); saveLeague(); go(careerHome, 'click'); });
+    await page.evaluate(() => { const L = CR(); meet(L, 'sky'); meet(L, 'jiyu'); SG(CR()).scDay = null; saveLeague(); go(careerHome, 'click'); });
     const m = await passScenes(page, tag, view, sh('talk-hero'));
     if(!m) errors.push(`${tag}: 히로인 첫 만남 장면이 나오지 않음`);
     await goTo(page, 'peopleScreen'); await check(page, tag, '사람 만나기', view === '1' ? '.pp-card' : '', sh('saga-people'));
@@ -165,9 +167,9 @@ const SHOTS = process.env.SHOTS || '';
     await page.evaluate(() => { const L = CR(), c = life(L); c.fame = 60; c.event = 'tvnews'; saveLeague(); go(eventScreen, 'click'); });
     await check(page, tag, '방송 출연 이벤트', view === '1' ? '.vn .vn-box' : '', sh('event-tvnews'));
     if(view === '1'){ const bgs = await page.evaluate(() => getComputedStyle(document.querySelector('.vn')).backgroundImage); if(!/sc-(press|studio)\.jpg/.test(bgs)) errors.push(`${tag}: 방송 이벤트 배경이 없음 ${bgs}`); }
-    view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
-    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
-    await page.evaluate(() => { const L = CR(); const s = SG(L); s.ch = {}; s.ch.dad = { step:0, at:0, f:{}, wait:1 }; sgQ(L, { t:'chain', id:'dad' }); saveLeague(); go(careerHome, 'click'); });
+    view === '1' ? await page.click('.vn-opts .vn-o, .vn-tiles button') : await page.keyboard.press('1');
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o, .vn-tiles button') : await page.keyboard.press('1');
+    await page.evaluate(() => { const L = CR(); const s = SG(L); s.ch = {}; s.ch.dad = { step:0, at:0, f:{}, wait:1 }; sgQ(L, { t:'chain', id:'dad' }); SG(CR()).scDay = null; saveLeague(); go(careerHome, 'click'); });
     await check(page, tag, '새 사람 이야기(아버지)', view === '1' ? '.vn .vn-box' : '', sh('chain-dad'));
     await passScenes(page, tag, view, '');
     await page.evaluate(() => { const L = CR(), s = SG(L); s.ch = {}; s.q = []; saveLeague(); });
@@ -180,22 +182,22 @@ const SHOTS = process.env.SHOTS || '';
     await goTo(page, 'familyScreen'); await check(page, tag, '가족 화면', view === '1' ? '.sgf-card' : '', sh('saga-family'));
     const ftxt = await page.evaluate(() => UI.S.q); if(!/다온/.test(ftxt) || !/한지유/.test(ftxt)) errors.push(`${tag}: 가족 소식 글이 이상함: ${ftxt}`);
     // 아이 탄생 장면: 이름 고르기
-    await page.evaluate(() => { const L = CR(), s = SG(L), f = s.fam; f.kids = []; f.seen = { newly:1, anniv:1 }; s.q = []; sgQ(L, { t:'fam', id:'baby' }); f.seen.baby = L.season; saveLeague(); go(careerHome, 'click'); });
+    await page.evaluate(() => { const L = CR(), s = SG(L), f = s.fam; f.kids = []; f.seen = { newly:1, anniv:1 }; s.q = []; sgQ(L, { t:'fam', id:'baby' }); f.seen.baby = L.season; SG(CR()).scDay = null; saveLeague(); go(careerHome, 'click'); });
     await check(page, tag, '아이 탄생 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-baby'));
     if(view === '1' && !(await page.evaluate(() => !!document.querySelector('.vn-cg img[src*="cg-jiyu-baby"]')))) errors.push(`${tag}: 아이 탄생 일러스트가 나오지 않음`);
     const nb = await page.evaluate(() => UI.S.opts.length); if(nb < 4) errors.push(`${tag}: 아이 이름 고르기 선택지가 ${nb}개`);
-    view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
-    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    view === '1' ? await page.click('.vn-opts .vn-o, .vn-tiles button') : await page.keyboard.press('1');
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk' && (await kinds(page))[2]; j++) view === '1' ? await page.click('.vn-opts .vn-o, .vn-tiles button') : await page.keyboard.press('1');
     if(!(await page.evaluate(() => (SG(CR()).cg.jiyu || []).includes('baby')))) errors.push(`${tag}: 아이 탄생 일러스트 기록이 앨범에 없음`);
     // 리틀야구 입단 장면 일러스트(cg-jiyu-little)와 민서연 아이 탄생 일러스트(cg-seo-baby)
-    await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.little = L.season; sgQ(L, { t:'fam', id:'little' }); saveLeague(); go(careerHome, 'click'); });
+    await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.little = L.season; sgQ(L, { t:'fam', id:'little' }); SG(CR()).scDay = null; saveLeague(); go(careerHome, 'click'); });
     await check(page, tag, '리틀야구 입단 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-little'));
     if(view === '1' && !(await page.evaluate(() => !!document.querySelector('.vn-cg img[src*="cg-jiyu-little"]')))) errors.push(`${tag}: 리틀야구 일러스트가 나오지 않음`);
     await passScenes(page, tag, view, '');
     if(!(await page.evaluate(() => (SG(CR()).cg.jiyu || []).includes('little')))) errors.push(`${tag}: 리틀야구 일러스트 기록이 앨범에 없음`);
     if(await page.evaluate(() => SG(CR()).fam.kids.length) !== 1) errors.push(`${tag}: 아이가 태어나지 않음`);
     // 경기장 장면(가족 일러스트 cg-*-family)
-    await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.stadium = L.season; sgQ(L, { t:'fam', id:'stadium' }); saveLeague(); go(careerHome, 'click'); });
+    await page.evaluate(() => { const L = CR(), s = SG(L); s.q = []; s.fam.seen.stadium = L.season; sgQ(L, { t:'fam', id:'stadium' }); SG(CR()).scDay = null; saveLeague(); go(careerHome, 'click'); });
     await check(page, tag, '가족 경기장 장면', view === '1' ? '.vn .vn-box' : '', sh('talk-stadium'));
     if(view === '1' && !(await page.evaluate(() => !!document.querySelector('.vn-cg img')))) errors.push(`${tag}: 가족 일러스트가 나오지 않음`);
     await passScenes(page, tag, view, '');
@@ -209,10 +211,10 @@ const SHOTS = process.env.SHOTS || '';
     await page.evaluate(() => foundDo(CR(), 0, 'click'));
     await check(page, tag, '재단 장학금 장면', view === '1' ? '.vn .vn-box' : '', sh('found-scene'));
     if(!(await page.evaluate(() => UI.S.kind === 'cr-talk'))) errors.push(`${tag}: 재단 장면이 대화 창이 아님`);
-    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk'; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk'; j++) view === '1' ? await page.click('.vn-opts .vn-o, .vn-tiles button') : await page.keyboard.press('1');
     if(await page.evaluate(() => fdOf(CR()).tier) !== 1) errors.push(`${tag}: 재단 1단계가 기록되지 않음`);
     await page.evaluate(() => dadShopDo(CR(), 'click')); await check(page, tag, '아버지 가게 장면', view === '1' ? '.vn .vn-box' : '', sh('dadshop-scene'));
-    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk'; j++) view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1');
+    for(let j = 0; j < 4 && (await kinds(page))[0] === 'cr-talk'; j++) view === '1' ? await page.click('.vn-opts .vn-o, .vn-tiles button') : await page.keyboard.press('1');
     await goTo(page, 'kidScreen'); await check(page, tag, '아이와 보내기 화면', view === '1' ? '' : '', sh('kid-screen'));
     await page.evaluate(() => { const L = CR(), c = life(L); c.money = 30000; saveLeague(); });
     // 도시 안 사무실 「야구 재단과 큰 선물」 단추
@@ -226,7 +228,7 @@ const SHOTS = process.env.SHOTS || '';
       if(k[0] !== 'cr-talk') break;
       await check(page, tag, `은퇴 엔딩 장면 ${ns + 1}`, view === '1' ? '.vn .vn-box' : '', ns === 0 ? sh('end-1') : ns === 4 ? sh('end-5') : ns === 8 ? sh('end-9') : '');
       if(ns === 0 && !k[2]) errors.push(`${tag}: 은퇴 엔딩에 건너뛰기가 없음`);
-      view === '1' ? await page.click('.vn-opts .vn-o') : await page.keyboard.press('1'); ns++;
+      view === '1' ? await page.click('.vn-opts .vn-o, .vn-tiles button') : await page.keyboard.press('1'); ns++;
     }
     if(ns < 4) errors.push(`${tag}: 은퇴 엔딩 장면이 ${ns}개뿐`);
     if(await page.evaluate(() => UI.S.kind) !== 'cr-end') errors.push(`${tag}: 은퇴 엔딩 끝에 선수 생활 카드가 없음 (${await page.evaluate(() => UI.S.kind)})`);

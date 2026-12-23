@@ -399,7 +399,7 @@ function lgGoalPick(){
   return { kind:'lg-talk', skTitle:'구단주 목표', who:'gm', bg:'office', title:'구단주 목표', text, q:`구단주 목표입니다. ${text} 하나를 고르세요.`, back, opts:[
     ...G0.opts.map((o, k) => ({ n:k + 1, t:`${o.name}: ${o.big.text}`, s:`작은 목표: ${o.small.map(x => lgSmallText(S, x)).join(', ')}. 달성하면 신임 +${o.trust}, 연봉 총액 상한 +${o.cap}억 원, 코인 ${o.coin}개. 못 하면 신임 ${o.miss}.`,
       act: v => { G0.pick = k; saveLeague(); go(() => ({ kind:'lg-talk', skTitle:'구단주 목표', who:'gm', bg:'office', after:true, title:'구단주 목표', text:`좋습니다. ${o.name} 목표, ${o.big.text}. 기대하겠습니다.`, q:`${o.name} 목표를 골랐습니다. ${o.big.text}. 구단주가 기대하겠다고 합니다.`,
-        opts:[{ n:1, t:'감독실로', act: v2 => go(lgOffice, v2) }, { n:2, t:'리그 첫 화면으로', act: v2 => go(lhome(), v2) }] }), v); } })),
+        opts:[{ n:1, t:'리그 첫 화면으로', act: v2 => go(lhome(), v2) }, { n:2, t:'감독실로', act: v2 => go(lgOffice, v2) }] }), v); } })),
     { n:9, t:'나중에 고르기', s:'감독실에서 시즌 절반이 되기 전까지 고를 수 있습니다.', act: v => { G0.defer = true; saveLeague(); back(v); } } ] };
 }
 function lgGoalView(){

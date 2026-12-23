@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
-const PORT = 8767;
+const PORT = +process.env.PORT || 8767;   // 크기별로 나눠 돌리기: ONLY=가로 PORT=8772 node baseball/tests/skin.js
 
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
@@ -40,7 +40,7 @@ const PORT = 8767;
     if(sk && (sk[0] > sk[1] + 1 || sk[2] > sk[3] + 1)) errors.push(`${where}: 화면 보며 하기 화면이 한 화면을 넘침 ${sk.join('/')}`);
   };
   // 화면 보며 하기 새 화면: 정밀 수비는 한 화면에서 구종·코스·세기를 누르고 던지기, 공격은 타이밍 맞춰 치기로 끝까지
-  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
+  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]].filter(x => !process.env.ONLY || x[0] === process.env.ONLY)){
     const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `새 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
@@ -90,7 +90,7 @@ const PORT = 8767;
     await ctx.close();
   }
   // 만들기 화면(화면 보며 하기): 누르면 고르기만 하고 "다음"·"시작"으로 정함. 리그 만들기 한 화면, 선수 만들기 세 단계, 팀 고르기, 온라인 방 설정
-  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
+  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]].filter(x => !process.env.ONLY || x[0] === process.env.ONLY)){
     const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `만들기 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
@@ -153,7 +153,7 @@ const PORT = 8767;
     await ctx.close();
   }
   // 선수 육성 화면: 라커룸 → 마을 지도(장소 누르기) → 용품점에서 사기 → 가방에서 장착 → 훈련 → 선수 카드, 화면마다 한 화면에 들어가는지
-  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
+  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]].filter(x => !process.env.ONLY || x[0] === process.env.ONLY)){
     const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `육성 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
