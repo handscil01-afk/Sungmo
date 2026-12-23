@@ -459,12 +459,15 @@ function runnerLead(G, i, spd){
   const held = (G.held || {})[i] || 0;
   return [3.4, 5.0, 4.0][i] + ((spd ?? 50) - 50) / 50 * 0.7 - Math.min(1.2, held * 0.45);
 }
+// 출발 반응 (12-23 조정: 평균을 조금 빠르게, 흔들림을 크게 해 스피드 차이가 성공률에 고르게 드러나게 함)
+var JUMP0 = 0.15, JUMPSD = 0.22;
 function stealSim(G, from, o = {}){
   const T = batTeam(G), F = fieldTeam(G), P = curPitcher(G), R = T.bat[G.bases[from]];
-  const spd = o.simple ? 55 : R.spd, C = F.bat.find(x => x.pos === 'C') || { def:50 }, cdef = o.simple ? 50 : C.def;
+  // 간단 모드도 주자 스피드와 포수 수비를 씀 (12-23: 예전엔 간단 모드에서 누구나 스피드 55로 계산해 육성 도루가 거의 실패)
+  const spd = R.spd ?? 55, C = F.bat.find(x => x.pos === 'C') || { def:50 }, cdef = C.def ?? 50;
   const lead = runnerLead(G, from, spd) - (o.dbl ? 0.3 : 0) + (R.sk ? skillMod(G, R, 'lead') : 0);   // 도루 장인(스킬)은 리드가 큼
-  const v = runV2(spd) - 0.5 + (o.simple ? 0 : runQ(R)) + [0, 0.02, 0.25][ezOn(G)];
-  const jump = 0.26 + gauss(G) * 0.1 - (o.breaking ? 0.04 : 0) - (R.sk ? skillMod(G, R, 'jump') : 0);
+  const v = runV2(spd) - 0.5 + runQ(R) + [0, 0.02, 0.25][ezOn(G)];
+  const jump = Math.max(0.05, JUMP0 + gauss(G) * JUMPSD) - (o.breaking ? 0.04 : 0) - (R.sk ? skillMod(G, R, 'jump') : 0);
   const tR = jump + (27.4 - lead) / v;
   const vel = o.vel || 145, loc = o.loc || { x:0, y:0 };
   const toPlate = (from === 2 ? 1.0 : 0.88) + (P.hand === 'L' && from === 0 ? -0.05 : 0) + 18.4 * 0.93 / (vel / 3.6);   // 투수 동작 + 공이 날아가는 시간
@@ -479,6 +482,12 @@ function stealSim(G, from, o = {}){
   if(from === 2 && rnd(G) < 0.25 + (spd - 55) / 200) tB += 1.1 + rnd(G) * 0.9;
   const err = from !== 2 && rnd(G) < 0.012 + (60 - cdef) / 3000;   // 송구가 빠짐
   return { tR, tB, m: tR - tB, safe: err || tR <= tB, err, lead, spd };
+}
+// 도루 성공 가능성 어림 (%, 5 단위). 같은 계산을 여러 번 돌리고 난수 상태는 되돌림 (경기 결과에 영향 없음)
+function stealOdds(G, from, n = 300){
+  const r0 = G.rng; let ok = 0;
+  for(let i = 0; i < n; i++) if(stealSim(G, from, { simple:true }).safe) ok++;
+  G.rng = r0; return Math.round(ok / n * 20) * 5;
 }
 function pickoffSim(G, base){
   const T = batTeam(G), P = curPitcher(G), R = T.bat[G.bases[base]];

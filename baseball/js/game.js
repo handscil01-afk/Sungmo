@@ -205,7 +205,7 @@ function runnerScreen(){
   const k = myRunBase(), T = G.teams[G.focusTeam], R = T.bat[G.bases[k]];
   const later = v => { G.runAsk = `${G.pa}-${k}`; gameNext(v, { lines:[{ s:'이번 타석은 그대로 베이스에 있습니다.', k:'c' }], fx:[] }); };
   return { board:true, q:`${k + 1}루 주자입니다. ${k + 2}루로 뛸까요?`, opts:[
-    { n:1, t:`${k + 2}루 도루`, s:`스피드 ${R.spd}. 실패하면 아웃입니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
+    { n:1, t:`${k + 2}루 도루`, s:`성공 가능성 약 ${stealOdds(G, k)}% (스피드 ${R.spd}). 실패하면 아웃입니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
     { n:2, t:'그대로 있기', s:'이번 타석에는 다시 묻지 않습니다.', act: later },
   ] };
 }
@@ -634,7 +634,7 @@ function simpleDef(){
 }
 function simpleOff(){
   const ti = batIdx(G), B = curBatter(G), runners = G.bases.some(x => x != null);
-  const steal = stealOpt(6, '도루 성공 확률 60%(홈스틸 20%). 타석은 그대로 이어집니다.', (from, v) => {
+  const steal = stealOpt(6, '주자가 빠를수록 잘 살고, 홈스틸은 어렵습니다. 타석은 그대로 이어집니다.', (from, v) => {
     if(NET.on && NET.role === 'guest'){ netSendAct({ k:'steal', from }); go(offMain, v, ['도루를 보냈습니다.']); return; }
     const r = playSimple(G, null, 'steal', from); gameNext(v, r); });
   if(G.unit === 'pitch') return { board:true, q:`${whoLabel(ti)}공격. 타자 ${batTeam(G).bi + 1}번 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떻게 할까요?`, opts:[
