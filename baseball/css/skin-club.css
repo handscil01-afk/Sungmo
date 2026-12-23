@@ -462,7 +462,7 @@ html.skin .rv-card.rv-n .rv-rays{ display:none; }
 html.skin .rv-vid{ position:absolute; left:0; top:50%; translate:0 -50%; width:100%; height:max(56.25vw, 36vh); max-height:100%; object-fit:cover; background:#02050d; pointer-events:none; transition:opacity .35s; }
 html.skin .rv-vid.tall{ top:0; translate:none; height:100%; }
 @media (min-aspect-ratio: 3/4){ html.skin .rv-vid.tall{ object-fit:contain; background:transparent; } }
-html.skin .rv-card.p-grade .rv-vid{ opacity:.25; }
+html.skin .rv-card.p-grade .rv-vid{ opacity:0; }   /* 영상 끝은 흰 화면이라 등급이 뜨면 감춤 */
 /* 영상이 없는 카드: 카드 뒷면이 흔들리다 번쩍 */
 html.skin .rv-back{ position:absolute; left:50%; top:46%; width:min(46vw, 230px); aspect-ratio:5 / 7; translate:-50% -50%; border-radius:14px; background:url(../img/card-back.webp) center / 100% 100% no-repeat; box-shadow:0 0 30px color-mix(in srgb, var(--gc) 60%, transparent); animation:rvShake .5s ease-in-out infinite; }
 @keyframes rvShake{ 0%, 100%{ transform:rotate(-3deg) scale(1); } 50%{ transform:rotate(3deg) scale(1.04); } }
@@ -522,3 +522,9 @@ html.skin .cl-dot{position:absolute;top:-4px;right:-4px;width:14px;height:14px;b
   html.skin .cl-hw .cl-tile{min-height:44px;padding:4px 6px;gap:5px}html.skin .cl-hw .cl-tile .gico{width:26px;height:26px}html.skin .cl-hw .cl-tile b{font-size:12.5px}html.skin .cl-hw .cl-tile small{display:none}
   html.skin .cl-hw .cl-act .hb{min-height:42px}html.skin .cl-hw .cl-note{font-size:12px}
 }
+/* 카드팩 여는 영상 (12-23): 영상 끝의 흰 화면에서 첫 카드로 부드럽게 이어짐 */
+html.skin .rv-open.vid{ background:#02050d; }
+html.skin .rv-open.vid.p-flash .rv-flash{ opacity:1; transition:opacity .15s; }
+html.skin .rv-card.fw:not(.p-flash) .rv-flash{ animation:rvFromW .55s ease-out both; }
+@keyframes rvFromW{ 0%{ opacity:1; } 100%{ opacity:0; } }
+html.skin .rv-card.rv-n.p-grade .rv-vid{ opacity:0; }   /* B·C·D 영상은 번쩍 뒤 감춤(흰 끝 장면이 회색으로 남지 않게) */

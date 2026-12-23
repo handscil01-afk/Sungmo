@@ -78,9 +78,11 @@ function clDrawSkin(S){
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
 const FX_T = { R:'a', E:'s', L:'ss' };
 // 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
-const FX_VID = { pitch:{ a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] },
-  bat:{ a:[4.83, 3.83], s:[7.79, 6.79], ss:[9.83, 8.83] } };   // 타자(12-23): 세로 영상, 쳐서 날아간 불공이 화면을 하얗게 덮는 때
-const FX_TALL = { bat:true };   // 세로로 찍은 영상: 화면을 가득 채움
+const FX_VID = { pitch:{ a:[4.0, 2.9], s:[7.0, 5.5], ss:[9.5, 8.0] },   // 투수(12-23 새 세로 영상): 던진 불공이 화면을 하얗게 덮는 때
+  bat:{ a:[4.83, 3.83], s:[7.79, 6.79], ss:[9.83, 8.83] },   // 타자(12-23): 세로 영상, 쳐서 날아간 불공이 화면을 하얗게 덮는 때
+  card:{ n:[2.0, 1.85] }, pack:{ o:[2.0, 1.85] } };   // B·C·D 카드(카드 뒷면이 빛나다 번쩍), 카드팩 여는 장면
+const FX_SRC = { pitch:t => `pitch-v-${t}`, bat:t => `bat-${t}`, card:() => 'card-n', pack:() => 'pack-open' };   // vid/ 파일 이름
+const FX_TALL = { bat:true, pitch:true, card:true, pack:true };   // 세로로 찍은 영상: 화면을 가득 채움
 function clFxVid(k){ return !!FX_VID[k] && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine) && !clStill(); }
 function clStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
 /* ---------- 뽑기 결과: 깐 순서대로 한 장씩 (12-23 사용자 요청) ----------
@@ -109,8 +111,13 @@ function rvStart(res){
   const pk = CU.free ? 'gift' : CU.pack || 'one';
   if(!res.rv.opened){
     res.rv.opened = true;
-    root.querySelector('.rv-stage').innerHTML = `<div class="rv-open p-${pk}"><img src="img/fx/pack-open.webp?${Date.now()}" alt="" onerror="this.remove()"></div>`;
-    RV.busy = 'open'; rvAt(1.5, () => rvCard());
+    const pv = clFxVid('pack');   // 카드팩 여는 영상(2초, 1.85초에 번쩍). 못 틀면 움직이는 그림
+    root.querySelector('.rv-stage').innerHTML = pv ? `<div class="rv-open vid"><video class="rv-vid tall" src="vid/pack-open.mp4" poster="vid/pack-open.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true"></video><span class="rv-flash"></span></div>`
+      : `<div class="rv-open p-${pk}"><img src="img/fx/pack-open.webp?${Date.now()}" alt="" onerror="this.remove()"></div>`;
+    RV.busy = 'open';
+    if(pv){ const v = root.querySelector('.rv-open video'), p = v.play && v.play(); if(p && p.catch) p.catch(() => {});
+      rvAt(1.8, () => root.querySelector('.rv-open').classList.add('p-flash')); rvAt(2.0, () => { RV.fromWhite = true; rvCard(); }); }
+    else rvAt(1.5, () => rvCard());
   } else rvCard();
 }
 function rvEnd(){
@@ -128,17 +135,20 @@ function rvCard(){
   RV.res.rv.i = RV.i;
   if(RV.i >= L.length || !rvAlive()){ rvEnd(); return; }
   rvCnt();
-  const x = L[RV.i], c = CARD[x.id], i = RV.i, Lt = LETTER[c.letter] || LETTER.C, t = FX_T[x.gr], k = c.kind === 'p' ? 'pitch' : 'bat';
-  const vid = t && clFxVid(k) ? FX_VID[k][t] : null;
+  const x = L[RV.i], c = CARD[x.id], i = RV.i, Lt = LETTER[c.letter] || LETTER.C, t = FX_T[x.gr];
+  let k = c.kind === 'p' ? 'pitch' : 'bat';
+  if(!t && clFxVid('card')){ k = 'card'; }   // B·C·D: 카드 뒷면 영상
+  const vt = t || 'n', vid = (t || k === 'card') && clFxVid(k) ? FX_VID[k][vt] : null;
   const sg = c.sign ? `<span class="rv-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span><i class="rv-sg">${c.sign === '-' ? '−' : '+'}</i>` : '';
   const stage = RV.root.querySelector('.rv-stage');
   stage.innerHTML = `<div class="rv-card g-${c.letter} ${t ? 'rv-' + t : 'rv-n'}" style="--gc:${Lt.color}">
     <span class="rv-bg"></span><span class="rv-rays"></span>
-    ${vid ? `<video class="rv-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>` : `<span class="rv-back"></span>`}
+    ${vid ? `<video class="rv-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${FX_SRC[k](vt)}.mp4" poster="vid/${FX_SRC[k](vt)}.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>` : `<span class="rv-back"></span>`}
     <span class="rv-flash"></span>
     <div class="rv-cen"><span class="rv-g"><b class="rv-ltr">${esc(c.letter)}</b><span class="rv-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${sg}</span>
       <span class="rv-nm"><b>${esc(c.name)}</b><small>${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}${x.dup ? ' · 같은 카드' : ''}</small></span></div></div>`;
-  const el = stage.firstElementChild, big = RV_BIG(x.gr), hold = big ? 1.0 : t ? .75 : .55;
+  const el = stage.firstElementChild; if(RV.fromWhite){ el.classList.add('fw'); RV.fromWhite = false; }   // 카드팩 영상의 흰 화면에서 이어짐
+  const big = RV_BIG(x.gr), hold = big ? 1.0 : t ? .75 : .55;
   RV.busy = 'lead';
   const flash = () => {
     if(RV.i !== i || el.dataset.f) return; el.dataset.f = 1; RV.busy = 'show';
