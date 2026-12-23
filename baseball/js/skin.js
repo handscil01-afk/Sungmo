@@ -327,7 +327,7 @@ function optIcon(o){
   const k0 = /^내야 전진/.test(t) ? 'inDn' : /^내야 후진/.test(t) ? 'inUp' : /^내야 보통/.test(t) ? 'inMid' : /^외야 전진/.test(t) ? 'ofDn' : /^외야 후진/.test(t) ? 'ofUp' : /^외야 보통/.test(t) ? 'ofMid'
     : /^직구 계열/.test(t) ? 'fast' : /^변화구 노리/.test(t) ? 'curve' : /노리지 않/.test(t) ? 'take' : /^설정/.test(t) ? 'gear' : /맡기기$/.test(t) ? 'next'
     : /^준비|^다 됐어요/.test(t) ? 'check' : /^추천 타순/.test(t) ? 'star' : /순서 바꾸기|투수 바꾸기/.test(t) ? 'swap' : /벤치 선수/.test(t) ? 'sub' : /상대 팀 보기|신중하게/.test(t) ? 'take'
-    : /상태 듣기/.test(t) ? 'hear' : /^아무 팀/.test(t) ? 'dice' : /만들기$/.test(t) ? 'plus' : /^돌아가기/.test(t) ? 'back' : /^연습 경기/.test(t) ? 'ball' : /^쉬기/.test(t) ? 'rest' : /건너뛰기/.test(t) ? 'next' : '';
+    : /상태 듣기/.test(t) ? 'hear' : /^아무 팀/.test(t) ? 'dice' : /만들기$/.test(t) ? 'plus' : /^(돌아가기|뒤로$)/.test(t) ? 'back' : /^연습 경기/.test(t) ? 'ball' : /^쉬기/.test(t) ? 'rest' : /건너뛰기/.test(t) ? 'next' : '';
   const OPK = { inDn:'inDn', inUp:'inUp', inMid:'inMid', ofDn:'ofDn', ofUp:'ofUp', ofMid:'ofMid', fast:'fast', curve:'curve', take: /노리지 않/.test(t) ? 'nope' : 'look', next: /맡기기$/.test(t) ? 'auto' : '', check:'check', star:'star', swap: /투수 바꾸기/.test(t) ? 'pswap' : 'swap', sub:'sub' };
   const LFK = { gear:'gear', rest:'rest', dice:'dice', ball: /^연습 경기/.test(t) ? 'practice' : '', next: /건너뛰기/.test(t) ? 'skip' : '' };
   if(OPK[k0]) return opIco(OP_I[OPK[k0]]);
