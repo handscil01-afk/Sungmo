@@ -15,10 +15,10 @@ const myRank = L => standings(L).find(x => x.T.key === L.my); function loadSaved
 function careerText(r){ const c = r.cs || {}; return r.pit ? '통산 ' + (c.w || 0) + '승 ' + (c.l || 0) + '패' : '통산 ' + (c.h || 0) + '안타 ' + (c.hr || 0) + '홈런'; }
 function homeScreen(){} function standScreen(){} function bagScreen(){} function awardLines(){ return []; } function seriesText(){ return ''; }
 `);
-['career-grow.js', 'career.js', 'career-life.js', 'career-story.js', 'career-trust.js', 'career-saga.js', 'career-end.js'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f }));
+['career-grow.js', 'career.js', 'career-life.js', 'career-story.js', 'career-trust.js', 'career-saga.js', 'career-saga2.js', 'career-end.js'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f }));
 
 const SEASONS = +process.argv[2] || 8, SEED = +process.argv[3] || 3;
-const errs = [], log = [];
+const errs = [], log = [], EVN = {};
 const fail = m => { if(errs.length < 25) errs.push(m); };
 let rs = SEED; const rndk = () => { rs = (rs * 1664525 + 1013904223) >>> 0; return rs / 4294967296; };
 const size = T => [T.bat.length, T.bench.length, T.sp.length, T.rp.length].join('/');
@@ -36,7 +36,8 @@ function scenes(L, seen){
     if(!S.opts.length){ fail('장면에 선택지가 없음: ' + S.q); return n; }
     if(/undefined|NaN|\[object/.test(S.q + S.opts.map(o => o.t).join())) fail('장면 글에 빈 값: ' + S.q.slice(0, 80));
     seen[S.q.split('.')[0]] = (seen[S.q.split('.')[0]] || 0) + 1;
-    const o = S.opts[Math.floor(rndk() * S.opts.length)];
+    // 해외 진출 제안은 처음 한 번 받아들임 (무작위로 "남기"를 고르면 해외 시험이 우연에 흔들림)
+    const o = /해외 진출 제안/.test(S.q) && !C(L).abT ? S.opts[0] : S.opts[Math.floor(rndk() * S.opts.length)];
     o.act('key'); n++;
   }
   fail('장면이 끝나지 않음'); return n;
@@ -44,7 +45,7 @@ function scenes(L, seen){
 // 하루 (career.js 시험과 같은 정책을 줄임)
 function playDay(L){
   const c = life(L), p = myP(L);
-  if(c.event){ const e = EVENTS.find(x => x.id === c.event); delete c.event; if(e) e.opts[0][1](L, c, p); }
+  if(c.event){ const e = EVENTS.find(x => x.id === c.event); EVN[c.event] = (EVN[c.event] || 0) + 1; delete c.event; if(e) e.opts[Math.floor(rndk() * e.opts.length)][1](L, c, p); }
   if(c.offer) signContract(L, c.offer);
   if(L.phase === 'done'){ const r = nextSeasonCore(L); return r.retire ? 'retire' : 'season'; }
   if(c.camp > 0) c.camp = 0;
@@ -99,6 +100,8 @@ function run(pit, seed){
   if(!(p.sk || []).length) fail(`${who}: 특수 능력을 하나도 배우지 못함`);
   if(!s.goal) fail(`${who}: 시즌 목표가 없음`);
   if(/NaN|undefined/.test(SAID.join('|'))) fail(`${who}: 말한 글에 빈 값: ` + SAID.filter(x => /NaN|undefined/.test(x)).slice(0, 3).join(' / '));
+  const NEWST = ['firstnight', 'slump2', 'rivalduel', 'crossroads', 'captain', 'losing', 'record', 'passing', 'lastchamp'];
+  log.push(`    메인 이야기 ${Object.keys(s.st).length}/${STORY.length} (새 ${NEWST.filter(x => s.st[x]).length}/${NEWST.length}: ${NEWST.filter(x => s.st[x]).join(',') || '없음'})`);
   log.push(`  ${who}: ${season - 1}시즌 ${days}일, 장면 ${nScenes}개, 히로인 ${Object.entries(s.aff).map(([k, v]) => `${HEROES[k].n} ${v}`).join(', ')}, 연인 ${s.lover ? HEROES[s.lover].n : '없음'}${s.married ? '(결혼)' : ''}`);
   log.push(`    특수 능력: ${skillText(p)}, 포인트 ${s.sp}, 도전 과제 ${s.done.length}개, 목표 달성 ${s.goalWins || 0}번, 사람 이야기 ${Object.entries(s.ch).map(([k, v]) => k + (v.done ? '✓' : v.step)).join(' ')}`);
   log.push(`    국가대표: ${s.medals.map(m => `${m.name} ${m.m}`).join(', ')} · 해외 ${abroadSeasons}시즌${returned ? ', 귀국' : ''} · 명단 ${size(L.teams[L.my])}`);
@@ -122,7 +125,7 @@ const NEW_EV = ['fanmeet', 'charity', 'tvnews', 'variety', 'mentor', 'slumptalk'
 const bad = t => /undefined|NaN|\[object|null/.test(String(t));
 // 1. 그날의 일: 가짜 시간을 돌려 조건에 맞는 일이 고루 나오는지, 선택지마다 결과가 멀쩡한지
 {
-  if(EVENTS.length < 25) fail(`그날의 일이 ${EVENTS.length}가지뿐 (25가지 이상이어야 함)`);
+  if(EVENTS.length < 50) fail(`그날의 일이 ${EVENTS.length}가지뿐 (50가지 이상이어야 함)`);
   const cnt = {};
   for(const pit of [false, true]) for(const fame of [5, 30, 80]) for(const phase of ['season', 'done']){
     const L = toTeam(newCareer(pit, 40 + fame + (pit ? 1 : 0))), c = life(L); c.fame = fame; c.money = 3000; c.mates = 80; L.phase = phase; L.day = 20; myP(L).seasons = 4; myP(L).cond = -1;
@@ -189,19 +192,19 @@ const bad = t => /undefined|NaN|\[object|null/.test(String(t));
 }
 // 4. 새 사람 이야기: 끝까지 가는지 (선택지는 무작위로 세 번씩)
 {
-  const NEW_CH = ['teacher2', 'rivalp', 'hurtmate', 'junho2', 'dad'], res = [];
-  if(CHAINS.length < 12) fail(`사람 이야기가 ${CHAINS.length}묶음뿐 (12묶음 이상이어야 함)`);
+  const NEW_CH = ['teacher2', 'rivalp', 'hurtmate', 'junho2', 'dad', 'bpc', 'keeper', 'listener', 'trans', 'ump', 'club', 'snack', 'analyst'], res = [];
+  if(CHAINS.length < 21) fail(`사람 이야기가 ${CHAINS.length}묶음뿐 (21묶음 이상이어야 함)`);
   for(const id of NEW_CH) for(let t = 0; t < 3; t++){
     const L = newCareer(t === 1, 200 + t), c = life(L), s = SG(L); c.money = 5000; L.day = 15; toTeam(L); if(id === 'rivalp') rivalPick(L);
-    scenes(L, {}); s.ch[id] = { step:0, at:0, f:{}, wait:1 }; sgQ(L, { t:'chain', id });
+    scenes(L, {}); CHAINS.forEach(ch => { if(ch.id !== id) s.ch[ch.id] = { step:9, done:true }; }); s.ch[id] = { step:0, at:0, f:{}, wait:1 }; sgQ(L, { t:'chain', id });   // 다른 사람 이야기가 끼어들지 않게
     let n = 0;
-    for(let k = 0; k < 12 && !s.ch[id].done; k++){
+    for(let k = 0; k < 60 && !s.ch[id].done; k++){
       const S = careerHome();
       if(S && S.saga){ if(!S.opts.length) fail(`사람 이야기 ${id}: 선택지 없음`); if(bad(S.q)) fail(`사람 이야기 ${id}: 글에 빈 값 ${S.q.slice(0, 60)}`); if(t === 2 ? false : false) continue; S.opts[Math.floor(rndk() * S.opts.length)].act('key'); n++; }
-      else { s.ch[id].at = 0; chainDay(L); }
+      else { s.ch[id].at = 0; L.day++; chainDay(L); }   // 이야기 장면은 하루에 하나라 날짜를 넘겨야 다음 장면이 나옴 (sgNext의 scDay 규칙)
     }
     if(!s.ch[id].done) fail(`사람 이야기 ${id}가 끝까지 가지 않음 (${n}장면)`); else res.push(`${id}${n}`);
-    if(CHAINS.find(x => x.id === id).steps.length < 2 || CHAINS.find(x => x.id === id).steps.length > 3) fail(`사람 이야기 ${id}: 단계 수가 이상함`);
+    if(CHAINS.find(x => x.id === id).steps.length < 2 || CHAINS.find(x => x.id === id).steps.length > 5) fail(`사람 이야기 ${id}: 단계 수가 이상함`);
   }
   log.push(`  새 사람 이야기 ${NEW_CH.length}묶음 모두 끝까지: ${res.join(' ')}`);
 }
@@ -260,6 +263,7 @@ const bad = t => /undefined|NaN|\[object|null/.test(String(t));
 // 7. 도전 과제: 새 과제가 있고 조건을 채우면 달성됨
 {
   const NEWC = ['story10', 'storyall', 'lovest', 'kid', 'famst', 'little', 'sk3', 'sk6', 'steal30', 'ev30'];
+  if(CHAL.length < 60) fail(`도전 과제가 ${CHAL.length}개뿐 (60개 안팎이어야 함)`);
   NEWC.forEach(id => { if(!CHAL.find(x => x.id === id)) fail('도전 과제가 없음: ' + id); });
   const L = toTeam(newCareer(false, 96)), c = life(L), s = SG(L), p = myP(L); c.evN = 30; p.sk = ['clutch', 'late', 'first', 'cut', 'power', 'eagle'];
   CHAINS.forEach(ch => { s.ch[ch.id] = { step:9, done:true }; });
@@ -412,7 +416,7 @@ function marriedSetup(id, seed, pit){
   log.push(`  시즌 끝 장면: 한 번에 ${BURST_MAX}개씩, 이어 보기 단추·다음 시즌 요약·국가대표 직접 고르기 ${picks}번`);
 }
 {
-  // 사람 이야기(13묶음)가 보통 플레이로 8시즌 안에 대부분 시작·끝남
+  // 사람 이야기(21묶음)가 보통 플레이로 8시즌 안에 대부분 시작·끝남
   const st = [], dn = [];
   for(const [pit, seed] of [[false, 21], [true, 22], [false, 23], [true, 24]]){
     const L = newCareer(pit, seed), s = SG(L); let season = 1, days = 0;
@@ -420,7 +424,7 @@ function marriedSetup(id, seed, pit){
     st.push(Object.keys(s.ch).length); dn.push(Object.values(s.ch).filter(v => v.done).length);
   }
   const av = st.reduce((a, b) => a + b, 0) / st.length;
-  if(CHAINS.length < 13) fail(`사람 이야기가 ${CHAINS.length}묶음`);
+  if(CHAINS.length < 21) fail(`사람 이야기가 ${CHAINS.length}묶음`);
   if(av < 9 || Math.min(...st) < 7) fail(`8시즌 동안 시작된 사람 이야기가 적음: ${st} (평균 9묶음, 가장 적어도 7묶음)`);
   log.push(`  사람 이야기 시작(8시즌, 4명): ${st.join('·')}묶음 / 끝: ${dn.join('·')}묶음 (전체 ${CHAINS.length})`);
 }

@@ -326,6 +326,7 @@ const bgUrl = k => BG_NEW[k] ? (NEW_OK['sc-' + k] ? BG_NEW[k] : bgUrl(BG_FALL[k]
 const HERO_BG = { sky:'press', chae:'locker', jiyu:'cafe', seo:'nation' }, EV_LOVER = { dinner:1, secret:1, birthday:1 };
 const EV_BG = { press:'press', fan:'nation', sponsor:'office', dinner:'cafe', secret:'cafe', birthday:'cafe', coach:'camp', senior:'locker', rival:'locker', cold:'locker', family:'park',
   fanmeet:'hall', charity:'hall', tvnews:'studio', variety:'studio', mentor:'locker', slumptalk:'locker', jinx:'locker', auction:'hall', hometown:'hometown', rainday:'camp', mateb:'locker', clubday:'hall', uniform:'hall', vol:'little', photo:'hall', letter:'locker', visit:'ward', sunrise:'park' };
+if(typeof EV_BG_MORE === 'object') Object.assign(EV_BG, EV_BG_MORE);   // career-saga2.js의 새 그날의 일 배경
 function talkBg(S, L){
   if(S.bg) return bgUrl(S.bg) || S.bg;
   const t = `${S.title || ''}`, h = heroOf(S), c = L.career;

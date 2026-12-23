@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path'), fs = require('fs');
 const root = path.join(__dirname, '..', '..');
-const PORT = 8860 + process.pid % 100;
+const PORT = 8821 + process.pid % 9;
 const SHOTS = process.env.SHOTS || '';
 
 (async () => {

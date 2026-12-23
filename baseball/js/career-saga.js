@@ -1208,6 +1208,7 @@ function sgSeasonEnd(L){
   if(out.length) sgQ(L, { t:'recap', id:'s' + L.season, lv:L.season, lines:out });
   if(natEligible(L)) sgQ(L, { t:'natcall', id:'n' + L.season });
   if(abroadEligible(L)) sgQ(L, { t:'aboffer', id:'a' + L.season });
+  s.q.sort((x, y) => SUM_KINDS.includes(y.t) - SUM_KINDS.includes(x.t));   // 결산·국가대표·해외 제안을 먼저 (사람 이야기가 많아져도 뒤로 밀려 요약돼 버리지 않게)
 }
 function sgCheck(L){
   const c = C(L), p = myP(L), s = SG(L); if(!p || c.retired) return;
