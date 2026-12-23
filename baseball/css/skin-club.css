@@ -400,3 +400,8 @@ html.skin .k-cl-play .su-t .emb.big{ width:2.8rem; height:2.8rem; }
 /* 세로 영상(타자): 세로 화면은 가득 채우고, 가로 화면은 잘리지 않게 가운데에 */
 html.skin .cl-fx .cl-vid.tall{ top:0; translate:none; height:100%; object-fit:cover; -webkit-mask:none; mask:none; }
 @media (min-aspect-ratio: 3/4){ html.skin .cl-fx .cl-vid.tall{ object-fit:contain; background:transparent; } }
+/* 넘치면 단계마다 더 줄임 (skin.js가 f1→f2→f3을 붙임) */
+html.skin .k-cl-play .su .seg button{ padding:.25rem .15rem; }
+html.skin .sk-body.k-cl-play.f1 .su .seg button{ min-height:1.8rem; } html.skin .sk-body.k-cl-play.f1 .su{ gap:3px; padding:6px 8px; }
+html.skin .sk-body.k-cl-play.f2 .su-t small{ display:none; } html.skin .sk-body.k-cl-play.f2 .su-t .emb.big{ width:2.2rem; height:2.2rem; } html.skin .sk-body.k-cl-play.f2 .su-row > span{ font-size:.66rem; }
+html.skin .sk-body.k-cl-play.f3 .su .seg button{ min-height:1.55rem; font-size:.72rem; } html.skin .sk-body.k-cl-play.f3 .su-vs .emb.big{ display:none; }
