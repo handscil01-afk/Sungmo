@@ -267,3 +267,6 @@ html.skin .clc.lt3 .clc-fig{ filter:drop-shadow(0 4px 6px rgba(0,0,0,.7)) drop-s
 html.skin .clc.lt3 .clc-id{ background:linear-gradient(90deg, #000, #1d1a24 70%, transparent); border-top:1px solid rgba(255,255,255,.6); }
 html.skin .clc.lt3 .clc-bars{ background:#0c0b10; border-color:rgba(255,255,255,.55); }
 html.skin .clc.lt3 .clc-ovr{ background:#000; border-color:#fff; }
+/* 연도 띠가 있는 카드(시즌·레전드): 작은 카드와 가장 큰 글씨에서는 이름 줄의 연도를 감춰 이름이 끝까지 보이게 (연도는 바로 위 띠에 있음, 소리 읽기는 단추 이름이 따로 읽음) */
+html.skin .clc-ny{ font-style:normal; }
+html.skin .clc.mini .clc-ny, html[data-fs="3"].skin .clc:not(.big) .clc-ny{ display:none; }
