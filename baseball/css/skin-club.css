@@ -503,3 +503,8 @@ html.skin[data-fs="3"] .cl-db{ min-height:5rem; padding:.45rem .3rem; }
 html.skin[data-fs="3"] .cl-db .gico, html.skin[data-fs="3"] .cl-db .cl-dci{ width:2.2rem; height:2.2rem; }
 html.skin[data-fs="3"] .cl-db b{ font-size:.92rem; } html.skin[data-fs="3"] .cl-db small{ font-size:.66rem; }
 html.skin[data-fs="3"] .cl-ds b{ font-size:.7rem; } html.skin[data-fs="3"] .cl-ds .gico, html.skin[data-fs="3"] .cl-ds .cl-dci{ width:1.2rem; height:1.2rem; }
+/* 카드팩 여는 영상 (12-23): 영상 끝의 흰 화면에서 첫 카드로 부드럽게 이어짐 */
+html.skin .rv-open.vid{ background:#02050d; }
+html.skin .rv-open.vid.p-flash .rv-flash{ opacity:1; transition:opacity .15s; }
+html.skin .rv-card.fw:not(.p-flash) .rv-flash{ animation:rvFromW .55s ease-out both; }
+@keyframes rvFromW{ 0%{ opacity:1; } 100%{ opacity:0; } }
