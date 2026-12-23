@@ -147,7 +147,7 @@ const dxLineNote = () => { if(!CLUB) return ''; const n = dxFxOn().length; retur
 
 /* ---------- 화면 ---------- */
 const DX = { tab:'cards', by:'team', gid:null, page:0, flt:'all', fx:'now', fpage:0, rflt:'can', rpage:0 };
-const DX_GPER = 12, DX_PER = 8, DX_FPER = 6, DX_RPER = 5;
+const DX_GPER = 12, DX_PER = 9, DX_FPER = 6, DX_RPER = 5;
 const dxTabs = [['cards', '모은 카드'], ['fx', '묶음 효과'], ['rew', '보상']];
 const dxTabOpts = (cur, key) => dxTabs.map(([k, t], i) => ({ n: i + 1, key:'tab-' + k, t: k === cur ? `${t} (지금 보는 화면)` : t, act: v => { DX.tab = k; DX.page = DX.fpage = DX.rpage = 0; go(k === 'cards' ? dexScreen : k === 'fx' ? dexFxScreen : dexRewScreen, v); } }));
 const dxBack = { n:9, key:'back', t:'구단 첫 화면으로', act: v => go(clubHomeScreen, v) };
@@ -193,7 +193,7 @@ function dexListScreen(){
     note:[`지금 가진 카드 ${cnt('have')}장, 가졌다가 보낸 카드 ${cnt('past')}장, 아직 없는 카드 ${cnt('none')}장.`],
     opts:[
       ...show.map((id, i) => { const c = CARD[id], st = dxCardState(id);
-        return { n: i + 1, key:'c' + i, t:`${cardName(c)}: ${cardGrade(c)}, ${POS_KO(c.pos)}, ${DX_ST[st]}`, s:`${c.fic ? '가상 유망주' : c.team}. ${cardStatText(c)}`, act: v => note([`${cardLabel(c)}. ${DX_ST[st]}.`, `${cardStatText(c)}.`, cardRecord(c)].filter(Boolean), v) }; }),
+        return { n: 11 + i, key:'c' + i, t:`${cardName(c)}: ${cardGrade(c)}, ${POS_KO(c.pos)}, ${DX_ST[st]}`, s:`${c.fic ? '가상 유망주' : c.team}. ${cardStatText(c)}`, act: v => note([`${cardLabel(c)}. ${DX_ST[st]}.`, `${cardStatText(c)}.`, cardRecord(c)].filter(Boolean), v) }; }),
       ...dxPageOpts(pg, pages, (p, v) => { DX.page = p; go(dexListScreen, v); }),
       { n:10, key:'flt', t:`보기: ${fl[1]}`, s:'전체, 가진 것, 가졌다가 보낸 것, 아직 없는 것 차례로 바뀝니다.', act: v => { const k = DX_FLT.map(x => x[0]); DX.flt = k[(k.indexOf(DX.flt) + 1) % k.length]; DX.page = 0; go(dexListScreen, v, [`${DX_FLT.find(x => x[0] === DX.flt)[1]}을 봅니다.`]); } },
       { n:9, key:'back', t:'도감 처음으로', act: v => go(dexScreen, v) }] };
