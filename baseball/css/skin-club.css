@@ -508,3 +508,4 @@ html.skin .rv-open.vid{ background:#02050d; }
 html.skin .rv-open.vid.p-flash .rv-flash{ opacity:1; transition:opacity .15s; }
 html.skin .rv-card.fw:not(.p-flash) .rv-flash{ animation:rvFromW .55s ease-out both; }
 @keyframes rvFromW{ 0%{ opacity:1; } 100%{ opacity:0; } }
+html.skin .rv-card.rv-n.p-grade .rv-vid{ opacity:0; }   /* B·C·D 영상은 번쩍 뒤 감춤(흰 끝 장면이 회색으로 남지 않게) */
