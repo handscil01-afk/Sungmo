@@ -484,3 +484,14 @@ html.skin .cl-upc .clc-fig{ height:84%; }
 html.skin .mx-gal .dx-card{ flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; padding-top:0; }
 html.skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 3.1rem) / 1.08)); }
 html.skin .mx-gal .dx-card .wt-tag{ position:static; transform:none; order:-1; flex:none; }
+/* v227: 재료 화면 아래 단추 한 줄, 좁은 화면(320)에서 카드 크게 */
+html.skin .mx-tools{ flex-wrap:nowrap; } html.skin .mx-tools .cl-tb{ flex:0 1 auto; min-width:0; } html.skin .mx-tools .cl-tb b, html.skin .mx-tools .cl-tb small{ white-space:nowrap; }
+@media (max-width:340px){
+  html.skin .mx-tools{ gap:4px; } html.skin .mx-tools .cl-tb{ padding:4px 7px 4px 4px; }
+  html.skin .mx-tools .cl-tb .gico{ width:22px; height:22px; }
+  html[data-fs="3"].skin .mx-tools .cl-tb b{ font-size:.62rem; } html[data-fs="3"].skin .mx-tools .cl-tb small{ font-size:.48rem; } html[data-fs="3"].skin .mx-tools .cl-tb .gico{ width:20px; height:20px; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-tm{ display:none; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-nm{ font-size:.58rem; letter-spacing:-.03em; text-overflow:clip; }
+  html[data-fs="3"].skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 2.2rem) / 1.08)); }
+  html[data-fs="3"].skin .mx-gal .dx-card .wt-tag{ font-size:.56rem; padding:0 6px; }
+}
