@@ -186,6 +186,8 @@ function skFit(){
   }
   body.querySelectorAll('.pg').forEach(paginate);
   body.classList.toggle('scroll', over());   // 그래도 넘치면(아주 작은 화면) 마지막 수단으로 스크롤
+  if(/[?&]dbgfit=1/.test(location.search)){ let d = document.getElementById('dbgfit'); if(!d){ d = document.createElement('pre'); d.id = 'dbgfit'; d.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:10px monospace;margin:0;padding:2px;max-width:100%;white-space:pre-wrap;pointer-events:none'; document.body.appendChild(d); }
+    d.textContent = `body ${body.className} | html.sq ${document.documentElement.classList.contains('sq')} | b ${body.scrollHeight}/${body.clientHeight} | ` + [...body.querySelectorAll('.tiles.split .tile')].map(e => e.scrollHeight + '/' + e.clientHeight).join(' '); }
 }
 function paginate(pg){
   const rows = [...pg.querySelectorAll('.pg-r')], nav = pg.querySelector('.pg-nav');
