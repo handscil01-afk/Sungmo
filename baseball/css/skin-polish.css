@@ -429,3 +429,4 @@ html.skin[data-skind="cl-cards"] .cl-gal{ flex:1; min-height:0; grid-template-co
 html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell{ container-type:size; min-height:0; display:flex; align-items:center; justify-content:center; }
 html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.08)); }
 html.skin .mx-slot .clc-nm{ font-size:.5rem; } html.skin .mx-slot .clc-tm{ display:none; }
+html.skin .mx-more{ white-space:nowrap; }

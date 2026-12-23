@@ -411,12 +411,12 @@ function mxTap(M, id){
   return M.mode === 'syn' ? `${MATX.synN}장을 다 골랐습니다. 먼저 한 장을 빼 주세요.` : '이미 강화에 충분한 재료를 골랐습니다.';
 }
 function mxConfirm(M, v){
-  const up = M.mode === 'up', items = matItems(M.sel, mxTarget(M)), used = matText(items), hi = matUpgraded(items).map(id => `${CARD[id].name}(${CLUB.cards[id].lv}단계)`);
+  const up = M.mode === 'up', items = matItems(M.sel, mxTarget(M)), used = matText(items, 8), hi = matUpgraded(items).map(id => `${CARD[id].name}(${CLUB.cards[id].lv}단계)`);
   const lines = [`사라지는 카드: ${used}.`, ...(hi.length ? [`강화한 카드가 들어 있습니다: ${hi.join(', ')}. 강화한 단계도 함께 사라집니다.`] : [])];
   if(up){ const P = matPlan(M.target, M.sel), c = CARD[M.target];
     lines.unshift(`${c.name} 카드를 ${CLUB.cards[M.target].lv + 1}단계로 강화합니다.`);
     lines.push(P.coin ? `재료 값 ${P.v}에 코인 ${P.coin}개를 더 씁니다.` : `재료 값 ${P.v}로 강화합니다. 코인은 들지 않습니다.`);
-    if(P.over) lines.push(`남는 재료 값 ${P.over}은 돌려받지 못합니다.`);
+    if(P.over) lines.push(`재료 값이 ${P.over}만큼 남지만 돌려받지 못합니다.`);
     lines.push('되돌릴 수 없습니다.');
     return openDlg('재료 카드로 강화', lines, [{ label:'강화하기', act: () => { const r = upgradeWith(M.target, M.sel); if(r.err){ go(matScreen, 'click', [r.err]); return; } M.sel = {}; CU.card = M.target; CU.upFx = { id:M.target, lv:r.lv, played:false }; go(upScreen, 'click', [r.msg]); } }, { label:'그만두기' }]);
   }

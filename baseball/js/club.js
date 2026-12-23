@@ -533,9 +533,12 @@ function matUse(items){
   items.forEach(x => { const o = CLUB.cards[x.id]; if(!o) return; if(!x.whole) o.mat = Math.max(0, (o.mat || 0) - 1); else { delete CLUB.cards[x.id]; delete CLUB.st[x.id]; } });
 }
 // 사라지는 카드를 사람이 읽을 글로 ("오스틴, 김도영 재료 1장, 문보경(2단계)")
-function matText(items){
+function matText(items, cap){
   const by = {}; items.forEach(x => { const b = by[x.id] || (by[x.id] = { m:0, w:false }); if(x.whole) b.w = true; else b.m++; });
-  return Object.entries(by).map(([id, b]) => { const c = CARD[id], lv = (CLUB.cards[id] || {}).lv || 0; return [b.w ? `${c.name}${lv ? `(${lv}단계)` : ''}` : '', b.m ? `${c.name} 재료 ${b.m}장` : ''].filter(Boolean).join(', '); }).join(', ');
+  const l = Object.entries(by).map(([id, b]) => { const c = CARD[id], lv = (CLUB.cards[id] || {}).lv || 0; return { n: b.m + (b.w ? 1 : 0), t: [b.w ? `${c.name}${lv ? `(${lv}단계)` : ''}` : '', b.m ? `${c.name} 재료 ${b.m}장` : ''].filter(Boolean).join(', ') }; });
+  if(!cap || l.length <= cap) return l.map(x => x.t).join(', ');
+  const shown = l.slice(0, cap), rest = items.length - shown.reduce((s, x) => s + x.n, 0);
+  return `${shown.map(x => x.t).join(', ')} 외 ${rest}장 (모두 ${items.length}장)`;
 }
 const matUpgraded = items => [...new Set(items.filter(x => x.whole && (CLUB.cards[x.id] || {}).lv > 0).map(x => x.id))];
 function matPlan(target, sel){
@@ -548,7 +551,7 @@ function upgradeWith(target, sel){
   const P = matPlan(target, sel); if(!P.items.length) return { err:'재료로 쓸 카드를 먼저 골라 주세요.' };
   if(P.items.length !== matCount(sel)) return { err:'고른 카드 가운데 지금 쓸 수 없는 카드가 있습니다. 다시 골라 주세요.' };
   if(coins() < P.coin) return { err:`코인이 모자랍니다. 재료 말고 ${P.coin}코인이 더 듭니다. 가진 코인은 ${coins()}입니다.` };
-  const used = matText(P.items);
+  const used = matText(P.items, 6);
   matUse(P.items); o.lv++;
   CLUB.log.unshift(`${used}을(를) 재료로 써서 ${c.name} 카드를 ${o.lv}단계로 강화했습니다.`); CLUB.log = CLUB.log.slice(0, 60);
   clubSave();
@@ -565,7 +568,7 @@ function synthesize(g, sel){
   const items = matItems(sel, null);
   if(items.length !== matCount(sel) || items.length !== MATX.synN) return { err:`같은 등급 카드 ${MATX.synN}장을 골라 주세요. 지금 ${items.length}장입니다.` };
   if(items.some(x => synGrOf(x.id) !== g)) return { err:`${SYN_NAME[g]}등급 카드만 넣을 수 있습니다.` };
-  const rate = synRate(g), ok = rnd01() * 100 < rate, used = matText(items);
+  const rate = synRate(g), ok = rnd01() * 100 < rate, used = matText(items, 6);
   let id = ok ? (g === 'L' ? pickLegendCard() : pickGrCard(SYN_TO[g])) : pickGrCard(g);
   if(!id) return { err:'나올 카드가 없어 합성할 수 없습니다.' };
   matUse(items);
