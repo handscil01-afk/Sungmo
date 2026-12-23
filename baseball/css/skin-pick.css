@@ -14,7 +14,7 @@ html.skin .pk-tiles .card.pk-t.w .tx{ flex:1; width:auto; }
 html.skin .pk-tiles .card.pk-t b{ font-size:1.02rem; line-height:1.2; word-break:keep-all; }
 html.skin .pk-tiles .card.pk-t small{ font-size:.74rem; line-height:1.35; word-break:keep-all; }
 html.skin .pk-tiles .card.pk-t .gico, html.skin .pk-tiles .card.pk-t .pk-img{ width:3.6rem; height:3.6rem; border-radius:16px; }
-html.skin .pk-tiles .card.pk-t .gico svg{ width:2rem; height:2rem; }
+html.skin .pk-tiles .card.pk-t .gico svg{ width:62% !important; height:62% !important; }
 html.skin .pk-img{ flex:none; display:block; background:center / contain no-repeat; }
 /* 2개: 나란히 큰 타일 */
 html.skin .pk-tiles.pk2 .card.pk-t{ padding:1.1rem .6rem 1rem; gap:9px; }
@@ -30,7 +30,6 @@ html.skin .pk-tiles.pk1 .card.pk-t.w .tx{ flex:none; }
 html.skin .pk-tiles.pkm{ gap:8px; }
 html.skin .pk-tiles.pkm .card.pk-t{ padding:.6rem .3rem .55rem; gap:5px; }
 html.skin .pk-tiles.pkm .card.pk-t .gico, html.skin .pk-tiles.pkm .card.pk-t .pk-img{ width:2.7rem; height:2.7rem; border-radius:12px; }
-html.skin .pk-tiles.pkm .card.pk-t .gico svg{ width:1.55rem; height:1.55rem; }
 html.skin .pk-tiles.pkm .card.pk-t b{ font-size:.84rem; }
 html.skin .pk-tiles.sub{ margin-top:10px; }
 
