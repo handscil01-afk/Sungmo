@@ -1468,3 +1468,15 @@ html.skin .vn-tile:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px;
   html.sk-game.sq .sb{ height:max(14.3%, 44px); }   /* 점수판 글자가 위아래로 잘리지 않게 */
   html.sk-game.sq .sk-tick{ height:calc(.72rem * 1.35 + var(--fs-m) * 1.35 * 2 + 2px); }
 }
+
+/* 가로 휴대폰: 던지기·치기 단추가 한 화면에 들어오게 (그래도 넘칠 때만 f3) */
+@media (orientation:landscape) and (max-height:480px){
+  html.skin .sk-body.deck.f3{ gap:4px; }
+  html.skin .sk-body.deck.f3 > .tiles.split{ gap:5px 8px; }
+  html.skin .sk-body.f3 .tiles.split .tcol{ gap:4px; }
+  html.skin .sk-body.f3 .tiles.split .tile{ min-height:2.1rem; padding:.15rem .5rem; gap:1px; }
+  html.skin .sk-body.f3 .tiles.split .tcol > .mn{ min-height:1.75rem; padding:.1rem .6rem; font-size:.8rem; }
+  html.skin .sk-body.f3 .sp-strip{ margin-bottom:2px; }
+  html.skin.sk-game .sk-body.f3 .tiles.split .th .icw{ width:2rem !important; height:2rem !important; min-width:0; overflow:hidden; } html.skin.sk-game .sk-body.f3 .tiles.split .th .icw > *{ max-width:100%; max-height:100%; }
+  html.skin .sk-body.f3 .sp-strip .pt{ padding:.1rem .4rem; }
+}
