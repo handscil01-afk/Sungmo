@@ -213,6 +213,14 @@ function grow(L, k, amt){
   }
   return out;
 }
+// 능력 포인트로 올리기 (12-23 사용자: 한계에 가까우면 1/10만 올라 가치가 없음): 나이·한계 거리·피로와 상관없이 포인트 1에 능력치 1. 한계를 넘지는 않음
+function spRaise(L, k){
+  const c = C(L), p = myP(L); ensureGrowth(L, p);
+  const max = Math.min(potCap(k), p.pot[k] ?? 99);
+  if(p[k] >= max) return { ok:false, max };
+  p[k]++; if(k === 'stf') (p.pitches || []).forEach(x => { x.g = Math.min(99, x.g + 1); });
+  return { ok:true, max, v:p[k] };
+}
 // 훈련 하루 (화면 없이 계산만: 자동 시험도 이것을 씀). 돌려주는 값: 말할 글
 function trainDay(L, k, nm){
   const c = C(L), p = myP(L);

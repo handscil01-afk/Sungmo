@@ -283,7 +283,7 @@ function retireScene(i){
 // 마지막: 선수 생활 카드 (통산 기록 · 수상 · 명예의 전당 · 도전 과제 · 만난 사람)
 function retireCard(){
   const L = CR(), c = C(L), s = SG(L), p = myP(L) || c.p, pit = isPit(p), cs = p.cs || {}, fd = fdOf(L), yrs = p.seasons ?? Math.max(1, L.season || 1);
-  const fit = CHAL.filter(x => !(x.bat && pit) && !(x.pit && !pit));
+  const fit = CHAL.filter(x => !(x.bat && pit) && !(x.pit && !pit) && chalType(L, x));
   const hof = (L.hof || []).some(h => h.id === p.id);
   const stats = pit ? [['평균자책', cs.out ? eraOf(cs).toFixed(2) : '-'], ['승', cs.w || 0], ['패', cs.l || 0], ['세이브', cs.sv || 0], ['탈삼진', cs.k || 0]]
     : [['타율', cs.ab ? avgOf(cs).toFixed(3).replace(/^0/, '') : '-'], ['안타', cs.h || 0], ['홈런', cs.hr || 0], ['타점', cs.rbi || 0], ['도루', cs.sb || 0]];

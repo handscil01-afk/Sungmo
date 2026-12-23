@@ -267,7 +267,7 @@ function homeScreen2(){
 function fanMeet(via){
   const L = CR(), c = life(L), p = myP(L);
   c.visited = dayKey(L);
-  const up = 1 + Math.floor(rnd(L) * 3), cash = 20 + (c.fame || 0) * 2;
+  const up = 1 + Math.floor(rnd(L) * 3), cash = Math.min(150, 20 + Math.round(8 * Math.sqrt(c.fame || 0)));   // 사인회 용돈: 인기가 오를수록 조금씩 늘다가 150만 원에서 멈춤 (12-23: 예전엔 인기×2라 몇 년 뒤 한 번에 수백만 원)
   c.fame += up; c.money += cash;
   const say = [`팬 사인회에 다녀왔습니다. 팬들이 줄을 섰습니다! 인기 ${up} 올라 ${c.fame}, 용돈 ${won(cash)}.`];
   if(rnd(L) < 0.25){ p.cond = Math.max(-2, p.cond - 1); say.push('사인을 너무 많이 해서 조금 피곤합니다.'); }

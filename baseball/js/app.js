@@ -524,6 +524,17 @@ voiceUI();
     const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
     if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
   } catch(e){ console.error(e); } }, 600));
+  // scr=run: 육성 선수(타자)가 1루에 나가 있는 2군 경기 화면 / scr=up: 능력치 올리기 화면 (능력 포인트 3). 육성 저장을 덮으므로 test=1과 함께 씀
+  if(/[?&]scr=(run|up)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    LSRC = 'career'; NEW.mode = 'simple'; NEW.len = 18; NEW.a = TEAMS[0].key;
+    Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG());
+    const L = LG(), p = myP(L); p.spd = 72; p.con = 95;
+    if(/[?&]scr=up/.test(q)){ spGive(L, 3, '시험'); saveLeague(); go(spTrainScreen, 'click'); return; }
+    careerMinorPlay('click');
+    const T = G.teams[G.focusTeam], i = T.bat.findIndex(b => b.id === G.focus); G.bases = [i, null, null]; G.outs = 1; G.top = G.focusTeam === 0; T.bi = (i + 1) % 9; G.pa++;
+    gameNext('click', { lines:[{ s:'시험: 내 선수를 1루에 두었습니다.', k:'i' }], fx:[] });
+  } catch(e){ console.error(e); } }, 600));
   // scr=fx&g=L|E|R(&k=p|b): 그 등급 카드 1장을 뽑은 것처럼 등장 장면을 바로 띄움 (투수는 영상 장면)
   if(/[?&]scr=fx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     window.__cine = true; window.__flyK = +((q.match(/[?&]fly=([\d.]+)/) || [])[1] || 1); setView('gfx');

@@ -116,15 +116,21 @@ const GOAL_STAT = {
   cl: [{ k:'sv', n:'세이브', per:0.2 }, { k:'k', n:'탈삼진', per:0.45 }, { k:'ip', n:'이닝', per:0.42 }],
 };
 const GOAL_TIER = [{ n:'쉬움', m:0.6, sp:1, money:200, fame:1 }, { n:'보통', m:1.0, sp:2, money:500, fame:3 }, { n:'어려움', m:1.4, sp:3, money:1000, fame:6 }];
+// 목표 상금 (12-23 사용자: 2~3년차면 사인회 한 번에 수백만 원이라 목표 상금이 쓸모없음): 연봉에 비례 (쉬움 10%, 보통 20%, 어려움 35%), 적어도 예전 값
+function goalMoney(L, tier){ const c = C(L); return Math.max(GOAL_TIER[tier].money, Math.round((c.salary || 0) * [0.1, 0.2, 0.35][tier] / 10) * 10); }
+const goalPay = (L, g) => g.money || goalMoney(L, g.tier);
 function goalKind(p){ return !isPit(p) ? 'bat' : p.role === '선발' ? 'sp' : p.role === '마무리' ? 'cl' : 'rp'; }
 const goalVal = (s, k) => k === 'ip' ? Math.floor((s.out || 0) / 3) : (s[k] || 0);
 const goalText = (k, n, t) => k === 'ip' ? `${t}이닝 이상` : k === 'w' ? `${t}승 이상` : k === 'up' ? '이번 시즌 안에 1군 올라가기' : k === 'mg' ? `퓨처스리그 ${t}경기 이상 뛰기` : `${n} ${t}개 이상`;
+// 타자 유형에 맞는 목표 (12-23 사용자: 거포인데 도루 목표가 나옴). 쉬움·보통·어려움 차례로 이 세 가지를 씀
+const GOAL_FIT = { contact:['bb', 'rbi', 'h'], power:['h', 'rbi', 'hr'], speed:['bb', 'h', 'sb'], glove:['bb', 'rbi', 'h'] };
 function goalChoices(L){
-  const c = C(L), p = myP(L), list = GOAL_STAT[goalKind(p)], len = L.len || 144;
+  const c = C(L), p = myP(L), len = L.len || 144, kind = goalKind(p), fit = kind === 'bat' && GOAL_FIT[c.type];
+  const list = fit ? fit.map(k => GOAL_STAT.bat.find(x => x.k === k)) : GOAL_STAT[kind];
   if(c.where === 'minor') return [{ k:'mg', n:'퓨처스리그 경기', tier:0, target: Math.max(3, Math.round(len * 0.12)) }, { k:'up', n:'1군 승격', tier:1, target:1 }].map(g => ({ ...g, text: goalText(g.k, g.n, g.target) }));
-  const off = Math.floor(rnd(L) * list.length);
+  const off = fit ? 0 : Math.floor(rnd(L) * list.length);
   return GOAL_TIER.map((T, i) => { const st = list[(i + off) % list.length], target = Math.max(1, Math.round(st.per * len * T.m));
-    return { k:st.k, n:st.n, tier:i, target, text: goalText(st.k, st.n, target) }; });
+    return { k:st.k, n:st.n, tier:i, target, text: goalText(st.k, st.n, target), money: goalMoney(L, i) }; });
 }
 function goalProgress(L){
   const s = SG(L), g = s.goal, c = C(L), p = myP(L); if(!g || g.season !== L.season) return null;
@@ -141,7 +147,7 @@ const CHAL = [
   { id:'h500', n:'통산 500안타', bat:true, sp:2, chk:(L, c, p) => TOT(p).h >= 500 },
   { id:'hr30', n:'통산 30홈런', bat:true, chk:(L, c, p) => TOT(p).hr >= 30 },
   { id:'hr100', n:'통산 100홈런', bat:true, sp:2, chk:(L, c, p) => TOT(p).hr >= 100 },
-  { id:'sb50', n:'통산 50도루', bat:true, chk:(L, c, p) => TOT(p).sb >= 50 },
+  { id:'sb50', n:'통산 50도루', bat:true, types:['speed', 'contact'], chk:(L, c, p) => TOT(p).sb >= 50 },
   { id:'g4h', n:'한 경기 4안타', bat:true, chk:(L, c, p, x) => x.ln && x.ln.bat && !x.minor && x.ln.st.h >= 4 },
   { id:'g2hr', n:'한 경기 2홈런', bat:true, chk:(L, c, p, x) => x.ln && x.ln.bat && !x.minor && x.ln.st.hr >= 2 },
   { id:'g5rbi', n:'한 경기 5타점', bat:true, chk:(L, c, p, x) => x.ln && x.ln.bat && !x.minor && x.ln.st.rbi >= 5 },
@@ -177,10 +183,12 @@ const CHAL = [
   { id:'steal30', n:'도루 장인으로 통산 30도루', bat:true, chk:(L, c, p) => hasSk(p, 'steal') && TOT(p).sb >= 30 },
   { id:'ev30', n:'그날의 일 서른 번 겪기', chk:(L, c) => (c.evN || 0) >= 30 },
 ];
+// 유형을 고르는 도전 과제 (12-23: 통산 50도루는 빠른 발·교타자만). 이미 이룬 과제는 그대로 보임
+const chalType = (L, x) => !x.types || x.types.includes(C(L).type) || SG(L).done.includes(x.id);
 function chalCheck(L, x){
   const c = C(L), p = myP(L), s = SG(L), out = []; if(!p) return out;
   CHAL.forEach(ch => {
-    if(s.done.includes(ch.id) || (ch.bat && isPit(p)) || (ch.pit && !isPit(p))) return;
+    if(s.done.includes(ch.id) || (ch.bat && isPit(p)) || (ch.pit && !isPit(p)) || !chalType(L, ch)) return;
     let ok = false; try { ok = !!ch.chk(L, c, p, x || {}, s); } catch(e){ ok = false; }
     if(!ok) return;
     s.done.push(ch.id); c.money = (c.money || 0) + 100;
@@ -1112,7 +1120,7 @@ function sgBuild(L, it){
     if(s.goal && s.goal.season === L.season) return null;
     const list = goalChoices(L);
     return { who:'coach', name:PEOPLE.coach.n, title:`${L.season}시즌 목표`, text:'이번 시즌 목표를 하나 정하자. 높게 잡을수록 이뤘을 때 얻는 게 크다.', more:['시즌이 끝날 때 목표를 이뤘으면 능력 포인트와 상금을 받습니다.'],
-      opts: list.map(g => [`${GOAL_TIER[g.tier].n}: ${g.text}`, L => { SG(L).goal = { ...g, season:L.season }; return [`시즌 목표를 정했습니다: ${g.text}.`]; }, `성공하면 능력 포인트 ${GOAL_TIER[g.tier].sp}, 상금 ${won(GOAL_TIER[g.tier].money)}`]) };
+      opts: list.map(g => [`${GOAL_TIER[g.tier].n}: ${g.text}`, L => { SG(L).goal = { ...g, season:L.season }; return [`시즌 목표를 정했습니다: ${g.text}.`]; }, `성공하면 능력 포인트 ${GOAL_TIER[g.tier].sp}, 상금 ${won(g.money || goalMoney(L, g.tier))}`]) };
   }
   if(it.t === 'recap') return { who:'gm', name:PEOPLE.gm.n, title:`${it.lv}시즌 결산`, text:`${it.lv}시즌을 돌아보세.`, more: it.lines || [], opts:[['확인', () => []]] };
   if(it.t === 'natcall'){
@@ -1193,7 +1201,7 @@ function sgSeasonEnd(L){
   const g = s.goal;
   if(g && g.season === L.season && !g.paid && c.where !== 'abroad'){
     const r = goalProgress(L), T = GOAL_TIER[g.tier]; g.paid = true;
-    if(r && r.ok){ s.goalWins = (s.goalWins || 0) + 1; c.money += T.money; c.fame += T.fame; out.push(`시즌 목표 달성: ${g.text}! 상금 ${won(T.money)}, 인기 ${T.fame}.`, spGive(L, T.sp, `시즌 목표 ${g.text}`)); crLog(L, `${L.season}시즌 목표 달성: ${g.text}.`); }
+    if(r && r.ok){ const pay = goalPay(L, g); s.goalWins = (s.goalWins || 0) + 1; c.money += pay; c.fame += T.fame; out.push(`시즌 목표 달성: ${g.text}! 상금 ${won(pay)}, 인기 ${T.fame}.`, spGive(L, T.sp, `시즌 목표 ${g.text}`)); crLog(L, `${L.season}시즌 목표 달성: ${g.text}.`); }
     else out.push(`시즌 목표(${g.text})는 이루지 못했습니다. ${r && g.k !== 'up' && g.k !== 'mg' ? `${r.now}/${g.target}.` : ''} 다음 시즌에 다시 도전합시다.`);
   }
   out.push(...chalCheck(L, {}));
@@ -1375,12 +1383,12 @@ function heroAct(id, kind, via){
 const sagaSub = L => { const s = SG(L); return `${spFresh(L) ? '새 능력 포인트 받음, ' : ''}능력 포인트 ${s.sp}${s.lover ? `, 연인 ${HEROES[s.lover].n}` : ''}${s.goal && s.goal.season === L.season ? `, 시즌 목표 ${s.goal.text}` : ''}`; };
 function sagaMenu(){
   const L = CR(), c = C(L), p = myP(L), s = SG(L), learned = (p.sk || []).filter(id => !(skillOf(id) || {}).special).length;
-  const fit = CHAL.filter(x => !(x.bat && isPit(p)) && !(x.pit && !isPit(p)));
+  const fit = CHAL.filter(x => !(x.bat && isPit(p)) && !(x.pit && !isPit(p)) && chalType(L, x));
   const fresh = spNewLines(L); (s.spNew || []).forEach(x => { x.seen = true; });   // 한 번 보면 알림 점은 꺼짐 (포인트는 그대로)
   if(fresh.length) saveLeague();
   return { kind:'sg-menu', title:'이야기와 사람들', q: fresh.length ? `이야기와 사람들입니다. ${fresh[0]}.` : '이야기와 사람들입니다.', spNew: fresh, note: [...fresh.slice(1).map(x => `${x}.`), ...sgStatus(L)], back: v => go(careerHome, v), opts:[
     { n:1, sgi:'skill', hot: fresh.length > 0, t:'특수 능력 배우기', s:`능력 포인트 ${s.sp}, 배운 능력 ${learned}/${SKILL_MAX}`, act: v => go(() => skillScreen(0), v) },
-    { n:2, sgi:'up', hot: fresh.length > 0 && s.sp > 0, t:'능력치 올리기', s:'능력 포인트 1로 고른 능력치의 성장 점수 10을 얻습니다.', act: v => go(spTrainScreen, v) },
+    { n:2, sgi:'up', hot: fresh.length > 0 && s.sp > 0, t:'능력치 올리기', s:'능력 포인트 1로 고른 능력치가 바로 1 오릅니다. 선수의 한계까지 올릴 수 있습니다.', act: v => go(spTrainScreen, v) },
     { n:3, sgi:'goal', t:'시즌 목표', s: goalLine(L) || '아직 정하지 않았습니다.', act: v => go(goalScreen, v) },
     { n:4, sgi:'chal', t:'도전 과제', s:`${s.done.length}/${fit.length} 달성`, act: v => go(() => chalScreen(0), v) },
     { n:5, sgi:'people', t:'사람 만나기', s:`만난 사람 ${Object.keys(s.met).length}명${s.lover ? `, 연인 ${HEROES[s.lover].n}` : ''}`, act: v => go(peopleScreen, v) },
@@ -1404,15 +1412,21 @@ function skillScreen(page, msg){
 }
 function spTrainScreen(msg){
   const L = CR(), c = C(L), p = myP(L), s = SG(L);
-  return { kind:'sg-up', title:'능력치 올리기', q:`어떤 능력을 올릴까요? 능력 포인트 ${s.sp}.`, say: msg, back: v => go(sagaMenu, v), opts:[
-    ...statKeys(p).map((k, i) => ({ n: i + 1, stat:k, t: ABIL_NAME[k], s:`지금 ${p[k]}, 성장 점수 ${Math.round((c.pts || {})[k] || 0)}/10`, act: () => {
+  ensureGrowth(L, p);
+  const cap = k => Math.min(potCap(k), p.pot[k] ?? 99);
+  return { kind:'sg-up', title:'능력치 올리기', q:`어떤 능력을 올릴까요? 능력 포인트 ${s.sp}. 포인트 1에 능력치 1이 바로 오릅니다.`, say: msg,
+    note:['능력 포인트는 나이나 피로와 상관없이 한 번에 1씩 올립니다. 다만 선수마다 정해진 한계는 넘지 못합니다.', '훈련으로 오르는 성장 점수는 한계에 가까울수록 천천히 쌓입니다. 그래서 높은 능력치일수록 훈련보다 포인트가 쓸모 있습니다.'],
+    back: v => go(sagaMenu, v), opts:[
+    ...statKeys(p).map((k, i) => ({ n: i + 1, stat:k, t: ABIL_NAME[k], s: p[k] >= cap(k) ? `지금 ${p[k]}, 한계에 닿아 더 오르지 않습니다` : `지금 ${p[k]}, 한계 ${cap(k)}까지 ${cap(k) - p[k]} 남음`, act: () => {
       if(s.sp < 1){ stay('능력 포인트가 모자랍니다.'); return; }
-      s.sp--; const up = grow(L, k, 10 / (growMul(growAge(p)) || 1)); saveLeague(); go(spTrainScreen, 'auto', [`${ABIL_NAME[k]}에 능력 포인트를 썼습니다.`, ...up]); } })),
+      const r = spRaise(L, k);
+      if(!r.ok){ stay(`${ABIL_NAME[k]}은 한계(${r.max})에 닿아 더 올릴 수 없습니다. 포인트는 그대로입니다.`); return; }
+      s.sp--; saveLeague(); go(spTrainScreen, 'auto', [`${ABIL_NAME[k]}이 ${r.v}로 올랐습니다. 남은 능력 포인트 ${s.sp}.`]); } })),
     { n:9, t:'돌아가기', act: v => go(sagaMenu, v) }] };
 }
 function goalScreen(){
   const L = CR(), s = SG(L), g = s.goal && s.goal.season === L.season ? s.goal : null;
-  const note = g ? [goalLine(L), `달성하면 능력 포인트 ${GOAL_TIER[g.tier].sp}, 상금 ${won(GOAL_TIER[g.tier].money)}, 인기 ${GOAL_TIER[g.tier].fame}.`, `지금까지 시즌 목표 달성 ${s.goalWins || 0}번.`] : ['이번 시즌 목표를 아직 정하지 않았습니다.'];
+  const note = g ? [goalLine(L), `달성하면 능력 포인트 ${GOAL_TIER[g.tier].sp}, 상금 ${won(goalPay(L, g))}, 인기 ${GOAL_TIER[g.tier].fame}.`, `지금까지 시즌 목표 달성 ${s.goalWins || 0}번.`] : ['이번 시즌 목표를 아직 정하지 않았습니다.'];
   return { kind:'sg-goal', title:'시즌 목표', q:'시즌 목표입니다.', note, back: v => go(sagaMenu, v), opts:[
     { n:1, t:'목표 정하기', hide: !!g || L.phase !== 'season' || C(L).where === 'abroad', act: v => { sgQ(L, { t:'goal', id:'g' + L.season }); go(careerHome, v); } },
     { n:9, t:'돌아가기', act: v => go(sagaMenu, v) }] };
