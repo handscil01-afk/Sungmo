@@ -659,7 +659,7 @@ function SX_ok(L, x){
 function SX_scene(L, x){
   const T = t => SX_text(L, t), h = x.h && HEROES[x.h], P = !x.h && (PEOPLE[x.who] || SX_PEOPLE[x.who]);
   const base = h ? { who:'h', name:h.n, ini:h.ini, col:h.col, heroine:x.h, title:`${h.n}: ${x.n}` } : { who:P.who, name: x.name ? T(x.name) : P.n, ini:P.ini, col:P.col, title:x.n };
-  return { ...base, bg:x.bg, text:T(x.text), more:(x.more || []).map(T), opts:x.opts.map(([t, res, d, fx, ex]) => [T(t), (L, c, p) => {
+  return { ...base, bg:x.bg, text:T(x.text), more:(x.more || []).map(T), opts:x.opts.map(([t, res, d, fx, ex]) => [T(t) + (ex && ex.no ? ` (성공 ${Math.round(ex.p * 100)}%)` : ''), (L, c, p) => {
     const st = SX_of(L), o = ex || {}; st.seen[x.id] = L.season; sgLog(L, base.title);
     if(o.cost && (c.money || 0) < o.cost) return [T(o.poor || '돈이 모자라 마음만 전했습니다.'), h ? aff(L, x.h, 2) : up1(p)];
     if(o.cost) c.money -= o.cost;

@@ -35,3 +35,4 @@ html.skin .clc.mini .clc-ltr.lg{ font-size:1.5rem; }
 html.skin .clc.leg .clc-in{ border-color:var(--gc); box-shadow:0 0 0 2px #1c1203, 0 0 14px 3px color-mix(in srgb, var(--gc) 70%, transparent); }
 html.skin .clc-legm{ background:var(--gc); color:#fff; border-color:#fff; }
 html.skin .yr-tb td:first-child{ white-space:normal; }
+html.skin .sk-body.k-cl-years .cl-pg span{ color:var(--ink, #151b28); }
