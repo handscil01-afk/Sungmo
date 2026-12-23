@@ -29,6 +29,8 @@ REAL = json.load(open(os.path.join(HERE, 'source', 'real_obp.json'), encoding='u
 for l in open(os.path.join(HERE, 'source', 'real_ja.txt'), encoding='utf-8'):
     if l.strip() and l[0] != '#':
         nm, y, pa, ob = l.split(); REAL.setdefault(nm, {})[y] = (int(pa), float(ob))
+# 2026 카드의 손 표시가 틀린 선수: pid -> 바른 손
+HAND = {'ka66424': 'L'}  # 류현진: 왼손 투수
 BC = 'G AB R H D2 D3 HR TB RBI SB BB HBP SO'.split()
 PC = 'ERA G W L SV HLD BF IP H HR BB HBP SO R ER'.split()
 
@@ -131,10 +133,10 @@ def main():
             if y == 2026: chk.append(('2026p', p['name'], d['G'], c[12], float(d['ERA']), c[19], d['IP'], c[13])); continue
             if n == 0: chk.append(('이닝0', p['name'], y)); continue
             if abs(d['ER'] * 9 / n - float(d['ERA'])) > .0101: chk.append(('자책', p['name'], y, round(d['ER'] * 9 / n, 2), d['ERA']))
-            st = 1 if n / d['G'] >= 3 else 0; w = round((d['H'] + d['BB']) / n + 1e-9, 2); e = float(d['ERA']); g = grade_p(e, w, n, st, y)
+            st = 1 if n / d['G'] >= 3 else 0; hand = HAND.get(c[0], c[6]); w = round((d['H'] + d['BB']) / n + 1e-9, 2); e = float(d['ERA']); g = grade_p(e, w, n, st, y)
             v, ct, sf, sa = pit_ab(d, n, st, g)
             pt = c[11] if st == c[3] else c[11][:4] if not st else c[11]
-            rp.append([f'{c[0]}-{y}', c[0], y, p['name'], t, st, '마무리' if d['SV'] >= 10 else '', g, c[6], v, ct, sf, sa, pt,
+            rp.append([f'{c[0]}-{y}', c[0], y, p['name'], t, st, '마무리' if d['SV'] >= 10 else '', g, hand, v, ct, sf, sa, pt,
                        d['G'], d['IP'], d['W'], d['L'], d['SV'], d['HLD'], d['SO'], e, w])
     # 기록 일부만 확인한 시즌: 카드로는 쓰지 않고 part에 따로 둠
     part, psrc = dict(bat=[], pit=[]), {}
