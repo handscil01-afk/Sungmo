@@ -1257,7 +1257,7 @@ html.skin .sgw-e{ font-size:.78rem; color:var(--ink2); padding:4px 8px; line-hei
   html.skin .sgk-grid{ grid-template-columns:minmax(0, 1fr); gap:7px; }
   html.skin .sgk-c{ align-items:center; padding:.5rem .6rem; gap:10px; } html.skin .sgk-c > .sico, html.skin .sgk-c > .sgi{ width:2.7rem; height:2.7rem; }
   html.skin .sgk-c b{ font-size:1rem; } html.skin .sgk-c small{ font-size:.76rem; -webkit-line-clamp:2; } html.skin .sgk-c em{ font-size:.74rem; } html.skin .sgk-c .cost{ font-size:1.05rem; top:5px; right:7px; }
-  html.skin .sgm-g{ grid-template-columns:minmax(0, 1fr); gap:8px; } html.skin .sgm-c{ min-height:4.6rem; padding:.5rem .75rem; gap:12px; } html.skin .sgm-c > .sico, html.skin .sgm-c > .sgi{ width:2.9rem; height:2.9rem; }
+  html.skin .sgm-g{ grid-template-columns:minmax(0, 1fr); gap:8px; } html.skin .sgm-c{ min-height:4.4rem; padding:.4rem .75rem; gap:12px; } html.skin .sgm-c > .sico, html.skin .sgm-c > .sgi{ width:2.9rem; height:2.9rem; }
   html.skin .sgm-c b{ font-size:1.05rem; } html.skin .sgm-c small{ font-size:.78rem; } html.skin .sgm-st{ font-size:.86rem; }
 }
 @media (orientation:landscape){

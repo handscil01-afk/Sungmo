@@ -22,6 +22,26 @@ CAP = {'N':75, 'R':82, 'E':90, 'L':99}   # 등급별 능력치 최고값(강화 
 def num(s): return float(s.replace(',', ''))
 def ip(s):
     w, f = s.split('.'); return int(w) + int(f) / 3
+# ---- 실제 손 (기록 자료에 없어 따로 적음). 타자는 치는 손, 투수는 던지는 손. 양손 타자는 왼손으로 둠(투수 대부분이 오른손).
+# 여기 없는 선수(확실하지 않은 외국인 선수, 이름이 같은 이승현 두 명)는 예전처럼 이름으로 정함
+BAT_L = set("""박해민 홍창기 오지환 신민재 문보경 천성호 문성주 문현빈 강백호 페라자 이도윤 최인호 오재원 황영묵 박성한 최지훈 정준재 김재환 전의산 한유섬
+디아즈 최형우 류지혁 김지찬 구자욱 김성윤 김영웅 양우현 김주원 박민우 최정원 한석현 박시원 최원준 힐리어드 김현수 김민혁 권동진 류현인
+나성범 박재현 카스트로 한준수 하주석 김규성 박정우 정현창 레이예스 황성빈 고승민 나승엽 장두성 노진혁 정수빈 김민석 안재석 조수행 손아섭 오명진
+서건창 김웅빈 추재현 최주환 임병욱 박주홍 어준서""".split())
+BAT_R = set("""오스틴 송찬의 박동원 구본혁 문정빈 이주헌 노시환 허인서 김태연 심우준 이원석 채은성 박정현 최재훈 에레디아 조형우 최정 오태곤 안상현 고명준 김성욱 이지영
+전병우 박승규 강민호 이재현 김도환 박건우 이우성 김형준 김휘집 천재환 권희동 안중열 김한별 김상수 안현민 허경민 한승택 장성우 오윤석 이강민 장준원
+김도영 김호령 김선빈 김태군 박민 데일 전민재 한동희 손성빈 윤동희 전준우 한태양 손호영 유강남 박찬호 양의지 박준순 카메론 박지훈 강승호 윤준호 양석환
+데이비슨 안치홍 김건희 박찬혁 권혁빈 히우라 이형종 여동욱 김동헌""".split())
+PIT_L = set("""송승기 손주영 웰스 류현진 왕옌청 황준서 조동욱 김건우 베니지아노 박시후 오러클린 이승민 배찬승 구창모 오원석 전용주 양현종 이의리 김범수 최지민 곽도규
+김진욱 잭로그 벤자민 최승용 이병헌 박정훈""".split())
+PIT_R = set("""임찬규 톨허스트 김진수 박시원 이정용 카라스코 장현식 우강훈 김진성 김영우 유영찬 화이트 에르난데스 박준영 이상규 이민우 박상원 정우주 장유호
+최민준 타케다 김민준 김민 이로운 문승원 전영준 조병현 노경은 이건욱 해치 후라도 원태인 최원태 양창섭 장찬희 페덱 김재윤 임기영 김태훈 토다 라일리 테일러 전사민 배재환 임지민 김진호 김태경 송명기 손주환
+고영표 소형준 사우어 배제성 스기모토 손동현 보쉴리 박영현 주권 김민수 우규민 네일 올러 황동하 시라카와 김태형 조상우 성영탁 정해영 한재승 전상현
+로드리게스 비슬리 박세웅 나균안 최준용 박정민 김원중 이민석 현도훈 곽빈 최민석 이영하 김정우 김택연 박치국 이용찬 알칸타라 하영민 안우진 박준현 배동현 전준표 유토 원종현 박지성 조영건 김성진 박진형""".split())
+def real_hand(name, left, right, guess):
+    assert not (name in left and name in right), name
+    return 'L' if name in left else 'R' if name in right else guess
+
 def hsh(s, mod):
     return int(hashlib.md5(s.encode()).hexdigest()[:8], 16) % mod
 def cl(v, lo=20, hi=99): return max(lo, min(hi, int(round(v))))
@@ -65,7 +85,7 @@ for b in bats.values():
     base = dict(C=58, SS=64, **{'2B':60}, CF=62, **{'3B':56}, RF=54, LF=50, **{'1B':46}, DH=38)[b['pos']]
     b['def'] = cl(base + (b['spd'] - 50) * 0.25 + hsh(b['name'] + 'd', 9) - 4)
     b['aggr'] = cl(50 + (kr - .175) * 150 - (bbr - .090) * 180, 5, 95)
-    b['hand'] = 'L' if hsh(b['name'] + b['team'], 100) < 33 else 'R'
+    b['hand'] = real_hand(b['name'], BAT_L, BAT_R, 'L' if hsh(b['name'] + b['team'], 100) < 33 else 'R')
 
 qual = sorted([b for b in bats.values() if b['PA'] >= QUAL_PA / 2], key=lambda b: -b['OPS'])
 def grade_of(i, n):
@@ -107,7 +127,7 @@ for p in pits.values():
     p['stf'] = cl(50 + (k9 - LP['K9']) * 7 + (LP['H9'] - h9) * 5 + (LP['HR9'] - hr9) * 10)
     p['vel'] = cl(143 + (k9 - 6.5) * 2.2 + (0 if p['starter'] else 1.5), 133, 158)
     p['sta'] = cl(78 + (n / p['G'] - 5) * 12, 62, 115) if p['starter'] else cl(30 + (n / p['G'] - 1) * 16, 20, 45)
-    p['hand'] = 'L' if hsh(p['name'] + p['team'], 100) < 28 else 'R'
+    p['hand'] = real_hand(p['name'], PIT_L, PIT_R, 'L' if hsh(p['name'] + p['team'], 100) < 28 else 'R')
     pool = ['SL', 'CU', 'CH', 'FK', 'SI', 'CT']
     ex = sorted(pool, key=lambda c: hsh(p['name'] + p['team'] + c, 997))[:3 if p['starter'] else 2]
     p['pitches'] = ['FB'] + ex

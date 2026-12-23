@@ -153,6 +153,10 @@ const PORT = +process.env.PORT || 8766;
       // 화면 보며 하기: 한 화면 리그 만들기 (감독 → 간단 공 하나씩, 9이닝 → 3이닝, 리그 시작)
       for(const k of gfxView ? ['1', '3', '3', '4', '9'] : ['1', '1', '1', '1', '1', '3']) await page.keyboard.press(k);
       if(gfxView && !(await page.evaluate(() => LG() && LG().inn === 3 && NEW.mode === 'simple' && NEW.unit === 'pitch'))) errors.push(`${name}: 한 화면 리그 만들기 값이 다름 ${await page.evaluate(() => JSON.stringify([LG() && LG().inn, NEW.mode, NEW.unit]))}`);
+      // 리그 감독 이야기(league-story.js): 새 시즌에는 구단주 목표를 먼저 고름 → 보통 목표
+      const story = () => page.evaluate(() => { for(let i = 0; i < 6 && /목표|결산|마지막 기회/.test(UI.S.q) && !/시즌이 끝났습니다|무엇을 할까요/.test(UI.S.q); i++){ const o = UI.S.opts.find(x => /^보통/.test(x.t)) || UI.S.opts.find(x => !x.hide && x.act); o.act('key'); } });
+      if(!(await page.evaluate(() => /목표/.test(UI.S.q)))) errors.push(`${name}: 구단주 목표를 묻지 않음 ` + await q(page));
+      await story();
       if(!(await q(page)).includes('무엇을 할까요')) errors.push('리그 첫 화면이 아님: ' + await q(page));
       await shot(page, `${name}-league`);
       await page.keyboard.press('1');
@@ -164,8 +168,9 @@ const PORT = +process.env.PORT || 8766;
       for(const k of ['4', '.', '5', '2', '.', '6', '.', '7', '.']) await page.keyboard.press(k);
       await page.keyboard.press('3'); await page.keyboard.press('4');
       // 시즌이 끝나면 시상식이 먼저 나옴 (awards-show.js): 건너뛰기(2)
-      await page.waitForFunction(() => /시즌이 끝났습니다|시상식입니다/.test(document.querySelector('#q').textContent), null, { timeout:120000 });
+      await page.waitForFunction(() => /시즌이 끝났습니다|시상식입니다|결산/.test(document.querySelector('#q').textContent), null, { timeout:120000 });
       if(/시상식입니다/.test(await q(page))) await page.keyboard.press('2');
+      await page.waitForTimeout(300); await story();
       await page.waitForFunction(() => document.querySelector('#q').textContent.includes('시즌이 끝났습니다'), null, { timeout:10000 });
       const aw = await page.$eval('#note', e => e.innerText);
       if(!/한국시리즈 우승/.test(aw)) errors.push('시상식 글이 없음');
@@ -175,6 +180,7 @@ const PORT = +process.env.PORT || 8766;
       await page.keyboard.press('1');
       const ns = await page.$eval('#say', e => e.innerText);
       if(!/2시즌이 시작됩니다/.test(ns)) errors.push('다음 시즌이 시작되지 않음: ' + ns.slice(0, 80));
+      await story();
       await page.keyboard.press('8');
       for(const k of ['1', '1', '2', '1', '5', '.', '3', '1', '4', '1', '5', '1', '6', '1', '7']) await page.keyboard.press(k);
       const rec = await page.$eval('#say', e => e.innerText);
