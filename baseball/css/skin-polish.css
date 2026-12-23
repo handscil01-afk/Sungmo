@@ -526,3 +526,7 @@ html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(2.4re
 html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(2.8rem, 8vh, 4.6rem); }
 html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:.86rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.58rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack strong{ font-size:.9rem; }
 html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.72rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:.74rem; }
+html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(2.6rem, 7vh, 4.2rem); }
+html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(2.8rem, 8.5vh, 5rem); }
+html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:.94rem; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.62rem; line-height:1.25; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack strong{ font-size:1rem; }
+html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.8rem; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk small{ font-size:.58rem; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:.84rem; }
