@@ -392,3 +392,11 @@ html.skin .cl-ghost{ translate:none !important; left:0 !important; top:0 !import
   html.skin .k-cl-play .su-t .emb.big{ width:2.6rem; height:2.6rem; }
   html.skin .k-cl-play .su{ gap:4px; padding:7px; }
 }
+/* 세로 휴대폰에서도 넘치지 않게: 줄 사이와 단추 높이를 줄임 */
+html.skin .k-cl-play .su{ gap:5px; padding:8px; }
+html.skin .k-cl-play .su .seg button{ min-height:2.1rem; }
+html.skin .k-cl-play .su-t{ padding:6px 6px 5px; }
+html.skin .k-cl-play .su-t .emb.big{ width:2.8rem; height:2.8rem; }
+/* 세로 영상(타자): 세로 화면은 가득 채우고, 가로 화면은 잘리지 않게 가운데에 */
+html.skin .cl-fx .cl-vid.tall{ top:0; translate:none; height:100%; object-fit:cover; -webkit-mask:none; mask:none; }
+@media (min-aspect-ratio: 3/4){ html.skin .cl-fx .cl-vid.tall{ object-fit:contain; background:transparent; } }

@@ -71,8 +71,10 @@ function clDrawSkin(S){
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
 const FX_T = { R:'a', E:'s', L:'ss' };
 // 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
-const FX_VID = { a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] };
-function clFxVid(k){ return k === 'pitch' && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine) && !clStill(); }
+const FX_VID = { pitch:{ a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] },
+  bat:{ a:[4.83, 3.83], s:[7.79, 6.79], ss:[9.83, 8.83] } };   // 타자(12-23): 세로 영상, 쳐서 날아간 불공이 화면을 하얗게 덮는 때
+const FX_TALL = { bat:true };   // 세로로 찍은 영상: 화면을 가득 채움
+function clFxVid(k){ return !!FX_VID[k] && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine) && !clStill(); }
 function clStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
 // 영상이 실제로 돌기 시작하면 번쩍임·글자 시간을 맞춰 풀어 줌. 2.5초 안에 못 틀면 영상을 빼고 그림 장면으로
 // 불공이 화면을 덮을 때 번쩍 → 등급 글자가 가운데 크게 → FX_HOLD초 뒤 영상이 걷히며 글자가 카드의 등급 자리로 날아가 앉고, 그때 카드가 뒤집혀 나옴
@@ -115,10 +117,10 @@ function clFxHTML(res){
   const best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
   const t = best && FX_T[best.gr]; if(!t) return '';
   const c = CARD[best.id], k = c.kind === 'p' ? 'pitch' : 'bat', L = LETTER[c.letter] || LETTER.C;
-  const vid = clFxVid(k) ? FX_VID[t] : null;
+  const vid = clFxVid(k) ? FX_VID[k][t] : null;
   return `<div class="cl-fx fx-${t} fx-${k}${vid ? ' fx-vid' : ''}" style="--gc:${L.color}${vid ? `;--d:${vid[0]}s;--hit:${vid[1]}s` : ''}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="등장 장면 건너뛰기">
     <span class="fx-rays" aria-hidden="true"></span><span class="fx-ground" aria-hidden="true"></span>${clFig(c.kind)}<span class="fx-ball" aria-hidden="true"></span><span class="fx-trail" aria-hidden="true"></span>
-    ${vid ? `<video class="cl-vid" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" onplaying="clFxVidGo(this)" onerror="clFxVidBad(this)"></video>`
+    ${vid ? `<video class="cl-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" onplaying="clFxVidGo(this)" onerror="clFxVidBad(this)"></video>`
       : `<img class="cl-gif" src="img/fx/${k}-${t}.gif" alt="" onerror="this.remove()">`}
     <b class="fx-ltr" aria-hidden="true">${esc(c.letter)}</b><span class="fx-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}" aria-hidden="true"></span><span class="fx-name">${esc(c.name)}</span><small class="fx-skip">누르면 넘어갑니다</small></div>`;
 }
@@ -129,7 +131,7 @@ function clRevealSkin(S){
   const lines = (S.say || []).slice(one ? 1 : 0, one ? 3 : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
   const first = !(res.fxAt && Date.now() - res.fxAt > 400);
   const fx = clFxHTML(res), best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
-  const vid = !!fx && clFxVid(CARD[best.id].kind === 'p' ? 'pitch' : 'bat'), ft = fx ? (vid ? FX_VID[FX_T[best.gr]][1] + FX_HOLD : FX_DUR[FX_T[best.gr]]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
+  const vid = !!fx && clFxVid(CARD[best.id].kind === 'p' ? 'pitch' : 'bat'), ft = fx ? (vid ? FX_VID[CARD[best.id].kind === 'p' ? 'pitch' : 'bat'][FX_T[best.gr]][1] + FX_HOLD : FX_DUR[FX_T[best.gr]]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
   // 처음 그릴 때만: 카드팩이 흔들리다 터짐(img/fx/pack-open.webp, 1.6초) → 등급 장면 → 카드가 뒷면에서 앞면으로 뒤집힘
   const open = first ? `<div class="cl-open p-${pk}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="카드팩 여는 장면 건너뛰기"><img src="img/fx/pack-open.webp?${res.fxAt || ''}" alt="" onerror="this.remove()"><small class="fx-skip">누르면 넘어갑니다</small></div>` : '';
   if(first && fx) setTimeout(() => { const h = document.querySelector('#skBody .cl-fxhost'); if(h && !h.dataset.done && CU.res === res && res.fxAt > 1){ h.dataset.done = 1; h.innerHTML = fx;
