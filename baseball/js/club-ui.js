@@ -92,7 +92,7 @@ function clubStars(){ const C = CLUB; return Object.keys(C.cards).filter(id => C
 function drawScreen(){
   return { kind:'cl-draw', q:`선수 뽑기입니다. ${oddsText()} SS등급은 ${pityLeft()}장 안에 꼭 나옵니다. 가진 코인 ${coins()}개.`, back: v => go(clubHomeScreen, v),
     xodds: ['season', 'legend'].filter(packOn).map(extraOddsShort),
-    note:['같은 카드가 나오면 강화 재료로 두거나 코인으로 바꿉니다.', `SS등급 보장은 기본·묶음·포지션 팩이 함께 셉니다.${packOn('season') || packOn('legend') ? ' 시즌 팩과 레전드 팩은 셈에 넣지 않습니다.' : ''}`, ...['season', 'legend'].filter(packOn).map(extraOddsText)],
+    note:['같은 카드가 나오면 강화 재료로 두거나 코인으로 바꿉니다.', `${CARD_LEG.length ? LEG_RULE + ' ' : ''}SS등급 보장은 기본·묶음·포지션 팩이 함께 셉니다.${packOn('season') || packOn('legend') ? ' 시즌 팩과 레전드 팩은 셈에 넣지 않습니다.' : ''}`, ...['season', 'legend'].filter(packOn).map(extraOddsText)],
     opts:[
       { n:1, key:'one', t:`${PACKS.one.name}: ${PACKS.one.price}코인`, s: PACKS.one.desc, act: v => doPack('one', null, v) },
       { n:2, key:'ten', t:`${PACKS.ten.name}: ${PACKS.ten.price}코인`, s: PACKS.ten.desc, act: v => doPack('ten', null, v) },
@@ -180,7 +180,7 @@ function lineupScreen(){
     if(k === 'slot'){ if(CU.lsel){ CU.lmsg = lineDrop(v, CU.lsel); CU.lsel = CU.lslot = null; } else CU.lslot = CU.lslot === v ? null : v; }
   };
   return { kind:'cl-line', list:true, set, q:'편성입니다. 바꿀 자리를 고르세요.', back: v => { CU.lsel = CU.lslot = null; CU.lmsg = ''; go(clubHomeScreen, v); },
-    note:['낯선 자리에 세우면 수비가 떨어집니다. 다치거나 출장 정지인 선수는 경기 때 후보가 대신 나갑니다.', ...(typeof dxLineNote === 'function' ? [dxLineNote()] : [])],
+    note:[...(CARD_LEG.length ? [LEG_RULE] : []), '낯선 자리에 세우면 수비가 떨어집니다. 다치거나 출장 정지인 선수는 경기 때 후보가 대신 나갑니다.', ...(typeof dxLineNote === 'function' ? [dxLineNote()] : [])],
     opts:[
       ...C.bat.map((b, i) => ({ n: i + 1, key:'b' + i, t:`${i + 1}번 ${POS_KO(b.pos)}: ${CARD[b.id] ? CARD[b.id].name : '비어 있음'}`, s: slotLine(b.id, b.pos), act: v => { CU.pick = { k:'b', i }; CU.page = 0; go(clubPickScreen, v); } })),
       ...C.bench.map((id, i) => ({ n: 11 + i, key:'k' + i, t:`후보 ${i + 1}: ${CARD[id] ? CARD[id].name : '비어 있음'}`, s: CARD[id] ? `${POS_KO(CARD[id].pos)}, ${slotLine(id)}` : '', act: v => { CU.pick = { k:'k', i }; CU.page = 0; go(clubPickScreen, v); } })),
@@ -198,6 +198,7 @@ function pickCands(){
   return own.filter(id => CARD[id].kind === 'b' && id !== cur).sort((a, b) => (pos ? canPlay(CARD[b], pos) - canPlay(CARD[a], pos) : 0) || cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv));
 }
 // 같은 선수 확인: 넣으려는 카드와 같은 선수가 명단 다른 자리에 있으면 이유를 말하고 "바꿀까요?"를 물음. 돌려주는 값: 물었으면 true
+const legFull = (id, P) => !!legBlock(id, P.k === 'b' ? CLUB.bat[P.i].id : P.k === 'k' ? CLUB.bench[P.i] : CLUB.pit[P.i]);
 const sameP = (id, P) => { const cur = P.k === 'b' ? CLUB.bat[P.i].id : P.k === 'k' ? CLUB.bench[P.i] : CLUB.pit[P.i], k = pidClash(id, cur); return k ? cardName(CARD[k], 1) : ''; };
 function askSwap(P, id, done){
   const cur = P.k === 'b' ? CLUB.bat[P.i].id : P.k === 'k' ? CLUB.bench[P.i] : CLUB.pit[P.i], k = pidClash(id, cur);
@@ -215,7 +216,7 @@ function clubPickScreen(){
     say: list.length ? [] : ['넣을 수 있는 다른 카드가 없습니다. 선수 뽑기나 이적시장에서 선수를 데려오세요.'],
     opts:[
       ...show.map((id, i) => { const c = CARD[id], w = whereIs(id), off = pos && pos !== 'DH' && !canPlay(c, pos);
-        return { n: i + 1, t:`${cardName(c)}: ${cardGrade(c)}, 종합 ${cardOvr(c, C.cards[id].lv)}`, s:`${c.fic ? '가상 유망주' : c.team} ${POS_KO(c.pos)}${(c.alt || []).length ? `(${c.alt.map(POS_KO).join('·')}도 봄)` : ''}${off ? ', 낯선 자리라 수비가 떨어짐' : ''}${w ? `, ${w}` : ''}${sameP(id, P) ? `, 같은 선수 ${sameP(id, P)}이(가) 명단에 있음` : ''}${statusText(id) ? `, ${statusText(id)}` : ''}`,
+        return { n: i + 1, t:`${cardName(c)}: ${cardGrade(c)}, 종합 ${cardOvr(c, C.cards[id].lv)}`, s:`${c.fic ? '가상 유망주' : c.team} ${POS_KO(c.pos)}${(c.alt || []).length ? `(${c.alt.map(POS_KO).join('·')}도 봄)` : ''}${off ? ', 낯선 자리라 수비가 떨어짐' : ''}${w ? `, ${w}` : ''}${sameP(id, P) ? `, 같은 선수 ${sameP(id, P)}이(가) 명단에 있음` : ''}${legFull(id, P) ? ', 레전드 제한으로 지금은 넣을 수 없음' : ''}${statusText(id) ? `, ${statusText(id)}` : ''}`,
           act: v => { if(askSwap(P, id, t => go(lineupScreen, 'click', [t]))) return; const t = clubPut(P, id); go(lineupScreen, v, [t]); } }; }),
       { n:9, t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.page = pg + 1; go(clubPickScreen, v); } },
       { n:10, t:'앞 쪽', hide: pg <= 0, act: v => { CU.page = pg - 1; go(clubPickScreen, v); } },
@@ -245,9 +246,11 @@ function clubPut(P, id, swap){
     if(!swap) return `${cardName(c, 1)} 카드는 같은 선수인 ${cardName(CARD[cl], 1)}이(가) 이미 명단에 있어 넣을 수 없습니다. 같은 선수는 명단에 한 명만 넣을 수 있습니다.`;
     const at = (() => { const bi = C.bat.findIndex(b => b.id === cl); if(bi >= 0) return ['b', bi]; const k = C.bench.indexOf(cl); if(k >= 0) return ['k', k]; return ['p', C.pit.indexOf(cl)]; })();
     if((at[0] === 'p') !== (c.kind === 'p')) return '타자와 투수는 서로 바꿀 수 없습니다.';
+    const lb0 = legBlock(id, cl); if(lb0) return lb0;
     set(at[0], at[1], id); clubSave();
     return `${cardName(CARD[cl], 1)} 대신 ${cardName(c, 1)}을(를) 넣었습니다.`;
   }
+  if(!loc){ const lb = legBlock(id, old); if(lb) return lb; }   // 레전드는 명단에 3명까지(불멸 1명)
   set(P.k, P.i, id);
   if(loc) set(loc[0], loc[1], old);
   clubSave();
@@ -263,18 +266,18 @@ function orderScreen(){
 }
 // 자동으로 채우기: 수비 자리마다 그 자리를 볼 수 있는 가장 좋은 카드, 다음 후보, 투수는 선발형 1명 + 나머지
 function clubAutoFill(){
-  const C = CLUB, own = Object.keys(C.cards).filter(id => CARD[id]), ov = id => cardOvr(CARD[id], C.cards[id].lv) - (outNow(id) ? 30 : 0), used = new Set(), usedP = new Set();   // usedP: 이미 쓴 선수(pid). 같은 선수는 한 명만
+  const C = CLUB, own = Object.keys(C.cards).filter(id => CARD[id]), ov = id => cardOvr(CARD[id], C.cards[id].lv) - (outNow(id) ? 30 : 0), used = new Set(), usedP = new Set(), lg = legCounter();   // usedP: 이미 쓴 선수(pid). 같은 선수는 한 명만
   if(C.bat.length !== 9) C.bat = ['CF', '2B', 'RF', '1B', 'DH', '3B', 'LF', 'C', 'SS'].map(pos => ({ id:null, pos }));
   const bats = own.filter(id => CARD[id].kind === 'b').sort((a, b) => ov(b) - ov(a));
   ['C', 'SS', '2B', 'CF', '3B', 'RF', 'LF', '1B', 'DH'].forEach(pos => {
     const i = C.bat.findIndex(b => b.pos === pos); if(i < 0) return;
-    const fresh = x => !used.has(x) && !usedP.has(CARD[x].pid), id = bats.find(x => fresh(x) && canPlay(CARD[x], pos)) || bats.find(fresh);
-    if(id){ C.bat[i].id = id; used.add(id); usedP.add(CARD[id].pid); }
+    const fresh = x => !used.has(x) && !usedP.has(CARD[x].pid) && lg.ok(x), id = bats.find(x => fresh(x) && canPlay(CARD[x], pos)) || bats.find(fresh);
+    if(id){ C.bat[i].id = id; used.add(id); usedP.add(CARD[id].pid); lg.add(id); }
   });
-  C.bench = bats.filter(x => !used.has(x) && !usedP.has(CARD[x].pid) && (usedP.add(CARD[x].pid), true)).slice(0, 4);
+  C.bench = bats.filter(x => !used.has(x) && !usedP.has(CARD[x].pid) && lg.ok(x) && (usedP.add(CARD[x].pid), lg.add(x), true)).slice(0, 4);
   const pits = own.filter(id => CARD[id].kind === 'p').sort((a, b) => ov(b) - ov(a));
-  const sp = pits.find(x => CARD[x].starter) || pits[0], pp = new Set(sp ? [CARD[sp].pid] : []);
-  const rest = pits.filter(x => x !== sp && !pp.has(CARD[x].pid) && (pp.add(CARD[x].pid), true));
+  const sp = pits.find(x => CARD[x].starter && lg.ok(x)) || pits.find(x => lg.ok(x)) || pits[0], pp = new Set(sp ? [CARD[sp].pid] : []); if(sp) lg.add(sp);
+  const rest = pits.filter(x => x !== sp && !pp.has(CARD[x].pid) && lg.ok(x) && (pp.add(CARD[x].pid), lg.add(x), true));
   C.pit = [sp, ...[...rest.filter(x => !CARD[x].starter), ...rest.filter(x => CARD[x].starter)].slice(0, 4)].filter(Boolean);
   clubSave();
 }
@@ -309,7 +312,7 @@ function cardsScreen(){
 function cardDetail(id){
   const c = CARD[id], o = CLUB.cards[id] || { lv:0 }, s = cardStats(c, o.lv), st = statusText(id), r = c.st, f3 = f3v;
   const info = [['구단', c.fic ? '가상 유망주' : c.team], ...(c.fic ? [] : [['연도', `${c.year}${c.leg ? ' 레전드' : ''}`]]), ['포지션', POS_KO(c.pos) + ((c.alt || []).length ? ` (${c.alt.map(POS_KO).join('·')}도 봄)` : '')],
-    [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${cardGrade(c)} (능력 최고값 ${GR_CAP[c.gr]})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
+    [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${cardGrade(c)} (능력 최고값 ${cardCap(c)})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
     ['계약', o.ct != null ? `${o.ct}경기 남음` : '-'], ['지금', inRoster(id) ? whereIs(id).replace(/^지금 /, '') : '명단에 없음'], ...(st ? [['상태', st]] : [])];
   const rec = c.fic ? [] : !r ? [['기록', '확인 안 됨']] : c.kind === 'b' ? [['경기', nv(r.G)], ['타율', f3(r.AVG)], ['홈런', nv(r.HR)], ['타점', nv(r.RBI)], ['도루', nv(r.SB)], ['출루율', f3(r.OBP)], ['장타율', f3(r.SLG)], ['OPS', f3(r.OPS)]]
     : [['경기', nv(r.G)], ['이닝', nv(r.IP)], ['승', nv(r.W)], ['패', nv(r.L)], ['세이브', nv(r.SV)], ['홀드', nv(r.HLD)], ['삼진', nv(r.SO)], ['평균자책점', f2v(r.ERA)], ['WHIP', f2v(r.WHIP)]];

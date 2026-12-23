@@ -28,7 +28,8 @@ const GR_ORDER = ['N', 'R', 'E', 'L'];
 // 화면에는 글자 등급만 씀(사용자 요청 12-22: 일반·레어 같은 이름 없이). GRADE의 N·R·E·L은 뽑기 확률과 값을 나누는 속 구분: L은 SS, E는 S, R은 A, N은 능력에 따라 B·C·D, 글자마다 +와 -
 // 색: SS 번쩍이는 금색 · S 금색 · A 짙은 빨강 · B 청록 · C 주황 · D 회색
 const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#d9a21b', name:'S' }, A:{ color:'#b3122e', name:'A' }, B:{ color:'#0f9fa8', name:'B' }, C:{ color:'#ea7a1a', name:'C' }, D:{ color:'#7c8796', name:'D' } };
-const GR_CAP = { N:75, R:82, E:90, L:99 };   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
+const GR_CAP = { N:75, R:82, E:90, L:99 };
+const cardCap = c => c.leg && typeof LEG_TIER !== 'undefined' && LEG_TIER[c.lgr] ? LEG_TIER[c.lgr].cap : GR_CAP[c.gr];   // 레전드 카드는 불멸 99 · 전설 95 · 명예 90   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
 const PITY_N = 50;                            // 50장 동안 레전드가 없으면 50번째는 레전드
 const UP_MAX = 5;                             // 강화 단계 0~5
 const MARKET_EVERY = 10;                      // 이적시장은 경기 10번마다
@@ -60,7 +61,7 @@ const CARD_BY_PID = {};   // 같은 선수의 카드 번호들 (2026 카드·시
 const KBO_YEAR = typeof KBO !== 'undefined' ? KBO.season : 2026;
 const numOr = (v, d) => typeof v === 'number' && isFinite(v) ? v : d;
 // 기록 칸은 null일 수 있음 (그러면 "기록 확인 안 됨")
-const stClean = o => { const r = {}; let any = false; Object.keys(o).forEach(k => { const v = typeof o[k] === 'number' && isFinite(o[k]) ? o[k] : null; r[k] = v; if(v != null) any = true; }); return any ? r : null; };
+const stClean = o => { const r = {}; let any = false; Object.keys(o).forEach(k => { const v = typeof o[k] === 'number' && isFinite(o[k]) || typeof o[k] === 'string' && /^[\d.]+$/.test(o[k]) ? o[k] : null; r[k] = v; if(v != null) any = true; }); return any ? r : null; };
 // 한 줄(r)을 카드로. r은 kbo-data.js 줄 모양(id, 이름, 구단, 주 포지션부터)이고, x는 덧붙일 칸 (pid·year·leg·intro)
 function mkBatCard(r, team, x){
   return { id:r[0], pid:x.pid, year:x.year, kind:'b', name:x.name, pname:r[1], team, pos:r[3], alt: r[4] ? String(r[4]).split('/') : [], gr:r[5], hand:r[6],
@@ -73,14 +74,17 @@ function mkPitCard(r, team, x){
     st: stClean({ G:r[12], IP:r[13], W:r[14], L:r[15], SV:r[16], HLD:r[17], SO:r[18], ERA:r[19], WHIP:r[20] }) };
 }
 // 시즌별·레전드 자료 줄: [id, pid, 연도, 이름, 구단 이름, …] → kbo-data.js 줄 모양으로 바꿔 카드를 만듦. 모양이 틀린 줄은 건너뜀
-function addExtraCards(D, kind, leg){
+function addExtraCards(D, kind){
   const out = [];
   ((D && D[kind]) || []).forEach(r => {
     try{
       if(!Array.isArray(r) || typeof r[0] !== 'string' || !r[1] || !(r[2] > 1900) || !r[3] || CARD[r[0]]) return;
       const row = [r[0], r[3], 0, ...r.slice(5)], team = String(r[4] || ''), gr = row[5];
       if(!GRADE[gr]) return;
-      const x = { pid:String(r[1]), year:r[2], name:`${r[2]} ${r[3]}`, more:{ leg, ...(leg ? { intro: typeof r[kind === 'bat' ? 24 : 23] === 'string' ? r[kind === 'bat' ? 24 : 23] : '' } : {}) } };
+      // 위키 표에 없는 타석·출루율·OPS는 자료의 est(희생타를 뺀 계산값)로 채우고, 카드 글에는 "약"을 붙임
+      const est = kind === 'bat' && D.est && D.est[r[0]], estK = [];
+      if(Array.isArray(est)) [[14, 0, 'PA'], [19, 1, 'OBP'], [21, 2, 'OPS']].forEach(([i, j, k]) => { if(row[i] == null && typeof est[j] === 'number'){ row[i] = est[j]; estK.push(k); } });
+      const x = { pid:String(r[1]), year:r[2], name:`${r[2]} ${r[3]}`, more:{ leg:false, estK } };
       CARD[r[0]] = kind === 'bat' ? mkBatCard(row, team, x) : mkPitCard(row, team, x);
       out.push(r[0]);
     }catch(e){}
@@ -100,8 +104,26 @@ function addExtraCards(D, kind, leg){
 // 기본 카드 (2026 + 가상 유망주): 도감 288장·이적시장·트레이드·임무·탑 등 기존 뽑기는 이 목록만 씀
 const CARD_IDS = Object.keys(CARD);
 // 시즌별 카드와 레전드 카드: 자료 파일(kbo-history.js·kbo-legend.js)이 비어 있으면 없음
-const CARD_SEASON = [...addExtraCards(typeof KBO_HIST !== 'undefined' ? KBO_HIST : null, 'bat', false), ...addExtraCards(typeof KBO_HIST !== 'undefined' ? KBO_HIST : null, 'pit', false)];
-const CARD_LEG = [...addExtraCards(typeof KBO_LEG !== 'undefined' ? KBO_LEG : null, 'bat', true), ...addExtraCards(typeof KBO_LEG !== 'undefined' ? KBO_LEG : null, 'pit', true)];
+const CARD_SEASON = [...addExtraCards(typeof KBO_HIST !== 'undefined' ? KBO_HIST : null, 'bat'), ...addExtraCards(typeof KBO_HIST !== 'undefined' ? KBO_HIST : null, 'pit')];
+// 레전드 카드: kbo-legend.js의 legendCards()가 만든 카드(leg, lgr 1~3 = 명예·전설·불멸). 일반 등급(SS·S·A·B·C·D)과 별개라 글자 등급은 'LG3'·'LG2'·'LG1'로 따로 두고 화면에는 불멸·전설·명예로 보임
+const LEG_TIER = typeof LEGEND_GR !== 'undefined' ? LEGEND_GR : { 3:{ name:'불멸', tag:'불멸', cap:99, color:'#c9a227' }, 2:{ name:'전설', tag:'전설', cap:95, color:'#8b5cf6' }, 1:{ name:'명예', tag:'명예', cap:90, color:'#2f7d6b' } };
+[3, 2, 1].forEach(n => { LETTER['LG' + n] = { color: LEG_TIER[n].color, name: LEG_TIER[n].tag }; });
+const CARD_LEG = [];
+(function buildLegend(){
+  let raw = []; try{ raw = typeof legendCards === 'function' ? legendCards() : []; }catch(e){}
+  raw.forEach(c => {
+    try{
+      if(!c || !c.id || !c.pid || !(c.year > 1900) || !c.name || CARD[c.id] || !LEG_TIER[c.lgr]) return;
+      const intro = (typeof legendPlayer === 'function' && (legendPlayer(c.pid) || {}).intro) || '';
+      const row = c.kind === 'b' ? [c.id, c.name, 0, c.pos, (c.alt || []).join('/'), 'L', c.hand, c.con, c.pow, c.eye, c.spd, c.def, c.aggr, c.st.G, c.st.PA, c.st.AVG, c.st.HR, c.st.RBI, c.st.SB, c.st.OBP, c.st.SLG, c.st.OPS]
+        : [c.id, c.name, 0, c.starter ? 1 : 0, c.role, 'L', c.hand, c.vel, c.ctl, c.stf, c.sta, (c.pitches || []).slice(1).join(''), c.st.G, c.st.IP, c.st.W, c.st.L, c.st.SV, c.st.HLD, c.st.SO, c.st.ERA, c.st.WHIP];
+      const x = { pid:String(c.pid), year:c.year, name:`${c.year} ${c.name}`, more:{ leg:true, lgr:c.lgr, intro, cur:c.team, teamKo:c.teamKo } };
+      const k = c.kind === 'b' ? mkBatCard(row, c.teamKo || c.team, x) : mkPitCard(row, c.teamKo || c.team, x);
+      k.letter = 'LG' + c.lgr; k.sign = ''; k.grade = LEG_TIER[c.lgr].tag;
+      CARD[c.id] = k; CARD_LEG.push(c.id);
+    }catch(e){}
+  });
+})();
 Object.keys(CARD).forEach(id => { (CARD_BY_PID[CARD[id].pid] || (CARD_BY_PID[CARD[id].pid] = [])).push(id); });
 const SEASON_YEARS = [...new Set(CARD_SEASON.map(id => CARD[id].year))].sort((a, b) => b - a);
 const cardOf = id => CARD[id] || null;
@@ -113,11 +135,11 @@ const cardName = (c, force) => !c ? '' : c.year === KBO_YEAR && !c.fic && (force
 const ownsOtherYear = c => !!CLUB && !!c.pid && (CARD_BY_PID[c.pid] || []).some(x => x !== c.id && CLUB.cards[x]);
 const cardLabel = (c, withGr = true, force) => c ? `${c.fic ? '가상 유망주' : c.team} ${cardName(c, force)} (${POS_KO(c.pos)}${withGr ? `, ${cardGrade(c)}` : ''})` : '';
 // "SS등급"처럼 글자 등급. 레전드 카드는 "SS등급 레전드"
-const cardGrade = c => c ? `${c.grade || c.letter || ''}등급${c.leg ? ' 레전드' : ''}` : '';
+const cardGrade = c => c ? c.leg ? `레전드 ${c.grade}` : `${c.grade || c.letter || ''}등급` : '';
 // 강화를 더한 능력치. 등급 최고값을 넘지 않음
 const UP_STATS = { b:['con', 'pow', 'eye'], p:['ctl', 'stf'] };
 function cardStats(c, lv = 0){
-  const cap = GR_CAP[c.gr], o = {};
+  const cap = cardCap(c), o = {};
   if(c.kind === 'b') ['con', 'pow', 'eye', 'spd', 'def'].forEach(k => { o[k] = Math.min(cap, c[k] + (UP_STATS.b.includes(k) ? lv * 2 : lv >= 3 ? 1 : 0)); });
   else { o.ctl = Math.min(cap, c.ctl + lv * 2); o.stf = Math.min(cap, c.stf + lv * 2); o.vel = c.vel + Math.floor(lv / 2); o.sta = c.sta; }
   return o;
@@ -137,19 +159,19 @@ function cardOvr(c, lv = 0){
       c.letter = letters[Math.floor(step / 3)]; c.sign = ['+', '', '-'][step % 3]; c.grade = c.letter + c.sign; });
   };
   // 기본 카드(2026·가상 유망주) 288장은 따로 계산 (시즌별·레전드 카드가 있어도 글자 등급이 바뀌지 않음). 시즌별 카드와 레전드 카드도 각각 따로
-  [CARD_IDS, CARD_SEASON, CARD_LEG].forEach(pool => ['b', 'p'].forEach(kind => [['L', ['SS']], ['E', ['S']], ['R', ['A']], ['N', ['B', 'C', 'D']]].forEach(([g, ls]) => band(pool.filter(id => CARD[id].gr === g && CARD[id].kind === kind), ls))));
+  [CARD_IDS, CARD_SEASON].forEach(pool => ['b', 'p'].forEach(kind => [['L', ['SS']], ['E', ['S']], ['R', ['A']], ['N', ['B', 'C', 'D']]].forEach(([g, ls]) => band(pool.filter(id => CARD[id].gr === g && CARD[id].kind === kind), ls))));
 })();
 // 카드가 그 자리를 볼 수 있는지 (지명타자는 누구나)
 const canPlay = (c, pos) => !!c && c.kind === 'b' && (pos === 'DH' || c.pos === pos || (c.alt || []).includes(pos) || (pos === 'OF' && ['LF', 'CF', 'RF'].includes(c.pos)));
 // 기록 한 줄 (연도 카드는 그 연도 기록). 비어 있는 칸은 "확인 안 됨"
-const f3v = x => x == null ? '확인 안 됨' : x.toFixed(3).replace(/^0/, '');
-const f2v = x => x == null ? '확인 안 됨' : x.toFixed(2);
+const f3v = (x, est) => x == null ? '확인 안 됨' : (est ? '약 ' : '') + Number(x).toFixed(3).replace(/^0/, '');
+const f2v = x => x == null ? '확인 안 됨' : Number(x).toFixed(2);
 const nv = x => x == null ? '확인 안 됨' : String(x);
 function cardRecord(c){
   if(!c) return '';
   if(!c.st) return c.fic ? '가상 유망주라 실제 기록이 없습니다.' : c.year ? `${c.year} 기록 확인 안 됨.` : '';
   const s = c.st, y = c.year || KBO_YEAR;
-  return c.kind === 'b' ? `${y} 기록: ${nv(s.G)}경기, 타율 ${f3v(s.AVG)}, 홈런 ${nv(s.HR)}, 타점 ${nv(s.RBI)}, 도루 ${nv(s.SB)}, OPS ${f3v(s.OPS)}.`
+  return c.kind === 'b' ? `${y} 기록: ${nv(s.G)}경기, 타율 ${f3v(s.AVG)}, 홈런 ${nv(s.HR)}, 타점 ${nv(s.RBI)}, 도루 ${nv(s.SB)}, OPS ${f3v(s.OPS, (c.estK || []).includes('OPS'))}.`
     : `${y} 기록: ${nv(s.G)}경기 ${nv(s.IP)}이닝, ${nv(s.W)}승 ${nv(s.L)}패${s.SV ? ` ${s.SV}세이브` : ''}${s.HLD ? ` ${s.HLD}홀드` : ''}, 삼진 ${nv(s.SO)}, 평균자책점 ${f2v(s.ERA)}, WHIP ${f2v(s.WHIP)}.`;
 }
 function cardStatText(c, lv = 0){
@@ -290,17 +312,31 @@ function pidClash(id, except){
   if(!sib || sib.length < 2) return null;
   return rosterIds().find(x => x !== id && x !== except && CARD[x] && CARD[x].pid === c.pid) || null;
 }
+/* 레전드 카드 편성 제한 (사용자 확인 전 임시 값): 레전드 카드는 능력이 일반 카드보다 훨씬 세서(컴퓨터끼리 200경기: 레전드로만 짠 팀이 SS·S 팀에 200승 0패)
+   명단(타순 9 + 후보 + 투수) 전체에서 3명까지, 그 가운데 불멸은 1명까지. 이 줄을 바꾸면 화면 글과 확인이 함께 바뀜 */
+const LEG_MAX = 3, LEG_MAX_TOP = 1;
+const LEG_RULE = `레전드 카드는 명단에 ${LEG_MAX}명까지, 그 가운데 불멸은 ${LEG_MAX_TOP}명까지 넣을 수 있습니다.`;
+// id 카드를 명단에 넣을 때 레전드 제한에 걸리면 이유 글. except: 그 자리에서 빠지는 카드. 괜찮으면 ''
+function legBlock(id, except){
+  const c = CARD[id]; if(!c || !c.leg) return '';
+  const cur = rosterIds().filter(x => x !== id && x !== except && CARD[x] && CARD[x].leg);
+  if(cur.length >= LEG_MAX) return `${cardName(c, 1)} 카드를 넣을 수 없습니다. ${LEG_RULE} 이미 ${cur.map(x => cardName(CARD[x], 1)).join(', ')}이(가) 있습니다.`;
+  { const t = cur.filter(x => CARD[x].lgr === 3); if(c.lgr === 3 && t.length >= LEG_MAX_TOP) return `${cardName(c, 1)} 카드를 넣을 수 없습니다. 불멸 카드는 명단에 ${LEG_MAX_TOP}명까지입니다. 이미 ${t.map(x => cardName(CARD[x], 1)).join(', ')}이(가) 있습니다.`; }
+  return '';
+}
+// 레전드를 세며 고르는 도우미 (자동 배치·고치기용): ok(id)가 참이면 add(id)로 셈에 넣음
+function legCounter(){ let n = 0, top = 0; return { ok: id => { const c = CARD[id]; return !c || !c.leg || (n < LEG_MAX && (c.lgr !== 3 || top < LEG_MAX_TOP)); }, add: id => { const c = CARD[id]; if(c && c.leg){ n++; if(c.lgr === 3) top++; } } }; }
 // 옛 저장에 같은 선수가 두 번 들어 있으면 고침: 앞 자리를 남기고, 뒤 자리는 가진 카드 가운데 같은 선수가 아닌 가장 좋은 카드로 (없으면 후보·투수는 비움). 고쳤으면 true
 function clubFixRoster(){
   if(!CLUB || !Array.isArray(CLUB.bat) || !Array.isArray(CLUB.bench) || !Array.isArray(CLUB.pit)) return false;
-  const seen = new Set(), dupe = id => { const c = CARD[id]; if(!c) return false; if(seen.has(c.pid)) return true; seen.add(c.pid); return false; };
+  const seen = new Set(), lg = legCounter(), dupe = id => { const c = CARD[id]; if(!c) return false; if(seen.has(c.pid)) return true; if(!lg.ok(id)) return true; seen.add(c.pid); lg.add(id); return false; };
   let ch = false, own = null;
   const best = (kind, f) => { if(!own) own = Object.keys(CLUB.cards).filter(x => CARD[x]);
-    return own.filter(x => CARD[x].kind === kind && !seen.has(CARD[x].pid) && f(CARD[x])).sort((a, b) => cardOvr(CARD[b], CLUB.cards[b].lv) - cardOvr(CARD[a], CLUB.cards[a].lv))[0] || null; };
-  CLUB.bat.forEach(b => { if(b.id && dupe(b.id)){ const pos = b.pos, n = best('b', c => canPlay(c, pos)) || best('b', () => true); b.id = n; if(n) seen.add(CARD[n].pid); ch = true; } });
-  const pit = []; CLUB.pit.forEach((id, i) => { if(id && dupe(id)){ const n = best('p', c => i === 0 ? c.starter : true) || best('p', () => true); ch = true; if(n){ seen.add(CARD[n].pid); pit.push(n); } } else pit.push(id); });
+    return own.filter(x => CARD[x].kind === kind && !seen.has(CARD[x].pid) && lg.ok(x) && f(CARD[x])).sort((a, b) => cardOvr(CARD[b], CLUB.cards[b].lv) - cardOvr(CARD[a], CLUB.cards[a].lv))[0] || null; };
+  CLUB.bat.forEach(b => { if(b.id && dupe(b.id)){ const pos = b.pos, n = best('b', c => canPlay(c, pos)) || best('b', () => true); b.id = n; if(n){ seen.add(CARD[n].pid); lg.add(n); } ch = true; } });
+  const pit = []; CLUB.pit.forEach((id, i) => { if(id && dupe(id)){ const n = best('p', c => i === 0 ? c.starter : true) || best('p', () => true); ch = true; if(n){ seen.add(CARD[n].pid); lg.add(n); pit.push(n); } } else pit.push(id); });
   if(ch) CLUB.pit = pit;
-  const bench = []; CLUB.bench.forEach(id => { if(id && dupe(id)){ ch = true; const n = best('b', () => true); if(n){ seen.add(CARD[n].pid); bench.push(n); } } else bench.push(id); });
+  const bench = []; CLUB.bench.forEach(id => { if(id && dupe(id)){ ch = true; const n = best('b', () => true); if(n){ seen.add(CARD[n].pid); lg.add(n); bench.push(n); } } else bench.push(id); });
   if(ch) CLUB.bench = bench;
   return ch;
 }
@@ -403,10 +439,11 @@ function openExtraPack(kind, yr){
   return { cards:[{ id, gr:c.gr, dup, pity:false }] };
 }
 // 새 팩의 확률 안내 글 (화면에 밝힘)
-const extraOddsText = kind => kind === 'legend' ? `레전드 팩 확률: 레전드 카드 ${CARD_LEG.length}장 가운데 하나를 같은 확률로 받습니다. 카드마다 ${(100 / Math.max(1, CARD_LEG.length)).toFixed(2)}%.`
+const legTierText = () => [3, 2, 1].map(n => { const k = CARD_LEG.filter(id => CARD[id].lgr === n).length; return k ? `${LEG_TIER[n].name} ${k}장 ${(k / CARD_LEG.length * 100).toFixed(1)}%` : ''; }).filter(Boolean).join(', ');
+const extraOddsText = kind => kind === 'legend' ? `레전드 팩 확률: 레전드 카드 ${CARD_LEG.length}장 가운데 하나를 같은 확률로 받습니다. 등급별로는 ${legTierText()}.`
   : `${PACKS[kind].name} 확률: 등급은 기본 팩과 같습니다 (${GR_ORDER.slice().reverse().map(g => `${GRADE[g].name}등급 ${GRADE[g].p}%`).join(', ')}). 시즌 카드 ${CARD_SEASON.length}장 가운데 그 등급 카드 하나를 같은 확률로 받고, 그 등급이 없으면 한 단계 낮춥니다. SS등급 보장 셈에는 넣지 않습니다.`;
 // 화면 한 줄용 (자세한 글은 extraOddsText)
-const extraOddsShort = kind => kind === 'legend' ? `레전드 팩: 레전드 카드 ${CARD_LEG.length}장 가운데 같은 확률로 1장.` : `시즌 팩: 등급 확률은 기본 팩과 같음 (SS 1%, S 7%, A 22%, B·C·D 70%).`;
+const extraOddsShort = kind => kind === 'legend' ? `레전드 팩: ${CARD_LEG.length}장 가운데 같은 확률로 1장 (${legTierText()}).` : `시즌 팩: 등급 확률은 기본 팩과 같음 (SS 1%, S 7%, A 22%, B·C·D 70%).`;
 // 같은 카드: 강화 재료로 두거나 코인으로 바꿈
 function dupKeep(id){ const o = CLUB.cards[id]; if(!o) return; o.mat = (o.mat || 0) + 1; clubSave(); }
 function dupCoin(id){ const c = CARD[id]; coinAdd(GRADE[c.gr].dupe, `같은 카드 ${c.name}`); }
@@ -435,8 +472,8 @@ function sellCard(id){
 function clubDrop(id, inId){
   const c = CARD[id]; delete CLUB.cards[id]; delete CLUB.st[id];
   const fill = (kind, f) => {
-    if(inId && CARD[inId] && CARD[inId].kind === kind && !inRoster(inId) && !pidClash(inId, id) && CLUB.cards[inId] && f(CARD[inId])) return inId;
-    const own = Object.keys(CLUB.cards).filter(x => CARD[x] && CARD[x].kind === kind && !inRoster(x) && !pidClash(x, id) && f(CARD[x])).sort((a, b) => cardOvr(CARD[b], CLUB.cards[b].lv) - cardOvr(CARD[a], CLUB.cards[a].lv));
+    if(inId && CARD[inId] && CARD[inId].kind === kind && !inRoster(inId) && !pidClash(inId, id) && !legBlock(inId, id) && CLUB.cards[inId] && f(CARD[inId])) return inId;
+    const own = Object.keys(CLUB.cards).filter(x => CARD[x] && CARD[x].kind === kind && !inRoster(x) && !pidClash(x, id) && !legBlock(x, id) && f(CARD[x])).sort((a, b) => cardOvr(CARD[b], CLUB.cards[b].lv) - cardOvr(CARD[a], CLUB.cards[a].lv));
     if(own.length) return own[0];
     const nw = pickCard('N', x => x.kind === kind && !CLUB.cards[x.id] && !pidClash(x.id, id) && f(x)); clubGive(nw);
     CLUB.log.unshift(`빈자리를 채우려고 ${CARD[nw].name} 선수(${CARD[nw].grade}등급)를 데려왔습니다.`);

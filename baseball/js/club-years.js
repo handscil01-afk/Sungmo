@@ -15,12 +15,12 @@ function yearsRows(pid){
 const yrCols = kind => kind === 'p' ? ['연도', '구단', '경기', '평균자책점', '승', '세이브', 'WHIP'] : ['연도', '구단', '경기', '타율', '홈런', '타점', 'OPS'];
 // 표 칸 (null이면 '-')
 const yrCells = r => { const s = r.st || {}, d = (v, f) => v == null ? '-' : f ? f(v) : String(v);
-  return r.c.kind === 'p' ? [r.year + (r.leg ? ' 레전드' : ''), r.team, d(s.G), d(s.ERA, f2v), d(s.W), d(s.SV), d(s.WHIP, f2v)] : [r.year + (r.leg ? ' 레전드' : ''), r.team, d(s.G), d(s.AVG, f3v), d(s.HR), d(s.RBI), d(s.OPS, f3v)]; };
+  return r.c.kind === 'p' ? [r.year + (r.leg ? ' ' + r.c.grade : ''), r.team, d(s.G), d(s.ERA, f2v), d(s.W), d(s.SV), d(s.WHIP, f2v)] : [r.year + (r.leg ? ' ' + r.c.grade : ''), r.team, d(s.G), d(s.AVG, f3v), d(s.HR), d(s.RBI), d(s.OPS, v => f3v(v, (r.c.estK || []).includes('OPS')))]; };
 // 한 줄 읽는 글
 const yrText = r => { const c = r.c, s = r.st, own = r.own ? ', 가진 카드' : '';
-  if(!s) return `${r.year}년 ${r.team}${r.leg ? ' 레전드' : ''}: 기록 확인 안 됨${own}`;
-  return c.kind === 'p' ? `${r.year}년 ${r.team}${r.leg ? ' 레전드' : ''}: ${nv(s.G)}경기, 평균자책점 ${f2v(s.ERA)}, ${nv(s.W)}승, ${nv(s.SV)}세이브, WHIP ${f2v(s.WHIP)}${own}`
-    : `${r.year}년 ${r.team}${r.leg ? ' 레전드' : ''}: ${nv(s.G)}경기, 타율 ${f3v(s.AVG)}, 홈런 ${nv(s.HR)}, 타점 ${nv(s.RBI)}, OPS ${f3v(s.OPS)}${own}`; };
+  if(!s) return `${r.year}년 ${r.team}${r.leg ? ' ' + c.grade : ''}: 기록 확인 안 됨${own}`;
+  return c.kind === 'p' ? `${r.year}년 ${r.team}${r.leg ? ' ' + c.grade : ''}: ${nv(s.G)}경기, 평균자책점 ${f2v(s.ERA)}, ${nv(s.W)}승, ${nv(s.SV)}세이브, WHIP ${f2v(s.WHIP)}${own}`
+    : `${r.year}년 ${r.team}${r.leg ? ' ' + c.grade : ''}: ${nv(s.G)}경기, 타율 ${f3v(s.AVG)}, 홈런 ${nv(s.HR)}, 타점 ${nv(s.RBI)}, OPS ${f3v(s.OPS, (c.estK || []).includes('OPS'))}${own}`; };
 function yearsScreen(){
   const rows = yearsRows(YR.pid), pages = Math.max(1, Math.ceil(rows.length / YR_PER)), pg = Math.min(YR.page, pages - 1), show = rows.slice(pg * YR_PER, pg * YR_PER + YR_PER);
   const first = rows[0], name = first ? first.c.pname || first.c.name : '', back = v => { if(YR.back === 'card' && CU.card && CLUB.cards[CU.card]) go(cardScreen, v); else go(cardsScreen, v); };
@@ -39,7 +39,7 @@ function yearsScreen(){
 /* ---------- 화면 보며 하기 ---------- */
 function yearsSkin(S){
   const E = typeof esc === 'function' ? esc : String, opt = k => (S.opts || []).find(o => o.key === k && !o.hide);
-  const W = [16, 21, 11, 15, 11, 11, 15], cg = `<colgroup>${S.cols.map((_, i) => `<col style="width:${W[i]}%">`).join('')}</colgroup>`;
+  const W = [14, 18, 11, 14, 11, 11, 21], cg = `<colgroup>${S.cols.map((_, i) => `<col style="width:${W[i]}%">`).join('')}</colgroup>`;
   const head = `<tr>${S.cols.map((c, i) => `<th scope="col"${i > 1 ? ' class="nm"' : ''}>${E(c)}</th>`).join('')}</tr>`;
   const body = S.rowsView.map((r, i) => { const o = opt('r' + i);
     return `<tr class="${r.own ? 'own' : ''}${r.leg ? ' leg' : ''}"><td colspan="1">${o ? `<button type="button" class="yr-b" data-sk="opt" data-n="${o.n}" aria-label="${E(o.t)}">${E(r.cells[0])}</button>` : E(r.cells[0])}</td>${r.cells.slice(1).map((v, j) => `<td${j > 0 ? ' class="nm"' : ''}>${E(v)}</td>`).join('')}</tr>`; }).join('');

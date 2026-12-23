@@ -7,7 +7,7 @@ const POS_SHORT = { C:'포수', '1B':'1루', '2B':'2루', '3B':'3루', SS:'유�
 // 구단 표시: 로고 그림은 쓰지 않고 구단 대표 색 바탕에 줄인 이름 (가상 유망주는 회색)
 const CL_TEAM = { LG:'#c30452', '한화':'#fc4e00', SSG:'#ce0e2d', '삼성':'#074ca1', NC:'#315288', KT:'#1a1a1a', KIA:'#ea0029', '롯데':'#041e42', '두산':'#131230', '키움':'#820024' };
 // 옛 구단 이름(해태·현대 등 지금 10구단에 없는 이름)은 기본 색(CL_TEAM에 없을 때), 글자는 4글자까지
-const clTeamCol = c => c.fic ? '#6b7280' : CL_TEAM[c.team] || '#475569';
+const clTeamCol = c => c.fic ? '#6b7280' : CL_TEAM[c.team] || CL_TEAM[c.cur] || '#475569';   // cur: 레전드 카드의 지금 구단 (해태 → KIA 색)
 const clTeam = c => `<span class="clc-team" style="--tm:${clTeamCol(c)}">${esc(c.fic ? '유망주' : String(c.team || '').slice(0, 4))}</span>`;
 const clFig = kind => `<img class="clc-fig ${kind === 'p' ? 'p' : 'b'}" src="img/card-${kind === 'p' ? 'pitcher' : 'batter'}.webp" alt="" decoding="async">`;
 // 등급 글자 그림: img/grade-letters.webp 한 장(4칸 × 2줄: SS S A B / C D + -), 오바로크 자수 느낌. 그림이 있으면 글자 대신 씀(html.gl-img)
@@ -21,8 +21,8 @@ function clCardHTML(id, o = {}){
     : [bar('구속', s.vel, 160, 130), bar('제구', s.ctl), bar('구위', s.stf), bar('체력', s.sta, c.starter ? 115 : 45, 0)];
   return `<div class="clc l-${c.letter} k-${c.kind}${c.leg ? ' leg' : ''}${c.year && c.year !== KBO_YEAR ? ' yr' : ''}${o.flip ? ' flip' : ''}${o.hold ? ' hold' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}"${o.di != null ? ` data-i="${o.di}"` : ''} style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
     <div class="clc-in">
-      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">${esc(c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
-        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${c.leg ? '<em class="clc-legm">레전드</em>' : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.year}</em>` : ''}</div>
+      <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr${c.leg ? ' lg' : ''}">${esc(c.leg ? c.grade : c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b>${GL_CELL[c.letter] ? `<span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>` : ''}${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
+        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${c.leg ? `<em class="clc-legm">레전드 ${esc(c.grade)}</em>` : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.year}</em>` : ''}</div>
       <div class="clc-id"><b class="clc-nm">${esc(cardName(c, o.big))}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}</small></div>
       ${o.mini ? '' : `<div class="clc-bars">${bars.join('')}</div>`}
       ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? '<em class="clc-dup pity">보장</em>' : ''}</div></div>`;
@@ -149,7 +149,7 @@ function rvCard(){
     <span class="rv-bg"></span><span class="rv-rays"></span>
     ${vid ? `<video class="rv-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${FX_SRC[k](vt)}.mp4" poster="vid/${FX_SRC[k](vt)}.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>` : `<span class="rv-back"></span>`}
     <span class="rv-flash"></span>
-    <div class="rv-cen"><span class="rv-g"><b class="rv-ltr">${esc(c.letter)}</b><span class="rv-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${sg}</span>
+    <div class="rv-cen"><span class="rv-g"><b class="rv-ltr">${esc(c.leg ? c.grade : c.letter)}</b>${GL_CELL[c.letter] ? `<span class="rv-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>` : ''}${sg}</span>
       <span class="rv-nm"><b>${esc(c.name)}</b><small>${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}${x.dup ? ' · 같은 카드' : ''}</small></span></div></div>`;
   const el = stage.firstElementChild; if(RV.fromWhite){ el.classList.add('fw'); RV.fromWhite = false; }   // 카드팩 영상의 흰 화면에서 이어짐
   const big = RV_BIG(x.gr), hold = big ? 1.0 : t ? .75 : .55;

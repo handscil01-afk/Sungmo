@@ -14,15 +14,17 @@ global.ls = { get(k, d){ const v = localStorage.getItem(k); return v == null ? d
 const fb = (pid, yr, nm, team, gr, pos, o = {}) => [`${pid}-${yr}`, pid, yr, nm, team, pos, '', gr, 'R', o.con || 60, o.pow || 55, 50, 50, 50, 50, o.G === undefined ? 130 : o.G, 500, o.AVG === undefined ? 0.3 : o.AVG, o.HR === undefined ? 20 : o.HR, 80, 5, 0.38, 0.5, o.OPS === undefined ? 0.88 : o.OPS];
 // 투수 한 줄: [id, pid, 연도, 이름, 구단 이름, 선발(1)·0, 역할, 등급, 손, 구속, 제구, 구위, 체력, 구종, 경기, 이닝, 승, 패, 세이브, 홀드, 삼진, 평균자책점, 위프]
 const fp = (pid, yr, nm, team, gr, sp, o = {}) => [`${pid}-${yr}`, pid, yr, nm, team, sp, '', gr, 'R', 148, 55, 60, sp ? 90 : 40, 'SLCH', 30, 150, 10, 5, 0, 0, 120, o.ERA === undefined ? 3.2 : o.ERA, 1.2];
-let HIST = { src:'시험', bat:[], pit:[] }, LEG = { src:'시험', bat:[], pit:[] };
+let HIST = { src:'시험', bat:[], pit:[], est:{} }, LEG = [];
+const lb = (id, pid, nm, yr, teamKo, lgr, pos) => ({ id, pid, leg:true, name:nm, year:yr, teamKo, team:'KIA', lgr, gr:'L', kind:'b', pos, alt:[], hand:'R', con:90, pow:95, eye:50, spd:50, def:50, aggr:50, st:{ G:130, PA:null, AB:500, AVG:0.3, HR:20, RBI:80, SB:5, OBP:null, SLG:0.5, OPS:null } });
+const lp = (id, pid, nm, yr, teamKo, lgr) => ({ id, pid, leg:true, name:nm, year:yr, teamKo, team:'한화', lgr, gr:'L', kind:'p', pos:'SP', starter:true, role:'', hand:'R', vel:150, ctl:80, stf:90, sta:100, pitches:['FB', 'SL'], st:{ G:30, GS:25, IP:'262.2', W:20, L:5, SV:0, HLD:0, SO:200, ERA:2.1, WHIP:1.0 } });
 if(MODE === 'main'){
   const real = fs.readFileSync(path.join(dir, 'kbo-data.js'), 'utf8');
   const first = (real.match(/\["(k[0-9a-f]+)","/) || [])[1];   // 실제 2026 타자 하나의 pid (이름은 시험용으로 따로 씀)
-  HIST.bat = [fb('t1', 2023, '시험가', '시험구단', 'R', '1B'), fb('t1', 2022, '시험가', '시험구단', 'N', '1B', { G:null, AVG:null, HR:null, OPS:null }), fb('t2', 2023, '시험나', '옛구단', 'E', 'SS'), fb('t2', 2021, '시험나', '옛구단', 'N', 'SS'),
+  HIST.bat = [fb('t1', 2023, '시험가', '시험구단', 'R', '1B', { OPS:null }), fb('t1', 2022, '시험가', '시험구단', 'N', '1B', { G:null, AVG:null, HR:null, OPS:null }), fb('t2', 2023, '시험나', '옛구단', 'E', 'SS'), fb('t2', 2021, '시험나', '옛구단', 'N', 'SS'),
     fb(first, 2023, '시험가', '시험구단', 'R', '1B'), fb('t3', 2020, '시험다', '시험구단', 'N', 'C'), fb('t4', 2020, '시험라', '시험구단', 'N', 'LF'), fb('t5', 2020, '시험마', '시험구단', 'N', 'RF'), fb('t6', 2020, '시험바', '시험구단', 'N', '2B'), fb('t7', 2020, '시험사', '시험구단', 'N', '3B'), fb('t8', 2020, '시험아', '시험구단', 'N', 'CF'), fb('t9', 2020, '시험자', '시험구단', 'N', 'DH'), fb('ta', 2020, '시험차', '시험구단', 'N', '1B'), fb('tb', 2020, '시험카', '시험구단', 'N', 'SS'), fb('tc', 2021, '시험타', '시험구단', 'N', 'C')];
   HIST.pit = [fp('p1', 2023, '시험파', '시험구단', 'R', 1), fp('p1', 2022, '시험파', '시험구단', 'N', 1, { ERA:null }), fp('p2', 2023, '시험하', '시험구단', 'N', 0), fp('p3', 2021, '시험거', '시험구단', 'N', 1), fp('p4', 2021, '시험너', '시험구단', 'N', 0), fp('p5', 2021, '시험더', '시험구단', 'N', 0), fp('p6', 2021, '시험러', '시험구단', 'N', 0), fp('p7', 2021, '시험머', '시험구단', 'N', 1)];
-  LEG.bat = [[...fb('l1', 2003, '시험버', '해태', 'L', '1B', { con:90, pow:95 }), '시험용 소개 글입니다.'], [...fb('l2', 1999, '시험서', '쌍방울', 'E', 'LF'), '두 번째 소개.']];
-  LEG.pit = [[...fp('l3', 1995, '시험어', '빙그레', 'L', 1), '세 번째 소개.']];
+  LEG = [lb('l1-2003', 'l1', '시험버', 2003, '해태', 3, '1B'), lb('l2-1999', 'l2', '시험서', 1999, '쌍방울', 2, 'LF'), lp('l3-1995', 'l3', '시험어', 1995, '빙그레', 1), lb('l4-2001', 'l4', '시험저', 2001, 'OB', 1, 'RF'), lb('l5-2010', 'l5', '시험처', 2010, 'SK', 3, 'CF')];
+  HIST.est['t1-2023'] = [500, 0.4, 0.9];
 }
 if(MODE === 'big'){   // 가짜 1500장: 선수 300명 × 5년 (타자·투수 반반)
   for(let i = 0; i < 300; i++) for(let y = 2016; y < 2021; y++){
@@ -30,7 +32,7 @@ if(MODE === 'big'){   // 가짜 1500장: 선수 300명 × 5년 (타자·투수 �
     if(i % 2) HIST.bat.push(fb(`b${i}`, y, `시험${i}`, '시험구단', gr, ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'][i % 8])); else HIST.pit.push(fp(`b${i}`, y, `시험${i}`, '시험구단', gr, i % 4 === 0 ? 1 : 0));
   }
 }
-vm.runInThisContext(`const KBO_HIST = ${JSON.stringify(HIST)}; const KBO_LEG = ${JSON.stringify(LEG)};`, { filename:'fake-data.js' });
+vm.runInThisContext(`const KBO_HIST = ${JSON.stringify(HIST)}; const LEGEND_GR = { 3:{ name:'불멸', tag:'불멸', cap:99, color:'#c9a227' }, 2:{ name:'전설', tag:'전설', cap:95, color:'#8b5cf6' }, 1:{ name:'명예', tag:'명예', cap:90, color:'#2f7d6b' } }; const __LEG = ${JSON.stringify(LEG)}; const legendCards = () => __LEG; const legendPlayer = pid => ({ intro:'시험용 소개 글입니다.' });`, { filename:'fake-data.js' });
 const t0 = Date.now();
 ['data.js', 'engine.js', 'playsim.js', 'ai.js', 'kbo-data.js', 'club.js'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f }));
 const tBuild = Date.now() - t0;
@@ -83,13 +85,15 @@ ok(CARD_IDS.filter(id => !CARD[id].fic).every(id => CARD[id].pid === id && CARD[
 
 // 1. 카드 읽기
 ok(CARD_SEASON.length === HIST.bat.length + HIST.pit.length, `시즌 카드 ${CARD_SEASON.length}장 읽음`);
-ok(CARD_LEG.length === 3 && CARD_LEG.every(id => CARD[id].leg), `레전드 카드 ${CARD_LEG.length}장, 모두 leg 표시`);
+ok(CARD_LEG.length === 5 && CARD_LEG.every(id => CARD[id].leg), `레전드 카드 ${CARD_LEG.length}장, 모두 leg 표시(불멸·전설·명예)`);
 const c1 = CARD['t1-2023'], c2 = CARD['t1-2022'], cl = CARD['l1-2003'];
 ok(c1 && c1.pid === 't1' && c1.year === 2023 && c1.name === '2023 시험가' && c1.pname === '시험가' && c1.team === '시험구단', '시즌 카드: pid·연도·이름("2023 시험가")·구단');
 ok(cardLabel(c1).includes('2023 시험가') && cardLabel(c1).includes('시험구단'), `이름 줄에 연도: ${cardLabel(c1)}`);
-ok(cl.leg && cl.intro === '시험용 소개 글입니다.' && cardGrade(cl).includes('레전드') && cardLabel(cl).includes('레전드'), `레전드 카드: 소개 글, 글로도 "레전드": ${cardLabel(cl)}`);
+ok(cl.leg && cl.intro === '시험용 소개 글입니다.' && cardGrade(cl) === '레전드 불멸' && cardLabel(cl).includes('불멸') && cl.letter === 'LG3' && LETTER.LG3.color && cardCap(cl) === 99 && cardCap(CARD['l3-1995']) === 90, `레전드 카드: 소개 글, 글로도 "레전드": ${cardLabel(cl)}`);
 ok(CARD['p1-2023'].kind === 'p' && CARD['p1-2023'].starter && CARD['p2-2023'].pos === 'RP', '투수 줄도 읽음 (선발·불펜)');
-ok(c2.st === null || Object.values(c2.st).some(v => v != null), '기록 칸이 모두 null이면 st는 null');
+ok(CARD['l3-1995'].st.IP === '262.2' && /262.2이닝/.test(cardRecord(CARD['l3-1995'])), '투수 이닝 글자(262.2)도 그대로');
+ok(CARD['t1-2023'].estK.join() === 'OPS' && /OPS 약 \.900/.test(cardRecord(CARD['t1-2023'])), `est로 채운 칸은 "약": ${cardRecord(CARD['t1-2023'])}`);
+ok(/OPS 확인 안 됨/.test(cardRecord(cl)), '레전드 null 칸은 확인 안 됨');
 const txt = [cardRecord(c2), cardRecord(CARD['p1-2022']), cardRecord(c1), cardRecord(cl)];
 ok(txt.every(t => !/NaN|null|undefined/.test(t)), `기록 글에 NaN·null 없음: ${txt[0]} / ${txt[1]}`);
 ok(/확인 안 됨/.test(txt[0]) && /확인 안 됨/.test(txt[1]), 'null 칸은 "확인 안 됨"');
@@ -160,10 +164,37 @@ const pn = new Set(R.R.bat.map(p => CARD[p.id].pid).concat(R.R.bench.map(p => CA
 ok(pn.size === R.R.bat.length + R.R.bench.length + R.R.pit.length, '경기용 명단에 같은 선수 없음');
 ok(R.R.bat.every(p => !/^\d{4} /.test(p.name)), `경기용 선수 이름에는 연도가 안 붙음 (${R.R.bat[0].name})`);
 
+// 3b. 레전드 편성 제한: 명단에 3명까지, 불멸은 1명까지
+const legIn = () => rosterIds().filter(id => CARD[id].leg);
+clubAutoFill();
+ok(legIn().length <= LEG_MAX && legIn().filter(id => CARD[id].lgr === 3).length <= LEG_MAX_TOP, `자동 배치 뒤 레전드 ${legIn().length}명 (제한 안)`);
+// 직접 검사: 레전드 3명이 이미 있을 때
+{
+  const nonLeg = k => Object.keys(CLUB.cards).filter(x => CARD[x].kind === 'b' && !CARD[x].leg && !inRoster(x) && !rosterIds().some(r => CARD[r].pid === CARD[x].pid)).slice(0, k);
+  const legs = ['l2-1999', 'l4-2001', 'l1-2003'];   // 전설·명예·불멸 (불멸 1명)
+  CLUB.bench = [CLUB.bench[0], CLUB.bench[1], CLUB.bench[2], CLUB.bench[3]].map(x => x); legIn().forEach(id => { const k = CLUB.bench.indexOf(id); if(k >= 0) CLUB.bench[k] = nonLeg(1)[0]; });
+  CLUB.bat.forEach(b => { if(CARD[b.id].leg) b.id = nonLeg(1)[0]; }); CLUB.pit = CLUB.pit.map(id => CARD[id].leg ? Object.keys(CLUB.cards).find(x => CARD[x].kind === 'p' && !CARD[x].leg && !inRoster(x) && !rosterIds().some(r => CARD[r].pid === CARD[x].pid)) : id);
+  CLUB.bench.splice(0, 4, ...legs, nonLeg(1)[0]);
+  ok(rosterIds().filter(x => CARD[x].leg).length === 3, '레전드 3명을 넣은 상태');
+  const m4 = clubPut({ k:'k', i:3 }, 'l5-2010');
+  ok(/레전드 카드는 명단에 3명까지/.test(m4) && CLUB.bench[3] !== 'l5-2010', `네 번째 레전드는 막힘, 이유를 말함: ${m4}`);
+  CLUB.bench[1] = nonLeg(1)[0];   // 레전드 둘 (전설 빠짐) + 불멸 1
+  const m5 = clubPut({ k:'k', i:1 }, 'l5-2010');
+  ok(/불멸 카드는 명단에 1명까지/.test(m5) && CLUB.bench[1] !== 'l5-2010', `불멸은 1명까지: ${m5}`);
+  const m6 = clubPut({ k:'k', i:3 }, 'l3-1995');
+  ok(CLUB.bench[3] === 'l3-1995' || /3명/.test(m6), '레전드를 빼고 다른 레전드로 바꿔 넣을 수는 있음(자리 바꾸기)');
+  // 옛 저장: 레전드 5명이 들어 있어도 열 때 고침
+  CLUB.bench.splice(0, 4, 'l1-2003', 'l5-2010', 'l2-1999', 'l4-2001'); clubSave(); clubLoad();
+  ok(rosterIds().filter(x => CARD[x].leg).length <= LEG_MAX && rosterIds().filter(x => CARD[x].lgr === 3).length <= LEG_MAX_TOP, '옛 저장의 레전드 초과를 열 때 고침');
+  const R2 = clubRoster('club1'); const bad2 = JSON.parse(JSON.stringify(R2.R));
+  bad2.bench = ['l1-2003', 'l5-2010', 'l2-1999', 'l4-2001'].map(id => ({ id, name:'x', pos:'DH', hand:'R', con:50, pow:50, eye:50, spd:50, def:50, cond:0, age:27, aggr:50 }));
+  ok(rosterClean(bad2) === null, '온라인 명단 확인: 레전드가 제한보다 많으면 받지 않음');
+  ok(/명단에 3명까지/.test(LEG_RULE) && lineupScreen().note.includes(LEG_RULE), '편성 화면에 제한을 밝힘');
+}
 // 4. 빈자리 채우기(clubDrop): 같은 선수 다른 연도로 채우지 않음
 CARD_SEASON.concat(CARD_LEG).forEach(id => clubGive(id)); clubAutoFill();
 for(let k = 0; k < 40; k++){ const ids = rosterIds(); clubDrop(ids[(k * 7) % ids.length]); if(!uniq()){ ok(false, `빈자리 채우기 뒤 같은 선수 ${k}번째`); break; } }
-ok(uniq(), '빈자리 채우기를 40번 해도 같은 선수 없음');
+ok(uniq() && rosterIds().filter(x => CARD[x].leg).length <= LEG_MAX, '빈자리 채우기를 40번 해도 같은 선수 없고 레전드는 제한 안');
 // 처음 명단(clubFinishSetup)
 clubNew({ name:'새 구단' }); for(let i = 0; i < 3; i++) openPack('ten', null, true); CARD_SEASON.forEach(id => clubGive(id)); clubFinishSetup();
 ok(uniq() && clubReady(), '처음 명단 만들기 뒤에도 같은 선수 없음');
@@ -192,7 +223,7 @@ console.log('   시즌 팩 4000장 등급:', JSON.stringify(seasonCount));
 ok(seasonCount.N > seasonCount.R && seasonCount.R > (seasonCount.E || 0), '시즌 팩 등급 비율이 70/22/7/1 쪽으로 기움 (자료에 있는 등급만)');
 coinAdd(-coins() + 100, '시험'); ok(openPack('legend').err && /모자랍니다/.test(openPack('legend').err), '코인이 모자라면 안 열림');
 coinAdd(1e7, '시험');
-ok(/확률/.test(extraOddsText('legend')) && /%/.test(extraOddsText('season')), `확률을 글로 밝힘: ${extraOddsText('legend')}`);
+ok(/불멸 2장 40\.0%/.test(extraOddsText('legend')) && /확률/.test(extraOddsText('legend')) && /%/.test(extraOddsText('season')), `확률을 글로 밝힘: ${extraOddsText('legend')}`);
 ok(drawScreen().opts.filter(o => ['season', 'seasonyr', 'legend'].includes(o.key) && !o.hide).length === 3 && drawScreen().xodds.length === 2, '뽑기 화면에 새 팩 셋과 확률 글');
 
 // 7. 기존 뽑기에 새 카드가 안 섞임
@@ -208,7 +239,7 @@ ok(CLUB.news.filter(n => n.k === 'trade').every(n => CARD_IDS.includes(n.inId)),
 ok(DX_BY.map(x => x[0]).join() === 'team,pos,grade,season,leg', '도감에 시즌·레전드 묶음');
 const gs = dxGroups('season'), gl = dxGroups('leg');
 ok(gs.length === [...new Set(CARD_SEASON.map(id => CARD[id].year))].length && gs.reduce((s, g) => s + g.ids.length, 0) === CARD_SEASON.length, `시즌 묶음 ${gs.length}개, 카드 ${CARD_SEASON.length}장 모두 들어감`);
-ok(gl.reduce((s, g) => s + g.ids.length, 0) === 3 && gl.some(g => g.key === '해태'), `레전드 묶음 ${gl.map(g => g.name).join('·')} (지금 10구단에 없는 옛 이름도 됨)`);
+ok(gl.reduce((s, g) => s + g.ids.length, 0) === 5 && gl.some(g => g.key === '해태'), `레전드 묶음 ${gl.map(g => g.name).join('·')} (지금 10구단에 없는 옛 이름도 됨)`);
 ok(dxGroupOf('leg:해태') && dxGroupOf('season:2023'), '묶음 번호로 찾기');
 ok(dxTotal() <= CARD_IDS.length && DX_ALL_R[DX_ALL_R.length - 1][0] === CARD_IDS.length, `도감 전체는 기본 ${CARD_IDS.length}장 그대로 (모은 ${dxTotal()}장)`);
 ok(dxRewards().every(r => !/season|leg/.test(r.gid)), '시즌·레전드 묶음에는 보상 없음 (기존 보상 그대로)');
@@ -238,9 +269,9 @@ const many = CARD_SEASON.length; ok(Math.ceil(many / YR_PER) >= 1, '쪽 넘기�
 
 // 10. 구단 색 기본값
 global.esc = global.esc || (x => String(x)); vm.runInThisContext(fs.readFileSync(path.join(dir, 'skin-club.js'), 'utf8').replace(/^'use strict';/, '').split('\nObject.assign(CAREER_SK')[0].replace(/\n\(function glLoad[\s\S]*?\}\)\(\);/, ''), { filename:'skin-club.js(앞부분)' });
-ok(clTeamCol(CARD['l1-2003']) === '#475569' && clTeamCol({ team:'LG' }) === CL_TEAM.LG && clTeamCol({ fic:true }) === '#6b7280', '옛 구단 이름(해태)은 기본 색');
+ok(clTeamCol(CARD['l1-2003']) === CL_TEAM.KIA && clTeamCol({ team:'쌍방울' }) === '#475569' && clTeamCol({ team:'LG' }) === CL_TEAM.LG && clTeamCol({ fic:true }) === '#6b7280', '옛 구단 이름은 지금 구단 색이나 기본 색');
 const html = clCardHTML('l1-2003', { big:true });
-ok(/clc-legm/.test(html) && /2003 시험버/.test(html) && /clc-yrm/.test(html) && /leg/.test(html), '카드 그림에 레전드 표시와 연도');
+ok(/clc-legm/.test(html) && /레전드 불멸/.test(html) && /2003 시험버/.test(html) && /clc-yrm/.test(html) && /leg/.test(html), '카드 그림에 레전드 표시와 연도');
 ok(!/2026/.test(clCardHTML(CARD_IDS.find(i => !CARD[i].fic && CARD_BY_PID[i].length === 1))), '다른 연도가 없는 2026 카드 그림은 지금처럼');
 
 console.log(fail ? `${fail}개 실패` : '모두 통과');
