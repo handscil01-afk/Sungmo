@@ -106,7 +106,7 @@ const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.ge
 const COIN_RULE = { onlineWin:500, onlineOther:200, clubWin:400, clubOther:150, soloWin:150, soloOther:50, soloMax:10, mini:40, miniMax:10, daily:300, start:1000 };
 function coinState(){
   let c = ls.get('bb_coin', null);
-  if(!c || typeof c.n !== 'number'){ c = { n: COIN_RULE.start, day:'', solo:0, mini:0, seen:[], log:[{ at:Date.now(), d:COIN_RULE.start, t:'처음 시작 선물' }] }; ls.set('bb_coin', c); }
+  if(!c || typeof c.n !== 'number'){ const n0 = TEST ? TEST_COIN : COIN_RULE.start; c = { n: n0, day:'', solo:0, mini:0, seen:[], log:[{ at:Date.now(), d:n0, t: TEST ? '시험 모드 코인' : '처음 시작 선물' }] }; ls.set('bb_coin', c); }
   return c;
 }
 const coins = () => coinState().n;

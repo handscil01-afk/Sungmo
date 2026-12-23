@@ -33,10 +33,10 @@ const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pa
 function clHomeSkin(S){
   const C = CLUB; if(!C) return null;
   const T = clubInfo(), mk = C.market && C.market.list.length;
-  const best = Object.keys(C.cards).filter(id => CARD[id]).sort((a, b) => cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv)).slice(0, 3);
+  const best = clubStars().map((id, i) => [id, clOpt(S, 'star' + i)]);
   const notes = (S.note || []).map(l => `<p>${esc(l)}</p>`).join('');
   return `<div class="cl-head panel" style="--tc:${C.color}">${emb(T, 'big')}<span class="cl-hd"><b>${esc(C.name)}</b><small>${C.w}승 ${C.l}패${C.d ? ` ${C.d}무` : ''} · 카드 ${Object.keys(C.cards).length}장${mk ? ' · 이적시장 열림' : ''}</small></span>${clCoin()}</div>
-    ${best.length ? `<div class="cl-row">${best.map((id, i) => clCardHTML(id, { mini:true, i })).join('')}</div>` : ''}
+    ${best.length ? `<div class="cl-stars"><h3 class="cl-sth">대표선수</h3><div class="cl-row">${best.map(([id, o], i) => o ? `<button type="button" class="cl-star" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${clCardHTML(id, { mini:true, i })}</button>` : clCardHTML(id, { mini:true, i })).join('')}</div></div>` : ''}
     ${notes ? `<div class="cl-note">${notes}</div>` : ''}
     ${clBtns([[clOpt(S, 'draw'), 'shop', '선수 뽑기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'line'), 'list', '편성'], [clOpt(S, 'cards'), 'bag', '내 카드'], [clOpt(S, 'play'), 'play', '경기 하기'],
       [clOpt(S, 'market'), 'office', '이적시장'], [clOpt(S, 'news'), 'paper', S.opts.find(o => o.key === 'news').t.replace('구단 소식 ', '소식 ')], [clOpt(S, 'name'), 'set', '이름과 색'], [clOpt(S, 'more'), 'cab', '코인·백업'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;

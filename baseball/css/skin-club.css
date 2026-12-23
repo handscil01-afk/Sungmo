@@ -14,6 +14,12 @@ html.skin .cl-act{ margin-top:auto; }
 html.skin .cl-act .hb-b{ min-height:3.1rem; grid-auto-flow:column; justify-content:center; gap:6px; }
 html.skin .cl-act .hb-b b{ font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 html.skin .cl-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+/* 대표선수(12-23): 제목 한 줄 + 세 장, 누르면 카드 크게 */
+html.skin .cl-stars{ display:flex; flex-direction:column; gap:4px; }
+html.skin .cl-sth{ margin:0; align-self:flex-start; padding:2px 12px; border-radius:999px; background:rgba(8,16,40,.72); color:#ffe58a; font-size:min(.86rem, 3.8vw); font-weight:900; letter-spacing:.06em; white-space:nowrap; }
+html.skin .cl-star{ all:unset; display:block; cursor:pointer; border-radius:12px; -webkit-tap-highlight-color:transparent; }
+html.skin .cl-star:focus-visible{ outline:3px solid #ffe58a; outline-offset:2px; }
+html.skin .cl-star:active{ transform:scale(.97); }
 
 /* 카드: 뒤에 빛나는 큰 등급 판(SS·S·A·B·C), 앞에 선수 그림, 아래 능력치 막대. 등급 색(--gc)은 판·테두리·빛에만 입힘 */
 html.skin .clc{ --gc:#0f9fa8; perspective:700px; min-width:0; }

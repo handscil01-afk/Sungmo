@@ -67,15 +67,18 @@ function clubHomeScreen(){
     { n:1, key:'draw', t:'선수 뽑기', s:`기본 팩 ${PACKS.one.price}코인, 묶음 팩 ${PACKS.ten.price}코인, 포지션 팩 ${PACKS.pos.price}코인. 확률을 보고 뽑습니다.`, act: v => go(drawScreen, v) },
     { n:10, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, s:'강화 재료로 둘지 코인으로 바꿀지 고릅니다.', act: v => go(dupScreen, v) },
     { n:2, key:'line', t:'편성', s:`타순 9명, 후보 4명, 투수 5명을 정합니다.`, act: v => go(lineupScreen, v) },
-    { n:3, key:'cards', t:`내 카드 (${Object.keys(C.cards).length}장)`, s:'카드를 보고 강화하거나 팝니다.', act: v => { CU.page = 0; go(cardsScreen, v); } },
+    { n:3, key:'cards', t:`내 카드 (${Object.keys(C.cards).length}장)`, s:'카드를 보고 강화하거나 팝니다.', act: v => { CU.page = 0; CU.fromHome = false; go(cardsScreen, v); } },
     { n:4, key:'play', t:'경기 하기', s:`컴퓨터 팀과 겨룹니다. 지금까지 ${C.w}승 ${C.l}패${C.d ? ` ${C.d}무` : ''}.`, act: v => go(clubPlayScreen, v) },
     { n:5, key:'market', t:'이적시장', hide: !mk, s:`선수 ${mk}명이 나와 있습니다.`, act: v => go(marketScreen, v) },
     { n:6, key:'news', t: nn ? `구단 소식 (답할 것 ${nn}건)` : '구단 소식', s: nn ? '고를 일이 있는 소식부터 봅니다.' : '최근 일어난 일을 봅니다.', act: v => go(newsScreen, v) },
     { n:7, key:'name', t:'구단 이름과 색', s:`${C.name}, ${clubColorName(C.color)}`, act: v => go(clubNameScreen, v) },
     { n:8, key:'more', t:'코인 기록과 백업', s:'코인 얻는 방법, 최근 코인 기록, 백업 파일', act: v => go(clubMoreScreen, v) },
+    ...clubStars().map((id, i) => ({ n: 31 + i, key:'star' + i, t:`대표선수 ${i + 1}: ${CARD[id].name}, ${cardGrade(CARD[id])}, 종합 ${cardOvr(CARD[id], C.cards[id].lv)}`, s:'카드를 크게 봅니다.', act: v => { CU.card = id; CU.dt = false; CU.fromHome = true; go(cardScreen, v); } })),
     { n:9, key:'back', t:'처음 화면으로', act: v => go(homeScreen, v) },
   ] };
 }
+// 대표선수: 가진 카드 가운데 종합 능력치가 가장 높은 세 장
+function clubStars(){ const C = CLUB; return Object.keys(C.cards).filter(id => CARD[id]).sort((a, b) => cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv)).slice(0, 3); }
 
 /* ---------- 뽑기 ---------- */
 function drawScreen(){
@@ -277,14 +280,14 @@ function cardScreen(){
   const id = CU.card, c = CARD[id], o = CLUB.cards[id];
   if(!c || !o) return cardsScreen();
   const D = cardDetail(id), step = d => { const l = cardsList(), i = l.indexOf(id); CU.card = l[(i + d + l.length) % l.length] || id; CU.dt = false; };
-  return { kind:'cl-card', card:id, detail: D, dt: !!CU.dt, set: (k) => { if(k === 'dt') CU.dt = !CU.dt; }, q:`${cardLabel(c)}. 종합 ${cardOvr(c, o.lv)}.`, back: v => { CU.dt = false; go(cardsScreen, v); },
+  return { kind:'cl-card', card:id, detail: D, dt: !!CU.dt, set: (k) => { if(k === 'dt') CU.dt = !CU.dt; }, q:`${cardLabel(c)}. 종합 ${cardOvr(c, o.lv)}.`, back: v => { CU.dt = false; go(CU.fromHome ? clubHomeScreen : cardsScreen, v); },
     say:[`${cardStatText(c, o.lv)}.`, cardRecord(c), D.info.slice(4).map(([k, v]) => `${k}: ${v}`).join('. ') + '.', c.fic ? '실제 선수가 아닌 가상 유망주 카드입니다.' : ''].filter(Boolean),
     opts:[
       { n:1, key:'up', t:'강화하기', hide: o.lv >= UP_MAX, s:`지금 ${o.lv}단계.${o.mat ? ` 재료 ${o.mat}개가 있습니다.` : ''} 코인으로는 ${upCost(id)}코인.`, act: v => { CU.dt = false; CU.upFx = null; go(upScreen, v); } },
       { n:3, key:'sell', t:`팔기: ${sellPrice(id)}코인`, hide: inRoster(id), s:'카드를 내보내고 코인을 받습니다. 되돌릴 수 없습니다.', act: () => openDlg('카드 팔기', [`${cardLabel(c)} 카드를 ${sellPrice(id)}코인에 팔까요? 되돌릴 수 없습니다.`], [{ label:'팔기', act: () => { CU.dt = false; go(cardsScreen, 'click', [sellCard(id)]); } }, { label:'그만두기' }]) },
       { n:4, key:'nextc', t:'다음 카드', act: v => { step(1); go(cardScreen, v); } },
       { n:5, key:'prevc', t:'앞 카드', act: v => { step(-1); go(cardScreen, v); } },
-      { n:0, key:'back', t:'카드 모음으로', act: v => { CU.dt = false; go(cardsScreen, v); } },
+      { n:0, key:'back', t: CU.fromHome ? '구단 첫 화면으로' : '카드 모음으로', act: v => { CU.dt = false; go(CU.fromHome ? clubHomeScreen : cardsScreen, v); } },
     ] };
 }
 // 강화 화면: 지금 단계와 다음 단계 능력치를 나란히, 하면 빛과 함께 단계가 오름
@@ -388,6 +391,7 @@ function clubMoreScreen(){
     say:[...coinHowLines(), ...log.slice(0, 10).map(x => `${new Date(x.at).toLocaleDateString('ko-KR')} ${x.t}: ${x.d > 0 ? '+' : ''}${x.d}코인`)], opts:[
     { n:1, t:'백업 파일 내려받기', s:'구단과 코인을 파일로 저장합니다. 기기를 바꿀 때 씁니다.', act: v => clubExport(v) },
     { n:2, t:'백업 파일 불러오기', s:'지금 구단과 코인 대신 파일의 것을 씁니다.', act: () => clubImport() },
+    { n:4, t:'시험 코인 채우기', hide: !TEST, s:`시험 모드에서만 보입니다. 코인을 ${TEST_COIN.toLocaleString('ko-KR')}개로 채웁니다.`, act: v => { coinAdd(TEST_COIN - coins(), '시험 코인 채우기'); go(clubMoreScreen, v, [`코인을 ${TEST_COIN.toLocaleString('ko-KR')}개로 채웠습니다.`]); } },
     { n:3, t:'구단 지우기', act: () => openDlg('구단 지우기', ['내 구단과 카드를 모두 지울까요? 코인은 남습니다. 되돌릴 수 없으니 먼저 백업해 두세요.'], [{ label:'지우기', act: () => { ls.del(CLUB_KEY); CLUB = null; if(typeof TEAM_EXTRA !== 'undefined') delete TEAM_EXTRA.club; go(clubIntroScreen, 'click', ['구단을 지웠습니다.']); } }, { label:'그만두기' }]) },
     { n:9, t:'돌아가기', act: v => go(clubHomeScreen, v) },
   ] };
