@@ -16,7 +16,7 @@ const PICK_PIC = [
   [/^선발 투수/, 'icons-life', 11], [/^불펜 투수/, 'icons-op', 6],
   [/^교타자/, 'icons-play', 2], [/^거포/, 'icons-play', 1], [/^호타준족/, 'icons-play', 5], [/^수비형/, 'items', 4],
   [/^정밀 모드/, 'icons-play', 6], [/^간단 모드/, 'icons-play', 0],
-  [/^구단 만들기/, 'icons-play', 8], [/^코인 얻는/, 'img:img/coin.webp'],
+  [/^구단 만들기/, 'icons-play', 8], [/^코인 얻는|^시험 코인/, 'img:img/coin.webp'],
   [/^백업 파일 내려받기/, 'icons-menu', 8], [/^백업 파일 불러오기/, 'upload'], [/^구단 지우기/, 'icons-op', 8],
   [/^직구 계열/, 'icons-op', 6], [/^변화구/, 'icons-op', 7], [/^구종 노리지/, 'icons-play', 3],
   [/^새로 고침/, 'icons-play', 10], [/^내 팀 고르기/, 'icons-menu', 4], [/^채팅과 음성/, 'icons-saga', 4],
@@ -28,6 +28,7 @@ const PICK_ICO = {
   ear:['b', '<path d="M8 9a4 4 0 1 1 8 0c0 2.5-2.5 3.5-2.5 6a2.5 2.5 0 0 1-5 0"/><path d="M10.5 9a1.5 1.5 0 1 1 3 0"/><path d="M18.5 6.5a7 7 0 0 1 0 6"/>'],
   key:['s', '<rect x="2.5" y="6.5" width="19" height="11" rx="2"/><path d="M6 10h.01M9 10h.01M12 10h.01M15 10h.01M18 10h.01M7.5 14h9"/>'],
   mic:['g', '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/>'],
+  dot:['b', '<circle cx="12" cy="12" r="7.5"/><path d="M9 12h6M12 9v6"/>'],
   upload:['b', '<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4.5 14v5h15v-5"/>'],
 };
 function pickIco(t){
@@ -37,6 +38,9 @@ function pickIco(t){
   if(PICK_ICO[m[1]]){ const g = PICK_ICO[m[1]]; return `<span class="gico g-${g[0]}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${g[1]}</svg></span>`; }
   return sheetPic(m[1], m[2], 'gico');
 }
+// 정해진 그림이 없으면: 글자 그림 → 단추 이름표 그림(파란 재생 단추 말고) → 둥근 선 그림
+function pkIcoAny(t){ const k = typeof menuKey === 'function' ? menuKey(t) : 'go';
+  return pickIco(t) || (typeof txtPic === 'function' && txtPic(t)) || (k !== 'go' && typeof hubIco === 'function' ? hubIco(k) : '') || `<span class="gico g-b" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">${PICK_ICO.dot[1]}</svg></span>`; }
 const PICK_BACK = /^(돌아가기|처음 화면으로|방에서 나가기|뒤로|나가기)$/;
 const pkBtn = (o, cls, inner, st = '') => `<button type="button" class="card ${cls}"${st ? ` style="${st}"` : ''} data-sk="opt" data-n="${o.n}">${inner}</button>`;
 const pkBack = list => list.length ? `<div class="pk-back">${list.map(o => `<button type="button" class="gb b" data-sk="opt" data-n="${o.n}">${skIco(/나가기|지우기/.test(o.t) ? 'x' : 'back')}${esc(o.t)}</button>`).join('')}</div>` : '';
@@ -85,7 +89,7 @@ function pkTiles(want, sub){
   const qi = main.findIndex(o => /^지난번 설정/.test(o.t)); if(qi > 0) main.unshift(main.splice(qi, 1)[0]);
   const n = main.length - (qi >= 0 ? 1 : 0), long = main.some(o => (o.s || '').length > 40);
   const lay = n === 1 ? 'pk1' : n === 2 ? 'pk2' : n === 3 ? 'pk3' : n === 4 ? 'pk4' : 'pkm';
-  const tile = (o, i) => { const ic = pickIco(o.t) || (typeof txtPic === 'function' && txtPic(o.t)) || '', [nm, tag] = pkName(o.t);
+  const tile = (o, i) => { const ic = pkIcoAny(o.t), [nm, tag] = pkName(o.t);
     const wide = (lay === 'pk3w' && i === 0) || lay === 'pk1' || (/^지난번 설정/.test(o.t));
     return pkBtn(o, `pk-t${wide ? ' w' : ''}${/^지난번 설정/.test(o.t) ? ' pri' : ''}`, `${ic}<span class="tx"><b>${esc(nm)}</b>${tag ? `<em class="pk-tag">${esc(tag)}</em>` : ''}${o.s && lay !== 'pkm' ? `<small>${esc(wide ? o.s : pkDesc(o.s))}</small>` : ''}</span>`, '').replace('<button ', `<button aria-label="${esc(o.t + (o.s ? ', ' + o.s : ''))}" `); };
   return `<div class="pk-tiles ${lay}${sub ? ' sub' : ''}">${main.map((o, i) => tile(o, i - (qi >= 0 ? 1 : 0))).join('')}</div>${pkBack(back)}`;
@@ -101,7 +105,7 @@ function pickOpts(S, want){
   if(nums >= 2 && nums === T.filter(t => !PICK_BACK.test(t)).length) return pkNums(want);
   if(want.filter(o => !o.s && /[!.?]$/.test(o.t)).length >= 3) return pkTalk(want);
   const main = want.filter(o => !PICK_BACK.test(o.t));
-  // 그림이 하나라도 정해진 짧은 고르기 화면만 (그 밖의 메뉴는 원래 모양)
-  if(main.length && main.length <= 15 && main.every(o => pickIco(o.t) || (typeof txtPic === 'function' && txtPic(o.t)))) return pkTiles(want);
+  // 그림이 대부분 정해진 짧은 고르기 화면만 (그 밖의 메뉴는 원래 모양)
+  if(main.length && main.length <= 15 && main.filter(o => pickIco(o.t) || (typeof txtPic === 'function' && txtPic(o.t))).length >= main.length * .6) return pkTiles(want);
   return null;
 }
