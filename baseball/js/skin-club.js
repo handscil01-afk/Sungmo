@@ -74,7 +74,9 @@ function clDrawSkin(S){
   const odds = `<div class="cl-odds">${GR_ORDER.slice().reverse().map(g => `<span class="g-${g}" style="--gc:${LC[g]};flex:${Math.max(GRADE[g].p, 5)}"><b>${LT[g]}</b><i>${GRADE[g].p}%</i></span>`).join('')}</div>`;
   const pk = (k, name, price, desc) => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-pack p-${k}" data-sk="opt" data-n="${o.n}"><img class="cl-pk-img" src="${PACK_IMG[k]}" alt="" aria-hidden="true"><span class="tx"><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>${price}<i>코인</i></strong></button>` : ''; };
   return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>SS등급은 ${pityLeft()}장 안에 보장</small></span></div>${odds}
-    <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}${['season', 'seasonyr', 'legend'].map(k => pk(k, PACKS[k].name, PACKS[k].price, PACKS[k].desc)).join('')}</div>${S.xodds && S.xodds.length ? `<div class="cl-xodds panel">${S.xodds.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
+    <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}</div>
+    ${['season', 'seasonyr', 'legend'].some(k => clOpt(S, k)) ? `<div class="cl-xp">${['season', 'seasonyr', 'legend'].map(k => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-xpk p-${k}" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}"><img src="${PACK_IMG[k]}" alt="" aria-hidden="true"><b>${esc(PACKS[k].name.replace(' (연도 고르기)', ''))}</b><small>${k === 'seasonyr' ? '연도 고르기' : k === 'season' ? '연도 무작위' : '레전드 1장'}</small><strong>${PACKS[k].price}<i>코인</i></strong></button>` : ''; }).join('')}</div>
+    <p class="cl-xodds">${S.xodds ? esc(S.xodds.join(' ')) : ''}</p>` : ''}
     ${clBtns([[clOpt(S, 'back'), 'back', '돌아가기']])}`;
 }
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감

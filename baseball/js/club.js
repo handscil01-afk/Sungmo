@@ -405,6 +405,8 @@ function openExtraPack(kind, yr){
 // 새 팩의 확률 안내 글 (화면에 밝힘)
 const extraOddsText = kind => kind === 'legend' ? `레전드 팩 확률: 레전드 카드 ${CARD_LEG.length}장 가운데 하나를 같은 확률로 받습니다. 카드마다 ${(100 / Math.max(1, CARD_LEG.length)).toFixed(2)}%.`
   : `${PACKS[kind].name} 확률: 등급은 기본 팩과 같습니다 (${GR_ORDER.slice().reverse().map(g => `${GRADE[g].name}등급 ${GRADE[g].p}%`).join(', ')}). 시즌 카드 ${CARD_SEASON.length}장 가운데 그 등급 카드 하나를 같은 확률로 받고, 그 등급이 없으면 한 단계 낮춥니다. SS등급 보장 셈에는 넣지 않습니다.`;
+// 화면 한 줄용 (자세한 글은 extraOddsText)
+const extraOddsShort = kind => kind === 'legend' ? `레전드 팩: 레전드 카드 ${CARD_LEG.length}장 가운데 같은 확률로 1장.` : `시즌 팩: 등급 확률은 기본 팩과 같음 (SS 1%, S 7%, A 22%, B·C·D 70%).`;
 // 같은 카드: 강화 재료로 두거나 코인으로 바꿈
 function dupKeep(id){ const o = CLUB.cards[id]; if(!o) return; o.mat = (o.mat || 0) + 1; clubSave(); }
 function dupCoin(id){ const c = CARD[id]; coinAdd(GRADE[c.gr].dupe, `같은 카드 ${c.name}`); }

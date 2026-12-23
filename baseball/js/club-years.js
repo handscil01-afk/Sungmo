@@ -39,12 +39,13 @@ function yearsScreen(){
 /* ---------- 화면 보며 하기 ---------- */
 function yearsSkin(S){
   const E = typeof esc === 'function' ? esc : String, opt = k => (S.opts || []).find(o => o.key === k && !o.hide);
+  const W = [16, 21, 11, 15, 11, 11, 15], cg = `<colgroup>${S.cols.map((_, i) => `<col style="width:${W[i]}%">`).join('')}</colgroup>`;
   const head = `<tr>${S.cols.map((c, i) => `<th scope="col"${i > 1 ? ' class="nm"' : ''}>${E(c)}</th>`).join('')}</tr>`;
   const body = S.rowsView.map((r, i) => { const o = opt('r' + i);
     return `<tr class="${r.own ? 'own' : ''}${r.leg ? ' leg' : ''}"><td colspan="1">${o ? `<button type="button" class="yr-b" data-sk="opt" data-n="${o.n}" aria-label="${E(o.t)}">${E(r.cells[0])}</button>` : E(r.cells[0])}</td>${r.cells.slice(1).map((v, j) => `<td${j > 0 ? ' class="nm"' : ''}>${E(v)}</td>`).join('')}</tr>`; }).join('');
   const nav = S.pages > 1 ? `<div class="cl-pg dx-pg"><button type="button" class="pg-b" ${opt('prev') ? `data-sk="opt" data-n="${opt('prev').n}"` : 'disabled'} aria-label="앞 쪽">‹</button><span>${S.pg + 1} / ${S.pages}</span><button type="button" class="pg-b" ${opt('next') ? `data-sk="opt" data-n="${opt('next').n}"` : 'disabled'} aria-label="다음 쪽">›</button></div>` : '';
   const bk = opt('back');
-  return `<div class="yr-wrap panel"><h3 class="yr-t">${E(S.pname || '')}</h3><table class="yr-tb"><thead>${head}</thead><tbody>${body}</tbody></table>
+  return `<div class="yr-wrap panel"><h3 class="yr-t">${E(S.pname || '')}</h3><table class="yr-tb">${cg}<thead>${head}</thead><tbody>${body}</tbody></table>
     <p class="yr-lg"><i class="yr-own" aria-hidden="true"></i>밝은 줄은 내가 가진 카드</p></div>${nav}${bk ? `<div class="cl-act">${hubBtns([[bk, 'back', '돌아가기']], 1)}</div>` : ''}`;
 }
 function yearsRegister(){ if(typeof CAREER_SK === 'undefined' || CAREER_SK['cl-years']) return; CAREER_SK['cl-years'] = yearsSkin; }

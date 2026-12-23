@@ -91,7 +91,7 @@ function clubStars(){ const C = CLUB; return Object.keys(C.cards).filter(id => C
 /* ---------- 뽑기 ---------- */
 function drawScreen(){
   return { kind:'cl-draw', q:`선수 뽑기입니다. ${oddsText()} SS등급은 ${pityLeft()}장 안에 꼭 나옵니다. 가진 코인 ${coins()}개.`, back: v => go(clubHomeScreen, v),
-    xodds: ['season', 'legend'].filter(packOn).map(extraOddsText),
+    xodds: ['season', 'legend'].filter(packOn).map(extraOddsShort),
     note:['같은 카드가 나오면 강화 재료로 두거나 코인으로 바꿉니다.', `SS등급 보장은 기본·묶음·포지션 팩이 함께 셉니다.${packOn('season') || packOn('legend') ? ' 시즌 팩과 레전드 팩은 셈에 넣지 않습니다.' : ''}`, ...['season', 'legend'].filter(packOn).map(extraOddsText)],
     opts:[
       { n:1, key:'one', t:`${PACKS.one.name}: ${PACKS.one.price}코인`, s: PACKS.one.desc, act: v => doPack('one', null, v) },

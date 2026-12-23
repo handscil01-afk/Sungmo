@@ -262,7 +262,7 @@ function dxHomeSkin(S){
     return `<button type="button" class="dx-tile${full ? ' full' : ''}" data-sk="opt" data-n="${o.n}" style="--tc:${col}" aria-label="${dxE(`${o.t}. ${o.s || ''}`)}"><b>${dxE(g.name)}</b><span class="dx-n"><em>${g.have}</em>/${g.total}</span>${dxBar(g.have, g.total)}${full ? '<i class="dx-ok" aria-hidden="true">완성</i>' : ''}</button>`; }).join('');
   return `${dxTabsHTML(S)}<div class="dx-sum panel"><span><b>${tot}</b> / ${CARD_IDS.length}장</span>${dxBar(tot, CARD_IDS.length)}<small>한 번 가졌던 카드는 팔아도 남습니다</small></div>
     ${dxChips(S.byList.map(([k, t]) => [k, t + '별']), S.by, 'by')}
-    <div class="dx-grid c3">${tiles}</div>${dxNav(S)}${dxBackBtn(S)}`;
+    <div class="dx-grid c3${S.groups.length < 7 ? ' few' : ''}">${tiles}</div>${dxNav(S)}${dxBackBtn(S)}`;
 }
 function dxListSkin(S){
   const rows = S.cards.map((x, i) => { const c = CARD[x.id], o = dxOpt(S, 'c' + i), L = LETTER[c.letter] || LETTER.C;
