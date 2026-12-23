@@ -271,7 +271,7 @@ const many = CARD_SEASON.length; ok(Math.ceil(many / YR_PER) >= 1, '쪽 넘기�
 global.esc = global.esc || (x => String(x)); vm.runInThisContext(fs.readFileSync(path.join(dir, 'skin-club.js'), 'utf8').replace(/^'use strict';/, '').split('\nObject.assign(CAREER_SK')[0].replace(/\n\(function glLoad[\s\S]*?\}\)\(\);/, ''), { filename:'skin-club.js(앞부분)' });
 ok(clTeamCol(CARD['l1-2003']) === CL_TEAM.KIA && clTeamCol({ team:'쌍방울' }) === '#475569' && clTeamCol({ team:'LG' }) === CL_TEAM.LG && clTeamCol({ fic:true }) === '#6b7280', '옛 구단 이름은 지금 구단 색이나 기본 색');
 const html = clCardHTML('l1-2003', { big:true });
-ok(/clc-legm/.test(html) && /레전드 불멸/.test(html) && /2003 시험버/.test(html) && /clc-yrm/.test(html) && /leg/.test(html), '카드 그림에 레전드 표시와 연도');
+ok(/clc-legm/.test(html) && /레전드 불멸/.test(html) && /2003 시험버/.test(html.replace(/<[^>]+>/g, '')) && /clc-yrm/.test(html) && /leg/.test(html), '카드 그림에 레전드 표시와 연도');
 ok(!/2026/.test(clCardHTML(CARD_IDS.find(i => !CARD[i].fic && CARD_BY_PID[i].length === 1))), '다른 연도가 없는 2026 카드 그림은 지금처럼');
 
 console.log(fail ? `${fail}개 실패` : '모두 통과');
