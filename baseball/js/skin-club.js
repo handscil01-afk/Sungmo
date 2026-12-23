@@ -19,10 +19,10 @@ function clCardHTML(id, o = {}){
   const bar = (k, v, max = 99, min = 0) => `<span class="clb"><i>${esc(k)}</i><em><u style="width:${Math.max(4, Math.min(100, Math.round((v - min) / (max - min) * 100)))}%"></u></em><b>${v}</b></span>`;
   const bars = c.kind === 'b' ? [bar('컨택', s.con), bar('파워', s.pow), bar('선구안', s.eye), bar('스피드', s.spd), bar('수비', s.def)]
     : [bar('구속', s.vel, 160, 130), bar('제구', s.ctl), bar('구위', s.stf), bar('체력', s.sta, c.starter ? 115 : 45, 0)];
-  return `<div class="clc l-${c.letter} k-${c.kind}${c.leg ? ' leg' : ''}${c.year && c.year !== KBO_YEAR ? ' yr' : ''}${o.flip ? ' flip' : ''}${o.hold ? ' hold' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}"${o.di != null ? ` data-i="${o.di}"` : ''} style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
-    <div class="clc-in">
+  return `<div class="clc l-${c.letter} k-${c.kind}${c.leg ? ' leg lt' + c.lgr : ''}${c.year && c.year !== KBO_YEAR ? ' yr' : ''}${o.flip ? ' flip' : ''}${o.hold ? ' hold' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}"${o.di != null ? ` data-i="${o.di}"` : ''} style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
+    <div class="clc-in">${c.leg ? '<span class="clc-shine"></span>' : ''}
       <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr${c.leg ? ' lg' : ''}">${esc(c.leg ? c.grade : c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b>${GL_CELL[c.letter] ? `<span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>` : ''}${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
-        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${c.leg ? `<em class="clc-legm">레전드 ${esc(c.grade)}</em>` : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.year}</em>` : ''}</div>
+        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${c.leg ? `<em class="clc-legm">레전드 ${esc(c.grade)}</em>` : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.year}</em><em class="clc-rib"><b>${c.year}</b><span>${esc(c.leg ? c.grade : '시즌')}</span></em>` : ''}</div>
       <div class="clc-id"><b class="clc-nm">${esc(cardName(c, o.big))}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}</small></div>
       ${o.mini ? '' : `<div class="clc-bars">${bars.join('')}</div>`}
       ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? '<em class="clc-dup pity">보장</em>' : ''}</div></div>`;
@@ -145,12 +145,12 @@ function rvCard(){
   const vt = t || 'n', vid = (t || k === 'card') && clFxVid(k) ? FX_VID[k][vt] : null;
   const sg = c.sign ? `<span class="rv-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span><i class="rv-sg">${c.sign === '-' ? '−' : '+'}</i>` : '';
   const stage = RV.root.querySelector('.rv-stage');
-  stage.innerHTML = `<div class="rv-card g-${c.letter} ${t ? 'rv-' + t : 'rv-n'}" style="--gc:${Lt.color}">
+  stage.innerHTML = `<div class="rv-card g-${c.letter} ${t ? 'rv-' + t : 'rv-n'}${c.leg ? ' leg lt' + c.lgr : c.year && c.year !== KBO_YEAR ? ' yr' : ''}" style="--gc:${Lt.color}">
     <span class="rv-bg"></span><span class="rv-rays"></span>
     ${vid ? `<video class="rv-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${FX_SRC[k](vt)}.mp4" poster="vid/${FX_SRC[k](vt)}.jpg" muted playsinline preload="auto" disablepictureinpicture aria-hidden="true"></video>` : `<span class="rv-back"></span>`}
     <span class="rv-flash"></span>
     <div class="rv-cen"><span class="rv-g"><b class="rv-ltr">${esc(c.leg ? c.grade : c.letter)}</b>${GL_CELL[c.letter] ? `<span class="rv-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>` : ''}${sg}</span>
-      <span class="rv-nm"><b>${esc(c.name)}</b><small>${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}${x.dup ? ' · 같은 카드' : ''}</small></span></div></div>`;
+      ${c.year && c.year !== KBO_YEAR ? `<em class="rv-rib"><b>${c.year}</b><span>${esc(c.leg ? `레전드 ${c.grade}` : '시즌 카드')}</span></em>` : ''}<span class="rv-nm"><b>${esc(c.name)}</b><small>${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}${x.dup ? ' · 같은 카드' : ''}</small></span></div></div>`;
   const el = stage.firstElementChild; if(RV.fromWhite){ el.classList.add('fw'); RV.fromWhite = false; }   // 카드팩 영상의 흰 화면에서 이어짐
   const big = RV_BIG(x.gr), hold = big ? 1.0 : t ? .75 : .55;
   RV.busy = 'lead';
@@ -280,7 +280,7 @@ function clTok(slot, id, label, o = {}){
   const c = CARD[id], sel = CU.lslot === slot, lv = c && CLUB.cards[id] ? CLUB.cards[id].lv : 0;
   const L = c ? LETTER[c.letter] || LETTER.C : null;
   const ov = c ? cardOvr(c, lv) : 0;
-  const top = `<span class="lt-top">${o.no ? `<i class="lt-no">${o.no}</i>` : ''}<em class="lt-pos">${esc(o.pos || label)}</em>${c ? `<span class="lt-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="lt-l">${esc(c.letter)}</b></span>` : ''}</span>`;
+  const top = `<span class="lt-top">${o.no ? `<i class="lt-no">${o.no}</i>` : ''}<em class="lt-pos">${esc(o.pos || label)}</em>${c ? c.leg ? `<span class="lt-g lg lt${c.lgr}"><b class="lt-l">${esc(c.grade)}</b></span>` : `<span class="lt-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="lt-l">${esc(c.letter)}</b></span>` : ''}</span>`;
   const inner = c ? `<span class="lt-n">${esc(c.name)}</span><span class="lt-o">종합 <b>${ov}</b></span>` : '<span class="lt-plus" aria-hidden="true">+</span>';
   return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}${c && c.name.length >= 5 ? ' nl' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
     style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${cardName(c)}, ${cardGrade(c)}, 종합 능력치 ${ov}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">

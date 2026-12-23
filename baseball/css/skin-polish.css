@@ -136,3 +136,61 @@ html[data-fs="3"].skin .sk-body.k-mg-start .minors > .mn:nth-child(3):last-child
 html[data-fs="3"].skin .sk-body.k-mg-start .minors .mn span{ white-space:nowrap; }
 /* 큰 글씨: 긴 제목은 한 줄에 들어가게 더 작게 */
 html[data-fs="3"].skin .bar .ttl.xlong{ font-size:.74rem !important; letter-spacing:-.04em; }
+
+/* ===================== 새 카드: 시즌 카드(옛 연도)와 레전드 카드(명예·전설·불멸) =====================
+   한눈에 일반 카드와 다르게: 아래쪽 연도 띠(시즌은 크림색 옛 종이, 레전드는 등급 색 금속), 레전드는 바탕 무늬·빛줄기·반짝임.
+   등급이 높을수록 효과가 더함: 명예(무늬) < 전설(+빛이 스쳐 지나감) < 불멸(+뒤에서 도는 빛줄기·반짝이). 움직임 줄이기 설정이면 멈춤 */
+html.skin .clc-rib{ position:absolute; left:6%; right:6%; bottom:3%; z-index:3; display:flex; align-items:center; justify-content:center; gap:5px; padding:2px 8px; font-style:normal; white-space:nowrap; border-radius:4px; }
+html.skin .clc-rib b{ font:900 .78rem/1.15 'Arial Black', Arial, sans-serif; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
+html.skin .clc-rib span{ font-size:.62rem; font-weight:900; }
+html.skin .clc.yr .clc-yrm, html.skin .clc.leg .clc-yrm, html.skin .clc.leg .clc-legm{ display:none; }
+/* 시즌 카드: 크림색 옛 종이 띠 + 갈색 글자, 선수 그림은 살짝 바랜 색, 안쪽 크림 선 */
+html.skin .clc.yr:not(.leg) .clc-rib{ background:linear-gradient(180deg, #fff6dc, #ead8a8); color:#5a3a12; border:1.5px solid #8a6a32; box-shadow:0 2px 0 rgba(0,0,0,.4); clip-path:polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); padding:2px 12px; }
+html.skin .clc.yr:not(.leg) .clc-fig{ filter:sepia(.38) saturate(.85) drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(0 0 6px color-mix(in srgb, var(--gc) 60%, transparent)); }
+html.skin .clc.yr:not(.leg) .clc-in{ box-shadow:inset 0 0 0 2px rgba(255,240,200,.55), inset 0 0 0 5px rgba(0,0,0,.25), 0 0 10px 0 color-mix(in srgb, var(--gc) 55%, transparent), 0 3px 0 rgba(0,0,0,.35); }
+html.skin .clc.yr:not(.leg) .clc-stage::before{ content:''; position:absolute; inset:3% 8% 6%; z-index:1; border-radius:6px; pointer-events:none; background:radial-gradient(rgba(255,235,190,.16) 1px, transparent 1.5px) 0 0 / 6px 6px; mix-blend-mode:screen; }
+/* 레전드 카드: 등급 색(--gc) 금속 띠, 어두운 바탕에 사선 무늬, 이중 금속 테두리, 등급 판 뒤 월계관 */
+html.skin .clc.leg .clc-in{ border:4px double color-mix(in srgb, var(--gc) 70%, #fff); background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9px),
+    radial-gradient(90% 65% at 50% 32%, color-mix(in srgb, var(--gc) 55%, #000), #07060a 85%);
+  box-shadow:0 0 0 2px #120d04, 0 0 0 4px color-mix(in srgb, var(--gc) 85%, #fff), 0 0 16px 4px color-mix(in srgb, var(--gc) 65%, transparent); }
+html.skin .clc.leg .clc-rib{ background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 45%, #fff), var(--gc) 55%, color-mix(in srgb, var(--gc) 60%, #000)); color:#fff; border:1.5px solid #fff8dc; text-shadow:0 1px 0 rgba(0,0,0,.55); box-shadow:0 2px 0 rgba(0,0,0,.45), 0 0 10px color-mix(in srgb, var(--gc) 80%, transparent);
+  clip-path:polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); padding:2px 13px; }
+html.skin .clc.leg .clc-rib span::before{ content:'레전드 '; font-weight:800; opacity:.92; }
+html.skin .clc.leg .clc-plate{ background:radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gc) 50%, transparent), transparent 70%); border:2px solid color-mix(in srgb, var(--gc) 55%, #fff); }
+html.skin .clc.leg .clc-plate::before{ content:''; position:absolute; inset:6% 6% 14%; z-index:0; background:var(--gc); opacity:.75;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='black'%3E%3Cpath d='M50 92c-20-4-36-22-38-44-1-9 1-18 5-26l3 2c-4 7-5 15-4 23 2 19 16 36 34 41z'/%3E%3Cpath d='M50 92c20-4 36-22 38-44 1-9-1-18-5-26l-3 2c4 7 5 15 4 23-2 19-16 36-34 41z'/%3E%3Cellipse cx='16' cy='30' rx='4' ry='9' transform='rotate(-25 16 30)'/%3E%3Cellipse cx='14' cy='48' rx='4' ry='9' transform='rotate(-5 14 48)'/%3E%3Cellipse cx='19' cy='65' rx='4' ry='9' transform='rotate(20 19 65)'/%3E%3Cellipse cx='30' cy='79' rx='4' ry='9' transform='rotate(45 30 79)'/%3E%3Cellipse cx='84' cy='30' rx='4' ry='9' transform='rotate(25 84 30)'/%3E%3Cellipse cx='86' cy='48' rx='4' ry='9' transform='rotate(5 86 48)'/%3E%3Cellipse cx='81' cy='65' rx='4' ry='9' transform='rotate(-20 81 65)'/%3E%3Cellipse cx='70' cy='79' rx='4' ry='9' transform='rotate(-45 70 79)'/%3E%3Cpath d='M50 4l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='black'%3E%3Cpath d='M50 92c-20-4-36-22-38-44-1-9 1-18 5-26l3 2c-4 7-5 15-4 23 2 19 16 36 34 41z'/%3E%3Cpath d='M50 92c20-4 36-22 38-44 1-9-1-18-5-26l-3 2c4 7 5 15 4 23-2 19-16 36-34 41z'/%3E%3Cellipse cx='16' cy='30' rx='4' ry='9' transform='rotate(-25 16 30)'/%3E%3Cellipse cx='14' cy='48' rx='4' ry='9' transform='rotate(-5 14 48)'/%3E%3Cellipse cx='19' cy='65' rx='4' ry='9' transform='rotate(20 19 65)'/%3E%3Cellipse cx='30' cy='79' rx='4' ry='9' transform='rotate(45 30 79)'/%3E%3Cellipse cx='84' cy='30' rx='4' ry='9' transform='rotate(25 84 30)'/%3E%3Cellipse cx='86' cy='48' rx='4' ry='9' transform='rotate(5 86 48)'/%3E%3Cellipse cx='81' cy='65' rx='4' ry='9' transform='rotate(-20 81 65)'/%3E%3Cellipse cx='70' cy='79' rx='4' ry='9' transform='rotate(-45 70 79)'/%3E%3Cpath d='M50 4l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+html.skin .clc.leg .clc-ltr.lg{ position:relative; z-index:1; color:#fff; -webkit-text-stroke:3px var(--gc); text-shadow:0 0 12px var(--gc), 0 3px 0 rgba(0,0,0,.4); }
+html.skin .clc.leg .clc-fig{ filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px var(--gc)); }
+html.skin .clc.leg .clc-id{ background:linear-gradient(90deg, color-mix(in srgb, var(--gc) 70%, #000), color-mix(in srgb, var(--gc) 25%, transparent)); border-top:1px solid color-mix(in srgb, var(--gc) 60%, #fff); }
+/* 빛이 스쳐 지나감 (전설·불멸), 명예는 은은한 고정 광택 */
+html.skin .clc-shine{ position:absolute; inset:0; z-index:4; pointer-events:none; border-radius:inherit; background:linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 47%, rgba(255,255,255,.04) 55%, transparent 62%) -40% 0 / 250% 100% no-repeat; }
+html.skin .clc.lt2 .clc-shine, html.skin .clc.lt3 .clc-shine{ animation:clShine 3.6s ease-in-out infinite; }
+html.skin .clc.lt3 .clc-shine{ animation-duration:2.6s; background-image:linear-gradient(115deg, transparent 33%, rgba(255,250,220,.38) 46%, rgba(255,255,255,.08) 55%, transparent 62%); }
+@keyframes clShine{ 0%{ background-position:140% 0; } 55%, 100%{ background-position:-140% 0; } }
+/* 불멸: 등급 판 뒤에서 천천히 도는 빛줄기 + 반짝이 */
+html.skin .clc.lt3 .clc-stage::before{ content:''; position:absolute; left:50%; top:42%; width:150%; aspect-ratio:1; translate:-50% -50%; z-index:0; pointer-events:none; border-radius:50%;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gc) 55%, transparent) 0 6deg, transparent 6deg 18deg); -webkit-mask:radial-gradient(circle, #000 20%, transparent 68%); mask:radial-gradient(circle, #000 20%, transparent 68%); animation:clRays 14s linear infinite; }
+html.skin .clc.lt3 .clc-stage::after{ content:''; position:absolute; inset:2% 4% 10%; z-index:2; pointer-events:none;
+  background:radial-gradient(2px 2px at 14% 22%, #fff, transparent 70%), radial-gradient(2px 2px at 82% 18%, #fff6c8, transparent 70%), radial-gradient(1.5px 1.5px at 72% 52%, #fff, transparent 70%), radial-gradient(2px 2px at 24% 64%, #fff6c8, transparent 70%), radial-gradient(1.5px 1.5px at 50% 10%, #fff, transparent 70%), radial-gradient(1.5px 1.5px at 90% 70%, #fff, transparent 70%);
+  animation:clTwinkle 1.8s ease-in-out infinite alternate; }
+@keyframes clRays{ to{ rotate:360deg; } }
+@keyframes clTwinkle{ from{ opacity:.25; } to{ opacity:1; } }
+html.skin .clc.lt3 .clc-in{ box-shadow:0 0 0 2px #120d04, 0 0 0 4px #ffe9a0, 0 0 22px 6px color-mix(in srgb, var(--gc) 80%, transparent); }
+/* 작은 카드(편성·대표선수·모음)에서도 연도와 등급이 읽히게 */
+html.skin .clc.mini .clc-rib{ left:3%; right:3%; bottom:2%; padding:1px 6px; gap:3px; }
+html.skin .clc.mini .clc-rib b{ font-size:.6rem; } html.skin .clc.mini .clc-rib span{ font-size:.5rem; }
+html.skin .clc.mini.leg .clc-rib span::before{ content:''; }
+html.skin .clc.big .clc-rib{ left:14%; right:14%; padding:4px 16px; } html.skin .clc.big .clc-rib b{ font-size:1.05rem; } html.skin .clc.big .clc-rib span{ font-size:.8rem; }
+@media (prefers-reduced-motion: reduce){ html.skin .clc-shine, html.skin .clc.lt3 .clc-stage::before, html.skin .clc.lt3 .clc-stage::after{ animation:none; } }
+/* 편성 칸의 레전드 표시 */
+html.skin .cl-tok .lt-g.lg{ width:auto; height:auto; right:-8px; top:-8px; padding:1px 5px; border-radius:6px; background:var(--gc); border:1.5px solid #fff; box-shadow:0 0 6px var(--gc); }
+html.skin .cl-tok .lt-g.lg .lt-l{ display:block !important; font:900 .58rem/1.1 sans-serif; color:#fff; -webkit-text-stroke:0; }
+/* 뽑기 등장 장면: 레전드는 등급 색 글자와 띠, 시즌 카드는 크림색 띠 */
+html.skin .rv-rib{ display:inline-flex; align-items:center; gap:6px; margin:0 auto 6px; padding:3px 16px; font-style:normal; white-space:nowrap; clip-path:polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); }
+html.skin .rv-rib b{ font:900 1.05rem/1.2 'Arial Black', Arial, sans-serif; } html.skin .rv-rib span{ font-size:.82rem; font-weight:900; }
+html.skin .rv-card.yr .rv-rib{ background:linear-gradient(180deg, #fff6dc, #ead8a8); color:#5a3a12; }
+html.skin .rv-card.leg .rv-rib{ background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 45%, #fff), var(--gc) 55%, color-mix(in srgb, var(--gc) 60%, #000)); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.5); }
+html.skin .rv-card.leg .rv-ltr{ font-size:min(26vw, 8rem); color:#fff; -webkit-text-stroke:5px var(--gc); }
+html.skin .rv-card.leg .rv-cen{ display:flex; flex-direction:column; align-items:center; }
