@@ -425,7 +425,7 @@ html[data-fs="3"].skin .mx-slots{ min-height:4.2rem; } html[data-fs="3"].skin .m
 html.skin .mx-clr{ flex:none; display:flex; flex-direction:column; align-items:center; gap:1px; padding:3px 6px; border:0; border-radius:12px; background:rgba(10,16,40,.6); color:#fff; font:inherit; cursor:pointer; }
 html.skin .mx-clr .gico{ width:26px; height:26px; } html.skin .mx-clr small{ font-size:.58rem; font-weight:800; white-space:nowrap; }
 /* 카드 모음: 한 화면에 12장이 스크롤 없이 들어가게 (칸 높이에 맞춰 카드 크기) */
-html.skin[data-skind="cl-cards"] .cl-gal{ flex:1; min-height:0; grid-template-rows:repeat(3, minmax(0, 1fr)); align-content:stretch; }
-@media (max-width:480px){ html.skin[data-skind="cl-cards"] .cl-gal{ grid-template-rows:repeat(4, minmax(0, 1fr)); } }
+html.skin[data-skind="cl-cards"] .cl-gal{ flex:1; min-height:0; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:repeat(3, minmax(0, 1fr)); align-content:stretch; }
 html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell{ container-type:size; min-height:0; display:flex; align-items:center; justify-content:center; }
 html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.08)); }
+html.skin .mx-slot .clc-nm{ font-size:.5rem; } html.skin .mx-slot .clc-tm{ display:none; }

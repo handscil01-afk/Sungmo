@@ -316,7 +316,7 @@ function clubAutoFill(){
 
 /* ---------- 내 카드 ---------- */
 // 내 카드: 화면 보며 하기는 카드가 쭉 깔리는 모음(skin-club.js), 소리와 글로 하기는 목록. 한 쪽에 12장
-const CARDS_PER = 12;
+const CARDS_PER = 9;   // 한 쪽 3×3 (12-23: 휴대폰·큰 글씨에서도 스크롤 없이 카드가 크게)
 const CARD_SORT = [['grade', '등급 순'], ['ovr', '종합 순'], ['pos', '포지션 순'], ['new', '새로 받은 순']];
 function cardsList(){
   const C = CLUB, f = CU.filter, srt = CU.sort || 'grade', POS_I = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF', 'DH', 'SP', 'RP'];
