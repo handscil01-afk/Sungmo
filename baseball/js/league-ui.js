@@ -41,6 +41,7 @@ function leagueStatus(L){
     out.push(...awardLines(L));
   }
   if(typeof paperLine === 'function'){ const s = paperLine(L); if(s) out.push(s); }   // 주간 리그 신문 (paper.js)
+  if(typeof lgStatusLine === 'function'){ const s = lgStatusLine(L); if(s) out.push(s); }   // 팀 사기·구단주 신임·라이벌전 (league-story.js)
   return out;
 }
 function awardLines(L){
@@ -62,6 +63,7 @@ function leagueHome(){
     opts:[{ n:1, t:'새 리그 만들기', act: v => { NEW.kind = 'league'; go(VIEW.gfx ? leagueSetupScreen : modeScreen, v); } }, { n:2, t:'백업 파일 불러오기', act: () => leagueImport() }] };
   if(typeof allstarDue === 'function' && allstarDue(L) && !isMineSaved(L)) return allstarScreen();   // 시즌 절반: 올스타 휴식기
   if(typeof awardShowDue === 'function' && awardShowDue(L)) return awardShowScreen(0);   // 시즌 끝: 시상식 (awards-show.js)
+  if(typeof lgDue === 'function' && !isMineSaved(L) && lgDue(L)) return lgDueScreen(L);   // 구단주 목표 고르기·시즌 결산·마지막 기회 (league-story.js)
   if(L.phase === 'post' && L.post && L.postSeen !== L.season && !isMineSaved(L)){ L.postSeen = L.season; saveLeague(); return bracketScreen(leagueHome, true); }   // 포스트시즌 시작: 대진표
   const g = myGameToday(L), saved = isMineSaved(L), done = L.phase === 'done';
   return { kind:'lg-home', q: done ? '시즌이 끝났습니다. FA 영입과 신인 드래프트는 구단 사무실에서 합니다. 다음 시즌을 시작할까요?' : '무엇을 할까요?', back: v => go(homeScreen, v), note: leagueStatus(L), opts:[
@@ -76,6 +78,7 @@ function leagueHome(){
     { n:8, key:'arch', t:'기록실과 명예의 전당', s:'역대 우승, 통산 순위, 시즌 최고 기록, 명예의 전당, 대기록, 내 감독 기록', act: v => go(archiveScreen, v) },
     { n:9, key:'set', t:'리그 설정', s:`경기 방식: ${lmodeName(L)}. 백업, 새 리그, 리그 지우기`, act: v => go(leagueSet, v) },
     ...(typeof paperOpt === 'function' && paperOpt(L, 10) ? [paperOpt(L, 10)] : []),
+    ...(typeof lgOpt === 'function' && lgOpt(L, 12) ? [lgOpt(L, 12)] : []),   // 감독실 (league-story.js)
   ] };
 }
 

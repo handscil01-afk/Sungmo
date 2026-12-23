@@ -125,8 +125,9 @@ function gameRoster(L, key){
   if(rp.length < 3) rp = T.rp.slice();   // 불펜이 너무 모자라면 쉬어야 할 투수도 대기
   return { key, bat: T.bat, bench: T.bench, pit: [st, ...rp] };
 }
+const rosterFx = (L, key, R) => typeof lgRoster === 'function' ? lgRoster(L, key, R) : R;   // 팀 사기·컨디션 (league-story.js, 감독 모드만)
 function leagueGameOpts(L, a, h, ctrl, mode, unit){
-  return { mode, unit, innings: L.inn, teams:[a, h], ctrl, rosters:[gameRoster(L, a), gameRoster(L, h)], seed: (rnd(L) * 4294967296) >>> 0 };
+  return { mode, unit, innings: L.inn, teams:[a, h], ctrl, rosters:[rosterFx(L, a, gameRoster(L, a)), rosterFx(L, h, gameRoster(L, h))], seed: (rnd(L) * 4294967296) >>> 0 };
 }
 // 컴퓨터끼리 한 경기 (감독 모드 계산: 대타·투수 교체·판독까지 컴퓨터가 함)
 function leagueSim(L, a, h){
@@ -235,6 +236,7 @@ function leagueAdvance(L, myG){
   if(!post && typeof cpuTradeDay === 'function') cpuTradeDay(L);   // 컴퓨터 구단끼리 트레이드 (office.js)
   if(!post){ L.day++; if(typeof paperDay === 'function') paperDay(L); if(L.day >= L.sched.length) startPost(L); }   // 7일마다 주간 리그 신문 (paper.js)
   if(typeof badgeCheck === 'function') badgeCheck(L);   // 업적 배지 (badges.js)
+  if(typeof lgDay === 'function') lgDay(L);   // 감독 이야기 (league-story.js, 육성은 안 함)
   return out;
 }
 
@@ -473,6 +475,7 @@ function leagueNextSeason(L){
   L.season++; L.day = 0; L.phase = 'season'; L.post = null; L.awards = null; L.champ = null; L.final = null;
   L.sched = makeSchedule(L);
   L.news.push(`${L.season}시즌이 시작됩니다. 은퇴한 선수 ${nRet}명 자리에 신인이 들어왔습니다.`, ...news);
+  if(typeof lgNext === 'function') lgNext(L);   // 감독 이야기 새 시즌 (league-story.js)
 }
 // 통산 순위: 지금 뛰는 선수(통산 + 이번 시즌)와 은퇴 선수
 function careerLeaders(L, stat, n = 10){
