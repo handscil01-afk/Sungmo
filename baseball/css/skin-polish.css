@@ -458,3 +458,11 @@ html[data-fs="3"].skin .mx-slot .clc-ovr{ display:none; }
 html[data-fs="3"].skin .mx-slots{ gap:3px; } html[data-fs="3"].skin .mx-more{ font-size:.7rem; }
 html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.44rem; letter-spacing:-.04em; }
 html[data-fs="3"].skin .mx-top .clc.mini .clc-nm{ font-size:.55rem; }
+@media (max-width:520px){
+  html[data-fs="3"].skin .cl-upc{ width:min(150px, 44vw, calc((100dvh - 480px) / 1.48)); }
+  html[data-fs="3"].skin .cl-upw{ gap:5px; } html[data-fs="3"].skin .cl-upd{ gap:5px; }
+  html[data-fs="3"].skin .cl-lv i{ height:7px; }
+  html[data-fs="3"].skin .cl-cmp{ padding:6px 8px; }
+  html[data-fs="3"].skin .cl-cmp-r.hd{ grid-column:auto; justify-self:stretch; min-width:0; padding:0; margin:0; border-bottom:0; }
+  html[data-fs="3"].skin .cl-cmp-r.hd b, html[data-fs="3"].skin .cl-cmp-r.hd em{ font-size:.92rem; }
+}
