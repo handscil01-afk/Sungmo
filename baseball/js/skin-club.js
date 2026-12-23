@@ -6,7 +6,9 @@ const POS_SHORT = { C:'포수', '1B':'1루', '2B':'2루', '3B':'3루', SS:'유�
 // 투수·타자 대표 그림: img/card-pitcher.webp · img/card-batter.webp (선수만 오려 낸 투명 그림, 높이 760). 등급 색은 그림이 아니라 뒤 등급 판·테두리·빛에 입힘
 // 구단 표시: 로고 그림은 쓰지 않고 구단 대표 색 바탕에 줄인 이름 (가상 유망주는 회색)
 const CL_TEAM = { LG:'#c30452', '한화':'#fc4e00', SSG:'#ce0e2d', '삼성':'#074ca1', NC:'#315288', KT:'#1a1a1a', KIA:'#ea0029', '롯데':'#041e42', '두산':'#131230', '키움':'#820024' };
-const clTeam = c => `<span class="clc-team" style="--tm:${c.fic ? '#6b7280' : CL_TEAM[c.team] || '#475569'}">${esc(c.fic ? '유망주' : c.team)}</span>`;
+// 옛 구단 이름(해태·현대 등 지금 10구단에 없는 이름)은 기본 색(CL_TEAM에 없을 때), 글자는 4글자까지
+const clTeamCol = c => c.fic ? '#6b7280' : CL_TEAM[c.team] || '#475569';
+const clTeam = c => `<span class="clc-team" style="--tm:${clTeamCol(c)}">${esc(c.fic ? '유망주' : String(c.team || '').slice(0, 4))}</span>`;
 const clFig = kind => `<img class="clc-fig ${kind === 'p' ? 'p' : 'b'}" src="img/card-${kind === 'p' ? 'pitcher' : 'batter'}.webp" alt="" decoding="async">`;
 // 등급 글자 그림: img/grade-letters.webp 한 장(4칸 × 2줄: SS S A B / C D + -), 오바로크 자수 느낌. 그림이 있으면 글자 대신 씀(html.gl-img)
 const GL_CELL = { SS:[0, 0], S:[1, 0], A:[2, 0], B:[3, 0], C:[0, 1], D:[1, 1], '+':[2, 1], '-':[3, 1] };
@@ -17,17 +19,17 @@ function clCardHTML(id, o = {}){
   const bar = (k, v, max = 99, min = 0) => `<span class="clb"><i>${esc(k)}</i><em><u style="width:${Math.max(4, Math.min(100, Math.round((v - min) / (max - min) * 100)))}%"></u></em><b>${v}</b></span>`;
   const bars = c.kind === 'b' ? [bar('컨택', s.con), bar('파워', s.pow), bar('선구안', s.eye), bar('스피드', s.spd), bar('수비', s.def)]
     : [bar('구속', s.vel, 160, 130), bar('제구', s.ctl), bar('구위', s.stf), bar('체력', s.sta, c.starter ? 115 : 45, 0)];
-  return `<div class="clc l-${c.letter} k-${c.kind}${o.flip ? ' flip' : ''}${o.hold ? ' hold' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}"${o.di != null ? ` data-i="${o.di}"` : ''} style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
+  return `<div class="clc l-${c.letter} k-${c.kind}${c.leg ? ' leg' : ''}${c.year && c.year !== KBO_YEAR ? ' yr' : ''}${o.flip ? ' flip' : ''}${o.hold ? ' hold' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}"${o.di != null ? ` data-i="${o.di}"` : ''} style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
     <div class="clc-in">
       <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr">${esc(c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
-        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span></div>
-      <div class="clc-id"><b class="clc-nm">${esc(c.name)}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}</small></div>
+        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${c.leg ? '<em class="clc-legm">레전드</em>' : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.year}</em>` : ''}</div>
+      <div class="clc-id"><b class="clc-nm">${esc(cardName(c, o.big))}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}</small></div>
       ${o.mini ? '' : `<div class="clc-bars">${bars.join('')}</div>`}
       ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? '<em class="clc-dup pity">보장</em>' : ''}</div></div>`;
 }
 const clBtns = list => { const l = list.filter(x => x[0]); return l.length ? `<div class="cl-act">${hubBtns(l, Math.min(3, l.length))}</div>` : ''; };
 const clCoin = () => `<span class="cl-coin"><img src="img/coin.webp" alt="" aria-hidden="true"><b>${coins()}</b><small>코인</small></span>`;
-const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pack-pos.webp', gift:'img/pack-gift.webp' };   // 카드팩 그림 (사용자가 나노바나나로 만든 그림, 바탕을 지움)
+const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pack-pos.webp', gift:'img/pack-gift.webp', season:'img/pack-one.webp', seasonyr:'img/pack-pos.webp', legend:'img/pack-gift.webp' };   // 카드팩 그림 (사용자가 나노바나나로 만든 그림, 바탕을 지움)
 
 /* ---------- 구단 첫 화면 ---------- */
 // 도전의 탑·임무·카드 도감·구단 키우기 (CLUB_ADD)
@@ -72,7 +74,7 @@ function clDrawSkin(S){
   const odds = `<div class="cl-odds">${GR_ORDER.slice().reverse().map(g => `<span class="g-${g}" style="--gc:${LC[g]};flex:${Math.max(GRADE[g].p, 5)}"><b>${LT[g]}</b><i>${GRADE[g].p}%</i></span>`).join('')}</div>`;
   const pk = (k, name, price, desc) => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-pack p-${k}" data-sk="opt" data-n="${o.n}"><img class="cl-pk-img" src="${PACK_IMG[k]}" alt="" aria-hidden="true"><span class="tx"><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>${price}<i>코인</i></strong></button>` : ''; };
   return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>SS등급은 ${pityLeft()}장 안에 보장</small></span></div>${odds}
-    <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}</div>
+    <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}${['season', 'seasonyr', 'legend'].map(k => pk(k, PACKS[k].name, PACKS[k].price, PACKS[k].desc)).join('')}</div>${S.xodds && S.xodds.length ? `<div class="cl-xodds panel">${S.xodds.map(t => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
     ${clBtns([[clOpt(S, 'back'), 'back', '돌아가기']])}`;
 }
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
@@ -216,7 +218,7 @@ const clTool = (o, ico, label, sub) => o ? `<button type="button" class="cl-tb" 
 function clDetailHTML(D){
   return `<div class="cl-ov" aria-hidden="true"><dl class="cl-info">${D.info.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
     ${D.pitches ? `<div class="cl-pt">${D.pitches.map(p => `<span>${esc(p)}</span>`).join('')}</div>` : ''}
-    ${D.rec.length ? `<h4>2026 정규 시즌</h4><div class="cl-rec">${D.rec.map(([k, v]) => `<span><b>${esc(v)}</b><i>${esc(k)}</i></span>`).join('')}</div>` : `<p class="cl-fic">가상 유망주라 실제 기록이 없습니다.</p>`}</div>`;
+    ${D.intro ? `<p class="cl-intro">${esc(D.intro)}</p>` : ''}${D.rec.length ? `<h4>${esc(D.yr)} ${D.leg ? '레전드 시즌' : '정규 시즌'}</h4><div class="cl-rec">${D.rec.map(([k, v]) => `<span><b>${esc(v)}</b><i>${esc(k)}</i></span>`).join('')}</div>` : `<p class="cl-fic">가상 유망주라 실제 기록이 없습니다.</p>`}</div>`;
 }
 function clCardSkin(S){
   const id = S.card, c = CARD[id], D = S.detail; if(!c || !D) return null;
@@ -228,7 +230,7 @@ function clCardSkin(S){
       <button type="button" class="cl-nav" ${nx ? `data-sk="opt" data-n="${nx.n}"` : 'disabled'} aria-label="다음 카드">${skIco('next1')}</button>
     </div>
     <p class="cl-hint">${S.dt ? '카드를 다시 누르면 그림으로 돌아갑니다' : '카드를 누르면 자세한 내용이 나옵니다'}</p>
-    <div class="cl-tools">${clTool(up, 'enh', '강화', `${o.lv}단계${o.mat ? ` · 재료 ${o.mat}` : ''}`)}${clTool(sell, 'buy', '팔기', `${sellPrice(id)}코인`)}${clTool(clOpt(S, 'back'), CU.fromHome ? 'home' : 'list', CU.fromHome ? '구단으로' : '카드 모음', '')}</div>`;
+    <div class="cl-tools">${clTool(up, 'enh', '강화', `${o.lv}단계${o.mat ? ` · 재료 ${o.mat}` : ''}`)}${clTool(sell, 'buy', '팔기', `${sellPrice(id)}코인`)}${clTool(clOpt(S, 'years'), 'paper', '연도별 기록', '')}${clTool(clOpt(S, 'back'), CU.fromHome ? 'home' : 'list', CU.fromHome ? '구단으로' : '카드 모음', '')}</div>`;
 }
 // 강화: 카드와 능력치 전후. 방금 강화했으면 빛이 모이고 단계 숫자가 튀어 오름 (한 번만)
 function clUpSkin(S){
@@ -279,7 +281,7 @@ function clTok(slot, id, label, o = {}){
   const top = `<span class="lt-top">${o.no ? `<i class="lt-no">${o.no}</i>` : ''}<em class="lt-pos">${esc(o.pos || label)}</em>${c ? `<span class="lt-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="lt-l">${esc(c.letter)}</b></span>` : ''}</span>`;
   const inner = c ? `<span class="lt-n">${esc(c.name)}</span><span class="lt-o">종합 <b>${ov}</b></span>` : '<span class="lt-plus" aria-hidden="true">+</span>';
   return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}${c && c.name.length >= 5 ? ' nl' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
-    style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${c.name}, ${c.grade}등급, 종합 능력치 ${ov}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">
+    style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${cardName(c)}, ${cardGrade(c)}, 종합 능력치 ${ov}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">
     ${top}${inner}</button>`;
 }
 function clLineSkin(S){
@@ -291,7 +293,7 @@ function clLineSkin(S){
   const inR = id => C.bat.some(b => b.id === id) || C.bench.includes(id) || C.pit.includes(id);
   const ov = id => cardOvr(CARD[id], C.cards[id].lv);
   const own = Object.keys(C.cards).filter(id => CARD[id] && (f === 'all' || CARD[id].kind === f)).sort((a, b) => inR(a) - inR(b) || ov(b) - ov(a));
-  const tray = own.map(id => `<button type="button" class="cl-tcard${sel === id ? ' sel' : ''}${inR(id) ? ' used' : ''}" data-card="${id}" data-sk="set" data-k="sel" data-v="${id}" aria-label="${esc(`${CARD[id].name}, ${CARD[id].grade}등급, ${POS_KO(CARD[id].pos)}, 종합 ${ov(id)}${inR(id) ? ', 명단에 있음' : ''}`)}">${clCardHTML(id, { mini:true })}${inR(id) ? '<em class="tc-in">명단</em>' : ''}</button>`).join('');
+  const tray = own.map(id => `<button type="button" class="cl-tcard${sel === id ? ' sel' : ''}${inR(id) ? ' used' : ''}" data-card="${id}" data-sk="set" data-k="sel" data-v="${id}" aria-label="${esc(`${cardName(CARD[id])}, ${cardGrade(CARD[id])}, ${POS_KO(CARD[id].pos)}, 종합 ${ov(id)}${inR(id) ? ', 명단에 있음' : ''}`)}">${clCardHTML(id, { mini:true })}${inR(id) ? '<em class="tc-in">명단</em>' : ''}</button>`).join('');
   const FN = { b:'타자', p:'투수', all:'전체' };
   const tabs = ['b', 'p', 'all'].map(k => `<button type="button" class="cl-chip${k === f ? ' on' : ''}" data-sk="set" data-k="f" data-v="${k}" aria-pressed="${k === f}">${FN[k]}</button>`).join('');
   const auto = clOpt(S, 'auto'), ord = clOpt(S, 'order');

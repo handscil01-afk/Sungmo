@@ -32,22 +32,28 @@ const packQN = () => { dxEnsure(); return (CLUB.packq.one || 0) + (CLUB.packq.te
 const DX_POS = [['C', '포수'], ['1B', '1루수'], ['2B', '2루수'], ['3B', '3루수'], ['SS', '유격수'], ['OF', '외야수'], ['DH', '지명타자'], ['SP', '선발 투수'], ['RP', '불펜 투수']];
 const DX_LET = ['SS', 'S', 'A', 'B', 'C', 'D'];
 const DX_BY = [['team', '구단'], ['pos', '포지션'], ['grade', '등급']];
+// 시즌별·레전드 카드 묶음: 288장 도감과 보상은 그대로 두고 따로 봄 (자료가 있을 때만). 보상 없음
+if(CARD_SEASON.length) DX_BY.push(['season', '시즌']);
+if(CARD_LEG.length) DX_BY.push(['leg', '레전드']);
 const dxPosKey = c => ['LF', 'CF', 'RF'].includes(c.pos) ? 'OF' : c.pos;
 let DX_G = null;
 function dxGroups(by){
   if(!DX_G){
     const srt = ids => ids.sort((a, b) => DX_LET.indexOf(CARD[a].letter) - DX_LET.indexOf(CARD[b].letter) || cardOvr(CARD[b]) - cardOvr(CARD[a]) || (a < b ? -1 : 1));
-    const mk = (by, key, name, f) => ({ by, key, name, ids: srt(CARD_IDS.filter(id => f(CARD[id]))) });
+    const mk = (by, key, name, f) => ({ by, key, name, ids: srt((by === 'season' ? CARD_SEASON : by === 'leg' ? CARD_LEG : CARD_IDS).filter(id => f(CARD[id]))) });
     DX_G = {
       team: [...KBO.teams.map(t => mk('team', t, t, c => !c.fic && c.team === t)), mk('team', 'fic', '가상 유망주', c => !!c.fic)],
       pos: DX_POS.map(([k, n]) => mk('pos', k, n, c => dxPosKey(c) === k)),
       grade: DX_LET.map(l => mk('grade', l, `${l}등급`, c => c.letter === l)),
+      // 시즌: 연도마다 (최근 연도부터). 레전드: 구단 이름마다 (지금 10구단에 없는 옛 이름도 그대로, 이름 없으면 '기타')
+      season: SEASON_YEARS.map(y => mk('season', String(y), `${y}년`, c => c.year === y && !c.leg && !c.fic && CARD_SEASON.includes(c.id))),
+      leg: [...new Set(CARD_LEG.map(id => CARD[id].team || '기타'))].map(t => mk('leg', t, t, c => !!c.leg && (c.team || '기타') === t)),
     };
     Object.values(DX_G).forEach(l => l.forEach(g => { g.id = g.by + ':' + g.key; }));
   }
   return DX_G[by] || [];
 }
-const dxGroupOf = gid => { const [by, key] = String(gid).split(':'); return dxGroups(by).find(g => g.key === key) || null; };
+const dxGroupOf = gid => { const i = String(gid).indexOf(':'), by = String(gid).slice(0, i), key = String(gid).slice(i + 1); return dxGroups(by).find(g => g.key === key) || null; };
 const dxHave = g => g.ids.filter(id => dxSeen(id)).length;
 const dxOwn = g => g.ids.filter(id => CLUB && CLUB.cards[id]).length;
 const dxTotal = () => dxEnsure() ? CARD_IDS.filter(id => CLUB.dex.seen[id]).length : 0;
@@ -141,7 +147,7 @@ const dxLineNote = () => { if(!CLUB) return ''; const n = dxFxOn().length; retur
 
 /* ---------- 화면 ---------- */
 const DX = { tab:'cards', by:'team', gid:null, page:0, flt:'all', fx:'now', fpage:0, rflt:'can', rpage:0 };
-const DX_PER = 8, DX_FPER = 6, DX_RPER = 5;
+const DX_GPER = 12, DX_PER = 8, DX_FPER = 6, DX_RPER = 5;
 const dxTabs = [['cards', '모은 카드'], ['fx', '묶음 효과'], ['rew', '보상']];
 const dxTabOpts = (cur, key) => dxTabs.map(([k, t], i) => ({ n: i + 1, key:'tab-' + k, t: k === cur ? `${t} (지금 보는 화면)` : t, act: v => { DX.tab = k; DX.page = DX.fpage = DX.rpage = 0; go(k === 'cards' ? dexScreen : k === 'fx' ? dexFxScreen : dexRewScreen, v); } }));
 const dxBack = { n:9, key:'back', t:'구단 첫 화면으로', act: v => go(clubHomeScreen, v) };
@@ -156,15 +162,17 @@ const dexDot = () => !!CLUB && (dxClaimable().length > 0 || packQN() > 0);
 // 첫 화면: 구단 · 포지션 · 등급 별로 모은 수
 function dexScreen(){
   dxEnsure(); DX.tab = 'cards';
-  const gs = dxGroups(DX.by), by = DX_BY.find(x => x[0] === DX.by);
+  if(!DX_BY.some(x => x[0] === DX.by)) DX.by = 'team';
+  const all = dxGroups(DX.by), by = DX_BY.find(x => x[0] === DX.by), gpages = Math.max(1, Math.ceil(all.length / DX_GPER)), gpg = Math.min(DX.gpage || 0, gpages - 1), gs = all.slice(gpg * DX_GPER, gpg * DX_GPER + DX_GPER);
   const tot = dxTotal();
-  return { kind:'dx-home', skTitle:'카드 도감', tab:'cards', tabs:dxTabs, by:DX.by, byList:DX_BY, groups: gs.map(g => ({ id:g.id, name:g.name, have:dxHave(g), own:dxOwn(g), total:g.ids.length })),
-    set: (k, v) => { if(k === 'by' && DX_BY.some(x => x[0] === v)) DX.by = v; },
+  return { kind:'dx-home', skTitle:'카드 도감', tab:'cards', tabs:dxTabs, by:DX.by, byList:DX_BY, pg:gpg, pages:gpages, groups: gs.map(g => ({ id:g.id, name:g.name, have:dxHave(g), own:dxOwn(g), total:g.ids.length })),
+    set: (k, v) => { if(k === 'by' && DX_BY.some(x => x[0] === v)){ DX.by = v; DX.gpage = 0; } },
     q:`카드 도감입니다. 지금까지 ${tot}장을 모았고 전체는 ${CARD_IDS.length}장입니다. ${by[1]}별로 보고 있습니다. 한 번 가졌던 카드는 팔거나 떠나도 도감에 남습니다.`, back: v => go(clubHomeScreen, v),
     note:[`받을 수 있는 보상 ${dxClaimable().length}개, 받아 둔 카드팩 ${packQN()}개.`],
     opts:[...dxTabOpts('cards'),
-      { n:4, key:'by', t:`묶어 보기: ${by[1]}별`, s:'구단별, 포지션별, 등급별 차례로 바뀝니다.', act: v => { const k = DX_BY.map(x => x[0]); DX.by = k[(k.indexOf(DX.by) + 1) % k.length]; go(dexScreen, v, [`${DX_BY.find(x => x[0] === DX.by)[1]}별로 봅니다.`]); } },
+      { n:4, key:'by', t:`묶어 보기: ${by[1]}별`, s:`${DX_BY.map(x => x[1] + '별').join(', ')} 차례로 바뀝니다.`, act: v => { const k = DX_BY.map(x => x[0]); DX.by = k[(k.indexOf(DX.by) + 1) % k.length]; DX.gpage = 0; go(dexScreen, v, [`${DX_BY.find(x => x[0] === DX.by)[1]}별로 봅니다.`]); } },
       ...gs.map((g, i) => ({ n: 11 + i, key:'g' + i, t:`${g.name}: ${dxHave(g)}/${g.ids.length}장`, s:`지금 가진 카드 ${dxOwn(g)}장${dxHave(g) === g.ids.length ? ', 모두 모았습니다' : ''}`, act: v => { DX.gid = g.id; DX.page = 0; DX.flt = 'all'; go(dexListScreen, v); } })),
+      ...dxPageOpts(gpg, gpages, (p, v) => { DX.gpage = p; go(dexScreen, v); }),
       dxBack] };
 }
 // 한 묶음의 카드 목록: 가진 것 · 가졌던 것 · 아직 없는 것
@@ -185,7 +193,7 @@ function dexListScreen(){
     note:[`지금 가진 카드 ${cnt('have')}장, 가졌다가 보낸 카드 ${cnt('past')}장, 아직 없는 카드 ${cnt('none')}장.`],
     opts:[
       ...show.map((id, i) => { const c = CARD[id], st = dxCardState(id);
-        return { n: i + 1, key:'c' + i, t:`${c.name}: ${cardGrade(c)}, ${POS_KO(c.pos)}, ${DX_ST[st]}`, s:`${c.fic ? '가상 유망주' : c.team}. ${cardStatText(c)}`, act: v => note([`${cardLabel(c)}. ${DX_ST[st]}.`, `${cardStatText(c)}.`, cardRecord(c)].filter(Boolean), v) }; }),
+        return { n: i + 1, key:'c' + i, t:`${cardName(c)}: ${cardGrade(c)}, ${POS_KO(c.pos)}, ${DX_ST[st]}`, s:`${c.fic ? '가상 유망주' : c.team}. ${cardStatText(c)}`, act: v => note([`${cardLabel(c)}. ${DX_ST[st]}.`, `${cardStatText(c)}.`, cardRecord(c)].filter(Boolean), v) }; }),
       ...dxPageOpts(pg, pages, (p, v) => { DX.page = p; go(dexListScreen, v); }),
       { n:10, key:'flt', t:`보기: ${fl[1]}`, s:'전체, 가진 것, 가졌다가 보낸 것, 아직 없는 것 차례로 바뀝니다.', act: v => { const k = DX_FLT.map(x => x[0]); DX.flt = k[(k.indexOf(DX.flt) + 1) % k.length]; DX.page = 0; go(dexListScreen, v, [`${DX_FLT.find(x => x[0] === DX.flt)[1]}을 봅니다.`]); } },
       { n:9, key:'back', t:'도감 처음으로', act: v => go(dexScreen, v) }] };
@@ -249,16 +257,16 @@ const dxNav = (S, pgKey) => S.pages > 1 ? `<div class="cl-pg dx-pg"><button type
 const dxBackBtn = (S, label) => { const o = dxOpt(S, 'back'); return o ? `<div class="cl-act">${hubBtns([[o, 'back', label || '구단으로']], 1)}</div>` : ''; };
 const DX_TEAMCOL = { LG:'#c30452', '한화':'#fc4e00', SSG:'#ce0e2d', '삼성':'#074ca1', NC:'#315288', KT:'#1a1a1a', KIA:'#ea0029', '롯데':'#041e42', '두산':'#131230', '키움':'#820024', fic:'#6b7280' };
 function dxHomeSkin(S){
-  const tot = dxTotal(), isT = S.by === 'team';
-  const tiles = S.groups.map((g, i) => { const o = dxOpt(S, 'g' + i), col = isT ? DX_TEAMCOL[g.id.split(':')[1]] || '#475569' : (LETTER[g.id.split(':')[1]] || {}).color || '#3b82f6', full = g.have === g.total;
+  const tot = dxTotal(), isT = S.by === 'team' || S.by === 'leg';
+  const tiles = S.groups.map((g, i) => { const o = dxOpt(S, 'g' + i), col = isT ? DX_TEAMCOL[g.id.slice(g.id.indexOf(':') + 1)] || '#475569' : (LETTER[g.id.slice(g.id.indexOf(':') + 1)] || {}).color || '#3b82f6', full = g.have === g.total;
     return `<button type="button" class="dx-tile${full ? ' full' : ''}" data-sk="opt" data-n="${o.n}" style="--tc:${col}" aria-label="${dxE(`${o.t}. ${o.s || ''}`)}"><b>${dxE(g.name)}</b><span class="dx-n"><em>${g.have}</em>/${g.total}</span>${dxBar(g.have, g.total)}${full ? '<i class="dx-ok" aria-hidden="true">완성</i>' : ''}</button>`; }).join('');
   return `${dxTabsHTML(S)}<div class="dx-sum panel"><span><b>${tot}</b> / ${CARD_IDS.length}장</span>${dxBar(tot, CARD_IDS.length)}<small>한 번 가졌던 카드는 팔아도 남습니다</small></div>
     ${dxChips(S.byList.map(([k, t]) => [k, t + '별']), S.by, 'by')}
-    <div class="dx-grid c3">${tiles}</div>${dxBackBtn(S)}`;
+    <div class="dx-grid c3">${tiles}</div>${dxNav(S)}${dxBackBtn(S)}`;
 }
 function dxListSkin(S){
   const rows = S.cards.map((x, i) => { const c = CARD[x.id], o = dxOpt(S, 'c' + i), L = LETTER[c.letter] || LETTER.C;
-    return `<button type="button" class="dx-row st-${x.st}" data-sk="opt" data-n="${o.n}" style="--gc:${L.color}" aria-label="${dxE(`${o.t}`)}"><span class="dx-gr" aria-hidden="true">${dxE(c.letter)}${c.sign ? `<small>${c.sign === '-' ? '−' : '+'}</small>` : ''}</span><span class="dx-nm"><b>${dxE(c.name)}</b><small>${dxE(c.fic ? '유망주' : c.team)} · ${dxE(POS_SHORT[c.pos] || c.pos)}</small></span><em class="dx-st">${x.st === 'have' ? '보유' : x.st === 'past' ? '보냄' : '없음'}</em></button>`; }).join('');
+    return `<button type="button" class="dx-row st-${x.st}" data-sk="opt" data-n="${o.n}" style="--gc:${L.color}" aria-label="${dxE(`${o.t}`)}"><span class="dx-gr" aria-hidden="true">${dxE(c.letter)}${c.sign ? `<small>${c.sign === '-' ? '−' : '+'}</small>` : ''}</span><span class="dx-nm"><b>${dxE(cardName(c))}</b><small>${dxE(c.fic ? '유망주' : c.team)} · ${dxE(POS_SHORT[c.pos] || c.pos)}</small></span><em class="dx-st">${x.st === 'have' ? '보유' : x.st === 'past' ? '보냄' : '없음'}</em></button>`; }).join('');
   return `<div class="dx-sum panel"><span><b>${dxE(S.gname)}</b> <b>${S.have}</b> / ${S.total}장</span>${dxBar(S.have, S.total)}</div>
     ${dxChips(S.fltList, S.flt, 'flt')}<div class="dx-rows">${rows || '<p class="dx-empty panel">이 보기에 해당하는 카드가 없습니다.</p>'}</div>${dxNav(S)}${dxBackBtn(S, '도감으로')}`;
 }

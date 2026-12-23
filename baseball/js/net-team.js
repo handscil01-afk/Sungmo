@@ -57,9 +57,12 @@ function rosterClean(R){
   if(!club) return { key: R.key, grown: R.grown === 'career' ? 'career' : 'league', bat, bench, pit };
   // 내 구단: 카드가 있는 선수인지, 능력치가 그 카드 등급의 최고값을 넘지 않는지 확인 (club.js CARD · GR_CAP)
   if(typeof CARD === 'undefined') return null;
+  const pids = new Set();
   for(const p of [...bat, ...bench, ...pit]){
     const c = CARD[p.id]; if(!c || (c.kind === 'p') !== (p.pos === 'P')) return null;
-    const cap = GR_CAP[c.gr]; p.name = c.name;
+    if(pids.has(c.pid)) return null;   // 같은 선수(2026 카드와 2023 카드 등)는 명단에 한 명만 (방장 기기도 확인)
+    pids.add(c.pid);
+    const cap = GR_CAP[c.gr]; p.name = c.pname || c.name;
     ['con', 'pow', 'eye', 'spd', 'def', 'ctl', 'stf'].forEach(k => { if(p[k] != null) p[k] = Math.min(p[k], cap); });
     if(c.kind === 'p'){ p.vel = Math.min(p.vel, c.vel + 3); p.sta = Math.min(p.sta, Math.max(c.sta, 60)); }
   }
