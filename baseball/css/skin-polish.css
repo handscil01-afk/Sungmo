@@ -114,3 +114,18 @@ html[data-fs="3"].skin .sc-tile .sc-pic{ grid-row:1 / 3; width:24px; height:24px
 html[data-fs="3"].skin .sc-tile b{ text-align:left; font-size:.7rem; letter-spacing:-.03em; }
 html[data-fs="3"].skin .sc-tile .sc-st{ font-size:.66rem; }
 html[data-fs="3"].skin .sc-tile .sc-no{ left:5px; top:50%; translate:0 -50%; font-size:.62rem; }
+
+/* 미니게임 목록 큰 글씨: 설명을 끝까지 보여 줌 (그림을 줄이고 줄 수 제한을 풂) */
+html[data-fs="3"].skin .mg-cards{ max-height:none; gap:6px; }
+html[data-fs="3"].skin .mg-card{ gap:2px; padding:.35rem .4rem; }
+html[data-fs="3"].skin .mg-card .mg-thumb{ width:2rem; }
+html[data-fs="3"].skin .mg-card b{ font-size:.84rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .mg-card small{ -webkit-line-clamp:unset; display:block; overflow:visible; font-size:.58rem; line-height:1.18; letter-spacing:-.03em; }
+
+/* 만남 장면: 그림이 아직 없는 사람은 그 사람 색 실루엣 + 이름 첫 글자 배지 */
+html.skin .vn-ini.bust{ position:relative; display:block; width:min(10rem, 56%); aspect-ratio:100 / 130; border-radius:0; background:none; border:0; box-shadow:none; filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+html.skin .vn-ini.bust svg{ display:block; width:100%; height:100%; }
+html.skin .vn-ini.bust .bd{ fill:var(--ic); stroke:#fff; stroke-width:3; }
+html.skin .vn-ini.bust .hd{ fill:color-mix(in srgb, var(--ic) 45%, #fff); stroke:#fff; stroke-width:3; }
+html.skin .vn-ini.bust .cl{ fill:none; stroke:#fff; stroke-width:4; stroke-linejoin:round; }
+html.skin .vn-ini.bust b{ position:absolute; left:50%; bottom:9%; translate:-50% 0; display:grid; place-items:center; width:2.7rem; height:2.7rem; border-radius:50%; background:#fff; color:var(--ic); font-size:1.35rem; font-weight:900; border:3px solid var(--ic); }

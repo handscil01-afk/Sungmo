@@ -275,9 +275,10 @@ const WHO = { gm:['cr-people5', 0, '단장'], fan:['cr-people5', 1, '팬'], agen
   dad:['cr-people4', 0, '아버지'], anchor:['cr-people4', 1, '방송 아나운서'], pd:['cr-people4', 2, '예능 PD'], mental:['cr-people4', 3, '심리 상담 코치'],
   hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-kids', 0, '우리 아이'], kid2:['cr-kids', 1, '우리 아이'],
   kidfan:['cr-people6', 0, '어린이 팬'],
+  wash:['cr-people7', 0, '세탁실 여사님'], cook:['cr-people7', 1, '구내식당 이모님'], bus:['cr-people7', 2, '구단 버스 기사님'],   // 새 그림(cr-people7, 3칸 한 줄)이 오면 보임. 없으면 실루엣
   keeper:['cr-people6', 4, '구장 관리인'], snack:['cr-people6', 5, '분식집 사장님'], analyst:['cr-people6', 1, '데이터 분석원'], junior:['cr-people4', 7, '모교 후배'] };
 const HERO_ROW = { sky:0, chae:1, jiyu:2, seo:3 };
-const SHEET_AR = { 'cr-people5':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-kids':'60 / 76', 'cr-people6':'47 / 60', 'cr-heroes2':'188 / 240' };
+const SHEET_AR = { 'cr-people5':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-kids':'60 / 76', 'cr-people6':'47 / 60', 'cr-heroes2':'188 / 240', 'cr-people7':'188 / 240' };
 /* ---------- 은퇴: 선수 생활 카드 (career-end.js retireCard) ---------- */
 function crEnd(S){
   const L = crL(); if(!L || !L.career || !S.end) return null;
@@ -294,7 +295,7 @@ function crEnd(S){
     ${sgBtns(S)}`;
 }
 
-const SHEET_GRID = { 'cr-kids':[2, 1] };   // 그 밖의 인물 시트는 4칸 × 2줄
+const SHEET_GRID = { 'cr-kids':[2, 1], 'cr-people7':[3, 1] };   // 그 밖의 인물 시트는 4칸 × 2줄
 // 히로인: 이름으로 찾음 (이야기 장면은 who:'h' + 이름). 표정 0 기본 · 1 웃음 · 2 부끄러움 · 3 걱정
 const heroOf = S => S.heroine || (typeof HEROES === 'object' && S.who === 'h' ? Object.keys(HEROES).find(k => HEROES[k].n === S.whoName) : null);
 function heroFace(S){
@@ -306,7 +307,7 @@ function heroFace(S){
 const SC_BG = { cafe:'img/sc-cafe.jpg', park:'img/sc-park.jpg', wedding:'img/sc-wedding.jpg', nation:'img/sc-nation.jpg', abroad:'img/sc-abroad.jpg', airport:'img/sc-airport.jpg', press:'img/sc-press.jpg',
   locker:'img/sc-locker.jpg', office:'img/sc-office.jpg', camp:'img/sc-camp.jpg', stage:'img/sc-stage.jpg', beach:'img/sc-beach.jpg' };
 // 새 그림(사용자가 곧 줌): img/index.json에 이름이 적히고 실제로 불러와질 때만 씀. 없으면 인물은 이름 첫 글자 동그라미, 배경은 비슷한 기존 배경, 가족 일러스트는 없이 대화만
-const NEW_IMG = { 'cr-people4':'png', 'items2':'png', 'sc-party':'jpg', 'sc-school':'jpg', 'sc-zoo':'jpg', 'sc-campfire':'jpg', 'sc-themepark':'jpg', 'sc-forest':'jpg', 'sc-farm':'jpg', 'sc-onsen':'jpg', 'sc-campfire2':'jpg', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg', 'cg-sky-baby':'jpg', 'cg-chae-baby':'jpg', 'cg-jiyu-baby':'jpg', 'cg-seo-baby':'jpg', 'cg-sky-little':'jpg', 'cg-chae-little':'jpg', 'cg-jiyu-little':'jpg', 'cg-seo-little':'jpg' }, NEW_OK = {};
+const NEW_IMG = { 'cr-people4':'png', 'cr-people7':'png', 'sc-laundry':'jpg', 'sc-canteen':'jpg', 'sc-bus':'jpg', 'items2':'png', 'sc-party':'jpg', 'sc-school':'jpg', 'sc-zoo':'jpg', 'sc-campfire':'jpg', 'sc-themepark':'jpg', 'sc-forest':'jpg', 'sc-farm':'jpg', 'sc-onsen':'jpg', 'sc-campfire2':'jpg', 'sc-home':'jpg', 'sc-studio':'jpg', 'sc-hall':'jpg', 'sc-hometown':'jpg', 'sc-little':'jpg', 'sc-ward':'jpg', 'cg-sky-family':'jpg', 'cg-chae-family':'jpg', 'cg-jiyu-family':'jpg', 'cg-seo-family':'jpg', 'cg-sky-baby':'jpg', 'cg-chae-baby':'jpg', 'cg-jiyu-baby':'jpg', 'cg-seo-baby':'jpg', 'cg-sky-little':'jpg', 'cg-chae-little':'jpg', 'cg-jiyu-little':'jpg', 'cg-seo-little':'jpg' }, NEW_OK = {};
 function newImgProbe(){
   if(typeof fetch !== 'function' || typeof Image !== 'function') return;
   fetch(new URL('img/index.json', document.baseURI).href).then(r => r.ok ? r.json() : []).catch(() => []).then(j => {
@@ -321,8 +322,8 @@ function newImgProbe(){
 }
 newImgProbe();
 const newOk = u => { const m = /(?:^|\/)([\w-]+)\.(?:png|jpg)$/.exec(u || ''); return !!(m && NEW_OK[m[1]]); };
-const BG_NEW = { home:'img/sc-home.jpg', party:'img/sc-party.jpg', school:'img/sc-school.jpg', zoo:'img/sc-zoo.jpg', campfire:'img/sc-campfire.jpg', themepark:'img/sc-themepark.jpg', forest:'img/sc-forest.jpg', farm:'img/sc-farm.jpg', onsen:'img/sc-onsen.jpg', campfire2:'img/sc-campfire2.jpg', studio:'img/sc-studio.jpg', hall:'img/sc-hall.jpg', hometown:'img/sc-hometown.jpg', little:'img/sc-little.jpg', ward:'img/sc-ward.jpg' };
-const BG_FALL = { home:'park', party:'home', school:'home', zoo:'park', campfire:'park', themepark:'park', forest:'park', farm:'park', onsen:'beach', campfire2:'campfire', studio:'press', hall:'stage', hometown:'park', little:'park', ward:'locker' };
+const BG_NEW = { laundry:'img/sc-laundry.jpg', canteen:'img/sc-canteen.jpg', bus:'img/sc-bus.jpg', home:'img/sc-home.jpg', party:'img/sc-party.jpg', school:'img/sc-school.jpg', zoo:'img/sc-zoo.jpg', campfire:'img/sc-campfire.jpg', themepark:'img/sc-themepark.jpg', forest:'img/sc-forest.jpg', farm:'img/sc-farm.jpg', onsen:'img/sc-onsen.jpg', campfire2:'img/sc-campfire2.jpg', studio:'img/sc-studio.jpg', hall:'img/sc-hall.jpg', hometown:'img/sc-hometown.jpg', little:'img/sc-little.jpg', ward:'img/sc-ward.jpg' };
+const BG_FALL = { laundry:'locker', canteen:'cafe', bus:'locker', home:'park', party:'home', school:'home', zoo:'park', campfire:'park', themepark:'park', forest:'park', farm:'park', onsen:'beach', campfire2:'campfire', studio:'press', hall:'stage', hometown:'park', little:'park', ward:'locker' };
 const bgUrl = k => BG_NEW[k] ? (NEW_OK['sc-' + k] ? BG_NEW[k] : bgUrl(BG_FALL[k])) : SC_BG[k];   // 새 그림이 없으면 비슷한 그림으로(여러 번 거슬러 올라감)
 const HERO_BG = { sky:'press', chae:'locker', jiyu:'cafe', seo:'nation' }, EV_LOVER = { dinner:1, secret:1, birthday:1 };
 const EV_BG = { press:'press', fan:'nation', sponsor:'office', dinner:'cafe', secret:'cafe', birthday:'cafe', coach:'camp', senior:'locker', rival:'locker', cold:'locker', family:'park',
@@ -342,6 +343,7 @@ function talkBg(S, L){
   if(S.who === 'press' || /기자|인터뷰|회견/.test(t)) return SC_BG.press;
   if(['gm', 'agent'].includes(S.who) || /계약|결산|FA/.test(t)) return SC_BG.office;
   if(S.who === 'mom' || S.who === 'teacher') return SC_BG.park;
+  if({ wash:1, cook:1, bus:1 }[S.who]) return bgUrl({ wash:'laundry', cook:'canteen', bus:'bus' }[S.who]);   // 세탁실·구내식당·구단 버스 (그림이 없으면 라커룸·카페)
   return SC_BG.locker;
 }
 // 서 있는 사람 그림 (없으면 첫 글자 동그라미, 나는 얼굴)
@@ -351,8 +353,8 @@ function talkChar(S, L, col){
   if(h && HERO_ROW[h] != null && S.full) return `<i class="vn-ch full" style="--ar:296 / 720;background-image:url(img/hero-full.png);background-size:400% 100%;background-position:${HERO_ROW[h] * 100 / 3}% 0" aria-hidden="true"></i>`;
   if(h && HERO_ROW[h] != null) return `<i class="vn-ch" style="--ar:${SHEET_AR['cr-heroes2']};background-image:url(img/cr-heroes2.png);background-size:400% 400%;background-position:${heroFace(S) * 100 / 3}% ${HERO_ROW[h] * 100 / 3}%" aria-hidden="true"></i>`;
   const [gc, gr] = SHEET_GRID[w && w[0]] || [4, 2];
-  if(w && (w[0] !== 'cr-people4' || NEW_OK['cr-people4'])) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:${gc * 100}% ${gr * 100}%;background-position:${gc > 1 ? (w[1] % gc) * 100 / (gc - 1) : 0}% ${gr > 1 ? Math.floor(w[1] / gc) * 100 / (gr - 1) : 0}%" aria-hidden="true"></i>`;
-  if(S.who === 'h' || S.ini) return `<span class="vn-ini" style="--ic:${S.iniCol || col}" aria-hidden="true"><b>${esc(S.ini || '?')}</b></span>`;
+  if(w && (!NEW_IMG[w[0]] || NEW_OK[w[0]])) return `<i class="vn-ch" style="--ar:${SHEET_AR[w[0]]};background-image:url(${skTint(w[0], col)});background-size:${gc * 100}% ${gr * 100}%;background-position:${gc > 1 ? (w[1] % gc) * 100 / (gc - 1) : 0}% ${gr > 1 ? Math.floor(w[1] / gc) * 100 / (gr - 1) : 0}%" aria-hidden="true"></i>`;
+  if(S.who === 'h' || S.ini) return `<span class="vn-ini bust" style="--ic:${S.iniCol || col}" aria-hidden="true"><svg viewBox="0 0 100 130"><path class="bd" d="M8 130 C8 92 26 76 50 76 C74 76 92 92 92 130 Z"/><circle class="hd" cx="50" cy="44" r="27"/><path class="cl" d="M38 78 L50 96 L62 78"/></svg><b>${esc(S.ini || '?')}</b></span>`;   // 그림이 아직 없는 사람: 그 사람 색 실루엣과 이름 첫 글자 배지
   return '';   // 말하는 상대가 없는 장면(내 혼잣말·해설)은 그림 없이 배경과 대화 상자만 (내 얼굴 동그라미는 보여 주지 않음)
 }
 // 결과 글을 주고받는 말로 나눔: "…" 따옴표는 상대가 한 말, 나머지는 해설, 호감도·인기·컨디션 같은 변화는 보상 배지
