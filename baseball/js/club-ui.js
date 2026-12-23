@@ -99,7 +99,8 @@ function drawScreen(){
       { n:3, key:'pos', t:`${PACKS.pos.name}: ${PACKS.pos.price}코인`, s:'포지션을 고른 뒤 그 포지션 카드 1장을 받습니다. 확률은 같습니다.', act: v => go(posPackScreen, v) },
       { n:4, key:'season', t:`${PACKS.season.name}: ${PACKS.season.price}코인`, hide: !packOn('season'), s:`${PACKS.season.desc}. ${extraOddsText('season')}`, act: v => doPack('season', null, v) },
       { n:5, key:'seasonyr', t:`${PACKS.seasonyr.name}: ${PACKS.seasonyr.price}코인`, hide: !packOn('seasonyr'), s:'연도를 고른 뒤 그 연도 카드 1장을 받습니다. 확률은 시즌 팩과 같습니다.', act: v => { CU.ypage = 0; go(yearPackScreen, v); } },
-      { n:6, key:'legend', t:`${PACKS.legend.name}: ${PACKS.legend.price}코인`, hide: !packOn('legend'), s:`${PACKS.legend.desc}. ${extraOddsText('legend')}`, act: v => doPack('legend', null, v) },
+      { n:6, key:'legend', t:`${PACKS.legend.name}: ${PACKS.legend.price}코인, 레전드 확정까지 ${legLeft()}팩`, hide: !packOn('legend'), s:`${PACKS.legend.desc}. ${extraOddsText('legend')}`, act: v => doPack('legend', null, v) },
+      { n:7, key:'want', t:`갖고 싶은 레전드 선수: ${legWant().length ? legWant().map(legPname).join(', ') : '아직 없음'} (${legWant().length}/${LEGP.want}명)`, hide: !packOn('legend'), s:'고른 선수의 카드는 레전드 팩에서 나올 확률이 두 배입니다. 눌러서 고르거나 뺍니다.', act: v => { CU.wq = ''; CU.wteam = 'all'; CU.wpage = 0; go(legWantScreen, v); } },
       { n:9, key:'back', t:'돌아가기', act: v => go(clubHomeScreen, v) },
     ] };
 }
@@ -115,6 +116,31 @@ function posPackScreen(){
   return { kind:'cl-pos', q:`어느 포지션 카드를 뽑을까요? ${PACKS.pos.price}코인입니다.`, back: v => go(drawScreen, v),
     opts:[...PACK_POS.map(([k, t], i) => ({ n: i + 1, t, act: v => doPack('pos', k, v) })), { n:9, t:'돌아가기', act: v => go(drawScreen, v) }] };
 }
+// 갖고 싶은 레전드 선수 고르기 (선수 단위, 3명까지): 구단별로 나누고 이름으로 찾음. 고른 선수가 앞에 옴
+const legPname = pid => { const id = CARD_LEG.find(x => CARD[x].pid === pid); return id ? CARD[id].pname : ''; };
+const legPlayers = () => { const m = new Map(); CARD_LEG.forEach(id => { const c = CARD[id], p = m.get(c.pid); if(!p || c.lgr > CARD[p].lgr || (c.lgr === CARD[p].lgr && cardOvr(c) > cardOvr(CARD[p]))) m.set(c.pid, id); }); return [...m.values()]; };   // 선수마다 대표 카드(가장 높은 등급) 하나
+const legTeams = () => [...new Set(legPlayers().map(id => CARD[id].team || '기타'))];
+const WANT_PER = 9;
+function legWantScreen(){
+  const want = legWant(), q = String(CU.wq || '').trim(), tm = CU.wteam || 'all';
+  const all = legPlayers().filter(id => (tm === 'all' || (CARD[id].team || '기타') === tm) && (!q || CARD[id].pname.includes(q)))
+    .sort((a, b) => (want.includes(CARD[b].pid) - want.includes(CARD[a].pid)) || CARD[b].lgr - CARD[a].lgr || CARD[a].pname.localeCompare(CARD[b].pname, 'ko'));
+  const pages = Math.max(1, Math.ceil(all.length / WANT_PER)), pg = Math.min(CU.wpage || 0, pages - 1), show = all.slice(pg * WANT_PER, pg * WANT_PER + WANT_PER);
+  const nCard = pid => CARD_LEG.filter(id => CARD[id].pid === pid).length, redo = (msg, v) => go(legWantScreen, v, msg ? [msg] : undefined);
+  return { kind:'cl-want', skTitle:'갖고 싶은 레전드 선수', want: want.map(pid => legPlayers().find(id => CARD[id].pid === pid)).filter(Boolean), cards: show.map(id => ({ id, on: want.includes(CARD[id].pid), n: nCard(CARD[id].pid) })), q, tm, teams: ['all', ...legTeams()], pg, pages, max: LEGP.want,
+    set: (k, v) => { if(k === 'tm'){ CU.wteam = v; CU.wpage = 0; } if(k === 'q'){ CU.wq = String(v || '').slice(0, 12); CU.wpage = 0; } },
+    find: q, q:`갖고 싶은 레전드 선수를 ${LEGP.want}명까지 고릅니다. 고른 선수의 카드는 레전드 팩에서 레전드가 나올 때 다른 카드보다 나올 확률이 두 배입니다. 지금 ${want.length}명: ${want.length ? want.map(legPname).join(', ') : '없음'}.${q ? ` 찾는 이름: ${q}.` : ''} ${tm === 'all' ? '모든 구단' : tm} 선수 ${all.length}명.${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''}`,
+    back: v => go(drawScreen, v),
+    opts:[
+      ...show.map((id, i) => { const c = CARD[id], on = want.includes(c.pid);
+        return { n: 11 + i, key:'w' + i, t:`${c.pname} (${c.team}, ${LEG_TIER[c.lgr].name} 등 레전드 카드 ${nCard(c.pid)}장): ${on ? '고름, 누르면 뺌' : '안 고름'}`, act: v => redo(legWantToggle(c.pid), v) }; }),
+      { n:1, key:'find', t:`이름으로 찾기${q ? `: ${q}` : ''}`, s:'선수 이름의 한 부분을 적습니다. 비우면 모두 봅니다.', act: v => { const t = typeof prompt === 'function' ? prompt('찾을 선수 이름', CU.wq || '') : null; if(t !== null){ CU.wq = String(t).trim().slice(0, 12); CU.wpage = 0; } redo(CU.wq ? `${CU.wq}(으)로 찾았습니다.` : '모든 선수를 봅니다.', v); } },
+      { n:2, key:'team', t:`구단: ${tm === 'all' ? '모두' : tm}`, s:'모두와 구단 이름 차례로 바뀝니다.', act: v => { const l = ['all', ...legTeams()]; CU.wteam = l[(l.indexOf(tm) + 1) % l.length]; CU.wpage = 0; redo(`${CU.wteam === 'all' ? '모든 구단' : CU.wteam} 선수를 봅니다.`, v); } },
+      { n:3, key:'clear', t:'고른 선수 모두 빼기', hide: !want.length, act: v => { CLUB.legWant = []; clubSave(); redo('갖고 싶은 선수를 모두 뺐습니다.', v); } },
+      { n:7, key:'prev', t:'앞 쪽', hide: pg <= 0, act: v => { CU.wpage = pg - 1; go(legWantScreen, v); } },
+      { n:8, key:'next', t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.wpage = pg + 1; go(legWantScreen, v); } },
+      { n:9, key:'back', t:'뽑기로 돌아가기', act: v => go(drawScreen, v) }] };
+}
 function doPack(kind, pos, via, free){
   const r = openPack(kind, pos, free);
   if(r.err){ stay(r.err); return; }
@@ -127,11 +153,11 @@ function doPack(kind, pos, via, free){
 function revealLines(list){
   if(list.length === 1){
     const x = list[0], c = CARD[x.id];
-    return [`${cardGrade(c)}${c.gr === 'L' ? '!' : ''} ${cardLabel(c, false)}.${x.pity ? ' SS등급 보장으로 나왔습니다.' : ''}`, `${cardStatText(c, (CLUB.cards[x.id] || {}).lv || 0)}.`, cardRecord(c), x.dup ? '이미 가진 카드입니다. 강화 재료로 둘지 코인으로 바꿀지 정해 주세요.' : '새 카드입니다.'].filter(Boolean);
+    return [`${cardGrade(c)}${c.gr === 'L' ? '!' : ''} ${cardLabel(c, false)}.${x.pity ? (x.lp ? ' 레전드 확정으로 나왔습니다.' : ' SS등급 보장으로 나왔습니다.') : ''}`, `${cardStatText(c, (CLUB.cards[x.id] || {}).lv || 0)}.`, cardRecord(c), x.dup ? '이미 가진 카드입니다. 강화 재료로 둘지 코인으로 바꿀지 정해 주세요.' : '새 카드입니다.'].filter(Boolean);
   }
   const s = list.slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr));
   const cnt = GR_ORDER.slice().reverse().map(g => [g, list.filter(x => x.gr === g).length]).filter(x => x[1]).map(([g, n]) => `${GRADE[g].name}등급 ${n}장`).join(', ');
-  return [`카드 ${list.length}장: ${cnt}.`, ...s.map(x => `${cardGrade(CARD[x.id])}: ${cardLabel(CARD[x.id], false)}${x.dup ? ', 이미 가진 카드' : ''}${x.pity ? ', SS등급 보장' : ''}.`)];
+  return [`카드 ${list.length}장: ${cnt}.`, ...s.map(x => `${cardGrade(CARD[x.id])}: ${cardLabel(CARD[x.id], false)}${x.dup ? ', 이미 가진 카드' : ''}${x.pity ? (x.lp ? ', 레전드 확정' : ', SS등급 보장') : ''}.`)];
 }
 function revealScreen(){
   const r = CU.res || { cards:[] }, pd = (CLUB.pendDup || []).length, P = PACKS[CU.pack] || PACKS.one;

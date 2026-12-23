@@ -320,3 +320,23 @@ html.skin .dx-card.st-past .clc{ filter:grayscale(.65); opacity:.75; }
 html.skin .dx-tag{ position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); padding:2px 9px; border-radius:999px; font-style:normal; font-weight:800; font-size:.78rem; white-space:nowrap; color:#fff; background:rgba(30,38,54,.82); box-shadow:0 2px 6px rgba(0,0,0,.25); pointer-events:none; }
 html.skin .dx-card.st-past .dx-tag{ background:#b7791f; }
 html[data-fs="3"].skin .dx-tag{ font-size:.7rem; padding:2px 7px; }
+/* 갖고 싶은 레전드 선수: 뽑기 화면 한 줄(3칸)과 고르는 화면 */
+html.skin .cl-want{ display:flex; align-items:center; gap:8px; width:100%; padding:6px 10px; border-radius:16px; border:2px solid #e0b84a; background:radial-gradient(120% 100% at 50% 0%, #3d2c08, #0e0a04 80%); color:#fff3c4; font:inherit; text-align:left; cursor:pointer; }
+html.skin .cl-wtx{ display:flex; flex-direction:column; min-width:0; flex:1; }
+html.skin .cl-wtx b{ font-size:.95rem; white-space:nowrap; } html.skin .cl-wtx small{ font-size:.68rem; opacity:.85; white-space:nowrap; } html.skin .cl-wtx em{ font-style:normal; font-weight:800; color:#ffd76a; font-size:.8rem; }
+html.skin .cl-wslots{ display:flex; gap:5px; flex:none; }
+html.skin .cl-wslot{ width:2.9rem; display:flex; align-items:center; justify-content:center; aspect-ratio:1 / 1.38; border-radius:9px; border:2px dashed rgba(255,215,106,.55); }
+html.skin .cl-wslot i{ font-style:normal; font-weight:800; font-size:1.3rem; color:rgba(255,215,106,.8); }
+html.skin .cl-wslot.on{ border:0; aspect-ratio:auto; } html.skin .cl-wslot .clc{ width:100%; } html.skin .cl-wslot .clc-id small, html.skin .cl-wslot .clc-team{ display:none; }
+html.skin .cl-wtop{ flex:none; display:flex; align-items:center; gap:8px; padding:8px 10px; }
+html.skin .cl-wtop .cl-wtx b{ color:inherit; } html.skin .cl-wtop .cl-wslot{ border-color:rgba(120,90,20,.45); } html.skin .cl-wtop .cl-wslot i{ color:#b7891f; }
+html.skin .wt-find{ flex:none; display:flex; gap:6px; }
+html.skin .wt-find input{ flex:1; min-width:0; padding:8px 12px; border-radius:999px; border:2px solid rgba(255,255,255,.7); font:inherit; font-size:.95rem; background:#fff; color:#13295a; }
+html.skin .wt-find button{ flex:none; padding:0 14px; border-radius:999px; border:0; background:#ffd76a; color:#3a2a05; font:inherit; font-weight:800; cursor:pointer; }
+html.skin .wt-chips{ overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:none; } html.skin .wt-chips::-webkit-scrollbar{ display:none; }
+html.skin .wt-chips .cl-chip{ flex:none; white-space:nowrap; }
+html.skin .wt-card .clc{ transition:filter .15s; }
+html.skin .wt-card.on .clc{ filter:drop-shadow(0 0 8px #ffd76a) drop-shadow(0 0 2px #fff); }
+html.skin .wt-tag{ position:absolute; left:50%; top:4%; transform:translateX(-50%); padding:2px 9px; border-radius:999px; font-style:normal; font-weight:800; font-size:.74rem; color:#3a2a05; background:#ffd76a; box-shadow:0 2px 6px rgba(0,0,0,.3); pointer-events:none; white-space:nowrap; }
+html.skin .wt-n{ position:absolute; right:4%; bottom:4%; padding:1px 6px; border-radius:999px; font-style:normal; font-weight:800; font-size:.62rem; color:#fff; background:rgba(20,26,40,.8); pointer-events:none; }
+html[data-fs="3"].skin .cl-wslot{ width:2.4rem; } html[data-fs="3"].skin .cl-wtx b{ font-size:.82rem; } html[data-fs="3"].skin .cl-wtx small{ font-size:.58rem; }

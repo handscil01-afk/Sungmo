@@ -25,7 +25,7 @@ function clCardHTML(id, o = {}){
         <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${c.leg ? `<em class="clc-legm">레전드 ${esc(c.grade)}</em>` : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.year}</em><em class="clc-rib"><b>${c.year}</b><span>${esc(c.leg ? c.grade : '시즌')}</span></em>` : ''}</div>
       <div class="clc-id"><b class="clc-nm">${c.year && c.pname && cardName(c, o.big).endsWith(c.pname) ? `<i class="clc-ny">${esc(cardName(c, o.big).slice(0, -c.pname.length))}</i>${esc(c.pname)}` : esc(cardName(c, o.big))}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}</small></div>
       ${o.mini ? '' : `<div class="clc-bars">${bars.join('')}</div>`}
-      ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? '<em class="clc-dup pity">보장</em>' : ''}</div></div>`;
+      ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? `<em class="clc-dup pity">${o.lp ? '확정' : '보장'}</em>` : ''}</div></div>`;
 }
 const clBtns = list => { const l = list.filter(x => x[0]); return l.length ? `<div class="cl-act">${hubBtns(l, Math.min(3, l.length))}</div>` : ''; };
 const clCoin = () => `<span class="cl-coin"><img src="img/coin.webp" alt="" aria-hidden="true"><b>${coins()}</b><small>코인</small></span>`;
@@ -75,10 +75,31 @@ function clDrawSkin(S){
   const pk = (k, name, price, desc) => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-pack p-${k}" data-sk="opt" data-n="${o.n}"><img class="cl-pk-img" src="${PACK_IMG[k]}" alt="" aria-hidden="true"><span class="tx"><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>${price}<i>코인</i></strong></button>` : ''; };
   return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>SS등급은 ${pityLeft()}장 안에 보장</small></span></div>${odds}
     <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}</div>
-    ${['season', 'seasonyr', 'legend'].some(k => clOpt(S, k)) ? `<div class="cl-xp">${['season', 'seasonyr', 'legend'].map(k => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-xpk p-${k}" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}"><img src="${PACK_IMG[k]}" alt="" aria-hidden="true"><b>${esc(PACKS[k].name.replace(' (연도 고르기)', ''))}</b><small>${k === 'seasonyr' ? '연도 고르기' : k === 'season' ? '연도 무작위' : '레전드 1장'}</small><strong>${PACKS[k].price}<i>코인</i></strong></button>` : ''; }).join('')}</div>
-    <p class="cl-xodds">${S.xodds ? esc(S.xodds.join(' ')) : ''}</p>` : ''}
+    ${['season', 'seasonyr', 'legend'].some(k => clOpt(S, k)) ? `<div class="cl-xp">${['season', 'seasonyr', 'legend'].map(k => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-xpk p-${k}" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}"><img src="${PACK_IMG[k]}" alt="" aria-hidden="true"><b>${esc(PACKS[k].name.replace(' (연도 고르기)', ''))}</b><small>${k === 'seasonyr' ? '연도 고르기' : k === 'season' ? '연도 무작위' : `확정까지 ${legLeft()}팩`}</small><strong>${PACKS[k].price}<i>코인</i></strong></button>` : ''; }).join('')}</div>
+    ${clWantRow(S)}<p class="cl-xodds">${S.xodds ? esc(S.xodds.join(' ')) : ''}</p>` : ''}
     ${clBtns([[clOpt(S, 'back'), 'back', '돌아가기']])}`;
 }
+// 갖고 싶은 레전드 선수 3칸 (뽑기 화면): 누르면 고르는 화면
+function clWantRow(S){
+  const o = clOpt(S, 'want'); if(!o) return '';
+  const w = legWant(), slots = Array.from({ length: LEGP.want }, (_, i) => { const id = w[i] && legPlayers().find(x => CARD[x].pid === w[i]); return id ? `<span class="cl-wslot on">${clCardHTML(id, { mini:true })}</span>` : '<span class="cl-wslot"><i>+</i></span>'; }).join('');
+  return `<button type="button" class="cl-want" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}"><span class="cl-wtx"><b>갖고 싶은 선수</b><small>레전드가 나오면 두 배</small><em>${w.length}/${LEGP.want}</em></span><span class="cl-wslots">${slots}</span></button>`;
+}
+// 갖고 싶은 레전드 선수 고르기: 위에 고른 3칸, 이름 찾기, 구단 칩, 카드 3칸 × 3줄
+function clWantSkin(S){
+  const top = Array.from({ length: S.max }, (_, i) => S.want[i] ? `<span class="cl-wslot on">${clCardHTML(S.want[i], { mini:true })}</span>` : '<span class="cl-wslot"><i>+</i></span>').join('');
+  const chips = `<div class="cl-chips dx-chips wt-chips">${S.teams.map(t => `<button type="button" class="cl-chip${t === S.tm ? ' on' : ''}" data-sk="set" data-k="tm" data-v="${esc(t)}" aria-pressed="${t === S.tm}">${esc(t === 'all' ? '모두' : t)}</button>`).join('')}</div>`;
+  const cards = S.cards.map((x, i) => { const o = clOpt(S, 'w' + i); return o ? `<button type="button" class="cl-gcell dx-card wt-card${x.on ? ' on' : ''}" data-sk="opt" data-n="${o.n}" aria-pressed="${x.on}" aria-label="${esc(o.t)}">${clCardHTML(x.id, { mini:true, i })}${x.on ? '<em class="wt-tag" aria-hidden="true">고름</em>' : ''}${x.n > 1 ? `<em class="wt-n" aria-hidden="true">${x.n}장</em>` : ''}</button>` : ''; }).join('');
+  const nav = S.pages > 1 ? `<div class="cl-pg dx-pg"><button type="button" class="pg-b" ${clOpt(S, 'prev') ? `data-sk="opt" data-n="${clOpt(S, 'prev').n}"` : 'disabled'} aria-label="앞 쪽">${skIco('back')}</button><span>${S.pg + 1} / ${S.pages}</span><button type="button" class="pg-b" ${clOpt(S, 'next') ? `data-sk="opt" data-n="${clOpt(S, 'next').n}"` : 'disabled'} aria-label="다음 쪽">${skIco('next1')}</button></div>` : '';
+  return `<div class="cl-wtop panel"><span class="cl-wtx"><b>고른 선수 ${S.want.length}/${S.max}</b><small>고른 선수 카드는 확률 두 배</small></span><span class="cl-wslots">${top}</span></div>
+    <form class="wt-find" id="wtFind" autocomplete="off" role="search"><input id="wtIn" type="search" maxlength="12" value="${esc(S.find || '')}" placeholder="선수 이름 찾기" aria-label="선수 이름 찾기" enterkeyhint="search"><button type="submit">찾기</button></form>
+    ${chips}${cards ? `<div class="dx-gal">${cards}</div>` : '<p class="dx-empty panel">찾는 선수가 없습니다.</p>'}${nav}${clBtns([[clOpt(S, 'back'), 'back', '뽑기로']])}`;
+}
+if(typeof document !== 'undefined') document.addEventListener('submit', e => {
+  if(!e.target || e.target.id !== 'wtFind') return; e.preventDefault();
+  const v = (document.getElementById('wtIn') || {}).value || '';
+  if(UI.S && UI.S.set){ UI.S.set('q', v.trim()); rerender(); }
+});
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
 const FX_T = { R:'a', E:'s', L:'ss' };
 // 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
@@ -203,7 +224,7 @@ function clRevealSkin(S){
   res.fxAt ||= Date.now();
   const st = res.rv, run = !st.end;
   if(run) setTimeout(() => { if(CU.res === res && !res.rv.end) rvStart(res); }, 0);
-  return `<div class="cl-rev${one ? ' one' : ''}">${L.map((x, i) => clCardHTML(x.id, { flip: run && !st.done.includes(i), hold: run && !st.done.includes(i), di:i, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
+  return `<div class="cl-rev${one ? ' one' : ''}">${L.map((x, i) => clCardHTML(x.id, { flip: run && !st.done.includes(i), hold: run && !st.done.includes(i), di:i, big: one, mini: !one, dup: x.dup, pity: x.pity, lp: x.lp })).join('')}</div>
     <div class="cl-note">${lines}</div>
     ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), 'again', CU.free ? '다음 카드팩' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : '뽑기 화면']])}`;
 }
@@ -341,4 +362,4 @@ function clLineSkin(S){
   document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('#skBody .cl-lw')) e.preventDefault(); });   // 카드 그림이 브라우저 기본 끌기로 빠지지 않게
   document.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);   // 끌기가 끝난 뒤 따라오는 누르기는 무시
 })();
-Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin, 'cl-play':clPlaySkin });
+Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin, 'cl-play':clPlaySkin, 'cl-want':clWantSkin });

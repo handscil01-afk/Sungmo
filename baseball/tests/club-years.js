@@ -216,14 +216,52 @@ const rs = openPack('season'); ok(rs.cards && rs.cards.length === 1 && CARD_SEAS
 ok(coins() === coin0 - PACKS.season.price, `시즌 팩 값 ${PACKS.season.price}코인이 빠짐`);
 const ry = openPack('seasonyr', 2023); ok(ry.cards && CARD[ry.cards[0].id].year === 2023, '연도 고르기: 그 연도 카드가 나옴');
 ok(openPack('seasonyr').err && openPack('seasonyr', 1999).err, '연도 없이·없는 연도는 안 열림');
-const rl = openPack('legend'); ok(rl.cards && CARD_LEG.includes(rl.cards[0].id), `레전드 팩: ${CARD[rl.cards[0].id].name}`);
+const rl = openPack('legend'); ok(rl.cards && rl.cards.length === 1 && CARD[rl.cards[0].id], `레전드 팩: ${CARD[rl.cards[0].id].name}`);
+{ // 레전드 팩 확률(12-23): 레전드 10%, SS 3·S 17·A 70, 5팩째 확정, 명예 60·전설 33·불멸 7, 갖고 싶은 선수 두 배
+  const old = { legp: CLUB.legp, legWant: CLUB.legWant }; delete CLUB.legp; delete CLUB.legWant;
+  ok(legLeft() === 5 && legWant().length === 0, '옛 저장 파일(셈·고른 선수 없음)은 0과 빈 목록으로 읽음');
+  CLUB.legp = 0; CLUB.legWant = []; coinAdd(1e8, '시험');
+  let gap = 0, maxGap = 0, nLeg = 0, nForced = 0, bad = 0; const let0 = {}, tier = {}, N = 20000;
+  for(let i = 0; i < N; i++){ const x = openPack('legend').cards[0], c = CARD[x.id];
+    if(c.leg){ nLeg++; tier[c.lgr] = (tier[c.lgr] || 0) + 1; if(x.lp) nForced++; if(gap >= 5) bad++; gap = 0; } else { gap++; let0[c.letter] = (let0[c.letter] || 0) + 1; maxGap = Math.max(maxGap, gap); if(x.lp || x.pity) bad++; } }
+  console.log('   레전드 팩 20000번:', JSON.stringify({ nLeg, nForced, let0, tier, maxGap }));
+  const pLeg = nLeg / N, expLeg = 1 / (1 + 0.9 + 0.81 + 0.729 + 0.6561);   // 5팩째 확정이 있을 때 평균 레전드 비율 (약 24.4%)
+  ok(!bad, `확정 표시가 맞음 (틀린 것 ${bad})`);
+  ok(maxGap === 4, `레전드 없이 연달아 나온 팩은 4번까지 (가장 길게 ${maxGap})`);
+  ok(Math.abs(pLeg - expLeg) < 0.012, `레전드 비율 ${(pLeg * 100).toFixed(1)}% (확정 포함 기대값 ${(expLeg * 100).toFixed(1)}%)`);
+  const nn = N - nLeg, ss = (let0.SS || 0) / nn, s1 = (let0.S || 0) / nn, a1 = (let0.A || 0) / nn;
+  ok(Math.abs(ss - 3 / 90) < 0.01 && Math.abs(s1 - 17 / 90) < 0.02 && Math.abs(a1 - 70 / 90) < 0.02 && !Object.keys(let0).some(k => !['SS', 'S', 'A'].includes(k)), `레전드가 아닐 때 SS ${(ss * 100).toFixed(1)}% · S ${(s1 * 100).toFixed(1)}% · A ${(a1 * 100).toFixed(1)}% (B·C·D 없음)`);
+  ok(Math.abs((tier[1] || 0) / nLeg - .6) < .03 && Math.abs((tier[2] || 0) / nLeg - .33) < .03 && Math.abs((tier[3] || 0) / nLeg - .07) < .015, `레전드 등급: 명예 ${tier[1]}, 전설 ${tier[2]}, 불멸 ${tier[3]}`);
+  // 확정과 셈 초기화
+  CLUB.legp = 4; const f = openPack('legend').cards[0]; ok(CARD[f.id].leg && f.lp && f.pity && CLUB.legp === 0, '4팩 연속 없으면 5번째는 레전드 확정, 셈은 0으로');
+  const fl = revealLines([f]).join(' '); ok(/레전드 확정으로 나왔습니다/.test(fl) && !/SS등급 보장/.test(fl), `확정 안내 글: ${fl.slice(0, 60)}`);
+  const p0 = CLUB.pity; openPack('legend'); ok(CLUB.pity === p0, '레전드 팩은 기본 팩 SS 보장 셈에 넣지 않음');
+  // 갖고 싶은 선수: 3명까지, 같은 등급 안에서 두 배
+  const pids = [...new Set(CARD_LEG.map(id => CARD[id].pid))];
+  ok(/골랐습니다/.test(legWantToggle(pids[0])) && legWant().length === 1, '갖고 싶은 선수 고르기');
+  ok(/뺐습니다/.test(legWantToggle(pids[0])) && legWant().length === 0, '다시 누르면 뺌');
+  pids.slice(0, 3).forEach(p => legWantToggle(p)); ok(legWant().length === 3 && /3명까지/.test(legWantToggle(pids[3] || 'x')) && legWant().length === 3, '4번째는 막음 (3명까지)');
+  ok(/레전드 카드가 없습니다/.test(legWantToggle('없는선수')), '레전드 카드가 없는 선수는 못 고름');
+  CLUB.legWant = [];
+  const t1 = CARD_LEG.filter(id => CARD[id].lgr === 1), tp = [...new Set(t1.map(id => CARD[id].pid))];
+  if(tp.length >= 2){
+    legWantToggle(tp[0]); const cnt = {}; for(let i = 0; i < 30000; i++){ const id = pickLegendCard(); if(CARD[id].lgr === 1) cnt[CARD[id].pid] = (cnt[CARD[id].pid] || 0) + 1; }
+    const a = cnt[tp[0]] / t1.filter(id => CARD[id].pid === tp[0]).length, b = cnt[tp[1]] / t1.filter(id => CARD[id].pid === tp[1]).length;
+    ok(Math.abs(a / b - 2) < 0.25, `고른 선수 카드는 같은 등급의 다른 카드보다 약 두 배 (${(a / b).toFixed(2)}배)`);
+    const lv = { 1:0, 2:0, 3:0 }; for(let i = 0; i < 20000; i++) lv[CARD[pickLegendCard()].lgr]++;
+    ok(Math.abs(lv[1] / 20000 - .6) < .03, `골라도 등급 비율은 그대로 (명예 ${(lv[1] / 200).toFixed(1)}%)`);
+    const kept = CLUB.legp = 3; legWantToggle(tp[0]); ok(CLUB.legp === kept, '고른 선수를 바꿔도 확정 셈은 그대로');
+  }
+  const ws = legWantScreen(); ok(ws.kind === 'cl-want' && ws.cards.length && new Set(ws.opts.map(o => o.n)).size === ws.opts.length && /두 배/.test(ws.q), `고르는 화면: 카드 ${ws.cards.length}장, 선택지 번호 겹침 없음`);
+  CLUB.legWant = []; Object.assign(CLUB, old);
+}
 const pity0 = CLUB.pity; openPack('season'); ok(CLUB.pity === pity0, '새 팩은 50장 보장 셈에 넣지 않음');
 const seasonCount = {}; for(let i = 0; i < 4000; i++){ const g = CARD[openPack('season').cards[0].id].gr; seasonCount[g] = (seasonCount[g] || 0) + 1; }
 console.log('   시즌 팩 4000장 등급:', JSON.stringify(seasonCount));
 ok(seasonCount.N > seasonCount.R && seasonCount.R > (seasonCount.E || 0), '시즌 팩 등급 비율이 70/22/7/1 쪽으로 기움 (자료에 있는 등급만)');
 coinAdd(-coins() + 100, '시험'); ok(openPack('legend').err && /모자랍니다/.test(openPack('legend').err), '코인이 모자라면 안 열림');
 coinAdd(1e7, '시험');
-ok(/불멸 2장 40\.0%/.test(extraOddsText('legend')) && /확률/.test(extraOddsText('legend')) && /%/.test(extraOddsText('season')), `확률을 글로 밝힘: ${extraOddsText('legend')}`);
+ok(/레전드 10%/.test(extraOddsText('legend')) && /5번째 팩은 레전드가 확정/.test(extraOddsText('legend')) && /두 배/.test(extraOddsText('legend')) && /불멸 2장/.test(extraOddsText('legend')) && /확률/.test(extraOddsText('legend')) && /%/.test(extraOddsText('season')), `확률을 글로 밝힘: ${extraOddsText('legend')}`);
 ok(drawScreen().opts.filter(o => ['season', 'seasonyr', 'legend'].includes(o.key) && !o.hide).length === 3 && drawScreen().xodds.length === 2, '뽑기 화면에 새 팩 셋과 확률 글');
 
 // 7. 기존 뽑기에 새 카드가 안 섞임
