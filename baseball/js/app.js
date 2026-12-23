@@ -535,6 +535,10 @@ voiceUI();
   if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
     if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 3; i++) openPack('ten'); clubFinishSetup(); }
+    if(/[?&]leg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // leg=1: 레전드 카드(불멸·전설·명예 하나씩)와 시즌 카드 몇 장을 줌 (새 카드 모양 시험)
+      [3, 2, 1].forEach(n => { const id = CARD_LEG.find(x => CARD[x].lgr === n && !CLUB.cards[x]); if(id) clubGive(id); });
+      ['L', 'E', 'R', 'N'].forEach(g => { const id = CARD_SEASON.find(x => CARD[x].gr === g && !CLUB.cards[x]); if(id) clubGive(id); });
+      const lid = CARD_LEG.find(x => CARD[x].lgr === 3 && CLUB.cards[x]); if(lid){ CU.card = lid; CU.dt = false; } clubSave(); }
     if(/[?&]dup=1/.test(q)){ const ids = Object.keys(CLUB.cards).slice(0, 3); CLUB.pendDup = ids; clubSave(); }
     if(/[?&]yr=1/.test(q) && typeof YR === 'object'){ const c = Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic && (CARD_BY_PID[c.pid] || []).length > 1) || Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic); if(c){ YR.pid = c.pid; YR.page = 0; } }   // yr=1: 연도별 기록 시험
     const mg = (q.match(/[?&]mg=(\w+)/) || [])[1], mgp = (q.match(/[?&]mgp=(\w+)/) || [])[1];   // mg=tgt&mgp=tm: 그 미니게임을 바로 시작
@@ -566,9 +570,11 @@ voiceUI();
     window.__cine = true; window.__flyK = +((q.match(/[?&]fly=([\d.]+)/) || [])[1] || 1); setView('gfx');
     if(!CLUB){ clubNew({ name:'시험 구단' }); clubFinishSetup(); }
     const g = (q.match(/[?&]g=([LER])/) || [])[1] || 'L', k = (q.match(/[?&]k=([pb])/) || [])[1] || 'p';
-    const id = CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
+    const lgq = +((q.match(/[?&]lg=(\d)/) || [])[1] || 0), yq = /[?&]yr=1/.test(q);   // lg=3|2|1: 레전드 카드, yr=1: 옛 시즌 카드
+    const id = lgq && typeof CARD_LEG !== 'undefined' ? CARD_LEG.find(i => CARD[i].lgr === lgq && CARD[i].kind === k) || CARD_LEG.find(i => CARD[i].lgr === lgq)
+      : yq && typeof CARD_SEASON !== 'undefined' ? CARD_SEASON.find(i => CARD[i].gr === g && CARD[i].kind === k) : CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
     const n = +((q.match(/[?&]n=(\d+)/) || [])[1] || 1), rest = CARD_IDS.filter(i => CARD[i].gr === 'N').slice(0, n - 1).map(i => ({ id:i, gr:'N' }));   // n=10: 10장 팩처럼
-    CU.res = { cards:[...rest.slice(0, 4), { id, gr:g }, ...rest.slice(4)] }; CU.pack = n > 1 ? 'ten' : 'one'; CU.pos = null; CU.free = false;
+    CU.res = { cards:[...rest.slice(0, 4), { id, gr:CARD[id].gr }, ...rest.slice(4)] }; CU.pack = n > 1 ? 'ten' : 'one'; CU.pos = null; CU.free = false;
     if(/[?&]mix=1/.test(q)){   // 여러 등급이 섞인 10장 (깐 순서 그대로 보여 주는지 보기): B C A D S C B SS C A
       const pick = (gr, kd, j = 0) => CARD_IDS.filter(i => CARD[i].gr === gr && (!kd || CARD[i].kind === kd))[j];
       const N = CARD_IDS.filter(i => CARD[i].gr === 'N');
