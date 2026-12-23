@@ -78,7 +78,7 @@ const PICK_SHORT = { '화면 낭독기, 점자, 키보드':'낭독기·점자', 
   '백업 파일 내려받기':'백업 저장', '백업 파일 불러오기':'백업 불러오기', '직구 계열 노리기':'직구 노리기', '구종 노리지 않기':'노리지 않기', '방 코드 다시 듣기':'방 코드 듣기', '채팅과 음성 대화':'채팅·음성',
   '음성 대화 켜기':'음성 켜기', '음성 대화 끄기':'음성 끄기', '방식 바꾸기':'통화 방식' };
 function pkName(t){ const m = /^(.+?)\s*\((.+)\)$/.exec(t) || /^([^:]{2,12}):\s*(.+)$/.exec(t); return m ? [PICK_SHORT[m[1]] || m[1], m[2]] : [PICK_SHORT[t] || t, '']; }
-const pkDesc = s => (s || '').replace(/\s*\([^)]*\)/g, '').split(/(?<=다\.)\s/)[0];   // 첫 문장만, 괄호 풀이는 뺌
+const pkDesc = s => { const t = (s || '').replace(/\s*\([^)]*\)/g, ''); return t.length <= 30 ? t : t.split(/(?<=다\.)\s/)[0]; };   // 길면 첫 문장만, 괄호 풀이는 뺌
 // 그림 타일: 2개는 나란히 큰 타일, 3개는 설명이 길면 큰 것 하나 + 둘, 4개는 2×2, 그 이상은 3열 작은 타일
 function pkTiles(want, sub){
   const main = want.filter(o => !PICK_BACK.test(o.t)), back = want.filter(o => PICK_BACK.test(o.t));

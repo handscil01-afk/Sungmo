@@ -20,6 +20,7 @@ html.skin .pk-img{ flex:none; display:block; background:center / contain no-repe
 html.skin .pk-tiles.pk2 .card.pk-t{ padding:1.1rem .6rem 1rem; gap:9px; }
 html.skin .pk-tiles.pk2 .card.pk-t .gico, html.skin .pk-tiles.pk2 .card.pk-t .pk-img{ width:4.8rem; height:4.8rem; }
 html.skin .pk-tiles.pk2 .card.pk-t b{ font-size:1.12rem; }
+html.skin .pk-tiles.pk4 .card.pk-t{ padding:1rem .55rem .9rem; } html.skin .pk-tiles.pk4 .card.pk-t .gico, html.skin .pk-tiles.pk4 .card.pk-t .pk-img{ width:4.4rem; height:4.4rem; }
 /* 넓은 타일(설명이 긴 셋 중 첫째, 하나뿐인 단추): 그림 왼쪽, 글 오른쪽 */
 html.skin .pk-tiles .card.pk-t.w{ grid-column:1 / -1; flex-direction:row; text-align:left; gap:12px; padding:.85rem .9rem; }
 html.skin .pk-tiles .card.pk-t.w .tx{ justify-items:start; }
