@@ -1,6 +1,6 @@
 'use strict';
 /* ===================== 업적 배지 · 골든글러브 · 트로피 모으기 (계산만, 화면 없음) =====================
-   배지 24개(img/badges.png 64×64 칸, 6칸 × 4줄, BADGES 차례). 받은 배지는 저장 안에 { id:{ season, day } }로 남김
+   배지 처음 24개(img/badges.png 64×64 칸, 6칸 × 4줄, BADGES 차례) + 아래 BADGES_MORE 26개(그림 칸이 없어 ico: 아이콘 시트 그림을 배지 테두리 안에 넣음, skin-awards.js). 받은 배지는 저장 안에 { id:{ season, day } }로 남김
    - 선수 육성: L.career.badges (내 선수의 업적)
    - 리그(감독): L.badges (우리 팀의 업적, BADGES의 lg가 참인 것만)
    badgeGive(L, id): 처음 받으면 true. 새 배지는 BADGE_Q에 쌓았다가 화면이 바뀔 때 알림(awards-show.js badgeFlush)
@@ -32,6 +32,40 @@ const BADGES = [
   { id:'fame1000', name:'인기 1000', desc:'인기가 1000이 됩니다.' },
   { id:'rich', name:'백만장자', desc:'가진 돈 5억 원을 모읍니다.' },
 ];
+/* ---------- 새 배지 26개 (미니게임·육성·리그, 내 구단 배지는 따로) ----------
+   cat: cr 육성 전용 · lg 리그와 육성 둘 다 · mg 미니게임(둘 다). ico: [아이콘 시트, 칸] (skin-hub.js sheetPic). coin: 배지 코인(club.js badgeCoin, 기본 100보다 낮게 50)
+   retro: true면 이미 저장된 기록(통산 성적·수상·bb_mini 최고 점수)으로 처음 열 때 소급해서 받음. false면 새로 쌓는 기록(bb_mini._t)이라 지금부터 셈
+   미니게임 배지는 기기에 남은 bb_mini를 읽으므로 육성·리그 저장 어느 쪽에서 열어도 받음(저장마다 따로 한 번씩, 코인도 저장마다 한 번) */
+const BADGES_MORE = [
+  { id:'hr100', cat:'cr', name:'통산 100홈런', desc:'1군과 2군을 합쳐 통산 홈런 100개를 칩니다.', ico:['icons-skill1', 4], coin:50, retro:true },
+  { id:'h1000', cat:'cr', name:'통산 1000안타', desc:'통산 안타 1000개를 칩니다.', ico:['icons-skill1', 7], coin:50, retro:true },
+  { id:'sb50', cat:'cr', name:'통산 도루 50개', desc:'통산 도루 50개를 합니다.', ico:['icons-skill1', 9], coin:50, retro:true },
+  { id:'w10', cat:'cr', name:'통산 10승', desc:'투수로 통산 10승을 올립니다.', ico:['icons-skill1', 0], coin:50, retro:true },
+  { id:'w50', cat:'cr', name:'통산 50승', desc:'투수로 통산 50승을 올립니다.', ico:['icons-skill2', 0], coin:50, retro:true },
+  { id:'sv30', cat:'cr', name:'통산 30세이브', desc:'투수로 통산 30세이브를 올립니다.', ico:['icons-skill1', 15], coin:50, retro:true },
+  { id:'allstar3', cat:'cr', name:'올스타 3번', desc:'올스타전에 세 번 뽑힙니다.', ico:['icons-skill2', 11], coin:50, retro:true },
+  { id:'att100', cat:'cr', name:'출석 100일', desc:'출석 도장을 100일 찍습니다.', ico:['icons-life', 11], coin:50, retro:true },
+  { id:'train300', cat:'cr', name:'훈련 300번', desc:'훈련을 300번 합니다.', ico:['icons-skill2', 8], coin:50, retro:true },
+  { id:'rich2', cat:'cr', name:'20억 부자', desc:'가진 돈 20억 원을 모읍니다.', ico:['icons-life', 0], coin:50, retro:true },
+  { id:'gg3', cat:'lg', name:'골든글러브 3번', desc:'골든글러브를 세 번 받습니다.', lg:true, lgDesc:'우리 팀 선수가 골든글러브를 세 시즌 받습니다.', ico:['icons-skill2', 4], coin:50, retro:true },
+  { id:'champ3', cat:'lg', name:'우승 3번', desc:'한국시리즈 우승을 세 번 합니다.', lg:true, lgDesc:'우리 팀이 한국시리즈 우승을 세 번 합니다.', ico:['icons-saga', 3], coin:50, retro:true },
+  { id:'season5', cat:'lg', name:'5시즌 완주', desc:'다섯 시즌을 끝까지 치릅니다.', lg:true, lgDesc:'다섯 시즌을 끝까지 치릅니다.', ico:['icons-saga', 1], coin:50, retro:true },
+  { id:'top3', cat:'lg', name:'정규 시즌 1위 3번', desc:'우리 팀이 정규 시즌 1위를 세 번 합니다.', lg:true, lgDesc:'우리 팀이 정규 시즌 1위를 세 번 합니다.', ico:['icons-skill1', 6], coin:50, retro:true },
+  { id:'mg1', cat:'mg', name:'미니게임 첫 도전', desc:'미니게임을 한 판 합니다.', lg:true, lgDesc:'미니게임을 한 판 합니다.', ico:['icons-play', 8], coin:50, retro:true },
+  { id:'mgAll', cat:'mg', name:'미니게임 6종', desc:'미니게임 여섯 가지를 모두 해 봅니다.', lg:true, lgDesc:'미니게임 여섯 가지를 모두 해 봅니다.', ico:['icons-play', 10], coin:50, retro:true },
+  { id:'bat50', cat:'mg', name:'타격 연습장 50점', desc:'타격 연습장에서 한 판 50점 이상을 냅니다.', lg:true, lgDesc:'타격 연습장에서 한 판 50점 이상을 냅니다.', ico:['icons-play', 0], coin:50, retro:true },
+  { id:'bat3hr', cat:'mg', name:'한 판 홈런 3개', desc:'타격 연습장 한 판에서 홈런을 3개 칩니다.', lg:true, lgDesc:'타격 연습장 한 판에서 홈런을 3개 칩니다.', ico:['icons-skill1', 3], coin:50, retro:true },
+  { id:'bunt60', cat:'mg', name:'번트 챌린지 60점', desc:'번트 챌린지에서 한 판 60점 이상을 냅니다.', lg:true, lgDesc:'번트 챌린지에서 한 판 60점 이상을 냅니다.', ico:['icons-play', 4], coin:50, retro:true },
+  { id:'steal50', cat:'mg', name:'도루 챌린지 50점', desc:'도루 챌린지에서 한 판 50점 이상을 냅니다.', lg:true, lgDesc:'도루 챌린지에서 한 판 50점 이상을 냅니다.', ico:['icons-play', 5], coin:50, retro:true },
+  { id:'tgt80', cat:'mg', name:'과녁 맞히기 80점', desc:'과녁 맞히기에서 한 판 80점 이상을 냅니다.', lg:true, lgDesc:'과녁 맞히기에서 한 판 80점 이상을 냅니다.', ico:['icons-play', 2], coin:50, retro:true },
+  { id:'tgt10', cat:'mg', name:'과녁 10연속', desc:'과녁 맞히기 한 판에서 열 번 모두 정확히 맞힙니다.', lg:true, lgDesc:'과녁 맞히기 한 판에서 열 번 모두 정확히 맞힙니다.', ico:['icons-skill2', 3], coin:50, retro:false },
+  { id:'fly8', cat:'mg', name:'뜬공 8개 모두 잡기', desc:'뜬공 잡기 한 판에서 여덟 개를 모두 잡습니다.', lg:true, lgDesc:'뜬공 잡기 한 판에서 여덟 개를 모두 잡습니다.', ico:['icons-skill1', 11], coin:50, retro:false },
+  { id:'quiz80', cat:'mg', name:'퀴즈 80점', desc:'야구 상식 퀴즈에서 한 판 80점 이상을 냅니다.', lg:true, lgDesc:'야구 상식 퀴즈에서 한 판 80점 이상을 냅니다.', ico:['icons-saga', 0], coin:50, retro:true },
+  { id:'quiz100', cat:'mg', name:'퀴즈 만점', desc:'야구 상식 퀴즈에서 열 문제를 모두 맞힙니다.', lg:true, lgDesc:'야구 상식 퀴즈에서 열 문제를 모두 맞힙니다.', ico:['icons-skill2', 15], coin:50, retro:true },
+  { id:'quiz10', cat:'mg', name:'퀴즈 10판', desc:'야구 상식 퀴즈를 열 판 합니다.', lg:true, lgDesc:'야구 상식 퀴즈를 열 판 합니다.', ico:['icons-saga', 5], coin:50, retro:true },
+];
+BADGES.push(...BADGES_MORE);
+
 const RICH_MONEY = 50000;   // 돈 단위는 만 원 (career-life.js won)
 const badgeOf = id => BADGES.find(b => b.id === id) || null;
 // 지금 저장에서 쓰는 배지 목록 (리그는 우리 팀 업적만)
@@ -96,7 +130,7 @@ function badgeCheck(L){
     if((c.money || 0) >= RICH_MONEY) give('rich');
     if(c.att && c.att.total >= 7) give('att7');
     if(c.att && c.att.total >= 30) give('att30');
-    return n;
+    return n + badgeMore(L);
   }
   // 리그(감독): 우리 팀의 업적
   (L.history || []).forEach(h => { if(h.champ === L.my) give('champ', { season: h.season, day: null }); });
@@ -115,6 +149,41 @@ function badgeCheck(L){
   if(done) mineAw(A, L.season);
   if(T) [...T.bat, ...T.bench].forEach(p => { const s = p.ss || {}; if((s.h || 0) >= 100) give('h100'); if((s.hr || 0) >= 30) give('hr30'); });
   (L.hof || []).forEach(h => { if(h.team === L.my) give('hof', { season: h.season, day: null }); });
+  return n + badgeMore(L);
+}
+// 새 배지(BADGES_MORE)를 살핌: 육성 통산 성적·수상, 리그 기록, 기기에 남은 미니게임 기록(bb_mini). badgeCheck 끝에서 부름. 돌려주는 값: 새로 받은 수
+function miniFacts(){ try{ const r = typeof ls !== 'undefined' ? ls.get('bb_mini', {}) : {}; return r && typeof r === 'object' ? r : {}; }catch(e){ return {}; } }
+function badgeMore(L){
+  let n = 0;
+  const give = id => { if(badgeGive(L, id)) n++; };
+  const c = L.career, A = L.awards || {}, done = L.phase === 'done', H = L.history || [];
+  if(c){
+    const p = badgeMe(L) || {}, cs = p.cs || {}, ss = p.ss || {}, tot = k => (cs[k] || 0) + (ss[k] || 0), aw = p.awards || [];
+    if(tot('hr') >= 100) give('hr100'); if(tot('h') >= 1000) give('h1000'); if(tot('sb') >= 50) give('sb50');
+    if(tot('w') >= 10) give('w10'); if(tot('w') >= 50) give('w50'); if(tot('sv') >= 30) give('sv30');
+    if((c.ach || []).filter(a => /올스타에 뽑혔습니다/.test(a.text)).length >= 3) give('allstar3');
+    if(c.att && c.att.total >= 100) give('att100'); if((c.trainN || 0) >= 300) give('train300'); if((c.money || 0) >= RICH_MONEY * 4) give('rich2');
+    if(aw.filter(a => /골든글러브$/.test(a)).length >= 3) give('gg3');
+    if((c.ksWins || []).length >= 3) give('champ3');
+  } else {
+    let g = 0, k = 0;
+    const mine = aw => aw && (aw.gg || []).some(x => x.team === L.my);
+    H.forEach(h => { if(mine(h.awards)) g++; if(h.champ === L.my) k++; });
+    if(done){ if(mine(A)) g++; if(L.champ === L.my) k++; }
+    if(g >= 3) give('gg3'); if(k >= 3) give('champ3');
+  }
+  if(H.length >= 5) give('season5');
+  if(H.filter(h => h.my && h.my.rank === 1).length >= 3) give('top3');
+  // 미니게임 (기기 기록)
+  const mf = miniFacts(), t = mf._t || {}, rec = g => mf[g] || {};
+  const best = g => Math.max(-1, rec(g).best == null ? -1 : rec(g).best, rec(g + '-c').best == null ? -1 : rec(g + '-c').best);
+  const plays = g => (rec(g).plays || 0) + (rec(g + '-c').plays || 0);
+  const GS = ['bat', 'bunt', 'steal', 'tgt', 'fly', 'quiz'];
+  if(GS.some(g => plays(g) > 0)) give('mg1'); if(GS.every(g => plays(g) > 0)) give('mgAll');
+  if(best('bat') >= 50) give('bat50'); if(Math.max(t.batHr || 0, rec('bat').hr || 0, rec('bat-c').hr || 0) >= 3) give('bat3hr');
+  if(best('bunt') >= 60) give('bunt60'); if(best('steal') >= 50) give('steal50'); if(best('tgt') >= 80) give('tgt80');
+  if((t.tgtStreak || 0) >= 10) give('tgt10'); if((t.flyAll || 0) >= 1) give('fly8');
+  if(best('quiz') >= 80) give('quiz80'); if(best('quiz') >= 100) give('quiz100'); if(plays('quiz') >= 10) give('quiz10');
   return n;
 }
 // 1군 경기 하나가 끝났을 때 (career.js careerGrowFromGame): 첫 안타·첫 승처럼 그 경기에서 바로 알 수 있는 것과 한 경기 삼진 10개
