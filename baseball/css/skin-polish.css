@@ -362,11 +362,11 @@ html.skin .cl-xpk img{ height:3.1rem; }
 html.skin .dx-grid .dx-tile.dx-deck{ display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:4px 5px 5px; text-align:center; color:#fff; border:2px solid rgba(255,255,255,.55); border-radius:14px;
   background:linear-gradient(165deg, color-mix(in srgb, var(--tc) 88%, #fff 12%), color-mix(in srgb, var(--tc) 62%, #000 38%)); box-shadow:0 3px 8px rgba(0,0,0,.3); overflow:hidden; }
 html.skin .dx-stack{ position:relative; flex:1 1 auto; min-height:0; container-type:size; }
-html.skin .dx-stack .bk{ position:absolute; left:50%; top:52%; height:84%; aspect-ratio:1 / 1.38; border-radius:6px; background:#1b2a55 url(../img/card-back.webp) center / cover no-repeat; box-shadow:0 2px 5px rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.5); }
-html.skin .dx-stack .b1{ transform:translate(-78%, -50%) rotate(-10deg); opacity:.85; }
-html.skin .dx-stack .b2{ transform:translate(-22%, -50%) rotate(9deg); opacity:.85; }
+html.skin .dx-stack .bk{ position:absolute; left:50%; top:52%; height:80%; aspect-ratio:1 / 1.38; border-radius:6px; background:#1b2a55 url(../img/card-back.webp) center / cover no-repeat; box-shadow:0 2px 5px rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.5); }
+html.skin .dx-stack .b1{ transform:translate(-100%, -50%) rotate(-12deg); opacity:.9; }
+html.skin .dx-stack .b2{ transform:translate(0%, -50%) rotate(11deg); opacity:.9; }
 html.skin .dx-stack .b0{ transform:translate(-50%, -50%); filter:grayscale(.6) brightness(.85); }
-html.skin .dx-stack > .clc{ position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:min(64cqw, calc(96cqh / 1.08)); filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+html.skin .dx-stack > .clc{ position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:min(52cqw, calc(88cqh / 1.08)); filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
 html.skin .dx-stack > .clc .clc-id, html.skin .dx-stack > .clc .clc-tr, html.skin .dx-stack > .clc .clc-rib, html.skin .dx-stack > .clc .clc-legm{ display:none; }
 html.skin .dx-stack > .clc .clc-in{ padding:3px; border-width:2px; }
 html.skin .dx-deck.empty .dx-stack .b1, html.skin .dx-deck.empty .dx-stack .b2{ opacity:.45; }
