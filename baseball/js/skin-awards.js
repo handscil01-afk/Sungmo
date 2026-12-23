@@ -6,7 +6,11 @@
 
 // 트로피·배지 그림 한 칸
 const troIco = (i, cls = '') => `<span class="tro ${cls}" style="background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100}%" aria-hidden="true"></span>`;
-const badgeIco = (i, cls = '') => `<span class="bdg ${cls}" style="background-position:${(i % 6) * 20}% ${Math.floor(i / 6) * 100 / 3}%" aria-hidden="true"></span>`;
+if(typeof PIC_SHEET !== 'undefined'){ PIC_SHEET['icons-skill1'] ||= [4, 4]; PIC_SHEET['icons-skill2'] ||= [4, 4]; }
+// 새 배지(BADGES_MORE)는 badges.png 칸이 없어 배지 테두리(색은 cat) 안에 아이콘 시트 그림을 넣음
+const badgeIco = (i, cls = '') => { const b = typeof BADGES !== 'undefined' ? BADGES[i] : null;
+  if(b && b.ico && typeof sheetPic === 'function' && typeof PIC_SHEET !== 'undefined' && PIC_SHEET[b.ico[0]]) return `<span class="bdg bdg2 c-${b.cat === 'cr' ? 'cr' : b.cat === 'lg' ? 'lg' : 'mg'} ${cls}" aria-hidden="true">${sheetPic(b.ico[0], b.ico[1])}</span>`;
+  return `<span class="bdg ${cls}" style="background-position:${(i % 6) * 20}% ${Math.floor(i / 6) * 100 / 3}%" aria-hidden="true"></span>`; };
 // 기록실·라커룸 단추 아이콘: 진열장
 if(typeof HUB_ICO !== 'undefined') HUB_ICO.cab = ['y', '<rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M4 9h16M4 15h16M8.5 7h2M13.5 7h2M10.5 13h3M8 19h2.5M13.5 19h2.5"/>'];
 

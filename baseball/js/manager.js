@@ -112,7 +112,7 @@ function prScreen(slot){
    온라인에서는 방장 기기가 양쪽 팀 모두에 같은 규칙(방장의 '묻는 때' 설정)을 씀 */
 function mgrAuto(res){
   const acc = { lines: res ? [...res.lines] : [], fx: res ? [...res.fx] : [], events: res && res.events ? [...res.events] : [] };
-  const every = SET.mgrAsk === 'every';
+  const every = SET.mgrAsk === 'every' || !!G.scene;   // 상황 도전은 타석마다 물음
   for(let guard = 0; guard < 300 && !G.over && !G.pre; guard++){
     const off = batIdx(G), def = 1 - off;
     const human = ti => needs(ti) || remote(ti);

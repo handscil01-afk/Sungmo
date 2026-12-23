@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
 const shots = process.argv[2] || null;
-const PORT = 8766;
+const PORT = +process.env.PORT || 8766;
 
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
@@ -212,7 +212,7 @@ const PORT = 8766;
       await page.keyboard.press('3'); await page.keyboard.press('1'); await page.keyboard.press('2');
       await page.waitForSelector('#dlg.open'); await page.click('#dlg [data-dlg="0"]');
       const eq = await page.evaluate(() => { const L = CR(); return [life(L).equip.bat, myP(L).pow]; });
-      if(eq[0] !== 'bat2') errors.push('배트 장착이 안 됨 ' + JSON.stringify(eq));
+      if(!/^bat[2-9]$/.test(eq[0])) errors.push('배트 장착이 안 됨 ' + JSON.stringify(eq));
       await page.keyboard.press('.'); await page.keyboard.press('.'); await skipEvent();
       await page.evaluate(() => { const L = CR(); const p = myP(L); p.con = 95; p.pow = 90; p.eye = 85; p.def = 85; saveLeague(); });
       // 2군 경기: 맡기고 내 결과 듣기

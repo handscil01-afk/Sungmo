@@ -528,3 +528,8 @@ html.skin .rv-open.vid.p-flash .rv-flash{ opacity:1; transition:opacity .15s; }
 html.skin .rv-card.fw:not(.p-flash) .rv-flash{ animation:rvFromW .55s ease-out both; }
 @keyframes rvFromW{ 0%{ opacity:1; } 100%{ opacity:0; } }
 html.skin .rv-card.rv-n.p-grade .rv-vid{ opacity:0; }   /* B·C·D 영상은 번쩍 뒤 감춤(흰 끝 장면이 회색으로 남지 않게) */
+/* 가로 휴대폰: 팩을 옆으로 세 칸 (세로로 쌓으면 넘침) */
+@media (orientation:landscape) and (max-height:480px){
+  html.skin .cl-packs{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
+  html.skin .cl-packs .cl-pack{ grid-template-columns:minmax(0, 1fr); justify-items:center; text-align:center; gap:4px; padding:8px; }
+}

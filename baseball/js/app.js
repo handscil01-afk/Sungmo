@@ -23,7 +23,7 @@ function homeScreen(){
       { n:9, t:'홈 화면에 설치하기', hide: !canInstall(), s:'아이콘으로 바로 열고 화면을 넓게 씁니다.', act: () => doInstall() },
       { n:10, t:'미니게임', s:'타격 연습장, 번트 챌린지, 도루 챌린지', act: v => mgOpen('home', v) },
       { n:11, t:'내 구단', s: typeof CLUB !== 'undefined' && CLUB ? `${CLUB.name}, 코인 ${coins()}개. 선수 뽑기와 이적시장` : '2026 KBO 선수 카드를 뽑아 내 구단을 꾸립니다.', act: v => clubOpen(v) },
-      { n:12, t:'상황 도전', hide: typeof sceneScreen !== 'function', s: typeof sceneSub === 'function' ? sceneSub() : '', act: v => go(sceneScreen, v) },
+      { n:12, t:'상황 도전', hide: typeof scnHomeScreen !== 'function', s: typeof sceneSub === 'function' ? sceneSub() : '', act: v => go(scnHomeScreen, v) },
     ] };
 }
 

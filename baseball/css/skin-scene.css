@@ -1,1 +1,64 @@
+/* ===== 상황 도전 (js/scene.js): 장 탭 4개 + 도전 타일 5×2, 상세 화면의 상황판 ===== */
+.sc-wrap{ display:flex; flex-direction:column; gap:8px; color:var(--cd-ink,#12203a); }
+.sc-tabs{ display:grid; grid-template-columns:repeat(4,1fr); gap:3px; background:var(--cd-track,#dbe6f7); border-radius:14px; padding:3px; }
+.sc-tabs button{ border:0; border-radius:11px; background:transparent; color:var(--cd-ink2,#3b4a68); font:inherit; font-weight:800; font-size:.88rem; padding:6px 2px; display:flex; flex-direction:column; align-items:center; min-height:44px; }
+.sc-tabs button small{ font-size:.7rem; font-weight:700; }
+.sc-tabs button.on{ background:var(--cd-card,#fff); color:var(--cd-ink,#12203a); box-shadow:0 1px 4px rgba(20,30,60,.18); }
+.sc-ch{ margin:0; font-size:.8rem; color:var(--cd-ink2,#3b4a68); }
+.sc-grid{ display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+.sc-tile{ position:relative; display:flex; flex-direction:column; align-items:center; gap:2px; border:2px solid #9cc8f5; border-radius:14px; background:var(--cd-card,#fff); color:var(--cd-ink,#12203a); font:inherit; padding:6px 4px 5px; min-height:64px; }
+.sc-tile b{ font-size:.78rem; line-height:1.15; text-align:center; }
+.sc-tile .sc-pic{ width:30px; height:30px; display:block; background-repeat:no-repeat; }
+.sc-tile .sc-no{ position:absolute; left:6px; top:3px; font-size:.7rem; font-weight:900; color:var(--cd-ink2,#3b4a68); }
+.sc-tile .sc-st{ font-size:.78rem; color:#a05a00; letter-spacing:1px; }
+.sc-tile.done{ border-color:#2e9b56; }
+.sc-tile.sc-lk{ opacity:.6; border-style:dashed; }
+.sc-bar{ display:flex; flex-wrap:wrap; gap:6px; }
+.sc-btn{ flex:1 1 40%; min-height:44px; border-radius:12px; border:2px solid #1553b6; background:var(--cd-card,#fff); color:var(--cd-ink,#12203a); font:inherit; font-weight:800; }
+.sc-btn.go{ background:#1d6fe0; color:#fff; border-color:#124a9e; flex-basis:100%; }
+.sc-btn.ghost{ border-color:#9cc8f5; }
+.sc-h{ margin:0; font-size:1.1rem; }
+.sc-story{ margin:0; font-size:.88rem; line-height:1.4; }
+.sc-board{ display:flex; align-items:center; justify-content:space-between; gap:8px; background:#0f3d24; color:#fff; border-radius:14px; padding:8px 12px; }
+.sc-bl{ display:flex; flex-direction:column; gap:3px; align-items:flex-start; }
+.sc-in{ font-size:1.05rem; } .sc-bl small{ font-size:.72rem; }
+.sc-outs{ display:flex; gap:4px; } .sc-outs i{ width:11px; height:11px; border-radius:50%; border:2px solid #fff; display:block; } .sc-outs i.on{ background:#ffd23f; border-color:#ffd23f; }
+.sc-dia{ position:relative; width:64px; height:64px; display:block; flex:none; }
+.sc-b{ position:absolute; width:18px; height:18px; background:transparent; border:2px solid #fff; transform:rotate(45deg); display:block; }
+.sc-b.on{ background:#ffd23f; border-color:#ffd23f; }
+.sc-b.b2{ left:23px; top:2px; } .sc-b.b3{ left:3px; top:22px; } .sc-b.b1{ left:43px; top:22px; } .sc-b.hp{ left:23px; top:42px; border-color:#cfe; }
+.sc-sc{ display:flex; gap:10px; align-items:center; } .sc-sc span{ display:flex; flex-direction:column; align-items:center; } .sc-sc small{ font-size:.7rem; } .sc-sc b{ font-size:1.5rem; line-height:1; } .sc-sc em{ font-style:normal; font-weight:900; background:#fff; color:#0f3d24; border-radius:8px; padding:2px 6px; font-size:.78rem; }
+.sc-goal{ margin:0; padding:0 0 0 1rem; font-size:.84rem; } .sc-goal li{ margin:2px 0; }
+.sc-rw{ margin:0; font-size:.82rem; color:var(--cd-ink2,#3b4a68); }
+@media (min-width:700px) and (max-height:500px){ .sc-grid{ grid-template-columns:repeat(5,1fr); } }
+
 /* 상황 도전·리그 감독 이야기 */
+
+/* ===== 리그 감독 이야기 (js/league-story.js) ===== */
+html.skin .sk-body.k-lg-talk{ padding:0 0 env(safe-area-inset-bottom); gap:0; }
+html.skin .lgm{ display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:6px; margin:0 0 8px; }
+html.skin .vn-top .lgm{ margin:0; padding:6px 8px; border-radius:12px; background:rgba(18,40,86,.92); }
+html.skin .lgm > span{ position:relative; display:grid; gap:1px; padding:3px 6px 7px; border-radius:8px; background:rgba(255,255,255,.12); color:#fff; overflow:hidden; min-width:0; }
+html.skin .lgm small{ font-size:.66rem; font-weight:800; color:#d6e4ff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .lgm b{ font-size:1.05rem; font-weight:900; line-height:1.1; }
+html.skin .lgm i{ position:absolute; left:0; bottom:0; height:4px; width:var(--w); background:#ffd34d; }
+html.skin .sk-body:not(.k-lg-talk) .lgm > span{ background:var(--card, #fff); color:var(--ink, #151b28); border:2px solid var(--line, #cfd9ea); }
+html.skin .sk-body:not(.k-lg-talk) .lgm small{ color:var(--ink2, #4a5568); }
+html.skin .sk-body:not(.k-lg-talk) .lgm i{ background:#2f7de0; }
+html.skin .lgc{ display:grid; gap:6px; margin:0 0 8px; }
+html.skin .lgc > span{ display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:8px 12px; border-radius:12px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); color:var(--ink, #151b28); }
+html.skin .lgc small{ font-size:.74rem; font-weight:800; color:var(--ink2, #4a5568); } html.skin .lgc b{ font-size:.92rem; font-weight:900; text-align:right; }
+html.skin .lgbtns .lgb{ position:relative; } html.skin .lgb small{ display:block; font-size:.68rem; font-weight:700; color:var(--ink2, #4a5568); }
+html.skin .lgdot{ position:absolute; top:4px; right:6px; min-width:1.3rem; height:1.3rem; padding:0 4px; border-radius:999px; background:#d33447; color:#fff; font:900 .78rem/1.3rem system-ui, sans-serif; text-align:center; font-style:normal; }
+html.skin .vn.lgt .vn-opts.lgo{ gap:5px; } html.skin .vn.lgt .vn-o small{ display:block; font-size:.72rem; font-weight:700; opacity:.85; line-height:1.3; }
+html.skin .vn.lgt .vn-o{ padding:.4rem .7rem; min-height:0; } html.skin .vn.lgt .vn-o b{ font-size:.9rem; line-height:1.3; }
+html.skin .vn.lgt .vn-txt{ font-size:.95rem; line-height:1.45; }
+html.skin .lgr{ display:grid; gap:8px; padding:4px 2px 8px; color:var(--ink, #151b28); }
+html.skin .lgr-h{ display:grid; gap:2px; padding:10px 12px; border-radius:14px; background:linear-gradient(180deg, #1d4f9e, #123a7c); color:#fff; } html.skin .lgr-h small{ font-size:.76rem; font-weight:800; color:#d6e4ff; } html.skin .lgr-h b{ font-size:1.15rem; font-weight:900; }
+html.skin .lgr-g{ list-style:none; margin:0; padding:0; display:grid; gap:4px; } html.skin .lgr-g li{ display:flex; gap:8px; align-items:center; padding:5px 10px; border-radius:10px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); font-size:.82rem; font-weight:800; }
+html.skin .lgr-g li b{ flex:none; padding:1px 8px; border-radius:999px; font-size:.72rem; } html.skin .lgr-g li.ok b{ background:#1d7a3d; color:#fff; } html.skin .lgr-g li.no b{ background:#b3261e; color:#fff; }
+html.skin .lgr-t{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; } html.skin .lgr-t > span{ display:grid; gap:1px; padding:6px 8px; border-radius:10px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); text-align:center; } html.skin .lgr-t small, html.skin .lgr-p small, html.skin .lgr-q small{ font-size:.7rem; font-weight:800; color:var(--ink2, #4a5568); } html.skin .lgr-t b{ font-size:.86rem; font-weight:900; }
+html.skin .lgr-p, html.skin .lgr-q{ margin:0; display:grid; gap:1px; padding:6px 10px; border-radius:10px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); font-size:.84rem; font-weight:800; line-height:1.35; } html.skin .lgr-q{ border-color:#c28a00; background:#fff8dc; color:#3d2a00; } html.skin .lgr-q small{ color:#6b4a00; }
+html.skin .lgr-r{ margin:0; padding:0 0 0 1.1rem; font-size:.76rem; font-weight:700; color:var(--ink2, #4a5568); }
+@media (max-height:520px){ html.skin .lgc{ grid-template-columns:repeat(3, minmax(0, 1fr)); } html.skin .lgc > span{ flex-direction:column; align-items:flex-start; gap:0; padding:4px 10px; } html.skin .lgc b{ text-align:left; font-size:.84rem; } html.skin .lgm{ margin-bottom:6px; } html.skin .lgbtns .lgb{ padding-top:6px; padding-bottom:6px; }
+  html.skin .vn.lgt .vn-o:not(.lgpc) small{ display:none; } html.skin .vn.lgt .vn-o.lgpc small{ font-size:.66rem; line-height:1.2; } html.skin .lgr-p, html.skin .lgr-r{ font-size:.74rem; } }
