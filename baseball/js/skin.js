@@ -655,7 +655,8 @@ function menuOpts(S){
       : it >= 0 ? `<span class="iico" style="background-position:${(it % 5) * 25}% ${Math.floor(it / 5) * 100 / 3}%" aria-hidden="true"></span>`
       : (typeof txtPic === 'function' && txtPic(o.t, S.hero ? 'mico' : 'gico')) || (typeof HUB_PIC !== 'undefined' && menuKey(o.t) !== 'go' && HUB_PIC[menuKey(o.t)] ? hubIco(menuKey(o.t)) : '')
       || (g ? `<span class="gico g-${g[0]}" aria-hidden="true">${g[1]}</span>` : typeof hubIco === 'function' ? hubIco(menuKey(o.t)) : '');   // 맞는 그림이 없어도 모든 단추에 아이콘
-    return `<button type="button" class="card${S.hero ? ' hero-c m' + o.n : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri cont' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
+    const hs = S.hero && { '컴퓨터끼리 관전':'관전', '설정과 게임 방법':'설정', '홈 화면에 설치하기':'설치하기' }[o.t];   // 큰 글씨에서 잘리지 않게 짧은 이름
+    return `<button type="button" class="card${S.hero ? ' hero-c m' + o.n : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri cont' : ''}" data-sk="opt" data-n="${o.n}"${hs ? ` aria-label="${esc(o.t)}"` : ''}>${ico}<span class="tx"><b>${hs ? `<span class="lf">${esc(o.t)}</span><span class="sh" aria-hidden="true">${esc(hs)}</span>` : esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
   });
   if(S.hero){ const i = want.findIndex(o => /이어하기/.test(o.t)); if(i > 0) cards.unshift(cards.splice(i, 1)[0]); }   // 이어 하기는 맨 앞 큰 단추
   cards = cards.join('');
