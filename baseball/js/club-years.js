@@ -24,7 +24,7 @@ const yrText = r => { const c = r.c, s = r.st, own = r.own ? ', 가진 카드' :
 function yearsScreen(){
   const rows = yearsRows(YR.pid), pages = Math.max(1, Math.ceil(rows.length / YR_PER)), pg = Math.min(YR.page, pages - 1), show = rows.slice(pg * YR_PER, pg * YR_PER + YR_PER);
   const first = rows[0], name = first ? first.c.pname || first.c.name : '', back = v => { if(YR.back === 'card' && CU.card && CLUB.cards[CU.card]) go(cardScreen, v); else go(cardsScreen, v); };
-  if(!rows.length) return { kind:'cl-years', q:'이 선수의 연도별 기록이 없습니다.', back, rowsView:[], cols:[], pg:0, pages:1, opts:[{ n:0, key:'back', t:'돌아가기', act: back }] };
+  if(!rows.length) return { kind:'cl-years', skTitle:'연도별 기록', q:'이 선수의 연도별 기록이 없습니다.', back, rowsView:[], cols:[], pg:0, pages:1, opts:[{ n:0, key:'back', t:'돌아가기', act: back }] };
   return { kind:'cl-years', list:true, skTitle:`${name} 연도별 기록`, pname:name, cols:yrCols(first.c.kind), pg, pages,
     rowsView: show.map(r => ({ id:r.id, cells:yrCells(r), own:r.own, leg:r.leg })),
     q:`${name} 선수의 연도별 기록입니다. 모두 ${rows.length}시즌, 가진 카드 ${rows.filter(r => r.own).length}장.${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''}`, back,
@@ -45,6 +45,7 @@ function yearsSkin(S){
     return `<tr class="${r.own ? 'own' : ''}${r.leg ? ' leg' : ''}"><td colspan="1">${o ? `<button type="button" class="yr-b" data-sk="opt" data-n="${o.n}" aria-label="${E(o.t)}">${E(r.cells[0])}</button>` : E(r.cells[0])}</td>${r.cells.slice(1).map((v, j) => `<td${j > 0 ? ' class="nm"' : ''}>${E(v)}</td>`).join('')}</tr>`; }).join('');
   const nav = S.pages > 1 ? `<div class="cl-pg dx-pg"><button type="button" class="pg-b" ${opt('prev') ? `data-sk="opt" data-n="${opt('prev').n}"` : 'disabled'} aria-label="앞 쪽">‹</button><span>${S.pg + 1} / ${S.pages}</span><button type="button" class="pg-b" ${opt('next') ? `data-sk="opt" data-n="${opt('next').n}"` : 'disabled'} aria-label="다음 쪽">›</button></div>` : '';
   const bk = opt('back');
+  if(!S.rowsView.length) return `<div class="yr-none panel"><b>이 선수의 연도별 기록이 없습니다</b><small>가상 유망주처럼 실제 기록이 없는 선수는 표가 비어 있습니다.</small></div>${bk ? `<div class="cl-act">${hubBtns([[bk, 'back', '돌아가기']], 1)}</div>` : ''}`;
   return `<div class="yr-wrap panel"><h3 class="yr-t">${E(S.pname || '')}</h3><table class="yr-tb">${cg}<thead>${head}</thead><tbody>${body}</tbody></table>
     <p class="yr-lg"><i class="yr-own" aria-hidden="true"></i>밝은 줄은 내가 가진 카드</p></div>${nav}${bk ? `<div class="cl-act">${hubBtns([[bk, 'back', '돌아가기']], 1)}</div>` : ''}`;
 }

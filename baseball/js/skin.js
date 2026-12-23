@@ -659,6 +659,8 @@ function menuOpts(S){
     return `<button type="button" class="card${S.hero ? ' hero-c m' + o.n : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri cont' : ''}" data-sk="opt" data-n="${o.n}"${hs ? ` aria-label="${esc(o.t)}"` : ''}>${ico}<span class="tx"><b>${hs ? `<span class="lf">${esc(o.t)}</span><span class="sh" aria-hidden="true">${esc(hs)}</span>` : esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
   });
   if(S.hero){ const i = want.findIndex(o => /이어하기/.test(o.t)); if(i > 0) cards.unshift(cards.splice(i, 1)[0]); }   // 이어 하기는 맨 앞 큰 단추
+  if(S.hero){ const tl = cards.map((c, k) => / cont"/.test(c) ? -1 : k).filter(k => k >= 0), r = tl.length % 3;   // 세로 3칸에서 마지막 줄이 한두 칸만 남으면 그 줄을 꽉 채움
+    if(r) tl.slice(-r).forEach(k => { cards[k] = cards[k].replace('class="card hero-c', `class="card ${r === 1 ? 'solo' : 'duo'} hero-c`); }); }
   cards = cards.join('');
   const many = want.length > 6 ? ' many' : '';
   const c1 = !S.hero && !teams && !setList && want.length <= 4 && want.some(o => (o.s || '').length > 14) ? ' c1' : '';   // 설명이 있는 짧은 메뉴는 한 줄에 하나씩 넓게

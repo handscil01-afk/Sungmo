@@ -1,0 +1,87 @@
+/* ===== 화면 다듬기 (12-23): 감독 화면(라이벌·기록과 칭호·구단주 목표), 처음 화면 남는 칸, 감독실 칸 수, 도감 보상 줄 간격, 연도별 기록 ===== */
+html.skin .pl-wrap{ display:flex; flex-direction:column; gap:8px; color:var(--ink, #151b28); }
+html.skin .pl-wrap .panel{ background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); border-radius:16px; box-shadow:0 2px 6px rgba(20,30,60,.08); }
+html.skin .pl-bar{ display:block; height:8px; border-radius:6px; background:var(--line, #dbe3f0); overflow:hidden; }
+html.skin .pl-bar > i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg, #2f7de0, #4fb3ff); }
+html.skin .pl-ci{ width:1.05em; height:1.05em; vertical-align:-.15em; margin-right:3px; }
+
+/* 라이벌: 두 팀 마주 보기 */
+html.skin .pl-vs{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; padding:14px 8px; background:linear-gradient(135deg, #eaf2ff, #fff 45%, #fff 55%, #ffecec) !important; }
+html.skin .pl-side{ display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+html.skin .pl-side > small{ font-size:.74rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-tm{ display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+html.skin .pl-tm b{ font-size:1rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .pl-tm .emb{ width:3.6rem; height:3.6rem; font-size:1.5rem; }
+html.skin .pl-mid{ display:flex; flex-direction:column; align-items:center; gap:2px; }
+html.skin .pl-mid em{ font-style:normal; font-weight:900; font-size:.82rem; letter-spacing:.12em; color:#fff; background:#e0414f; border-radius:8px; padding:1px 8px; }
+html.skin .pl-mid b{ display:flex; align-items:baseline; gap:4px; font-size:2rem; font-weight:900; line-height:1.05; font-variant-numeric:tabular-nums; }
+html.skin .pl-mid b .w{ color:#1f63c9; } html.skin .pl-mid b .l{ color:#c9303d; } html.skin .pl-mid b i{ font-style:normal; color:var(--ink2, #4a5568); font-size:1.4rem; }
+html.skin .pl-mid small{ font-size:.7rem; font-weight:800; color:var(--ink2, #4a5568); white-space:nowrap; }
+html.skin .pl-cap{ margin:-2px 0 0; text-align:center; font-size:.8rem; font-weight:700; color:var(--ink2, #4a5568); }
+html.skin .pl-rew{ display:flex; flex-direction:column; gap:6px; padding:10px 12px; }
+html.skin .pl-rew > small{ font-size:.76rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+html.skin .pl-chips span{ display:inline-flex; align-items:center; padding:5px 10px; border-radius:999px; background:#fff4d0; border:1px solid #f5c443; font-size:.84rem; font-weight:900; color:#6b4500; white-space:nowrap; }
+html.skin .pl-best, html.skin .pl-empty{ margin:0; padding:10px 12px; font-size:.88rem; font-weight:800; display:flex; flex-direction:column; gap:2px; }
+html.skin .pl-best small{ font-size:.72rem; color:var(--ink2, #4a5568); }
+
+/* 감독 기록과 칭호 */
+html.skin .pl-title{ display:flex; align-items:center; gap:12px; padding:12px; }
+html.skin .pl-lv{ flex:none; width:3.6rem; height:3.6rem; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(circle at 35% 30%, #ffe58a, #f0a500); color:#5a3500; font-size:1.5rem; font-weight:900; line-height:1; box-shadow:inset 0 -3px 0 rgba(0,0,0,.15); }
+html.skin .pl-lv small{ font-size:.6rem; font-weight:800; }
+html.skin .pl-tt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+html.skin .pl-tt > small{ font-size:.72rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-tt > b{ font-size:1.3rem; font-weight:900; line-height:1.1; }
+html.skin .pl-stats{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+html.skin .pl-stats span{ display:flex; flex-direction:column; align-items:center; gap:1px; padding:7px 4px; border-radius:12px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); min-width:0; }
+html.skin .pl-stats small{ font-size:.68rem; font-weight:800; color:var(--ink2, #4a5568); white-space:nowrap; }
+html.skin .pl-stats b{ font-size:.98rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .pl-lad{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; }
+html.skin .pl-lad li{ display:flex; flex-direction:column; align-items:center; padding:5px 2px; border-radius:10px; background:rgba(255,255,255,.6); border:1px dashed var(--line, #cfd9ea); color:var(--ink2, #4a5568); min-width:0; }
+html.skin .pl-lad b{ font-size:.74rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .pl-lad small{ font-size:.62rem; font-weight:700; }
+html.skin .pl-lad li.past{ background:#e3f4e8; border:1px solid #6cc18a; color:#1d5e33; }
+html.skin .pl-lad li.now{ background:#fff4d0; border:2px solid #f0a500; color:#5a3500; }
+html.skin .pl-rule{ margin:0; font-size:.68rem; font-weight:700; color:var(--ink2, #4a5568); text-align:center; line-height:1.35; }
+html.skin .pl-hist{ list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+html.skin .pl-hist li{ display:grid; grid-template-columns:3.2rem 2.6rem 1fr auto; align-items:center; gap:6px; padding:5px 10px; border-radius:10px; background:var(--card, #fff); border:1px solid var(--line, #cfd9ea); font-size:.78rem; font-weight:800; }
+html.skin .pl-hist li > *{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .pl-hist .ok{ color:#1d7a3e; } html.skin .pl-hist .no{ color:#b3261e; }
+
+/* 구단주 목표 */
+html.skin .pl-goal{ display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-color:#f0a500 !important; background:linear-gradient(180deg, #fff8e1, #fff) !important; }
+html.skin .pl-goal em{ align-self:flex-start; font-style:normal; font-size:.76rem; font-weight:900; color:#fff; background:#d97706; border-radius:8px; padding:2px 8px; }
+html.skin .pl-goal b{ font-size:1.15rem; font-weight:900; line-height:1.3; }
+html.skin .pl-goal small{ font-size:.78rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-small{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+html.skin .pl-small li{ display:flex; flex-direction:column; gap:1px; padding:8px 12px; border-radius:12px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); border-left:6px solid #2f7de0; }
+html.skin .pl-small b{ font-size:.9rem; font-weight:900; } html.skin .pl-small small{ font-size:.74rem; font-weight:700; color:var(--ink2, #4a5568); }
+
+html.skin .sk-body.f3 .pl-stats b, html.skin[data-fs="3"] .pl-stats b{ font-size:.86rem; }
+html[data-fs="3"].skin .pl-lad b{ font-size:.66rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .pl-mid b{ font-size:1.7rem; }
+html[data-fs="3"].skin .pl-hist li{ grid-template-columns:2.9rem 2.3rem 1fr auto; font-size:.72rem; }
+
+/* 감독실 단추: 4개면 2×2, 5개면 3+2 (한 칸만 남지 않게) */
+html.skin .hb.lgbtns.n4{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+html.skin .hb.lgbtns.n5{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+html.skin .hb.lgbtns.n5 > *{ grid-column:span 2; }
+html.skin .hb.lgbtns.n5 > :nth-child(n+4){ grid-column:span 3; }
+
+/* 처음 화면: 마지막 줄에 칸이 하나나 둘만 남으면 그 줄을 꽉 채움 (세로 화면) */
+@media (orientation:portrait){
+  html.skin.sk-menu .cards.home{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont){ grid-column:span 2; }
+  html.skin.sk-menu .cards.home .card.hero-c.duo{ grid-column:span 3; }
+  html.skin.sk-menu .cards.home .card.hero-c.solo{ grid-column:1 / -1; flex-direction:row; gap:12px; padding:.55rem .9rem; }
+  html.skin.sk-menu .cards.home .card.hero-c.solo .tx{ width:auto; flex:0 1 auto; }
+  html.skin.sk-menu .cards.home .card.hero-c.solo .mico, html.skin.sk-menu .cards.home .card.hero-c.solo .gico{ width:3rem; height:3rem; }
+}
+
+/* 도감 보상: 줄이 적을 때 사이가 벌어지지 않게 */
+html.skin .dx-rws{ grid-auto-rows:minmax(0, 4rem); }
+
+/* 연도별 기록: 구단 배경, 기록이 없을 때 안내 카드 */
+html.skin.sk-menu[data-skind="cl-years"] body{ background:#0d1436 url(../img/bg-club.webp) center top / cover no-repeat fixed; }
+html.skin .yr-none{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:22px 16px; text-align:center; }
+html.skin .yr-none b{ font-size:1.05rem; font-weight:900; } html.skin .yr-none small{ font-size:.8rem; font-weight:700; color:var(--ink2, #4a5568); }

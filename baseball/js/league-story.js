@@ -407,13 +407,13 @@ function lgGoalView(){
   const L = LG(), S = lgS(L), g = lgGoalOf(S), r = myRank(L), T = L.teams[L.my], st = S.st;
   const say = g ? [`${L.season}시즌 구단주 목표(${g.name}): ${g.big.text}.`, `지금 정규 시즌 ${r.rank}위, ${T.w}승 ${T.l}패.`, ...g.small.map(k => `작은 목표: ${lgSmallText(S, k)}. ${{ ls:`지금까지 최장 ${st.ls}연패`, ws:`지금까지 최장 ${st.ws}연승`, rival:`라이벌 전적 ${S.rival.w}승 ${S.rival.l}패`, ans:`답한 일 ${st.ans}번`, fans:`지금 팬 인기 ${Math.round(S.fans)}`, home:`홈 ${st.hw}승 ${st.hl}패` }[k]}.`),
     `보상: 신임 +${g.trust}, 연봉 총액 상한 +${g.cap}억 원, 코인 ${g.coin}개 (시즌 끝에 평가).`] : ['이번 시즌은 구단주 목표를 고르지 않았습니다.'];
-  return { q:'구단주 목표입니다.', say, back: v => go(lgOffice, v), opts:[{ n:9, t:'돌아가기', act: v => go(lgOffice, v) }] };
+  return { kind:'lg-goal', skTitle:'구단주 목표', q:'구단주 목표입니다.', say, back: v => go(lgOffice, v), opts:[{ n:9, t:'돌아가기', act: v => go(lgOffice, v) }] };
 }
 function lgRivalScreen(){
   const L = LG(), S = lgS(L), rv = S.rival, st = standings(L), x = st.find(y => y.T.key === rv.key);
   const say = [`이번 시즌 라이벌은 ${teamName(rv.key)}입니다. 전력이 비슷한 팀입니다.`, `이번 시즌 맞대결 ${rv.w}승 ${rv.l}패${rv.d ? ` ${rv.d}무` : ''}. 그 팀은 지금 ${x.rank}위.`,
     '시즌이 끝날 때 맞대결에서 이기는 경기가 더 많으면 코인 100개와 신임 +1, 팬 인기 보너스를 받습니다.', ...(S.best && S.best.rival ? [`가장 좋았던 라이벌전: ${S.best.day}일째 ${S.best.my} 대 ${S.best.ot} 승리.`] : [])];
-  return { q:'라이벌입니다.', say, back: v => go(lgOffice, v), opts:[{ n:9, t:'돌아가기', act: v => go(lgOffice, v) }] };
+  return { kind:'lg-rival', skTitle:'라이벌', q:'라이벌입니다.', say, back: v => go(lgOffice, v), opts:[{ n:9, t:'돌아가기', act: v => go(lgOffice, v) }] };
 }
 function lgRecapScreen(again){
   const L = LG(), S = lgS(L), R = S.recap; if(!R) return lgOffice();
@@ -441,7 +441,7 @@ function lgCareerScreen(){
     `구단주 신임 지금 ${Math.round(S.trust)}, 가장 높았을 때 ${Math.round(t.trustMax)}. 마지막 기회를 받은 일 ${t.crises}번.`,
     '칭호: ' + LG_TITLES.map((n, i) => `${i + 1}단계 ${n}(${LG_TITLE_AT[i]}점)${i === tt.i ? ' 지금' : ''}`).join(', ') + '.', '감독 점수 = 시즌 3점, 우승 12점, 포스트시즌 4점, 목표 달성 3점, 승이 패보다 많은 수 8당 1점.',
     ...S.hist.slice(-6).reverse().map(h => `${h.season}시즌: ${h.rank}위, ${h.goal} 목표 ${h.ok ? '달성' : '실패'}, 신임 ${Math.round(h.trust)}.`)];
-  return { q:'감독 기록과 칭호입니다.', say, back: v => go(lgOffice, v), opts:[{ n:9, t:'돌아가기', act: v => go(lgOffice, v) }] };
+  return { kind:'lg-car', skTitle:'감독 기록과 칭호', q:'감독 기록과 칭호입니다.', say, back: v => go(lgOffice, v), opts:[{ n:9, t:'돌아가기', act: v => go(lgOffice, v) }] };
 }
 
 /* ---------- 화면 보며 하기 그림 ---------- */
@@ -462,7 +462,7 @@ function lgGmSkin(S0){
   const g = lgGoalOf(S), rv = S.rival, tt = lgTitleOf(S);
   const tile = (key, ico, lab, sub) => { const o = (S0.opts || []).find(x => x.key === key && !x.hide); return o ? `<button type="button" class="hb-b lgb" data-sk="opt" data-n="${o.n}">${typeof hubIco === 'function' ? hubIco(ico) : ''}<b>${esc(lab)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}${o.unread ? `<em class="lgdot" aria-label="${o.unread}개">${o.unread}</em>` : ''}</button>` : ''; };
   return `${lgMeterHTML(S)}<div class="lgc"><span><small>구단주 목표</small><b>${esc(g ? g.big.text : '아직 고르지 않음')}</b></span><span><small>라이벌</small><b>${rv ? esc(teamName(rv.key)) + ` ${rv.w}승 ${rv.l}패` : '-'}</b></span><span><small>감독 칭호</small><b>${esc(tt.name)}</b></span></div>
-    <div class="hb c3 lgbtns">${tile('gm-ev', 'chat', '답할 일', S.ev.pend.length ? `${S.ev.pend.length}개` : '없음')}${tile('gm-goal', 'me', '구단주 목표')}${tile('gm-rival', 'rec', '라이벌')}${tile('gm-recap', 'champ', '시즌 결산')}${tile('gm-rec', 'career', '기록과 칭호')}</div>`;
+    <div class="hb c3 lgbtns n${(S0.opts || []).filter(o => !o.hide && o.n !== 9).length}">${tile('gm-ev', 'chat', '답할 일', S.ev.pend.length ? `${S.ev.pend.length}개` : '없음')}${tile('gm-goal', 'me', '구단주 목표')}${tile('gm-rival', 'rec', '라이벌')}${tile('gm-recap', 'champ', '시즌 결산')}${tile('gm-rec', 'career', '기록과 칭호')}</div>`;
 }
 function lgRecapSkin(S0){
   const R = S0.R; if(!R) return null; const L = LG();
