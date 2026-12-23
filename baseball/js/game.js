@@ -204,8 +204,8 @@ function myRunBase(){
 function runnerScreen(){
   const k = myRunBase(), T = G.teams[G.focusTeam], R = T.bat[G.bases[k]];
   const later = v => { G.runAsk = `${G.pa}-${k}`; gameNext(v, { lines:[{ s:'이번 타석은 그대로 베이스에 있습니다.', k:'c' }], fx:[] }); };
-  return { board:true, q:`${k + 1}루 주자로 나가 있습니다. ${k + 2}루로 뛸까요? 스피드 ${R.spd}, ${G.outs}아웃, ${countText(G)}.`, opts:[
-    { n:1, t:`${k + 2}루 도루`, s:`내 발로 ${k + 2}루를 노립니다. 실패하면 아웃입니다. 타석은 그대로 이어집니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
+  return { board:true, q:`${k + 1}루 주자입니다. ${k + 2}루로 뛸까요?`, opts:[
+    { n:1, t:`${k + 2}루 도루`, s:`스피드 ${R.spd}, ${G.outs}아웃. 실패하면 아웃이고, 타석은 그대로 이어집니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
     { n:2, t:'그대로 있기', s:'이번 타석 동안은 다시 묻지 않습니다.', act: later },
   ] };
 }
