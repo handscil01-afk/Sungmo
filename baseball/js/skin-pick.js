@@ -72,14 +72,21 @@ function pkTalk(want){
   const ph = want.filter(o => !o.s && /[!.?]$/.test(o.t)), rest = want.filter(o => !ph.includes(o));
   return `<div class="pk-bub">${ph.map(o => `<button type="button" class="pk-b" data-sk="opt" data-n="${o.n}">${esc(o.t)}</button>`).join('')}</div>${pkTiles(rest, true)}`;
 }
+// 타일에 보일 짧은 이름 (단추 읽는 이름은 aria-label로 원래 글 그대로)
+const PICK_SHORT = { '화면 낭독기, 점자, 키보드':'낭독기·점자', '온라인 대전, 채팅, 음성':'온라인 대전', '온라인 대전 팀 고르기와 순위표':'팀·순위표', '내 구단과 선수 뽑기':'선수 뽑기',
+  '결과를 바꾸는 것들':'결과 요인', '투수가 되었을 때':'투수일 때', '타자가 되었을 때':'타자일 때', '지난번 설정으로 바로 시작':'지난번 설정으로 시작' };
+function pkName(t){ const m = /^(.+?)\s*\((.+)\)$/.exec(t); return m ? [PICK_SHORT[m[1]] || m[1], m[2]] : [PICK_SHORT[t] || t, '']; }
+const pkDesc = s => (s || '').replace(/\s*\([^)]*\)/g, '').split(/(?<=다\.)\s/)[0];   // 첫 문장만, 괄호 풀이는 뺌
 // 그림 타일: 2개는 나란히 큰 타일, 3개는 설명이 길면 큰 것 하나 + 둘, 4개는 2×2, 그 이상은 3열 작은 타일
 function pkTiles(want, sub){
   const main = want.filter(o => !PICK_BACK.test(o.t)), back = want.filter(o => PICK_BACK.test(o.t));
-  const n = main.length, long = main.some(o => (o.s || '').length > 40);
+  const qi = main.findIndex(o => /^지난번 설정/.test(o.t)); if(qi > 0) main.unshift(main.splice(qi, 1)[0]);
+  const n = main.length - (qi >= 0 ? 1 : 0), long = main.some(o => (o.s || '').length > 40);
   const lay = n === 1 ? 'pk1' : n === 2 ? 'pk2' : n === 3 ? (long ? 'pk3w' : 'pk3') : n === 4 ? 'pk4' : 'pkm';
-  const tile = (o, i) => { const ic = pickIco(o.t) || (typeof txtPic === 'function' && txtPic(o.t)) || '';
-    return pkBtn(o, `pk-t${(lay === 'pk3w' && i === 0) || lay === 'pk1' ? ' w' : ''}`, `${ic}<span class="tx"><b>${esc(o.t)}</b>${o.s && lay !== 'pkm' ? `<small>${esc(o.s)}</small>` : ''}</span>`); };
-  return `<div class="pk-tiles ${lay}${sub ? ' sub' : ''}">${main.map(tile).join('')}</div>${pkBack(back)}`;
+  const tile = (o, i) => { const ic = pickIco(o.t) || (typeof txtPic === 'function' && txtPic(o.t)) || '', [nm, tag] = pkName(o.t);
+    const wide = (lay === 'pk3w' && i === 0) || lay === 'pk1' || (/^지난번 설정/.test(o.t));
+    return pkBtn(o, `pk-t${wide ? ' w' : ''}${/^지난번 설정/.test(o.t) ? ' pri' : ''}`, `${ic}<span class="tx"><b>${esc(nm)}</b>${tag ? `<em class="pk-tag">${esc(tag)}</em>` : ''}${o.s && lay !== 'pkm' ? `<small>${esc(wide ? o.s : pkDesc(o.s))}</small>` : ''}</span>`, '').replace('<button ', `<button aria-label="${esc(o.t + (o.s ? ', ' + o.s : ''))}" `); };
+  return `<div class="pk-tiles ${lay}${sub ? ' sub' : ''}">${main.map((o, i) => tile(o, i - (qi >= 0 ? 1 : 0))).join('')}</div>${pkBack(back)}`;
 }
 function pickOpts(S, want){
   if(S.hero || S.list || S.onTab) return null;

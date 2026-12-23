@@ -5,7 +5,12 @@
 html.skin .pk-tiles{ display:grid; gap:var(--g2, 10px); grid-template-columns:repeat(2, minmax(0, 1fr)); }
 html.skin .pk-tiles.pk3, html.skin .pk-tiles.pkm{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
 html.skin .pk-tiles .card.pk-t{ flex-direction:column; align-items:center; justify-content:flex-start; text-align:center; gap:6px; min-height:0; padding:.8rem .55rem .75rem; }
-html.skin .pk-tiles .card.pk-t .tx{ justify-items:center; gap:3px; }
+html.skin .pk-tiles .card.pk-t .tx{ justify-items:center; align-content:start; gap:3px; flex:none; width:100%; }
+html.skin .pk-tiles .card.pk-t b{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .pk-tag{ font-style:normal; font-size:.7rem; font-weight:800; padding:.1rem .5rem; border-radius:999px; background:var(--cd-soft, rgba(255,255,255,.2)); color:var(--cd-acc, #fff); }
+html.skin .pk-tiles .card.pk-t small{ display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:3; overflow:hidden; }
+html.skin .pk-tiles .card.pk-t.w small{ -webkit-line-clamp:2; }
+html.skin .pk-tiles .card.pk-t.w .tx{ flex:1; width:auto; }
 html.skin .pk-tiles .card.pk-t b{ font-size:1.02rem; line-height:1.2; word-break:keep-all; }
 html.skin .pk-tiles .card.pk-t small{ font-size:.74rem; line-height:1.35; word-break:keep-all; }
 html.skin .pk-tiles .card.pk-t .gico, html.skin .pk-tiles .card.pk-t .pk-img{ width:3.6rem; height:3.6rem; border-radius:16px; }
@@ -26,7 +31,7 @@ html.skin .pk-tiles.pkm{ gap:8px; }
 html.skin .pk-tiles.pkm .card.pk-t{ padding:.6rem .3rem .55rem; gap:5px; }
 html.skin .pk-tiles.pkm .card.pk-t .gico, html.skin .pk-tiles.pkm .card.pk-t .pk-img{ width:2.7rem; height:2.7rem; border-radius:12px; }
 html.skin .pk-tiles.pkm .card.pk-t .gico svg{ width:1.55rem; height:1.55rem; }
-html.skin .pk-tiles.pkm .card.pk-t b{ font-size:.82rem; }
+html.skin .pk-tiles.pkm .card.pk-t b{ font-size:.84rem; }
 html.skin .pk-tiles.sub{ margin-top:10px; }
 
 /* 아래 작은 단추(돌아가기·나가기) */
