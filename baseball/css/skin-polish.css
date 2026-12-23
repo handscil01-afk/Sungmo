@@ -350,3 +350,8 @@ html[data-fs="3"].skin .cl-wtop{ padding:5px 8px; } html[data-fs="3"].skin .cl-w
 html[data-fs="3"].skin .cl-wtop .cl-wslot{ width:2rem; } html[data-fs="3"].skin .cl-want .cl-wslot{ width:1.9rem; }
 html[data-fs="3"].skin .wt-find input{ padding:5px 10px; font-size:.8rem; } html[data-fs="3"].skin .wt-find button{ font-size:.8rem; padding:0 10px; }
 html[data-fs="3"].skin .cl-want .cl-wtx small{ display:none; }
+html.skin .cl-want .cl-wtx small{ display:none; }
+html.skin .cl-want .cl-wtx b::after{ content:' (두 배)'; font-weight:700; font-size:.72em; opacity:.8; }
+html.skin .cl-want .cl-wslot{ width:1.9rem; }
+html.skin .cl-want .cl-wslot:not(.on){ aspect-ratio:1 / 1.15; }
+html.skin .cl-want .cl-wslot .clc-nm{ font-size:.5rem; } html.skin .cl-want .cl-wslot .clc-ovr, html.skin .cl-want .cl-wslot .clc-tr, html.skin .cl-want .cl-wslot .clc-rib, html.skin .cl-want .cl-wslot .clc-legm{ display:none; }
