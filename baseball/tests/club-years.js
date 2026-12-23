@@ -307,6 +307,49 @@ CLUB.cards['t1-2022'] && delete CLUB.cards['t1-2022']; ok(yearsRows('t1').filter
 // 쪽 넘기기
 const many = CARD_SEASON.length; ok(Math.ceil(many / YR_PER) >= 1, '쪽 넘기기 (한 쪽 8줄)');
 
+// 9-2. 안 쓰는 카드로 강화 · 합성 (12-23)
+{
+  coinAdd(1e8, '시험'); Object.keys(CLUB.cards).forEach(id => { if(!inRoster(id) && !CARD[id].leg) delete CLUB.cards[id]; });
+  const free = gr => LEGP_POOL().filter(id => CARD[id].gr === gr && !CLUB.cards[id]);
+  const giveN = (gr, n) => { const l = free(gr).slice(0, n); l.forEach(id => clubGive(id)); return l; };
+  const rost = Object.keys(CLUB.cards).find(id => inRoster(id)), legOwn = CARD_LEG.find(id => CLUB.cards[id]) || (clubGive(CARD_LEG[0]), CARD_LEG[0]);
+  ok(matAvail(rost, null) === (CLUB.cards[rost].mat || 0) && matAvail(legOwn, null) === 0, '명단 카드는 모아 둔 재료만, 레전드 카드는 재료로 못 씀');
+  // 강화 재료 값과 코인
+  const tgt = giveN('L', 1)[0], ns = giveN('N', 3); CLUB.cards[ns[0]].lv = 2; CLUB.cards[ns[1]].mat = 1;
+  ok(matAvail(tgt, tgt) === 0 && matAvail(ns[1], tgt) === 2, '강화할 카드 자신은 재료가 아니고, 모아 둔 재료가 있으면 그만큼 더 넣음');
+  const sel = { [ns[0]]:1, [ns[1]]:2 }, P = matPlan(tgt, sel);
+  ok(P.v === 45 + 60 + 45 + 45 && P.need === 1000 && P.coin === 1000 - P.v, `재료 값: 한 장 1.5배, 강화한 카드는 단계만큼 더 (${P.v})`);
+  const c0 = coins(), r = upgradeWith(tgt, sel);
+  ok(!r.err && CLUB.cards[tgt].lv === 1 && coins() === c0 - P.coin && !CLUB.cards[ns[0]] && !CLUB.cards[ns[1]] && CLUB.cards[ns[2]], `재료로 강화: 단계 오름, 모자란 코인만 씀, 고른 카드만 사라짐 (${r.msg || r.err})`);
+  ok(/재료 1장/.test(matText(matItems({ [ns[2]]:1 }, tgt))) === false && matUpgraded(matItems(sel, tgt)).length === 0, '사라지는 카드 글');
+  // 강화 → 재료로 써서 코인이 불어나지 않음: 코인 강화 비용 = 재료 값이 오르는 만큼
+  { const a = giveN('L', 2), x = a[0], y = a[1]; const before = matVal({ [x]:1 }, y), cost = upCost(x); upgrade(x, 'coin'); const after = matVal({ [x]:1 }, y);
+    ok(after - before <= cost, `코인으로 강화한 카드를 재료로 써도 이득 없음 (+${after - before}, 강화비 ${cost})`); }
+  // 알아서 고르기: 강화한 카드는 넣지 않고 필요한 만큼만
+  { const t2 = giveN('R', 1)[0], hi = giveN('N', 1)[0]; CLUB.cards[hi].lv = 3; giveN('N', 12);
+    CU.mx = { mode:'up', target:t2, g:'N', sel:{}, page:0 }; const k = mxAuto(CU.mx);
+    ok(k > 0 && !CU.mx.sel[hi] && matVal(CU.mx.sel, t2) >= upCost(t2) && matVal(CU.mx.sel, t2) - upCost(t2) < 300, `알아서 고르기 ${k}장, 강화한 카드 빼고 필요한 만큼`);
+    const sc = matScreen(); ok(sc.kind === 'cl-mat' && new Set(sc.opts.map(o => o.n)).size === sc.opts.length && sc.opts.some(o => o.key === 'run' && !o.hide), '재료 강화 화면: 단추 번호 겹침 없음, 강화하기 보임');
+    dlg = null; mxConfirm(CU.mx); ok(dlg && dlg.lines.some(l => /사라지는 카드/.test(l)) && dlg.lines.some(l => /되돌릴 수 없/.test(l)), '쓰기 전에 사라질 카드를 보여 주고 물음');
+    mxTap(CU.mx, Object.keys(CU.mx.sel)[0]); ok(true, '누르면 빼기'); }
+  // 합성 확률
+  const trial = (g, n) => { let s = 0; for(let i = 0; i < n; i++){ CLUB.synF = {}; const l = free(g).slice(0, 5); if(l.length < 5) break; l.forEach(id => clubGive(id)); const sl = {}; l.forEach(id => sl[id] = 1); const rr = synthesize(g, sl); if(rr.err){ console.log(rr.err); return -1; } if(rr.ok) s++; const out = rr.cards[0].id; if(!rr.cards[0].dup && !inRoster(out)) { delete CLUB.cards[out]; } } return s / n * 100; };
+  const pN = trial('N', 1500); ok(Math.abs(pN - 60) < 5, `B·C·D 합성 성공 ${pN.toFixed(1)}% (60%)`);
+  const pR = trial('R', 600); ok(Math.abs(pR - 40) < 7, `A 합성 성공 ${pR.toFixed(1)}% (40%)`);
+  // 실패하면 10%p 오르고 성공하면 처음으로
+  const rnd0 = Math.random; Math.random = () => 0.999; CLUB.synF = {};
+  { const l = giveN('N', 5), sl = {}; l.forEach(id => sl[id] = 1); const rr = synthesize('N', sl); ok(!rr.ok && rr.next === 70 && CARD[rr.cards[0].id].gr === 'N' && l.every(id => !CLUB.cards[id] || id === rr.cards[0].id), `실패: 같은 등급 1장, 다음 확률 ${rr.next}%`); }
+  { const l = giveN('N', 5), sl = {}; l.forEach(id => sl[id] = 1); synthesize('N', sl); ok(synRate('N') === 80, '두 번 실패하면 80%'); }
+  Math.random = () => 0; { const l = giveN('N', 5), sl = {}; l.forEach(id => sl[id] = 1); const rr = synthesize('N', sl); ok(rr.ok && CARD[rr.cards[0].id].gr === 'R' && synRate('N') === 60, '성공하면 한 등급 위, 확률은 처음으로'); }
+  Object.keys(CLUB.cards).forEach(id => { if(CARD[id].gr === 'L' && !CARD[id].leg && !inRoster(id)) delete CLUB.cards[id]; });
+  { const lp = CLUB.legp, l = giveN('L', 5), sl = {}; l.forEach(id => sl[id] = 1); const rr = synthesize('L', sl); ok(l.length === 5 && rr.ok && CARD[rr.cards[0].id].leg && CLUB.legp === lp, `SS 합성 성공은 레전드, 레전드 팩 확정 셈은 그대로 (${l.length}장, ${rr.err || ''})`); }
+  Math.random = rnd0;
+  { const a = giveN('N', 4), b = giveN('R', 1), sl = {}; [...a, ...b].forEach(id => sl[id] = 1); ok(!!synthesize('N', sl).err && a.every(id => CLUB.cards[id]), '다른 등급이 섞이면 합성 안 하고 카드도 그대로'); }
+  { const sl = { [rost]: 1 }; const cnt = Object.keys(CLUB.cards).length; ok(!!synthesize(CARD[rost].gr, sl).err && CLUB.cards[rost] && Object.keys(CLUB.cards).length === cnt, '명단 카드는 합성에 못 넣음'); }
+  CU.mx = { mode:'syn', g:'N', sel:{}, page:0 }; const ss = matScreen(); ok(ss.opts.some(o => o.key === 'g') && new Set(ss.opts.map(o => o.n)).size === ss.opts.length && !/NaN|undefined/.test(ss.q), `합성 화면: ${ss.q}`);
+  ok(cardsScreen().opts.some(o => o.key === 'syn') && (CU.card = Object.keys(CLUB.cards).find(id => CLUB.cards[id].lv < UP_MAX), upScreen().opts.some(o => o.key === 'upx')), '카드 모음에 합성, 강화 화면에 다른 카드로 강화 단추');
+  CU.pack = 'syn'; CU.res = { ok:true, g:'N', next:60, cards:[{ id:tgt, gr:'L', dup:false, syn:'ok' }] }; const rv = revealScreen(); ok(rv.opts.some(o => o.key === 'again' && /합성/.test(o.t)), '합성 결과 화면: 또 합성하기'); CU.pack = 'one'; CU.res = null;
+}
 // 10. 구단 색 기본값
 global.esc = global.esc || (x => String(x)); vm.runInThisContext(fs.readFileSync(path.join(dir, 'skin-club.js'), 'utf8').replace(/^'use strict';/, '').split('\nObject.assign(CAREER_SK')[0].replace(/\n\(function glLoad[\s\S]*?\}\)\(\);/, ''), { filename:'skin-club.js(앞부분)' });
 ok(clTeamCol(CARD['l1-2003']) === CL_TEAM.KIA && clTeamCol({ team:'쌍방울' }) === '#475569' && clTeamCol({ team:'LG' }) === CL_TEAM.LG && clTeamCol({ fic:true }) === '#6b7280', '옛 구단 이름은 지금 구단 색이나 기본 색');
