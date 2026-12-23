@@ -566,3 +566,10 @@ html.skin .sk-body.k-cl-draw .cl-packs, html.skin .sk-body.k-cl-draw .cl-xp{ min
 }
 html.skin .cl-flipbox{ width:min(280px, 68vw, calc((100dvh - 270px) / 1.9)); }
 html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, calc((100dvh - 340px) / 1.95)); }
+html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, max(190px, calc((100dvh - 270px) / 1.9))); }
+@media (max-width:520px){
+  html.skin .sk-body.k-cl-card .cl-tools{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+  html.skin .sk-body.k-cl-card .cl-tools .cl-tb{ min-width:0; justify-content:center; }
+  html.skin .sk-body.k-cl-card .cl-tools .cl-tb b, html.skin .sk-body.k-cl-card .cl-tools .cl-tb small{ white-space:nowrap; }
+}
+@media (max-width:360px){ html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .gico{ display:none; } html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .cl-tb{ padding:5px 4px; } }
