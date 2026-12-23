@@ -215,6 +215,8 @@ function newGame(o){
   // 리그 경기는 리그의 선수 명단(rosters)을 그대로 씀
   G.teams = [0, 1].map(i => o.rosters && o.rosters[i] ? rosterTeam(G, o.rosters[i]) : makeTeam(G, o.teams[i], G.ctrl[i] === 'cpu' && G.ctrl[1 - i] !== 'cpu' ? cpuBias : 0));   // 온라인 키운 팀은 한쪽만 명단일 수 있음
   G.leader = -1;
+  // 도전의 탑: 지고 시작하는 층은 1회 점수를 미리 넣어 둠 (o.head = [원정 팀, 홈 팀] 미리 얻은 점수)
+  if(o.head) o.head.forEach((n, i) => { if(n > 0){ G.teams[i].R[0] = n; emit(G, `${ga(G.teams[i].short)} 1회에 미리 ${n}점을 얻고 시작합니다.`, 'i'); } });
   if(o.rev != null) G.teams.forEach(T => { T.rev = o.rev; });   // 비디오 판독 기회 (설정)
   // 홈 팀 구장: 담장·잔디·바람이 결과를 바꿈
   G.park = parkInfo(o.teams[1]);

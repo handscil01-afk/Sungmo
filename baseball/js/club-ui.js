@@ -60,7 +60,7 @@ function firstPackScreen(){
 }
 // 구단 첫 화면에 더하는 메뉴 (파일이 없으면 저절로 빠짐). s: 지금 상태 한 줄, dot: 받을 것·할 것이 있으면 참
 const CLUB_ADD = [
-  { n:21, key:'tower', t:'도전의 탑', scr:() => typeof towerScreen === 'function' && towerScreen, s:() => typeof towerSub === 'function' ? towerSub() : '', dot:() => false },
+  { n:21, key:'tower', t:'도전의 탑', scr:() => typeof towerScreen === 'function' && towerScreen, s:() => typeof towerSub === 'function' ? towerSub() : '', dot:() => typeof towerDot === 'function' && towerDot() },
   { n:22, key:'quest', t:'임무', scr:() => typeof questScreen === 'function' && questScreen, s:() => typeof questSub === 'function' ? questSub() : '', dot:() => typeof questDot === 'function' && questDot() },
   { n:23, key:'dex', t:'카드 도감', scr:() => typeof dexScreen === 'function' && dexScreen, s:() => typeof dexSub === 'function' ? dexSub() : '', dot:() => typeof dexDot === 'function' && dexDot() },
   { n:24, key:'town', t:'구단 키우기', scr:() => typeof townScreen === 'function' && townScreen, s:() => typeof townSub === 'function' ? townSub() : '', dot:() => typeof townDot === 'function' && townDot() },
