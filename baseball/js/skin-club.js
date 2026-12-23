@@ -239,7 +239,7 @@ function clDupSkin(S){
     <div class="cl-dcard">${clCardHTML(id, { big:true })}</div>
     <div class="cl-dside"><p class="cl-dq"><b>같은 카드가 나왔습니다</b>${n > 1 ? `<small>남은 같은 카드 ${n}장</small>` : ''}</p>
       <div class="cl-dact">${big(op(1), hubIco('enh'), '강화 재료로', `재료 ${o.mat || 0}개 · 강화 ${o.lv || 0}단계`, 'k')}${big(op(2), coinI, '코인으로', `${GRADE[c.gr].dupe}코인 받기`, 'c')}</div>
-      ${op(3) || op(4) ? `<div class="cl-dall">${sm(op(3), hubIco('enh'), `${n}장 모두 재료로`)}${sm(op(4), coinI, `${n}장 모두 ${allCoin}코인`)}</div>` : ''}</div></div>`;
+      ${op(3) || op(4) ? `<div class="cl-dall">${sm(op(3), hubIco('enh'), `모두 재료로`)}${sm(op(4), coinI, `모두 ${allCoin}코인`)}</div>` : ''}</div></div>`;
 }
 function clFirstSkin(S){
   const left = CLUB ? CLUB.free || 0 : 0, used = FREE_PACKS - left, op = clOpt(S, 'open');
