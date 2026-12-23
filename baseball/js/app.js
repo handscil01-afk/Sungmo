@@ -563,6 +563,7 @@ voiceUI();
     Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG());
     const L = LG(), id = (q.match(/[?&]id=(\w+)/) || [])[1], i = +((q.match(/[?&]i=(\d+)/) || [])[1] || 0);
     const x = id ? SX_CFG.list.find(y => y.id === id) : SX_CFG.list[i % SX_CFG.list.length]; if(!x) return;
+    if(/[?&]home=1/.test(q)){ go(careerHome, 'click'); return; }   // home=1: 같은 시험 선수로 육성 첫 화면
     const sc = SX_scene(L, x); go(() => sgScreen(L, { t:'sgx', id:x.id }, sc), 'click');
   } catch(e){ console.error(e); } }, 600));
   // scr=fx&g=L|E|R(&k=p|b): 그 등급 카드 1장을 뽑은 것처럼 등장 장면을 바로 띄움 (투수는 영상 장면)
