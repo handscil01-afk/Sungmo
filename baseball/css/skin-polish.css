@@ -197,3 +197,5 @@ html.skin .rv-card.leg .rv-cen{ display:flex; flex-direction:column; align-items
 /* 레전드는 등급 글자 그림이 없으므로 글자(불멸·전설·명예)를 그대로 보여 줌 */
 html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
 html.skin.gl-img .rv-card.leg .rv-ltr{ display:block !important; }
+html.skin .rv-rib{ opacity:0; transform:translateY(12px); transition:opacity .35s, transform .35s; }
+html.skin .rv-card.p-name .rv-rib{ opacity:1; transform:none; }
