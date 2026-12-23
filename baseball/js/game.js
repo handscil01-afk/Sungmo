@@ -111,6 +111,7 @@ function suspenseMs(fx){
 function gameNext(via, res){
   // 감독 모드: 묻지 않는 타석은 바로 진행하고 결과를 모음 (온라인 손님은 방장이 계산)
   if(G.mode === 'manager' && !(NET.on && NET.role === 'guest')) res = mgrAuto(res);
+  if(G.scene && typeof sceneJudge === 'function') res = sceneJudge(res);   // 상황 도전: 목표가 정해지면 그 자리에서 끝 (scene.js)
   if(typeof wxTick === 'function') res = wxTick(G, res);   // 날씨: 처음이면 정하고, 비가 오면 우천 중단·재개·강우 콜드게임 (weather.js)
   if(res){ const willSkip = !!(G.focus && !G.review && !needs(batIdx(G)) && !needs(1 - batIdx(G)));   // 육성: 이 결과 뒤 바로 다음 내 차례까지 건너뜀
     if(res.skip && typeof castSkip === 'function'){ const e = castSkip(); if(e){ UI.castLock = e * 1000; UI.castNow = true; } }
@@ -739,6 +740,7 @@ function stopAutoPlay(say){
 /* ---------- 경기 끝 ---------- */
 function endScreen(){
   const o = GS.opts;
+  if(G.scene && typeof sceneEnd === 'function') return sceneEnd();   // 상황 도전 끝 화면 (scene.js)
   if(G.career) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'육성 화면으로', act: v => { G = null; go(careerHome, v); } },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
