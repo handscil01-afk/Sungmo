@@ -274,7 +274,8 @@ const WHO = { gm:['cr-people5', 0, '단장'], fan:['cr-people5', 1, '팬'], agen
   doyun:['cr-people3', 4, '입단 동기'], senior:['cr-people3', 5, '선배'], junho:['cr-people3', 6, '어린이 팬'], rookie:['cr-people3', 7, '신인 후배'],
   dad:['cr-people4', 0, '아버지'], anchor:['cr-people4', 1, '방송 아나운서'], pd:['cr-people4', 2, '예능 PD'], mental:['cr-people4', 3, '심리 상담 코치'],
   hurtmate:['cr-people4', 4, '부상 동료'], rivalp:['cr-people4', 5, '라이벌 선수'], kid1:['cr-kids', 0, '우리 아이'], kid2:['cr-kids', 1, '우리 아이'],
-  kidfan:['cr-people6', 0, '어린이 팬'] };
+  kidfan:['cr-people6', 0, '어린이 팬'],
+  keeper:['cr-people6', 4, '구장 관리인'], snack:['cr-people6', 5, '분식집 사장님'], analyst:['cr-people6', 1, '데이터 분석원'], junior:['cr-people4', 7, '모교 후배'] };
 const HERO_ROW = { sky:0, chae:1, jiyu:2, seo:3 };
 const SHEET_AR = { 'cr-people5':'47 / 60', 'cr-people3':'156 / 240', 'cr-people4':'156 / 240', 'cr-kids':'60 / 76', 'cr-people6':'47 / 60', 'cr-heroes2':'188 / 240' };
 /* ---------- 은퇴: 선수 생활 카드 (career-end.js retireCard) ---------- */
@@ -358,7 +359,7 @@ function talkChar(S, L, col){
 const VN_CHIP = /\([^()]*(?:[+-]\d|호감도)[^()]*\)|인기 \d+(?: (?:올랐|내렸)습니다)?\.|컨디션 [가-힣 ]+\.|능력 포인트 \d+ 얻음 \(지금 \d+\)\.?|상금 [\d,억만 ]+원\.?/g;
 function vnBeats(S, L){
   const out = [], chips = [];
-  const spk = S.who && S.who !== 'me' ? 'them' : 'n';
+  const spk = (S.who && S.who !== 'me') || (S.ini && S.whoName) ? 'them' : 'n';   // 그림 없이 이름 첫 글자 동그라미로 나오는 사람도 말하는 사람
   const add = (raw) => {
     let t = String(raw.s || raw).trim(); if(!t) return;
     t = t.replace(VN_CHIP, m => { chips.push((m[0] === '(' ? m.slice(1, m.lastIndexOf(')')) : m.replace(/\.$/, '')).trim()); return ' '; }).replace(/\s+/g, ' ').trim();

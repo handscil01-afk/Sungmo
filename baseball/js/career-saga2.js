@@ -8,11 +8,11 @@
 /* ---------- 새 등장인물 ----------
    그림(who)이 없는 사람은 이름 첫 글자 동그라미(ini·col). 모두 가상 인물 */
 Object.assign(PEOPLE, {
-  bpc:{ n:'불펜 포수 서진호', ini:'진', col:'#5b7fa6' }, keeper:{ n:'구장 관리인 김봉수 할아버지', ini:'봉', col:'#7a8f4e' },
-  listener:{ n:'라디오 팬 유한솔 씨', ini:'솔', col:'#c06c3a' }, trans:{ n:'구단 통역 양소정', ini:'소', col:'#d0508a' },
+  bpc:{ n:'불펜 포수 서진호', who:'mate', ini:'진', col:'#5b7fa6' }, keeper:{ n:'구장 관리인 김봉수 할아버지', who:'keeper', ini:'봉', col:'#7a8f4e' },
+  listener:{ n:'라디오 팬 유한솔 씨', who:'fan', ini:'솔', col:'#c06c3a' }, trans:{ n:'구단 통역 양소정', who:'interp', ini:'소', col:'#d0508a' },
   foreign:{ n:'외국인 선수 카를로스', ini:'C', col:'#2c8f6e' }, ump:{ n:'노승호 심판', ini:'노', col:'#55606e' },
-  junior:{ n:'모교 야구부 주장 민재', ini:'민', col:'#3b82c4' }, snack:{ n:'분식집 이순덕 사장님', ini:'순', col:'#e0793a' },
-  analyst:{ n:'데이터 분석원 문하린', ini:'린', col:'#7a5bc4' }, oldf:{ n:'옛 친구 박성수', ini:'수', col:'#9a7b4f' },
+  junior:{ n:'모교 야구부 주장 민재', who:'junior', ini:'민', col:'#3b82c4' }, snack:{ n:'분식집 이순덕 사장님', who:'snack', ini:'순', col:'#e0793a' },
+  analyst:{ n:'데이터 분석원 문하린', who:'analyst', ini:'린', col:'#7a5bc4' }, oldf:{ n:'옛 친구 박성수', ini:'수', col:'#9a7b4f' },
 });
 const rvName = L => { try { const f = typeof rival === 'function' ? rival(L) : null; return f ? f.p.name : '라이벌'; } catch(e){ return '라이벌'; } };
 const tot2 = p => sumStats(p.cs, p.ss);

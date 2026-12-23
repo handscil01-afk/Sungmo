@@ -1,6 +1,6 @@
 {
  "cellPA": 3000,
- "textHash": "ff12df8a29771fd7a23c7b738eabe4e9c9fb6243",
+ "textHash": "9acedd6704b105cc08371ea97b8f156f6a995c26",
  "table": {
   "난이도1|주자 없음|강하게": {
    "pa": 3000,
@@ -154,33 +154,33 @@
   },
   "난이도1|1루+히트앤런|강하게": {
    "pa": 3000,
-   "avg": 0.236,
-   "hitPA": 0.23,
-   "xbhRate": 0.28,
-   "kRate": 0.413,
-   "bbRate": 0.026,
-   "hrRate": 0.037,
-   "runsPerPA": 0.089
+   "avg": 0.245,
+   "hitPA": 0.238,
+   "xbhRate": 0.316,
+   "kRate": 0.408,
+   "bbRate": 0.031,
+   "hrRate": 0.04,
+   "runsPerPA": 0.103
   },
   "난이도1|1루+히트앤런|보통": {
    "pa": 3000,
-   "avg": 0.287,
-   "hitPA": 0.277,
-   "xbhRate": 0.214,
-   "kRate": 0.275,
-   "bbRate": 0.035,
-   "hrRate": 0.024,
-   "runsPerPA": 0.072
+   "avg": 0.285,
+   "hitPA": 0.274,
+   "xbhRate": 0.21,
+   "kRate": 0.268,
+   "bbRate": 0.037,
+   "hrRate": 0.022,
+   "runsPerPA": 0.078
   },
   "난이도1|1루+히트앤런|맞히기": {
    "pa": 3000,
-   "avg": 0.271,
-   "hitPA": 0.26,
-   "xbhRate": 0.127,
-   "kRate": 0.252,
-   "bbRate": 0.039,
-   "hrRate": 0.01,
-   "runsPerPA": 0.042
+   "avg": 0.275,
+   "hitPA": 0.265,
+   "xbhRate": 0.112,
+   "kRate": 0.26,
+   "bbRate": 0.035,
+   "hrRate": 0.007,
+   "runsPerPA": 0.043
   },
   "난이도0|주자 없음|강하게": {
    "pa": 3000,
@@ -334,33 +334,33 @@
   },
   "난이도0|1루+히트앤런|강하게": {
    "pa": 3000,
-   "avg": 0.198,
-   "hitPA": 0.193,
-   "xbhRate": 0.275,
+   "avg": 0.195,
+   "hitPA": 0.191,
+   "xbhRate": 0.262,
    "kRate": 0.418,
-   "bbRate": 0.028,
-   "hrRate": 0.031,
-   "runsPerPA": 0.077
+   "bbRate": 0.022,
+   "hrRate": 0.029,
+   "runsPerPA": 0.079
   },
   "난이도0|1루+히트앤런|보통": {
    "pa": 3000,
-   "avg": 0.254,
-   "hitPA": 0.248,
-   "xbhRate": 0.199,
-   "kRate": 0.284,
-   "bbRate": 0.024,
-   "hrRate": 0.026,
-   "runsPerPA": 0.066
+   "avg": 0.243,
+   "hitPA": 0.237,
+   "xbhRate": 0.173,
+   "kRate": 0.294,
+   "bbRate": 0.027,
+   "hrRate": 0.02,
+   "runsPerPA": 0.064
   },
   "난이도0|1루+히트앤런|맞히기": {
    "pa": 3000,
-   "avg": 0.244,
-   "hitPA": 0.235,
-   "xbhRate": 0.111,
-   "kRate": 0.244,
-   "bbRate": 0.037,
-   "hrRate": 0.007,
-   "runsPerPA": 0.033
+   "avg": 0.231,
+   "hitPA": 0.221,
+   "xbhRate": 0.107,
+   "kRate": 0.25,
+   "bbRate": 0.04,
+   "hrRate": 0.009,
+   "runsPerPA": 0.035
   }
  }
 }
