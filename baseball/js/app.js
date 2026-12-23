@@ -550,6 +550,15 @@ voiceUI();
     const T = G.teams[G.focusTeam], i = T.bat.findIndex(b => b.id === G.focus); G.bases = [i, null, null]; G.outs = 1; G.top = G.focusTeam === 0; T.bi = (i + 1) % 9; G.pa++;
     gameNext('click', { lines:[{ s:'시험: 내 선수를 1루에 두었습니다.', k:'i' }], fx:[] });
   } catch(e){ console.error(e); } }, 600));
+  // scr=sgx&i=번호(또는 id=sgx_…): 육성 만남 장면 하나를 바로 띄움 (시험 육성 선수를 새로 만듦, test=1과 함께)
+  if(/[?&]scr=sgx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    LSRC = 'career'; NEW.mode = 'simple'; NEW.len = 18; NEW.a = TEAMS[0].key;
+    Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG());
+    const L = LG(), id = (q.match(/[?&]id=(\w+)/) || [])[1], i = +((q.match(/[?&]i=(\d+)/) || [])[1] || 0);
+    const x = id ? SX_CFG.list.find(y => y.id === id) : SX_CFG.list[i % SX_CFG.list.length]; if(!x) return;
+    const sc = SX_scene(L, x); go(() => sgScreen(L, { t:'sgx', id:x.id }, sc), 'click');
+  } catch(e){ console.error(e); } }, 600));
   // scr=fx&g=L|E|R(&k=p|b): 그 등급 카드 1장을 뽑은 것처럼 등장 장면을 바로 띄움 (투수는 영상 장면)
   if(/[?&]scr=fx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     window.__cine = true; window.__flyK = +((q.match(/[?&]fly=([\d.]+)/) || [])[1] || 1); setView('gfx');
