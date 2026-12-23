@@ -68,7 +68,7 @@ html.skin .fy-pad .mg2-bi{ grid-row:auto; width:1.8rem; height:1.8rem; }
 html.skin .mg-go .mg2-bi{ grid-row:span 2; }
 
 /* ===== 퀴즈 ===== */
-html.skin .sk-body.k-mg-play:has(.mg2-quiz){ grid-template-rows:auto minmax(0, 1fr); grid-template-areas:'hud' 'st'; }
+html.skin .sk-body.k-mg-play:has(.mg2-quiz){ grid-template-columns:minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); grid-template-areas:'hud' 'st'; column-gap:0; }
 html.skin .k-mg-play > .mg2-quiz{ grid-area:st; display:grid; gap:6px; align-content:start; min-height:0; }
 html.skin .qz-fb{ margin:0; padding:5px 10px; border-radius:12px; font-size:.78rem; font-weight:800; line-height:1.3; background:rgba(255,255,255,.92); border:2px solid #9cc8f5; color:var(--ink); min-height:3.6rem; display:grid; align-items:center; overflow:hidden; }
 html.skin .qz-fb.ok{ background:#e3f9ea; border-color:#5bc77f; } html.skin .qz-fb.bad{ background:#ffe9ec; border-color:#f39aa4; }
@@ -84,8 +84,11 @@ html.skin .qz-o:active{ transform:translateY(2px); }
 html.skin .sk-body.f1 .qz-q{ font-size:.88rem; } html.skin .sk-body.f1 .qz-o{ min-height:2.5rem; } html.skin .sk-body.f1 .qz-fb{ min-height:3rem; font-size:.72rem; }
 html.skin .sk-body.f2 .qz-fb{ display:none; } html.skin .sk-body.f2 .qz-o{ min-height:2.2rem; }
 @media (orientation:landscape){
-  html.skin .mg2-quiz{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); } html.skin .mg2-quiz > .qz-fb{ grid-column:1 / -1; min-height:0; }
-  html.skin .mg2-quiz > .qz-card{ grid-column:1; } html.skin .mg2-quiz > .qz-os{ grid-column:2; grid-row:2 / span 2; }
+  html.skin .mg2-quiz{ grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-template-rows:auto 1fr; column-gap:8px; align-content:start; }
+  html.skin .mg2-quiz > .qz-fb{ grid-column:1; grid-row:1; min-height:0; overflow:visible; }
+  html.skin .mg2-quiz > .qz-card{ grid-column:1; grid-row:2; align-self:start; } html.skin .mg2-quiz > .qz-os{ grid-column:2; grid-row:1 / span 2; align-content:start; }
+  html.skin .qz-o{ min-height:2.4rem; } html.skin .qz-q{ font-size:.9rem; }
+  html.skin .mg-wrap.g-m2{ height:100%; min-height:0; }
 }
 
 /* ===== 업적 배지: 새 배지는 배지 테두리 안에 아이콘 시트 그림을 넣음 (badges.png 24칸 밖) ===== */

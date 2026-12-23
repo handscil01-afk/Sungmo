@@ -13,16 +13,18 @@ const MG2_NEW = { tgt:1, fly:1, quiz:1 };
 const mg2Is = g => !!MG2_NEW[g];
 Object.assign(MG_GAMES, {
   tgt:{ name:'과녁 맞히기', n:10, unit:'구', ico:'target', short:'소리를 듣고 9칸 과녁의 목표 칸에 공을 던져 맞힙니다.',
-    rules:['투수가 되어 공 10개를 9칸 과녁에 던집니다. 던질 때마다 목표 칸이 정해집니다. 과녁은 가로로 왼쪽·가운데·오른쪽, 세로로 위쪽·가운데·아래쪽입니다.',
-      '소리로 하기: 먼저 목표 칸의 소리를 두 번 들려줍니다. 이어서 가로 소리가 왼쪽에서 오른쪽으로 오갑니다(왼쪽 귀에서 오른쪽 귀로, 낮은 음에서 높은 음으로). 목표 칸의 소리가 지날 때 아무 키나 누르세요. 그다음 세로 소리가 낮은 음에서 높은 음으로 오가면(아래쪽에서 위쪽) 목표 높이에서 한 번 더 누릅니다.',
-      '점수: 정확히 맞히면 10점, 한 칸 벗어나면 6점, 두 칸 벗어나면 3점, 더 벗어나면 0점. 정확히 맞힌 것이 이어지면 2연속부터 1점씩(최고 5점) 덤입니다.',
-      '한쪽 귀가 잘 안 들려도 음의 높낮이로 위치를 알 수 있습니다. 소리가 어려우면 고르기로 하기를 하세요.'],
+    rules:['공 10개를 9칸 과녁에 던집니다. 던질 때마다 목표 칸이 정해집니다.',
+      '소리로 하기: 가로 소리(왼쪽에서 오른쪽, 낮은 음에서 높은 음)가 목표 칸에 올 때, 이어 세로 소리(아래에서 위, 낮은 음에서 높은 음)가 목표 높이에 올 때 아무 키나 누릅니다.',
+      '점수: 정확히 10점, 한 칸 차이 6점, 두 칸 차이 3점. 정확히 맞힌 것이 이어지면 덤이 붙습니다(최고 5점).',
+      '한쪽 귀가 안 들려도 음의 높낮이로 위치를 압니다.'],
+    more:['목표 칸의 소리를 먼저 두 번 들려줍니다. 가로 소리는 왼쪽 귀에서 오른쪽 귀로 움직이며 음도 낮은 음에서 높은 음으로 올라갑니다. 칸은 가로로 왼쪽·가운데·오른쪽, 세로로 위쪽·가운데·아래쪽입니다. 정확히 맞힌 것이 2연속부터 1점씩 덤입니다. 점(.)을 누르면 멈춥니다. 소리가 어려우면 고르기로 하기를 하세요.'],
     pick:'타이밍 없이 구종(직구·슬라이더·커브·체인지업)과 세기를 고릅니다. 구종마다 잘 맞는 칸이 달라서 맞힐 확률이 다르고, 그 확률을 글로 알려 줍니다.' },
   fly:{ name:'뜬공 잡기', n:8, unit:'번', ico:'glove', short:'공이 뜨는 소리로 방향과 거리를 듣고 달려가 잡습니다.',
-    rules:['외야수가 되어 뜬공 8개를 잡습니다. 공이 뜨면 소리로 방향(왼쪽·가운데·오른쪽)과 거리(앞·제자리·뒤)를 듣습니다. 소리가 왼쪽 귀에서 들리면 왼쪽, 높은 음일수록 뒤쪽, 오래 떠 있을수록 멀리 갑니다.',
-      '소리로 하기: 4번은 왼쪽, 6번은 오른쪽, 8번은 앞, 2번은 뒤로 한 칸씩 달립니다(화살표 키도 됩니다). 달릴 때마다 내 자리를 공과 같은 소리로 알려 줍니다. 공이 떨어지는 때(째깍 소리가 빨라지다 높은 삐)에 5번이나 스페이스로 잡습니다.',
-      '바람이 불면 공이 밀려서 떨어집니다. 바람 소리가 나는 쪽으로 공이 밀립니다(앞으로 미는 바람은 낮은 바람 소리, 뒤로 미는 바람은 높은 바람 소리). 바람은 안내 글에서도 알려 줍니다. 뒤쪽 공으로 갈수록 바람이 자주 불고 세집니다.',
-      '점수: 제자리에서 제때 잡으면 10점(아주 정확하면 12점), 한 칸 옆에서 몸을 날려 잡으면 4점, 놓치면 0점.'],
+    rules:['외야수가 되어 뜬공 8개를 잡습니다. 소리의 좌우로 방향을, 음 높이와 떠 있는 시간으로 거리를 듣습니다.',
+      '소리로 하기: 4번 왼쪽, 6번 오른쪽, 8번 앞, 2번 뒤로 달리고, 공이 떨어지는 때(째깍이 빨라지다 높은 삐)에 5번이나 스페이스로 잡습니다.',
+      '바람이 불면 공이 밀립니다. 바람은 안내 글에 적히고 소리로도 들립니다.',
+      '점수: 제자리에서 제때 잡으면 10점, 한 칸 옆에서 몸을 날려 잡으면 4점.'],
+    more:['소리가 왼쪽 귀에서 들리면 왼쪽, 높은 음일수록 뒤쪽, 오래 떠 있을수록 멀리 갑니다. 화살표 키로도 달릴 수 있고, 달릴 때마다 내 자리를 공과 같은 소리로 알려 줍니다. 바람 소리가 나는 쪽으로 공이 밀리고 앞으로 미는 바람은 낮은 소리, 뒤로 미는 바람은 높은 소리입니다. 뒤쪽 공일수록 바람이 자주 불고 셉니다. 아주 정확히 잡으면 12점. 점(.)을 누르면 멈춥니다.'],
     pick:'타이밍 없이 타구 글과 바람 글을 읽고 공이 떨어질 곳을 고릅니다(방향 한 번, 거리 한 번). 정확하면 거의 잡고, 한 칸 벗어나면 몸을 날려 잡을 수도 있습니다.' },
   quiz:{ name:'야구 상식 퀴즈', n:10, unit:'번', ico:'book', short:'야구 규칙·용어·기록 계산을 4지선다로 10문제 풉니다.',
     rules:['야구 규칙과 용어, 기록 계산, 상황 판단을 4지선다로 10문제 풉니다. 초급 3문제, 중급 4문제, 고급 3문제 순서입니다.',
@@ -111,7 +113,7 @@ mgStart = function(){
     opts.push({ n:3, key:'hear', t:'신호 소리 들어 보기', s: MG.g === 'tgt' ? '가로 소리와 세로 소리를 들려줍니다.' : '왼쪽 앞, 가운데 제자리, 오른쪽 뒤로 뜨는 공을 차례로 들려줍니다.', act: v => mgHear(v) });
   }
   opts.push({ n: quiz ? 2 : 4, key:'list', t:'다른 미니게임', act: v => { mgStop(); go(mgHome, v); } });
-  return { kind:'mg-start', g: MG.g, q:`${g.name}입니다. ${quiz ? '시작할까요?' : '어떻게 할까요?'}`, say:[...g.rules, ...rec, ...snd], back: v => go(mgHome, v), opts };
+  return { kind:'mg-start', g: MG.g, q:`${g.name}입니다. ${quiz ? '시작할까요?' : '어떻게 할까요?'}`, say:[...g.rules, ...(g.more || []), ...rec, ...snd], back: v => go(mgHome, v), opts };
 };
 mgHear = function(via){
   if(!mg2Is(MG.g)) return _mgHear(via);
@@ -161,10 +163,9 @@ function mg2Prep(){
   }
   if(st.g === 'quiz') st.q = st.qs[st.i];
 }
-const mg2WindText = f => {
-  const w = [f.wc < 0 ? '왼쪽' : f.wc > 0 ? '오른쪽' : '', f.wr < 0 ? '앞쪽(홈 쪽)' : f.wr > 0 ? '뒤쪽(담장 쪽)' : ''].filter(Boolean);
-  return w.length ? `${w.join('과 ')}으로 붑니다` : '바람이 없습니다';
-};
+// 바람 글: mg2WindDir은 밀려 가는 쪽(없으면 빈 글), mg2WindText는 한 문장
+const mg2WindDir = f => [f.wc < 0 ? '왼쪽' : f.wc > 0 ? '오른쪽' : '', f.wr < 0 ? '앞쪽(홈 쪽)' : f.wr > 0 ? '뒤쪽(담장 쪽)' : ''].filter(Boolean).join('과 ');
+const mg2WindText = f => mg2WindDir(f) ? `바람이 ${mg2WindDir(f)}으로 붑니다` : '바람이 없습니다';
 
 /* ---------- 화면 ---------- */
 function mg2Play(st){
@@ -195,11 +196,11 @@ function mg2Play(st){
   if(st.phase === 'live') return { ...base, q:'공이 떴습니다! 4번 왼쪽, 6번 오른쪽, 8번 앞, 2번 뒤로 달리고, 떨어지는 소리(째깍이 빨라지다 높은 삐)에 5번을 누르세요. 점(.)은 멈춤.', opts:[
     { n:4, key:'k4', mv:[-1, 0], t:'왼쪽으로', act: () => mg2Move(-1, 0) }, { n:6, key:'k6', mv:[1, 0], t:'오른쪽으로', act: () => mg2Move(1, 0) },
     { n:8, key:'k8', mv:[0, -1], t:'앞으로', act: () => mg2Move(0, -1) }, { n:2, key:'k2', mv:[0, 1], t:'뒤로', act: () => mg2Move(0, 1) }, { n:5, key:'k5', t:'잡기!', act: () => mg2Catch() }] };
-  if(st.mode === 'tm') return { ...base, q:`${head}. 바람: ${mg2WindText(f)}. ${st.i === 0 ? '1번을 누르면 타자가 칩니다. 공 소리의 방향과 높이를 잘 들으세요.' : '1번을 누르면 칩니다.'}`,
-    opts:[{ n:1, key:'k1', t: st.i === 0 ? '공 기다리기' : '다음 공', s:`바람 ${mg2WindText(f)}`, act: () => { if(!mgGuard()) mg2FlyStart(); } }, quit] };
+  if(st.mode === 'tm') return { ...base, q:`${head}. ${mg2WindText(f)}. ${st.i === 0 ? '1번을 누르면 타자가 칩니다. 공 소리의 방향과 높이를 잘 들으세요.' : '1번을 누르면 칩니다.'}`,
+    opts:[{ n:1, key:'k1', t: st.i === 0 ? '공 기다리기' : '다음 공', s: mg2WindText(f), act: () => { if(!mgGuard()) mg2FlyStart(); } }, quit] };
   if(st.sub === 'row') return { ...base, q:`${head}. 방향은 ${MG2_COL[st.pc + 1]}으로 정했습니다. 거리는 어디로 갈까요?`, opts:[
     ...[-1, 0, 1].map((r, i) => ({ n: i + 1, key:'k' + (i + 1), row:r, t:`${MG2_FR[i]}`, act: v => { if(!mgGuard()) mg2FlyPick(st.pc, r, v); } })), quit] };
-  return { ...base, q:`${head}. 타구: ${ball}. 바람: ${mg2WindText(f)}. 공이 떨어질 방향은 어디일까요?`, opts:[
+  return { ...base, q:`${head}. 타구: ${ball}. ${mg2WindText(f)}. 공이 떨어질 방향은 어디일까요?`, opts:[
     ...[-1, 0, 1].map((c, i) => ({ n: i + 1, key:'k' + (i + 1), col:c, t:`${MG2_COL[i]}`, act: v => { if(!mgGuard()){ st.pc = c; st.sub = 'row'; go(mgPlay, v); } } })), quit] };
 }
 
@@ -349,7 +350,7 @@ function mg2FlyEnd(run, e){
 }
 function mg2FlyRes(f, pos, e, timed){
   const dist = Math.abs(pos.c - f.lc) + Math.abs(pos.r - f.lr), land = MG2_FNAME(f.lc, f.lr), me = MG2_FNAME(pos.c, pos.r), tol = 0.22 * mgTol();
-  const wind = f.wc || f.wr ? ` 바람이 ${mg2WindText(f).replace(' 붑니다', '')}으로 불어 공이 밀렸습니다.` : '';
+  const wind = mg2WindDir(f) ? ` 바람이 ${mg2WindDir(f)}으로 불어 공이 밀렸습니다.` : '';
   const tm = timed && e != null ? ` 타이밍 ${mgSec(e * 1000)}초 ${e < 0 ? '빠름' : '늦음'}.` : '';
   if(e == null) return { g:'fly', k:'out', pts:0, land, text:`공은 ${land}에 떨어졌습니다.${wind} 잡지 못했습니다.` };
   if(dist === 0 && Math.abs(e) <= tol){ const top = Math.abs(e) <= 0.08 * mgTol(); return { g:'fly', k:'safe', pts: top ? 12 : 10, land, text:`${land}에서 ${top ? '정확히 ' : ''}잡았습니다!${wind}` }; }
@@ -360,7 +361,7 @@ function mg2FlyPick(c, r, via){
   const st = MG.st, f = st.fl, dist = Math.abs(c - f.lc) + Math.abs(r - f.lr), x = Math.random();
   let k = 'out', pts = 0;
   if(dist === 0 && x < 0.9){ k = 'safe'; pts = 10; } else if(dist <= 1 && x < (dist === 0 ? 1 : 0.45)){ k = 'good'; pts = 4; }
-  const land = MG2_FNAME(f.lc, f.lr), me = MG2_FNAME(c, r), wind = f.wc || f.wr ? ` 바람이 ${mg2WindText(f).replace(' 붑니다', '')}으로 불어 공이 밀렸습니다.` : '';
+  const land = MG2_FNAME(f.lc, f.lr), me = MG2_FNAME(c, r), wind = mg2WindDir(f) ? ` 바람이 ${mg2WindDir(f)}으로 불어 공이 밀렸습니다.` : '';
   const text = k === 'safe' ? `${land}에서 잡았습니다!${wind}` : k === 'good' ? `${me}에서 달려가 몸을 날려 잡았습니다. 공은 ${land}.${wind}` : `공은 ${land}에 떨어졌고 나는 ${me}로 갔습니다.${wind}`;
   mgAfter({ g:'fly', k, pts, land, text }, via);
 }
@@ -429,7 +430,7 @@ const MG2_BANK = [
   [0, '투수가 서서 공을 던지는 약간 높은 흙 언덕을 무엇이라고 할까요?', '마운드', '더그아웃', '불펜', '배터 박스', '마운드 위 투수판을 밟고 공을 던집니다.'],
   [0, '주자가 다음 베이스까지 달리다 태그나 송구에 잡히지 않고 도착한 것을 무엇이라고 할까요?', '세이프', '아웃', '파울', '볼', '베이스에 먼저 닿으면 세이프입니다.'],
   [0, '공을 휘두르지 않고 방망이를 내밀어 맞히기만 하는 타격을 무엇이라고 할까요?', '번트', '스윙', '도루', '보크', '번트는 방망이를 휘두르지 않고 공에 갖다 대는 타격입니다.'],
-  [0, '투수가 던질 때 주자가 다음 베이스로 달려 가는 것을 무엇이라고 할까요?', '도루', '번트', '희생플라이', '포일', '도루는 투수가 던지는 틈에 다음 베이스를 훔치는 것입니다.'],
+  [0, '투수가 던지는 틈에 주자가 다음 베이스로 달려가는 것을 무엇이라고 할까요?', '도루', '번트', '희생플라이', '포일', '도루는 투수가 던지는 틈에 다음 베이스를 훔치는 것입니다.'],
   [0, '경기를 처음부터 던지기 시작하는 투수를 무엇이라고 할까요?', '선발 투수', '마무리 투수', '대타', '포수', '경기를 시작하는 투수가 선발 투수입니다.'],
   [0, '경기 마지막에 나와 리드를 지키는 투수를 보통 무엇이라고 부를까요?', '마무리 투수', '선발 투수', '대주자', '지명타자', '9회에 팀의 승리를 지키는 투수가 마무리 투수입니다.'],
   [0, '한 번의 수비로 아웃 2개를 잡는 것을 무엇이라고 할까요?', '병살(더블플레이)', '삼중살', '희생번트', '도루', '한 번의 플레이로 아웃 두 개를 잡으면 병살입니다.'],
@@ -447,7 +448,7 @@ const MG2_BANK = [
   [0, '내야수는 투수와 포수를 빼고 몇 명일까요?', '4명', '3명', '5명', '6명', '1루수, 2루수, 3루수, 유격수 4명입니다.'],
   [0, '2루와 3루 사이를 지키는 내야수는 누구일까요?', '유격수', '1루수', '포수', '중견수', '유격수는 2루와 3루 사이를 지킵니다.'],
   [0, '투수가 던진 공에 타자가 몸을 맞으면 어떻게 될까요(타자가 피하려고 했다면)?', '1루로 걸어 나간다', '아웃이 된다', '다시 던진다', '스트라이크', '몸에 맞는 공이면 타자는 1루로 나갑니다.'],
-  [0, '야구에서 한 이닝은 몇 번의 공격과 몇 번의 수비로 이뤄질까요?', '공격 1번, 수비 1번', '공격 2번, 수비 1번', '공격 1번, 수비 2번', '공격 3번, 수비 3번', '한 이닝에 두 팀이 한 번씩 공격하고 수비합니다.'],
+  [0, '한 이닝에서 각 팀은 공격과 수비를 몇 번씩 할까요?', '공격 1번, 수비 1번', '공격 2번, 수비 1번', '공격 1번, 수비 2번', '공격 3번, 수비 3번', '한 이닝에 각 팀이 공격 한 번(초 또는 말), 수비 한 번을 합니다.'],
   [0, '이닝의 "초"에는 어느 팀이 공격할까요?', '원정 팀', '홈 팀', '심판', '두 팀이 같이', '초에는 원정 팀이, 말에는 홈 팀이 공격합니다.'],
   [0, '이닝의 "말"에는 어느 팀이 공격할까요?', '홈 팀', '원정 팀', '두 팀이 같이', '정하지 않는다', '말에는 홈 팀이 공격합니다.'],
   [0, '만루에서 볼넷이 나오면 어떻게 될까요?', '3루 주자가 홈에 들어와 1점', '점수가 없다', '타자가 아웃', '모두 1루로', '밀려서 3루 주자가 홈으로 들어와 1점을 얻습니다(밀어내기).'],
@@ -544,7 +545,7 @@ const MG2_BANK = [
   [2, '타자의 성적에서 "희생번트"는 타수에 포함될까요?', '포함되지 않는다', '포함된다', '삼진일 때만 포함', '안타일 때만 포함', '희생번트는 타수에서 제외합니다.'],
   [2, '야구에서 "블론 세이브"는 무엇일까요?', '세이브 상황에 나왔다가 리드를 지키지 못한 것', '세이브를 기록한 것', '무사사구 경기', '삼진 3개', '세이브 상황에서 리드를 날려 동점이나 역전을 허용하면 블론 세이브입니다.'],
   [2, '"홀드"는 어떤 투수에게 주어지는 기록일까요?', '리드 상황에 나와 리드를 지키고 다음 투수에게 넘긴 중간 투수', '선발 투수', '패전 투수', '대타', '중간 계투가 리드를 지킨 채 다음 투수에게 넘기면 홀드가 인정됩니다.'],
-  [2, '무사 1·2루에서 타자가 번트를 대고 두 주자가 한 베이스씩 나아갔다. 타자는 어떻게 기록될까요?', '희생번트', '안타', '삼진', '볼넷', '주자를 보내기 위한 번트로 타자가 아웃되면 희생번트로 기록합니다.'],
+  [2, '무사 1·2루에서 타자가 번트를 대고 1루에서 아웃되는 사이 두 주자가 한 베이스씩 나아갔다. 타자는 어떻게 기록될까요?', '희생번트', '안타', '삼진', '볼넷', '주자를 보내기 위한 번트로 타자가 아웃되면 희생번트로 기록합니다.'],
   [2, '두 팀이 정규 이닝 동안 점수가 같으면 어떻게 진행할까요?', '연장 이닝으로 진행한다(리그 규정에 따라 횟수 제한이 있다)', '바로 우승팀을 정한다', '동전을 던진다', '투수가 바뀐다', '동점이면 연장 이닝을 이어 갑니다.'],
   [2, '담장을 넘기지 않고 타자가 홈까지 달려 들어오는 홈런을 무엇이라고 할까요?', '그라운드 홈런(인사이드 더 파크 홈런)', '끝내기 홈런', '만루 홈런', '솔로 홈런', '수비가 공을 잡는 동안 타자가 모든 베이스를 돌면 그라운드 홈런입니다.'],
   [2, '주자가 밟지 않고 지나친 베이스를 공을 가진 수비수가 밟아 아웃을 요구하는 플레이를 무엇이라고 할까요?', '어필 플레이', '더블 플레이', '스퀴즈 플레이', '히트 앤드 런', '밟지 않은 베이스에 대한 수비 쪽의 항의가 어필 플레이입니다.'],
@@ -610,7 +611,7 @@ function mg2Ctl(S, st){
   if(st.phase === 'live') return `<div class="fy-pad"><i></i><button type="button" data-mg2="mv" data-dc="0" data-dr="-1" aria-label="앞으로">▲<small>앞</small></button><i></i>
     <button type="button" data-mg2="mv" data-dc="-1" data-dr="0" aria-label="왼쪽으로">◀<small>왼쪽</small></button><button type="button" class="catch" data-mg2="catch">${sheetPic('icons-skill2', 4, 'mg2-bi')}<b>잡기!</b></button><button type="button" data-mg2="mv" data-dc="1" data-dr="0" aria-label="오른쪽으로">▶<small>오른쪽</small></button>
     <i></i><button type="button" data-mg2="mv" data-dc="0" data-dr="1" aria-label="뒤로">▼<small>뒤</small></button><i></i></div>`;
-  if(st.mode === 'tm'){ const o = os[0]; return `<button type="button" class="mg-go" data-sk="opt" data-n="${o.n}">${skIco('play')}<b>${esc(o.t)}</b><small>바람 ${esc(mg2WindText(st.fl))}</small></button>`; }
+  if(st.mode === 'tm'){ const o = os[0]; return `<button type="button" class="mg-go" data-sk="opt" data-n="${o.n}">${skIco('play')}<b>${esc(o.t)}</b><small>${esc(mg2WindText(st.fl))}</small></button>`; }
   return `<p class="mg-ask">${st.sub === 'row' ? '떨어질 거리는?' : '떨어질 방향은?'}</p><div class="mg-row c3">${os.map(o => `<button type="button" class="mg-b" data-sk="opt" data-n="${o.n}"><b>${esc(o.t)}</b></button>`).join('')}</div>`;
 }
 function mg2PlaySkin(S){
@@ -624,7 +625,7 @@ function mg2PlaySkin(S){
   if(fresh) msg = last.text;
   else if(live) msg = st.g === 'tgt' ? (MG2.run && (MG2.run.stage === 'row' || MG2.run.next === 'row') ? '세로 소리! 목표 높이에서 누르세요.' : '가로 소리! 목표 칸에서 누르세요.') : '달려서 자리를 잡고, 떨어질 때 잡기!';
   else if(st.g === 'tgt') msg = st.mode === 'tm' ? `목표 ${mg2Cell(st.goal[0], st.goal[1])}. 던지기를 누르면 목표 소리가 먼저 나옵니다.` : `목표 ${mg2Cell(st.goal[0], st.goal[1])}. 구종을 고르세요.`;
-  else msg = st.mode === 'tm' ? `바람: ${mg2WindText(st.fl)}.` : `바람: ${mg2WindText(st.fl)}. 공이 떨어질 곳을 고르세요.`;
+  else msg = st.mode === 'tm' ? `${mg2WindText(st.fl)}.` : `${mg2WindText(st.fl)}. 공이 떨어질 곳을 고르세요.`;
   if(live && !MG2.raf) MG2.raf = requestAnimationFrame(mg2Tick);
   const stage = st.g === 'tgt' ? mg2TgtStage(st) : mg2FlyStage(st);
   return `${mg2Hud(st)}<div class="mg-wrap g-m2 ${st.g}">${stage}</div><p class="mg-msg ${msgCls}" role="status">${esc(msg)}</p><div class="mg-ctl">${mg2Ctl(S, st)}</div>`;
@@ -653,7 +654,7 @@ function mg2Tick(){
       else {
         const kk = Math.min(1, k), H = [50, 90], P0 = mg2FPos(f.c0, f.r0), P1 = mg2FPos(f.lc, f.lr);
         const gx = H[0] + (P0[0] - H[0]) * kk + (P1[0] - P0[0]) * kk * kk, gy = H[1] + (P0[1] - H[1]) * kk + (P1[1] - P0[1]) * kk * kk, h = 4 * kk * (1 - kk) * (24 + (f.r0 + 1) * 6);
-        ball.style.opacity = '1'; ball.style.left = gx + '%'; ball.style.top = (gy - h) + '%'; ball.style.transform = `translate(-50%, -50%) scale(${1.25 - 0.55 * Math.abs(0.5 - kk) * 0.0 + h / 60})`;
+        ball.style.opacity = '1'; ball.style.left = gx + '%'; ball.style.top = (gy - h) + '%'; ball.style.transform = `translate(-50%, -50%) scale(${0.7 + h / 80})`;
         sh.style.opacity = '.55'; sh.style.left = gx + '%'; sh.style.top = gy + '%';
       }
     }

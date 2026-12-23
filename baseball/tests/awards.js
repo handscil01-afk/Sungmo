@@ -11,6 +11,7 @@ const errors = [];
 {
   globalThis.document = { documentElement:{ classList:{ add(){}, remove(){}, toggle(){}, contains(){ return false; } }, dataset:{} }, querySelector(){ return null; }, addEventListener(){}, baseURI:'http://x/' };
   globalThis.location = { search:'', hostname:'localhost' };
+  { const D = {}; globalThis.localStorage = { getItem: k => (k in D ? D[k] : null), setItem: (k, v) => { D[k] = String(v); }, removeItem: k => { delete D[k]; } }; }   // 미니게임 기록(bb_mini) 시험용
   ['util.js', 'data.js', 'engine.js', 'playsim.js', 'timeline.js', 'ai.js', 'league.js'].forEach(f => vm.runInThisContext(fs.readFileSync(path.join(dir, f), 'utf8'), { filename: f }));
   vm.runInThisContext(`
   var LSRC = 'career', STORE = { L:null }, NEW = { len:18, mode:'simple', kind:'career' };
@@ -59,7 +60,37 @@ const errors = [];
   (p.awards ||= []).push(`${K.season}시즌 MVP`, `${K.season}시즌 골든글러브`); badgeCheck(K);
   if(!c.badges.mvp || !c.badges.gg) E('수상 목록으로 MVP·골든글러브 배지를 받지 못함');
   if(!trophyList(K).some(t => t.key === 'MVP')) E('육성 진열장에 MVP 트로피가 없음');
-  if(BADGES.length !== 24 || new Set(BADGES.map(b => b.id)).size !== 24) E('배지가 24개가 아님');
+  if(BADGES.length !== 50 || new Set(BADGES.map(b => b.id)).size !== 50) E(`배지가 50개가 아님: ${BADGES.length}`);
+  BADGES.slice(24).forEach(b => { if(!b.ico || !b.ico[0] || b.ico[1] == null || !['cr', 'lg', 'mg'].includes(b.cat) || b.coin !== 50 || !b.name || !b.desc || typeof b.retro !== 'boolean') E(`새 배지 ${b.id}의 칸(그림·종류·코인·소급)이 빠짐`); if(b.cat !== 'cr' && !b.lg) E(`새 배지 ${b.id}: 리그 배지인데 lg가 없음`); if(b.lg && !b.lgDesc) E(`새 배지 ${b.id}: lgDesc 없음`); });
+  // 새 배지: 육성 (통산 성적·수상·출석 등은 옛 저장에서 처음 열 때 소급)
+  {
+    Object.assign(NEWC, { name:'새배지', pit:false, pos:'SS', type:'power', role:'sp', team:'whale' });
+    const M = careerNew(); M.rng = 3; setLG(M); const mc = M.career, mp = myP(M);
+    badgeCheck(M); if(Object.keys(mc.badges || {}).length) E('새 선수가 시작부터 새 배지를 받음');
+    mp.cs = { hr:60, h:700, sb:30, w:30, sv:20 }; mp.ss = { hr:40, h:300, sb:20, w:20, sv:10 };
+    mc.ach = [1, 2, 3].map(i => ({ season:i, day:i, text:'새배지, 올스타에 뽑혔습니다!' })); mc.att = { total:100 }; mc.trainN = 300; mc.money = RICH_MONEY * 4;
+    mp.awards = ['1시즌 골든글러브', '2시즌 골든글러브', '3시즌 골든글러브']; mc.ksWins = [1, 2, 3];
+    BADGE_Q.length = 0; badgeCheck(M);
+    ['hr100', 'h1000', 'sb50', 'w10', 'w50', 'sv30', 'allstar3', 'att100', 'train300', 'rich2', 'gg3', 'champ3'].forEach(id => { if(!mc.badges[id]) E(`육성 새 배지 ${id}를 받지 못함 (소급)`); });
+    if(Object.keys(mc.badges).some(id => badgeOf(id).cat === 'mg')) E('미니게임 기록이 없는데 미니게임 배지를 받음');
+    if(badgeCheck(M) !== 0) E('새 배지를 두 번째 살필 때 또 받음');
+    mc.att = { total:99 }; mc.badges = {}; mp.cs.hr = 99; mp.ss.hr = 0; badgeCheck(M); if(mc.badges.hr100 || mc.badges.att100) E('조건 미달인데 새 배지를 받음');
+    // 미니게임: 기기 기록(bb_mini)으로 소급 (최고 점수·판 수), 새로 쌓는 평생 기록(_t)이 없는 것은 받지 않음
+    localStorage.setItem('bb_mini', JSON.stringify({ bat:{ best:55, plays:3, hr:3 }, bunt:{ best:61, plays:1 }, 'steal-c':{ best:50, plays:1 }, tgt:{ best:85, plays:2 }, fly:{ best:70, plays:1 }, quiz:{ best:100, plays:10 } }));
+    mc.badges = {}; badgeCheck(M);
+    ['mg1', 'mgAll', 'bat50', 'bat3hr', 'bunt60', 'steal50', 'tgt80', 'quiz80', 'quiz100', 'quiz10'].forEach(id => { if(!mc.badges[id]) E(`미니게임 새 배지 ${id}를 소급해서 받지 못함`); });
+    if(mc.badges.tgt10 || mc.badges.fly8) E('평생 기록(_t)이 없는데 과녁 10연속·뜬공 8개 배지를 받음');
+    const mr = JSON.parse(localStorage.getItem('bb_mini')); mr._t = { tgtStreak:10, flyAll:1 }; localStorage.setItem('bb_mini', JSON.stringify(mr)); badgeCheck(M);
+    if(!mc.badges.tgt10 || !mc.badges.fly8) E('평생 기록(_t)으로 과녁 10연속·뜬공 8개 배지를 받지 못함');
+    // 리그(감독): 리그 배지(lg)와 미니게임 배지만, 육성 전용은 못 받음
+    const G = leagueNew({ my:'star', len:18, mode:'manager', inn:9, seed:5 });
+    G.history = [1, 2, 3, 4, 5].map(i => ({ season:i, champ:'star', my:{ w:10, l:5, rank:1 }, awards:{ gg:[{ team:'star' }] } }));
+    G.badges = {}; badgeCheck(G);
+    ['gg3', 'champ3', 'season5', 'top3', 'mg1', 'quiz100'].forEach(id => { if(!G.badges[id]) E(`리그 새 배지 ${id}를 받지 못함`); });
+    if(badgeGive(G, 'hr100') || badgeGive(G, 'att100')) E('리그가 육성 전용 새 배지를 줌');
+    const lgN = badgeList(G).length; if(lgN !== BADGES.filter(b => b.lg).length || lgN < 24) E(`리그 배지 목록 수가 이상함 ${lgN}`);
+    console.log(`[계산] 배지 ${BADGES.length}개 (육성 전용 ${BADGES.filter(b => !b.lg).length}, 리그·육성 공용 ${lgN}), 새 배지 ${BADGES_MORE.length}개 소급 확인`);
+  }
   console.log(`[계산] 골든글러브 ${gg.map(g => `${g.pos} ${g.name}`).join(', ')}`);
   console.log(`[계산] 리그 배지 ${Object.keys(L.badges).join(', ')} / 육성 배지 ${Object.keys(c.badges).length}개`);
 }
@@ -68,7 +99,7 @@ const errors = [];
 (async () => {
   const { chromium } = require('playwright');
   const { spawn } = require('child_process');
-  const root = path.join(__dirname, '..', '..'), PORT = 8840 + process.pid % 150, shots = process.argv[2] || null;
+  const root = path.join(__dirname, '..', '..'), PORT = 8833, shots = process.argv[2] || null;
   if(shots) fs.mkdirSync(shots, { recursive:true });
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
   await new Promise(r => setTimeout(r, 800));
@@ -130,7 +161,8 @@ const errors = [];
     await fit(page, tag, '진열장 트로피'); await shot(page, `${name}-진열장-리그`);
     await page.click('.cab-tabs [data-v="bdg"]');
     const bd = await page.evaluate(() => [document.querySelectorAll('.cab .cab-i').length, document.querySelectorAll('.cab .cab-i:not(.off)').length, Object.keys(LG().badges || {}).length]);
-    if(bd[0] !== 12) errors.push(`${tag}: 리그 배지 칸이 12개가 아님 (${bd[0]})`);
+    if(bd[0] !== 24) errors.push(`${tag}: 리그 배지 첫 쪽 칸이 24개가 아님 (${bd[0]})`);
+    { const pg = await page.$('.cab-pg [data-v="1"]'); if(!pg) errors.push(`${tag}: 리그 배지가 28개인데 다음 쪽 단추가 없음`); else { await pg.click(); const n2 = await page.evaluate(() => document.querySelectorAll('.cab .cab-i').length); if(n2 !== 4) errors.push(`${tag}: 리그 배지 둘째 쪽 칸이 4개가 아님 (${n2})`); await page.click('.cab-pg [data-v="-1"]'); } }
     if(bd[1] !== bd[2] || !bd[1]) errors.push(`${tag}: 받은 배지 수가 다름 ${bd.join('/')}`);
     await page.click('.cab .cab-i:not(.off)');
     if(!/받음/.test(await page.$eval('.cab-dt', e => e.textContent))) errors.push(`${tag}: 배지를 눌러도 받은 날이 나오지 않음`);
@@ -161,10 +193,10 @@ const errors = [];
     if(!/MVP/.test(await page.$eval('.cab-dt', e => e.textContent))) errors.push(`${tag}: 트로피를 눌러도 MVP 설명이 없음`);
     await page.click('.cab-tabs [data-v="bdg"]');
     const cb = await page.evaluate(() => [document.querySelectorAll('.cab .cab-i').length, document.querySelectorAll('.cab .cab-i.off').length, Object.keys(CR().career.badges || {}).length]);
-    if(cb[0] !== 24 || cb[0] - cb[1] !== cb[2]) errors.push(`${tag}: 육성 배지 칸 수가 다름 ${cb.join('/')}`);
+    if(cb[0] !== 24 || cb[0] - cb[1] > cb[2] || cb[0] - cb[1] < 1) errors.push(`${tag}: 육성 배지 칸 수가 다름 ${cb.join('/')}`);
     await page.click('.cab .cab-i.off'); if(!/아직 못 받음/.test(await page.$eval('.cab-dt', e => e.textContent))) errors.push(`${tag}: 못 받은 배지 설명이 없음`);
     await shot(page, `${name}-진열장-육성-배지`);
-    console.log(`${tag}: 시상식 ${n}단계, 리그 진열장 배지 ${bd[1]}/12, 육성 배지 ${cb[2]}/24`);
+    console.log(`${tag}: 시상식 ${n}단계, 리그 진열장 배지 ${bd[1]}/28, 육성 배지 ${cb[2]}/50`);
     await ctx.close();
   }
 
@@ -187,7 +219,7 @@ const errors = [];
     // 기록실 8번 → 진열장 글
     await page.evaluate(() => go(archiveScreen, 'click')); await page.keyboard.press('8');
     const cabSay = await page.$eval('#say', e => e.innerText);
-    if(!/트로피\./.test(cabSay) || !/받은 배지 \d+개, 모두 12개/.test(cabSay)) errors.push(`${tag}: 진열장 글이 다름: ${cabSay.slice(0, 80)}`);
+    if(!/트로피\./.test(cabSay) || !/받은 배지 \d+개, 모두 28개/.test(cabSay)) errors.push(`${tag}: 진열장 글이 다름: ${cabSay.slice(0, 80)}`);
     // 새 배지는 결과 글 한 줄
     await doneCareer(page); await page.evaluate(() => { LG().awShow = LG().season; saveLeague(); go(careerHome, 'click'); });
     const cs = await page.$eval('#say', e => e.innerText);
