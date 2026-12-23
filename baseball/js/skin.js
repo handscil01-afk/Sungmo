@@ -158,7 +158,8 @@ function skinBody(){
 function skFit(){
   const body = $('#skBody'); if(!body || !VIEW.gfx) return;
   // 넘침: 본문이 넘치거나, 칸 안의 글이 잘림
-  const over = () => body.scrollHeight > body.clientHeight + 1 || [...body.querySelectorAll('.tile, .bt, .card, .gc, .vn')].some(e => e.scrollHeight > e.clientHeight + 8);   // 안쪽 여백만큼 겹치는 것은 괜찮음
+  const over = () => body.scrollHeight > body.clientHeight + 1 || [...body.querySelectorAll('.tile, .bt, .card, .gc, .vn')].some(e => e.scrollHeight > e.clientHeight + 8)   // 안쪽 여백만큼 겹치는 것은 괜찮음
+    || [...body.querySelectorAll('.tiles.split .tile')].some(e => e.scrollHeight > e.clientHeight + 1);   // 가운데 정렬 칸은 위아래로 반씩 넘쳐 잘리므로 조금만 넘쳐도 줄임 (12-23: 확률 숫자가 잘림)
   ['f1', 'f2', 'f3'].forEach(c => body.classList.remove(c));
   body.classList.add('fitting');   // 쪽 넘기기 상자는 잠깐 가장 작게 (다른 것들이 들어가는지 먼저 봄)
   for(const c of ['f1', 'f2', 'f3']){ if(!over()) break; body.classList.add(c); }
