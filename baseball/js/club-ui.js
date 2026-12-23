@@ -413,7 +413,8 @@ function mxTap(M, id){
 }
 function mxConfirm(M, v){
   const up = M.mode === 'up', items = matItems(M.sel, mxTarget(M)), used = matText(items, 8), hi = matUpgraded(items).map(id => `${CARD[id].name}(${CLUB.cards[id].lv}단계)`);
-  const lines = [`사라지는 카드: ${used}.`, ...(hi.length ? [`강화한 카드가 들어 있습니다: ${hi.join(', ')}. 강화한 단계도 함께 사라집니다.`] : [])];
+  const top = up ? [...new Set(items.map(x => x.id))].filter(id => ['E', 'L'].includes(CARD[id].gr)).map(id => `${CARD[id].name}(${cardGrade(CARD[id])})`) : [];
+  const lines = [...(top.length ? [`높은 등급 카드가 들어 있습니다: ${top.join(', ')}.`] : []), ...(hi.length ? [`강화한 카드가 들어 있습니다: ${hi.join(', ')}. 강화한 단계도 함께 사라집니다.`] : []), `사라지는 카드: ${used}.`];
   if(up){ const P = matPlan(M.target, M.sel), c = CARD[M.target];
     lines.unshift(`${c.name} 카드를 ${CLUB.cards[M.target].lv + 1}단계로 강화합니다.`);
     lines.push(P.coin ? `재료 값 ${P.v}에 코인 ${P.coin}개를 더 씁니다.` : `재료 값 ${P.v}로 강화합니다. 코인은 들지 않습니다.`);

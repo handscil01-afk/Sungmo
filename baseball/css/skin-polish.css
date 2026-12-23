@@ -471,3 +471,13 @@ html[data-fs="3"].skin .mx-top .clc.mini .clc-nm{ font-size:.55rem; }
   html.skin .cl-upc .clc-rib{ left:4%; right:4%; padding:2px 4px; }
 }
 html[data-fs="3"].skin .mx-top .clc-tr{ display:none; }
+/* 12-23 v227: 재료 강화 위 카드를 키우고 구단 표시를 빼 종합 숫자가 가려지지 않게 */
+html.skin .mx-top.up .mx-tc{ width:4.3rem; } html[data-fs="3"].skin .mx-top.up .mx-tc{ width:3.7rem; }
+html.skin .mx-top .clc-tr{ display:none; }
+html.skin .mx-top .clc-rib{ left:2%; right:2%; padding:1px 2px; gap:2px; } html.skin .mx-top .clc-rib b{ font-size:.56rem; } html.skin .mx-top .clc-rib span{ font-size:.46rem; }
+/* 고른 카드 '넣음' 표시는 카드 위 빈자리에 (카드는 칸 아래쪽에 붙여 종합 숫자를 덮지 않게) */
+html.skin .mx-gal .dx-card{ align-items:flex-end; padding-top:1.25rem; }
+html.skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.08)); }
+html.skin .mx-gal .dx-card .wt-tag{ top:0; padding:1px 8px; font-size:.66rem; }
+/* 카드 강화 화면: 선수 머리까지 보이게 */
+html.skin .cl-upc .clc-fig{ height:84%; }
