@@ -609,3 +609,8 @@ html.skin .cl-flipbox:not(.on) .cl-ov{ display:none; }
   html[data-fs="3"].skin .cl-ov .cl-info dt, html[data-fs="3"].skin .cl-ov .cl-info dd, html[data-fs="3"].skin .cl-ov p{ font-size:.52rem; line-height:1.22; }
   html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.6rem; } html[data-fs="3"].skin .cl-ov .cl-rec small, html[data-fs="3"].skin .cl-ov .cl-rec i{ font-size:.44rem; }
 }
+@media (max-width:360px){
+  html[data-fs="2"].skin .cl-ov .cl-rec b, html[data-fs="3"].skin .cl-ov .cl-rec b{ white-space:nowrap; letter-spacing:-.02em; }
+  html[data-fs="2"].skin .cl-ov .cl-rec b{ font-size:.66rem; } html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.54rem; }
+  html[data-fs="2"].skin .cl-ov .cl-rec span{ padding:3px 1px; }
+}
