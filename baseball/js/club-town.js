@@ -102,12 +102,12 @@ function twShopTake(){
 const twGroundIncome = (fans, lv, res) => { const full = TW_GROUND.base[lv] + Math.floor(Math.min(fans, TW_GROUND.fanMax) / 100 * TW_GROUND.mult[lv]); return res === 'W' ? full : Math.floor(full / 2); };
 
 /* ---------- 경기와 이어지는 효과 ---------- */
-const TW = { paid:false };
+const TWN = { paid:false };
 // 경기 코인을 받았는지 알아내려고 coinSolo를 감쌈 (하루 횟수는 기존 경기 코인과 같이 걸림)
 (function(){
   if(typeof coinSolo !== 'function' || coinSolo.tw) return;
   const cs0 = coinSolo;
-  coinSolo = function(res, club){ TW.paid = false; const r = cs0(res, club); TW.paid = !!club && !/모두 받았습니다/.test(String(r)); return r; };
+  coinSolo = function(res, club){ TWN.paid = false; const r = cs0(res, club); TWN.paid = !!club && !/모두 받았습니다/.test(String(r)); return r; };
   coinSolo.tw = 1;
 })();
 // 이적시장: 후보를 늘리고, 산 뒤에 값의 일부를 돌려줌
@@ -167,12 +167,12 @@ CLUB_HOOK.after.push((res, ctx = {}) => {
     out.push(`팬 단계가 '${nm}'이 되었습니다! 보상 ${coin}코인${pack ? `과 ${PACK_KO ? PACK_KO[pack] : '카드팩'} 1개` : ''}을 받았습니다.`); }
   // 구장: 홈 경기 수입 (경기 코인을 받은 경기만, 온라인 제외)
   const home = ctx.side === 1 && !ctx.online;
-  if(home && TW.paid && T.lv.ground > 0){
+  if(home && TWN.paid && T.lv.ground > 0){
     const n = twGroundIncome(T.fans, T.lv.ground, res); coinAdd(n, '구장 홈 경기 수입');
     const d = todayKey(); if(T.inc.day !== d) T.inc = { day:d, n:0, sum:0 }; T.inc.n++; T.inc.sum += n;
     out.push(`구장 홈 경기 수입 ${n}코인을 받았습니다 (${res === 'W' ? '승리' : '지거나 비겨서 절반'}).`);
   }
-  TW.paid = false;
+  TWN.paid = false;
   // 의무실: 새로 다친 선수 (이전에 못 본 부상)
   const cut = TW_CLINIC[T.lv.clinic], seen = {};
   Object.entries(CLUB.st || {}).forEach(([id, s]) => {
@@ -299,7 +299,7 @@ function townSub(){
   return `팬 ${T.fans}명 · ${twShopReady() ? '수입 받기' : TW_STAGE[twStageOf(T.fans)][1]}`;
 }
 const townDot = () => !!CLUB && twShopReady();
-const twStars = lv => '★'.repeat(lv) + '☆'.repeat(TW_MAX - lv);
+const twnStars = lv => '★'.repeat(lv) + '☆'.repeat(TW_MAX - lv);
 function twNextTxt(f){ const lv = twLv(f.k); return lv >= TW_MAX ? '가장 높은 단계' : `올리기 ${f.cost[lv]}코인`; }
 function townScreen(){
   const T = twEnsure(), st = twStageOf(T.fans), nx = TW_STAGE[st + 1], me = TW_STAGE[st];
@@ -341,7 +341,7 @@ const twBar = (a, b) => `<span class="tw-bar" aria-hidden="true"><i style="width
 const twBack = (S, label) => { const o = twOpt(S, 'back'); return o ? `<div class="cl-act">${hubBtns([[o, 'back', label || '구단으로']], 1)}</div>` : ''; };
 function twHomeSkin(S){
   const tiles = S.fac.map(f => { const o = twOpt(S, 'f-' + f.k);
-    return `<button type="button" class="tw-tile" data-sk="opt" data-n="${o.n}" aria-label="${twE(`${o.t}. ${o.s}`)}">${hubIco(f.ico)}<b>${twE(f.name)}</b><span class="tw-st" aria-hidden="true">${twStars(f.lv)}</span><small>${twE(f.next)}</small></button>`; }).join('');
+    return `<button type="button" class="tw-tile" data-sk="opt" data-n="${o.n}" aria-label="${twE(`${o.t}. ${o.s}`)}">${hubIco(f.ico)}<b>${twE(f.name)}</b><span class="tw-st" aria-hidden="true">${twnStars(f.lv)}</span><small>${twE(f.next)}</small></button>`; }).join('');
   const shop = twOpt(S, 'shop'), fans = twOpt(S, 'fans');
   return `<div class="tw-fan panel"><div class="tw-ft"><span class="tw-fn"><b>${S.fans.toLocaleString('ko-KR')}</b><small>명</small></span><span class="tw-nm"><small>별명 ${S.stage + 1}/${TW_STAGE.length}단계</small><b>${twE(S.stageName)}</b></span></div>
     ${twBar(S.fans - S.prevAt, S.nextAt ? S.nextAt - S.prevAt : 0)}<div class="tw-fb"><small class="tw-nx">${S.nextAt ? `다음 '${twE(S.nextName)}'까지 ${S.nextAt - S.fans}명` : '가장 높은 별명입니다'}</small>${clCoin()}</div></div>
@@ -351,7 +351,7 @@ function twHomeSkin(S){
 function twFacSkin(S){
   const up = twOpt(S, 'up');
   const rows = S.levels.map(x => `<li class="${x.done ? 'on' : ''}${x.lv === S.lv + 1 ? ' nx' : ''}"><b>${x.lv}단계</b><span>${twE(x.eff)}</span><em>${x.cost}코인</em></li>`).join('');
-  return `<div class="tw-fh panel">${hubIco(S.ico)}<span><b>${twE(S.name)}</b><span class="tw-st" aria-hidden="true">${twStars(S.lv)}</span></span>${clCoin()}</div>
+  return `<div class="tw-fh panel">${hubIco(S.ico)}<span><b>${twE(S.name)}</b><span class="tw-st" aria-hidden="true">${twnStars(S.lv)}</span></span>${clCoin()}</div>
     <p class="tw-cur"><small>지금</small>${twE(S.cur)}</p>
     <ol class="tw-lvs">${rows}</ol>
     ${up ? `<button type="button" class="crplay tw-up" data-sk="opt" data-n="${up.n}"><span class="pp">▲</span><span><b>${twE(`${S.lv + 1}단계로 올리기`)}</b><small>${S.cost}코인${S.cost > S.coin ? ' · 코인이 모자랍니다' : ''}</small></span></button>` : '<p class="tw-max">가장 높은 단계입니다</p>'}${twBack(S, '구단 키우기로')}`;

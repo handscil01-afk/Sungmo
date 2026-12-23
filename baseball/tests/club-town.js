@@ -118,7 +118,7 @@ ok(lab.rosters[0].pit[0].ctl === pc + TW_LAB[twLv('lab')] || lab.rosters[0].pit[
 CLUB.town.fans = 0; CLUB.town.stg = 0; CLUB.town.streak = 0;
 const cstate = coinState(); cstate.solo = 0; cstate.day = todayKey(); ls.set('bb_coin', cstate);
 let paidGames = 0, incomeSum = 0;
-for(let i = 0; i < 14; i++){ const b0 = coins(); coinSolo('W', true); const had = TW.paid; const lines = clubAfterGame('W', { G:null, side:1, online:false }); if(had) paidGames++; if(lines.some(l => /구장 홈 경기 수입/.test(l))) incomeSum++; }
+for(let i = 0; i < 14; i++){ const b0 = coins(); coinSolo('W', true); const had = TWN.paid; const lines = clubAfterGame('W', { G:null, side:1, online:false }); if(had) paidGames++; if(lines.some(l => /구장 홈 경기 수입/.test(l))) incomeSum++; }
 ok(paidGames === COIN_RULE.soloMax && incomeSum === COIN_RULE.soloMax, `홈 경기 수입은 하루 ${COIN_RULE.soloMax}번까지 (14번 중 ${incomeSum}번)`);
 const af = clubAfterGame('W', { G:null, side:0, online:false }); ok(!af.some(l => /구장 홈/.test(l)), '원정 경기에는 홈 수입 없음');
 ok(CLUB.town.fans > 0 && CLUB.town.stg === twStageOf(CLUB.town.fans), `이기면 팬이 늘고 단계 보상이 한 번씩 (팬 ${CLUB.town.fans}명, 단계 ${CLUB.town.stg + 1})`);
