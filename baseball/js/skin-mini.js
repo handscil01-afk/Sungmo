@@ -17,7 +17,9 @@ function mgSpr(name, f, n, rows = 1, row = 0, cls = '', pos = '', id = ''){
 const MGF = { home:[50, 87], b1:[78.8, 48.1], b2:[50, 22.6], b3:[21, 48.1], mound:[50, 51.9] };
 const mgAt = (p, extra = '') => `left:${p[0]}%;top:${p[1]}%;${extra}`;
 // 머리줄 제목: 질문 대신 게임 이름 (질문은 소리와 글로 하기에서 읽는 글)
-const mgTitle = t => { const el = document.querySelector('#skTop .ttl'); if(el) el.textContent = t; };
+const mgTitle = t => { const el = document.querySelector('#skTop .ttl'); if(!el) return; el.textContent = t;   // 제목이 바뀌면 길이에 맞춰 글자 크기 단계도 다시 정함 (skin.js 제목과 같은 기준)
+  const n = t.length, big = document.documentElement.dataset.fs === '3';
+  el.classList.toggle('long', big ? n > 8 : n > 14); el.classList.toggle('vlong', big ? n > 10 : n > 17); el.classList.toggle('xlong', big && n > 13); };
 const mgLerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 // 결과 글씨(img/banners.png 13줄): 헛스윙 2 · 파울 3 · 안타 4 · 2루타 5 · 3루타 6 · 홈런 7 · 아웃 8 · 세이프 11
 const mgBan = (row, cls = '') => `<span class="mg-ban ${cls}" style="--r:${row}" aria-hidden="true"></span>`;
