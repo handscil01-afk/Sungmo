@@ -430,3 +430,6 @@ html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell{ container-type:size; min-hei
 html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.08)); }
 html.skin .mx-slot .clc-nm{ font-size:.5rem; } html.skin .mx-slot .clc-tm{ display:none; }
 html.skin .mx-more{ white-space:nowrap; }
+/* 한 장 결과(레전드 팩·합성): 가장 큰 글씨에서도 스크롤 없이 */
+html[data-fs="3"].skin .cl-rev.one .clc.big{ width:min(240px, 62vw, 40vh); }
+html[data-fs="3"].skin .cl-rev.one{ padding:2px 0; }
