@@ -93,7 +93,7 @@ function lgHomeSkin(S){
   const mini = `<div class="lh-mini">${top.map(x => `<span class="${x.T.key === L.my ? 'me' : ''}"><i>${x.rank}</i>${emb(teamInfo(x.T.key), 'sm')}<b>${esc(teamInfo(x.T.key).short)}</b><em>${x.T.w}-${x.T.l}${x.T.d ? `-${x.T.d}` : ''}</em><small>${x.gb ? x.gb : '-'}</small></span>`).join('')}</div>`;
   return `${st}${mid}${mini}${typeof paperBanner === 'function' ? paperBanner(hubOpt(S, 'paper')) : ''}${hubPlay(play, play && play.s)}
     ${hubBtns([[hubOpt(S, 'sim'), 'sim', L.phase === 'done' ? '' : '결과만 보기'], [hubOpt(S, 'skip'), 'skip', '여러 날'], [hubOpt(S, 'stand'), 'stand', '순위표'], [hubOpt(S, 'lead'), 'lead', '기록 순위'],
-      [hubOpt(S, 'office'), 'office', '구단 사무실'], [hubOpt(S, 'sched'), 'sched', L.phase === 'season' ? '일정' : '포스트시즌'], [hubOpt(S, 'arch'), 'arch', '기록실'], [hubOpt(S, 'set'), 'set', '리그 설정']].filter(x => x[0]))}`;
+      [hubOpt(S, 'office'), 'office', '구단 사무실'], [hubOpt(S, 'gm'), 'chat', (hubOpt(S, 'gm') || {}).unread ? '감독실 새 일' : '감독실'], [hubOpt(S, 'sched'), 'sched', L.phase === 'season' ? '일정' : '포스트시즌'], [hubOpt(S, 'arch'), 'arch', '기록실'], [hubOpt(S, 'set'), 'set', '리그 설정']].filter(x => x[0]))}`;
 }
 
 /* ---------- 기록실 ---------- */
