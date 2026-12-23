@@ -281,3 +281,8 @@ html[data-fs="3"].skin .dx-nm small{ font-size:.56rem; }
 /* 보통 글씨에서도 도감 줄은 연도를 이름 위 작은 줄로 (이름이 "1995 …"처럼 잘리지 않게) */
 html.skin .dx-nm b:has(.dx-ny){ display:grid; line-height:1.1; white-space:normal; }
 html.skin .dx-nm b .dx-ny{ font-size:.6rem; font-weight:800; opacity:.75; }
+/* 도전의 탑 30개 팀 그림 엠블럼 (사용자 그림, 6칸 × 5줄) */
+html.skin .emb.tw{ background-image:url(../img/tower-emb.webp), radial-gradient(circle at 50% 45%, #fff 0 52%, color-mix(in srgb, var(--tc) 35%, #fff) 53% 100%); background-size:600% 500%, 100% 100%; background-repeat:no-repeat; border:2px solid var(--tc); border-radius:50%; color:transparent; box-shadow:0 1px 0 rgba(0,0,0,.35); width:2rem; height:2rem; }
+html.skin .emb.tw.sm{ width:1.9rem; height:1.9rem; border-width:1.5px; }
+html.skin .emb.tw.big{ width:3.4rem; height:3.4rem; border-width:3px; }
+html[data-fs="3"].skin .emb.tw.sm{ width:1.7rem; height:1.7rem; }

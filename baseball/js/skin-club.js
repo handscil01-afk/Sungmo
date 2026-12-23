@@ -29,7 +29,7 @@ function clCardHTML(id, o = {}){
 }
 const clBtns = list => { const l = list.filter(x => x[0]); return l.length ? `<div class="cl-act">${hubBtns(l, Math.min(3, l.length))}</div>` : ''; };
 const clCoin = () => `<span class="cl-coin"><img src="img/coin.webp" alt="" aria-hidden="true"><b>${coins()}</b><small>코인</small></span>`;
-const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pack-pos.webp', gift:'img/pack-gift.webp', season:'img/pack-one.webp', seasonyr:'img/pack-pos.webp', legend:'img/pack-gift.webp' };   // 카드팩 그림 (사용자가 나노바나나로 만든 그림, 바탕을 지움)
+const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pack-pos.webp', gift:'img/pack-gift.webp', season:'img/pack-season.webp', seasonyr:'img/pack-seasonyr.webp', legend:'img/pack-legend.webp' };   // 카드팩 그림 (사용자가 나노바나나로 만든 그림, 바탕을 지움)
 
 /* ---------- 구단 첫 화면 ---------- */
 // 도전의 탑·임무·카드 도감·구단 키우기 (CLUB_ADD)

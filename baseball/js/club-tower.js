@@ -120,7 +120,7 @@ function twRoster(f){
   };
   const P = [pit(true, 0), pit(false, 1), pit(false, 2), pit(false, 3), pit(false, 4)];
   P[1].role = '마무리';
-  return { key:'tower', grown:'club', info:{ key:'tower', name:F.name, short:F.short, style:F.style, color:F.color }, bat, bench, pit:P };
+  return { key:'tower', grown:'club', info:{ key:'tower', twf:F.f, name:F.name, short:F.short, style:F.style, color:F.color }, bat, bench, pit:P };
 }
 // 상대 팀을 글로: 타선 평균과 선발 투수
 function twScoutLines(f){

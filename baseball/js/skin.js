@@ -68,6 +68,8 @@ function emb(T, cls = ''){
   const ctr = T.key === 'center' || (typeof CENTER !== 'undefined' && CENTER && T.short === CENTER.short);
   if(ctr && CENTER && CENTER.embImg) return `<span class="emb pic ${cls}" style="--tc:${T.color};background-image:url(${CENTER.embImg})" aria-hidden="true"></span>`;   // 사용자가 넣은 엠블럼 사진
   const i = ctr ? (CENTER && CENTER.emblem != null ? CENTER.emblem : -1) : typeof TEAMS !== 'undefined' ? TEAMS.findIndex(x => x.key === T.key || x.short === T.short) : -1;
+  const twf = T.twf || (/^tw(\d+)$/.exec(T.key || '') || [])[1];   // 도전의 탑 30개 팀: img/tower-emb.webp (6칸 × 5줄, 층 순서)
+  if(twf >= 1 && twf <= 30) return `<span class="emb tw ${cls}" style="--tc:${T.color};background-position:${((twf - 1) % 6) * 20}% ${Math.floor((twf - 1) / 6) * 25}%" aria-hidden="true"></span>`;
   if(i >= 0 && i < 10) return `<span class="emb img ${cls}" style="--tc:${T.color};background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100}%" aria-hidden="true"></span>`;
   return `<span class="emb ${cls}" style="--tc:${T.color}" aria-hidden="true">${esc(T.short[0])}</span>`;
 }
