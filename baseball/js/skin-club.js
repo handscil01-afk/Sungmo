@@ -275,7 +275,7 @@ function clFirstSkin(S){
     ${clBtns([[op, 'shop', '카드팩 열기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'make'), 'list', '명단 만들기'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
 }
 /* ---------- 편성: 위는 경기장(빈 카드 자리), 아래는 카드 목록. 카드를 위로 끌어 자리에 놓거나, 카드를 누르고 자리를 누름 ---------- */
-const FIELD_XY = { C:[50, 87], '1B':[78, 62], '2B':[64, 37.5], SS:[36, 37.5], '3B':[22, 62], LF:[15, 16], CF:[50, 13], RF:[85, 16], DH:[85, 87] };   // 네 줄(외야·키스톤·코너와 선발·포수)로 나눠 큰 글씨에서도 겹치지 않게
+const FIELD_XY = { C:[50, 88], '1B':[78, 61], '2B':[64, 37.5], SS:[36, 37.5], '3B':[22, 61], LF:[15, 16], CF:[50, 13], RF:[85, 16], DH:[85, 88] };   // 네 줄(외야·키스톤·코너와 선발·포수)로 나눠 큰 글씨에서도 겹치지 않게
 function clTok(slot, id, label, o = {}){
   const c = CARD[id], sel = CU.lslot === slot, lv = c && CLUB.cards[id] ? CLUB.cards[id].lv : 0;
   const L = c ? LETTER[c.letter] || LETTER.C : null;
@@ -290,7 +290,7 @@ function clLineSkin(S){
   const C = CLUB; if(!C) return null;
   const f = CU.lf || 'b', sel = CU.lsel;
   const field = C.bat.map((b, i) => FIELD_XY[b.pos] ? clTok('b' + i, b.id, `${i + 1}번 ${POS_KO(b.pos)}`, { xy: FIELD_XY[b.pos], no: i + 1, pos: POS_SHORT[b.pos] || b.pos, off: b.id && CARD[b.id] && b.pos !== 'DH' && !canPlay(CARD[b.id], b.pos) }) : '').join('')
-    + clTok('p0', C.pit[0], PIT_SLOT[0], { xy:[50, 62], pos:'선발' });
+    + clTok('p0', C.pit[0], PIT_SLOT[0], { xy:[50, 61], pos:'선발' });
   const row = [...C.bench.map((id, i) => clTok('k' + i, id, `후보 ${i + 1}`, { small:true, pos:`후보${i + 1}` })), ...C.pit.slice(1).map((id, i) => clTok('p' + (i + 1), id, PIT_SLOT[i + 1], { small:true, pos: PIT_SLOT[i + 1].replace('불펜 ', '불펜') }))].join('');
   const inR = id => C.bat.some(b => b.id === id) || C.bench.includes(id) || C.pit.includes(id);
   const ov = id => cardOvr(CARD[id], C.cards[id].lv);
