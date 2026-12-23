@@ -466,3 +466,7 @@ html[data-fs="3"].skin .mx-top .clc.mini .clc-nm{ font-size:.55rem; }
   html[data-fs="3"].skin .cl-cmp-r.hd{ grid-column:auto; justify-self:stretch; min-width:0; padding:0; margin:0; border-bottom:0; }
   html[data-fs="3"].skin .cl-cmp-r.hd b, html[data-fs="3"].skin .cl-cmp-r.hd em{ font-size:.92rem; }
 }
+@media (max-width:520px){
+  html.skin .cl-upc .clc.leg .clc-rib span::before{ content:none; }
+  html.skin .cl-upc .clc-rib{ left:4%; right:4%; padding:2px 4px; }
+}
