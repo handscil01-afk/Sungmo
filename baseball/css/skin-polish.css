@@ -370,7 +370,7 @@ html.skin .dx-stack > .clc{ position:absolute; left:50%; top:50%; transform:tran
 html.skin .dx-stack > .clc .clc-id, html.skin .dx-stack > .clc .clc-tr, html.skin .dx-stack > .clc .clc-rib, html.skin .dx-stack > .clc .clc-legm{ display:none; }
 html.skin .dx-stack > .clc .clc-in{ padding:3px; border-width:2px; }
 html.skin .dx-deck.empty .dx-stack .b1, html.skin .dx-deck.empty .dx-stack .b2{ opacity:.45; }
-html.skin .dx-lab{ flex:none; display:flex; align-items:baseline; justify-content:center; gap:5px; min-width:0; }
+html.skin .dx-lab{ flex:none; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; column-gap:5px; row-gap:0; min-width:0; line-height:1.15; }
 html.skin .dx-grid .dx-deck .dx-lab b{ font-size:.82rem; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
 html.skin .dx-grid .dx-deck .dx-n{ flex:none; font-size:.68rem; color:rgba(255,255,255,.85); } html.skin .dx-grid .dx-deck .dx-n em{ color:#fff; font-size:.8rem; }
 html.skin .dx-grid .dx-deck .dx-bar{ flex:none; height:5px; background:rgba(0,0,0,.35); }
@@ -383,3 +383,6 @@ html.skin .dx-card.st-none .clc-in{ background:#3a3f4b; border-color:#7a808c; }
 html.skin .dx-card.st-none .clc-id{ filter:grayscale(1); }
 html.skin .dx-card.st-none .clc-nm, html.skin .dx-card.st-none .clc-tm{ color:#fff !important; opacity:1; }
 html.skin .dx-card.st-past .clc-stage{ filter:grayscale(.7) brightness(.85); }
+/* 도감 첫 화면은 한 쪽에 3×3, 묶음이 적어도 칸 크기는 같게 */
+html.skin .dx-grid.c3:has(.dx-deck){ flex:1; min-height:0; grid-template-rows:repeat(3, minmax(0, 1fr)); grid-auto-rows:minmax(0, 1fr); align-content:stretch; }
+html.skin .dx-grid .dx-deck .dx-lab b{ white-space:normal; overflow-wrap:anywhere; }

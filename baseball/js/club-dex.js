@@ -147,7 +147,7 @@ const dxLineNote = () => { if(!CLUB) return ''; const n = dxFxOn().length; retur
 
 /* ---------- 화면 ---------- */
 const DX = { tab:'cards', by:'team', gid:null, page:0, flt:'all', fx:'now', fpage:0, rflt:'can', rpage:0 };
-const DX_GPER = 12, DX_PER = 9, DX_FPER = 6, DX_RPER = 5;
+const DX_GPER = 9, DX_PER = 9, DX_FPER = 6, DX_RPER = 5;
 const dxTabs = [['cards', '모은 카드'], ['fx', '묶음 효과'], ['rew', '보상']];
 const dxTabOpts = (cur, key) => dxTabs.map(([k, t], i) => ({ n: i + 1, key:'tab-' + k, t: k === cur ? `${t} (지금 보는 화면)` : t, act: v => { DX.tab = k; DX.page = DX.fpage = DX.rpage = 0; go(k === 'cards' ? dexScreen : k === 'fx' ? dexFxScreen : dexRewScreen, v); } }));
 const dxBack = { n:9, key:'back', t:'구단 첫 화면으로', act: v => go(clubHomeScreen, v) };
