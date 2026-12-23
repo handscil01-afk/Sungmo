@@ -529,7 +529,8 @@ voiceUI();
     if(!CLUB){ clubNew({ name:'시험 구단' }); clubFinishSetup(); }
     const g = (q.match(/[?&]g=([LER])/) || [])[1] || 'L', k = (q.match(/[?&]k=([pb])/) || [])[1] || 'p';
     const id = CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
-    CU.res = { cards:[{ id, gr:g }] }; CU.pack = 'one'; CU.pos = null; CU.free = false;
+    const n = +((q.match(/[?&]n=(\d+)/) || [])[1] || 1), rest = CARD_IDS.filter(i => CARD[i].gr === 'N').slice(0, n - 1).map(i => ({ id:i, gr:'N' }));   // n=10: 10장 팩처럼
+    CU.res = { cards:[...rest.slice(0, 4), { id, gr:g }, ...rest.slice(4)] }; CU.pack = n > 1 ? 'ten' : 'one'; CU.pos = null; CU.free = false;
     go(revealScreen, 'click', revealLines(CU.res.cards));
     // vt=8.2: 장면이 시작되면 그 초에서 영상과 움직임을 멈춰 둠(화면 확인용)
     const vt = +((q.match(/[?&]vt=([\d.]+)/) || [])[1] || -1);
