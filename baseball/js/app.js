@@ -524,6 +524,13 @@ voiceUI();
     const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
     if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
   } catch(e){ console.error(e); } }, 600));
+  // scr=fn&fn=이름: 그 화면 함수를 바로 띄움 (그림 모드, 구단이 없으면 시험 구단). dup=1이면 같은 카드 3장을 기다리게 함
+  if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 3; i++) openPack('ten'); clubFinishSetup(); }
+    if(/[?&]dup=1/.test(q)){ const ids = Object.keys(CLUB.cards).slice(0, 3); CLUB.pendDup = ids; clubSave(); }
+    const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
+  } catch(e){ console.error(e); } }, 600));
   // scr=run: 육성 선수(타자)가 1루에 나가 있는 2군 경기 화면 / scr=up: 능력치 올리기 화면 (능력 포인트 3). 육성 저장을 덮으므로 test=1과 함께 씀
   if(/[?&]scr=(run|up)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();

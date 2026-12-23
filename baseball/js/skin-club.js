@@ -185,9 +185,19 @@ function clUpSkin(S){
         ${msg ? `<div class="cl-upmsg">${msg}</div>` : ''}</div></div>
     <div class="cl-tools">${clTool(clOpt(S, 'upm'), 'enh', '재료로', `같은 카드 1장`)}${clTool(clOpt(S, 'upc'), 'enh', '코인으로', `${upCost(id)}코인`)}${clTool(clOpt(S, 'back'), 'back', '카드로', '')}</div>`;
 }
+// 같은 카드: 카드 크게 + 큰 그림 단추 두 개(강화 재료 · 코인) + 남은 카드 한꺼번에 (12-23 사용자: 목록식 말고 예쁘게)
 function clDupSkin(S){
-  const id = S.card; if(!CARD[id]) return null;
-  return `<div class="cl-one">${clCardHTML(id, { big:true, dup:true })}</div>${menuOpts({ ...S, card:undefined })}`;
+  const id = S.card, c = CARD[id]; if(!c) return null;
+  const o = CLUB.cards[id] || {}, n = (CLUB.pendDup || []).length, op = k => (S.opts || []).find(x => x.n === k && !x.hide);
+  const coinI = '<img class="cl-dci" src="img/coin.webp" alt="" aria-hidden="true">';
+  const big = (x, ico, t, sub, cls) => x ? `<button type="button" class="cl-db ${cls}" data-sk="opt" data-n="${x.n}" aria-label="${esc(x.t + (x.s ? '. ' + x.s : ''))}">${ico}<b>${esc(t)}</b><small>${esc(sub)}</small></button>` : '';
+  const sm = (x, ico, t) => x ? `<button type="button" class="cl-ds" data-sk="opt" data-n="${x.n}" aria-label="${esc(x.t + (x.s ? '. ' + x.s : ''))}">${ico}<b>${esc(t)}</b></button>` : '';
+  const allCoin = (CLUB.pendDup || []).reduce((t, x) => t + (CARD[x] ? GRADE[CARD[x].gr].dupe : 0), 0);
+  return `<div class="cl-dupw" style="--gc:${(LETTER[c.letter] || LETTER.C).color}">
+    <div class="cl-dcard">${clCardHTML(id, { big:true, dup:true })}</div>
+    <div class="cl-dside"><p class="cl-dq"><b>같은 카드가 나왔습니다</b>${n > 1 ? `<small>남은 같은 카드 ${n}장</small>` : ''}</p>
+      <div class="cl-dact">${big(op(1), hubIco('enh'), '강화 재료로', `재료 ${o.mat || 0}개 · 강화 ${o.lv || 0}단계`, 'k')}${big(op(2), coinI, '코인으로', `${GRADE[c.gr].dupe}코인 받기`, 'c')}</div>
+      ${op(3) || op(4) ? `<div class="cl-dall">${sm(op(3), hubIco('enh'), `${n}장 모두 재료로`)}${sm(op(4), coinI, `${n}장 모두 ${allCoin}코인`)}</div>` : ''}</div></div>`;
 }
 function clFirstSkin(S){
   const left = CLUB ? CLUB.free || 0 : 0, used = FREE_PACKS - left, op = clOpt(S, 'open');

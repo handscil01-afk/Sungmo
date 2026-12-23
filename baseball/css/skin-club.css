@@ -412,3 +412,28 @@ html.skin .sk-body.k-cl-play.f3 .su .seg button{ min-height:1.55rem; font-size:.
 html.skin .cl-head{ container-type:inline-size; }
 html.skin .cl-head .cl-hd b{ font-size:min(1.05rem, 5.2cqw); } html.skin .cl-head .cl-hd small{ font-size:min(.72rem, 3.6cqw); }
 html.skin .cl-head .cl-coin{ padding:3px 8px; gap:3px; } html.skin .cl-head .cl-coin b{ font-size:min(1.05rem, 5cqw); } html.skin .cl-head .cl-coin small{ font-size:min(.66rem, 3cqw); } html.skin .cl-head .cl-coin img{ width:min(1.4rem, 6.5cqw); height:auto; }
+
+/* ===== 같은 카드 (12-23): 카드 크게, 아래(가로 화면은 오른쪽)에 큰 그림 단추 두 개와 '모두' 단추 ===== */
+html.skin .cl-dupw{ flex:1 1 auto; min-height:0; display:grid; grid-template-rows:minmax(0, 1fr) auto; gap:10px; align-content:center; }
+html.skin .cl-dcard{ min-height:0; display:grid; place-items:center; }
+html.skin .cl-dcard .clc.big{ width:min(250px, 64vw, calc((100svh - 330px) * .66)); }
+html.skin .cl-dside{ display:grid; gap:8px; }
+html.skin .cl-dq{ margin:0; display:flex; align-items:baseline; justify-content:center; gap:8px; color:#fff; text-shadow:0 2px 4px rgba(0,0,0,.5); }
+html.skin .cl-dq b{ font-size:1.15rem; font-weight:900; } html.skin .cl-dq small{ font-size:.85rem; font-weight:700; opacity:.85; }
+html.skin .cl-dact{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+html.skin .cl-db{ display:grid; justify-items:center; align-content:center; gap:3px; min-height:6.2rem; padding:.6rem .4rem; border-radius:18px; border:3px solid; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.45); cursor:pointer; }
+html.skin .cl-db.k{ background:linear-gradient(180deg, #8b5cf6, #5b21b6); border-color:#c4b5fd; box-shadow:0 4px 0 #3b1580, 0 0 18px rgba(139,92,246,.35); }
+html.skin .cl-db.c{ background:linear-gradient(180deg, #fbbf24, #d97706); border-color:#fde68a; box-shadow:0 4px 0 #92400e, 0 0 18px rgba(251,191,36,.35); color:#3b1d00; text-shadow:0 1px 0 rgba(255,255,255,.4); }
+html.skin .cl-db .gico, html.skin .cl-db .cl-dci{ width:2.9rem; height:2.9rem; }
+html.skin .cl-db b{ font-size:1.12rem; font-weight:900; white-space:nowrap; }
+html.skin .cl-db small{ font-size:.78rem; font-weight:700; opacity:.92; white-space:nowrap; }
+html.skin .cl-db:active, html.skin .cl-ds:active{ transform:translateY(2px); }
+html.skin .cl-dall{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+html.skin .cl-ds{ display:flex; align-items:center; justify-content:center; gap:6px; min-height:2.6rem; padding:.3rem .5rem; border-radius:999px; border:2px solid rgba(255,255,255,.35); background:rgba(15,23,42,.7); color:#fff; cursor:pointer; }
+html.skin .cl-ds .gico, html.skin .cl-ds .cl-dci{ width:1.5rem; height:1.5rem; flex:none; }
+html.skin .cl-ds b{ font-size:.86rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-dci{ object-fit:contain; display:block; }
+@media (orientation:landscape) and (min-width:700px){
+  html.skin .cl-dupw{ grid-template-rows:none; grid-template-columns:auto minmax(0, 26rem); justify-content:center; align-items:center; gap:24px; }
+  html.skin .cl-dcard .clc.big{ width:min(270px, calc((100svh - 120px) * .66)); }
+}
