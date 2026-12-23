@@ -204,3 +204,10 @@ html.skin .dx-grid.by-leg .dx-tile{ background:radial-gradient(120% 90% at 30% 2
 html.skin .dx-grid.by-leg .dx-tile .dx-n{ color:#e9d9a6; } html.skin .dx-grid.by-leg .dx-tile .dx-n em{ color:#fff; }
 html.skin .dx-grid.by-season .dx-tile{ background:linear-gradient(180deg, #fff8e4, #efe0b8); color:#4a3010; border-color:#b08a4a; }
 html.skin .dx-grid.by-season .dx-tile .dx-n, html.skin .dx-grid.by-season .dx-tile .dx-n em{ color:#5a3a12; }
+/* 새 카드팩 단추: 시즌 팩은 크림색 옛 종이, 레전드 팩은 검정·금색 (새 팩 그림이 오기 전까지 기존 그림에 색만 입힘) */
+html.skin .cl-xpk.p-season, html.skin .cl-xpk.p-seasonyr{ background:linear-gradient(180deg, #fff8e4, #ecdcb2); border-color:#a8813f; color:#4a3010; }
+html.skin .cl-xpk.p-season small, html.skin .cl-xpk.p-seasonyr small{ color:#7a5a2a; }
+html.skin .cl-xpk.p-season img, html.skin .cl-xpk.p-seasonyr img{ filter:sepia(.7) saturate(.9) drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+html.skin .cl-xpk.p-legend{ background:radial-gradient(120% 100% at 50% 0%, #4a3608, #0e0a04 75%); border:2px solid #e0b84a; color:#fff3c4; box-shadow:0 0 12px rgba(224,184,74,.45); }
+html.skin .cl-xpk.p-legend small{ color:#e9d9a6; } html.skin .cl-xpk.p-legend strong{ color:#ffd76a; }
+html.skin .cl-xpk.p-legend img{ filter:drop-shadow(0 0 6px rgba(255,215,106,.8)); }
