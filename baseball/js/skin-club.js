@@ -54,14 +54,43 @@ function clDrawSkin(S){
 const FX_T = { R:'a', E:'s', L:'ss' };
 // 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
 const FX_VID = { a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] };
-function clFxVid(k){ return k === 'pitch' && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine); }
-function clFxDur(c, t){ return clFxVid(c.kind === 'p' ? 'pitch' : 'bat') ? FX_VID[t][0] : FX_DUR[t]; }
-// 영상이 실제로 돌기 시작하면 글자·번쩍임 시간을 맞춰 풀어 줌. 2.5초 안에 못 틀면 영상을 빼고 그림 장면으로
+function clFxVid(k){ return k === 'pitch' && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine) && !clStill(); }
+function clStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
+// 영상이 실제로 돌기 시작하면 번쩍임·글자 시간을 맞춰 풀어 줌. 2.5초 안에 못 틀면 영상을 빼고 그림 장면으로
+// 불공이 화면을 덮을 때 번쩍 → 등급 글자가 가운데 크게 → FX_HOLD초 뒤 영상이 걷히며 글자가 카드의 등급 자리로 날아가 앉고, 그때 카드가 뒤집혀 나옴
+const FX_HOLD = 1.0;
+function clRevGo(){ const r = document.querySelector('#skBody .cl-rev.wait'); if(r) r.classList.remove('wait'); }
 function clFxVidGo(v){
   const fx = v.closest('.cl-fx'); if(!fx || fx.classList.contains('go')) return; fx.classList.add('go');
+  const hit = parseFloat(fx.style.getPropertyValue('--hit')) || 0;
+  const tick = () => { if(!fx.isConnected || fx.dataset.end) return; if(v.ended || v.currentTime >= hit + FX_HOLD) clFxEnd(fx); else requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+}
+function clFxEnd(fx){
+  if(!fx || fx.dataset.end) return; fx.dataset.end = 1;
+  const rev = document.querySelector('#skBody .cl-rev'), el = [fx.querySelector('.fx-gi'), fx.querySelector('.fx-ltr')].find(e => e && e.offsetWidth);
+  let tgt = null;
+  if(rev){
+    const ci = rev.querySelector('.clc-in');
+    if(ci){ ci.style.animation = 'none'; const g = [ci.querySelector('.clc-gi'), ci.querySelector('.clc-ltr')].find(e => e && e.offsetWidth); const r = g && g.getBoundingClientRect(); if(r && r.width > 8) tgt = r; ci.style.animation = ''; }
+    rev.classList.remove('wait');
+  }
+  fx.classList.add('end');
+  if(el){
+    const r0 = el.getBoundingClientRect(); el.style.animation = 'none'; el.style.opacity = 1;
+    const k = window.__flyK || 1;   // 시험 주소 fly=10: 열 배 느리게
+    el.style.transition = `transform ${.55 * k}s cubic-bezier(.5,0,.3,1), opacity ${.25 * k}s ease-in ${.45 * k}s`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if(tgt) el.style.transform = `translate(${(tgt.left + tgt.width / 2) - (r0.left + r0.width / 2)}px, ${(tgt.top + tgt.height / 2) - (r0.top + r0.height / 2)}px) scale(${tgt.width / r0.width})`;
+      el.style.opacity = 0;
+    }));
+  }
+  setTimeout(() => { if(fx.isConnected) fx.remove(); }, 800 * (window.__flyK || 1));
 }
 function clFxVidBad(v){
-  const fx = v.closest('.cl-fx'); if(!fx) return; v.remove(); fx.classList.remove('fx-vid'); fx.classList.add('go'); fx.style.removeProperty('--d'); fx.style.removeProperty('--hit');
+  const fx = v.closest('.cl-fx'); if(!fx || fx.dataset.end) return; v.remove(); fx.classList.remove('fx-vid'); fx.classList.add('go'); fx.style.removeProperty('--d'); fx.style.removeProperty('--hit');
+  const t = ['ss', 's', 'a'].find(x => fx.classList.contains('fx-' + x)) || 'a';
+  setTimeout(clRevGo, FX_DUR[t] * 1000);   // 그림 장면이 끝날 때 카드를 뒤집음
 }
 function clFxHTML(res){
   if(!res || (res.fxAt && Date.now() - res.fxAt > 400)) return ''; res.fxAt ||= Date.now();   // 같은 결과를 다시 그릴 때는 보여 주지 않음
@@ -82,13 +111,16 @@ function clRevealSkin(S){
   const lines = (S.say || []).slice(one ? 1 : 0, one ? 3 : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
   const first = !(res.fxAt && Date.now() - res.fxAt > 400);
   const fx = clFxHTML(res), best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
-  const ft = fx && best ? clFxDur(CARD[best.id], FX_T[best.gr]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
+  const vid = !!fx && clFxVid(CARD[best.id].kind === 'p' ? 'pitch' : 'bat'), ft = fx ? (vid ? FX_VID[FX_T[best.gr]][1] + FX_HOLD : FX_DUR[FX_T[best.gr]]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
   // 처음 그릴 때만: 카드팩이 흔들리다 터짐(img/fx/pack-open.webp, 1.6초) → 등급 장면 → 카드가 뒷면에서 앞면으로 뒤집힘
   const open = first ? `<div class="cl-open p-${pk}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="카드팩 여는 장면 건너뛰기"><img src="img/fx/pack-open.webp?${res.fxAt || ''}" alt="" onerror="this.remove()"><small class="fx-skip">누르면 넘어갑니다</small></div>` : '';
   if(first && fx) setTimeout(() => { const h = document.querySelector('#skBody .cl-fxhost'); if(h && !h.dataset.done && CU.res === res && res.fxAt > 1){ h.dataset.done = 1; h.innerHTML = fx;
     const v = h.querySelector('.cl-vid'); if(v){ const p = v.play && v.play(); if(p && p.catch) p.catch(() => clFxVidBad(v)); setTimeout(() => { if(v.isConnected && !v.closest('.go')) clFxVidBad(v); }, 2500); } } }, OPEN_DUR * 1000);
-  const d0 = first ? OPEN_DUR + ft : 0;
-  return `${open}<div class="cl-fxhost"></div><div class="cl-rev${one ? ' one' : ''}">${sorted.map((x, i) => clCardHTML(x.id, { flip:true, i, d0, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
+  // 영상 장면: 카드는 장면이 끝날 때(clFxEnd) 뒤집힘. 무슨 일이 있어도 너무 오래 기다리지 않게 한 번 더 풀어 줌
+  const wait = first && vid;
+  if(wait) setTimeout(clRevGo, (OPEN_DUR + ft + 6) * 1000);
+  const d0 = first && !wait ? OPEN_DUR + ft : 0;
+  return `${open}<div class="cl-fxhost"></div><div class="cl-rev${one ? ' one' : ''}${wait ? ' wait' : ''}">${sorted.map((x, i) => clCardHTML(x.id, { flip:true, i, d0, big: one, mini: !one, dup: x.dup, pity: x.pity })).join('')}</div>
     <div class="cl-note">${lines}</div>
     ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), 'again', CU.free ? '다음 카드팩' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : '뽑기 화면']])}`;
 }
