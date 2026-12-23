@@ -579,7 +579,7 @@ function topHTML(S){
   if(S.kind === 'cr-talk') CRT['cr-talk'] = S.saga ? (S.title || '이야기') : S.who === 'gm' ? '연봉 계약' : S.who === 'agent' ? 'FA 시장' : '이벤트!';
   const title = S.hero ? '' : S.onTab ? '설정' : CRT[S.kind] || S.skTitle || menuTitle(S).title;   // 새 화면은 S.skTitle로 제목을 정할 수 있음
   return `<div class="bar">${S.back ? `<button type="button" class="rb" data-sk="back" aria-label="뒤로">${skIco('back')}</button>` : ''}
-    <b class="ttl${title.length > 17 ? ' long vlong' : title.length > 12 ? ' long' : ''}">${esc(title)}</b>
+    <b class="ttl${title.length > 17 ? ' long vlong' : title.length > 14 ? ' long' : ''}">${esc(title)}</b>
     ${canFs ? `<button type="button" class="rb b" data-sk="fs" aria-label="${fsOn ? '전체화면 끄기' : '전체화면 켜기'}">${skIco(fsOn ? 'fsx' : 'fs')}</button>` : ''}
     ${S.hero ? `<button type="button" class="rb b" data-sk="menu" aria-label="설정">${uiGlyph('설정')[1]}</button>` : ''}</div>`;
 }

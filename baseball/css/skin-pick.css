@@ -41,7 +41,7 @@ html.skin .pk-nums{ display:grid; gap:10px; grid-template-columns:repeat(2, minm
 html.skin .pk-nums.n3{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
 html.skin .pk-nums.n5{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
 html.skin .pk-nums.n5 .card:nth-child(-n+3){ grid-column:span 2; } html.skin .pk-nums.n5 .card:nth-child(n+4){ grid-column:span 3; }
-html.skin .pk-nums .card.pk-num{ flex-direction:column; justify-content:center; align-items:center; text-align:center; gap:4px; min-height:6.4rem; padding:.7rem .45rem; }
+html.skin .pk-nums .card.pk-num{ flex-direction:column; justify-content:flex-start; align-items:center; text-align:center; gap:6px; min-height:7rem; padding:1rem .45rem .7rem; }
 html.skin .pk-big{ display:flex; align-items:baseline; justify-content:center; gap:2px; line-height:1; }
 html.skin .pk-big em{ font-style:normal; font-weight:900; font-size:2.6rem; letter-spacing:-.03em; color:var(--cd-acc, #fff); }
 html.skin .pk-big i{ font-style:normal; font-weight:800; font-size:.95rem; }
