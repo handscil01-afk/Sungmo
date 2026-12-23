@@ -162,6 +162,9 @@ function skFit(){
   ['f1', 'f2', 'f3'].forEach(c => body.classList.remove(c));
   body.classList.add('fitting');   // 쪽 넘기기 상자는 잠깐 가장 작게 (다른 것들이 들어가는지 먼저 봄)
   for(const c of ['f1', 'f2', 'f3']){ if(!over()) break; body.classList.add(c); }
+  // 경기 화면이 그래도 넘치면(좁은 폰 + 큰 글꼴): 그림판과 알림 글 칸을 줄여 단추 자리를 냄 (12-23 사용자: 큰 글씨에서 타격 화면이 스크롤됨)
+  const H = document.documentElement; H.classList.remove('sq');
+  if(H.classList.contains('sk-game') && over()) H.classList.add('sq');
   body.classList.remove('fitting');
   // 칸이 좁아 단추 이름이 잘리면: 1단계 세기 막대를 빼고 그림 칸과 글씨를 줄임, 2단계 그림 칸도 뺌 (이름이 먼저)
   const sp = body.querySelector('.tiles.split');

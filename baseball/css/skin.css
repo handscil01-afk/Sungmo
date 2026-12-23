@@ -1459,3 +1459,9 @@ html.skin .vn-tile small{ font-size:.62rem; font-weight:800; opacity:.75; white-
 html.skin .vn-tile:active{ transform:translateY(2px); box-shadow:0 1px 0 rgba(20,45,110,.35); }
 html.skin .vn-tile:focus-visible{ outline:3px solid #ffd84d; outline-offset:2px; }
 @media (max-width:360px){ html.skin .vn-tiles{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+
+/* 좁은 폰 + 큰 글꼴에서 경기 화면이 넘칠 때 (skin.js skFit가 html에 sq를 붙임): 그림판을 낮추고 알림 글을 두 줄로 (12-23) */
+@media (orientation:portrait){
+  html.sk-game.sq .sk-stage{ height:min(calc(100vw * 224 / 256), 33svh); }
+  html.sk-game.sq .sk-tick{ height:calc(.72rem * 1.35 + var(--fs-m) * 1.35 * 2 + 10px); }
+}
