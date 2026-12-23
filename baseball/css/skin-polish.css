@@ -1,7 +1,7 @@
 /* ===== 화면 다듬기 (12-23): 감독 화면(라이벌·기록과 칭호·구단주 목표), 처음 화면 남는 칸, 감독실 칸 수, 도감 보상 줄 간격, 연도별 기록 ===== */
 html.skin .pl-wrap{ display:flex; flex-direction:column; gap:8px; color:var(--ink, #151b28); }
 html.skin .pl-wrap .panel{ background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); border-radius:16px; box-shadow:0 2px 6px rgba(20,30,60,.08); }
-html.skin .pl-bar{ display:block; height:8px; border-radius:6px; background:var(--line, #dbe3f0); overflow:hidden; }
+html.skin .pl-bar{ display:block; height:8px; border-radius:6px; background:#dde6f3; overflow:hidden; }
 html.skin .pl-bar > i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg, #2f7de0, #4fb3ff); }
 html.skin .pl-ci{ width:1.05em; height:1.05em; vertical-align:-.15em; margin-right:3px; }
 
