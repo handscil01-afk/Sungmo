@@ -495,3 +495,8 @@ html.skin .mx-tools{ flex-wrap:nowrap; } html.skin .mx-tools .cl-tb{ flex:0 1 au
   html[data-fs="3"].skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 2.2rem) / 1.08)); }
   html[data-fs="3"].skin .mx-gal .dx-card .wt-tag{ font-size:.56rem; padding:0 6px; }
 }
+@media (max-width:340px){
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-ovr{ padding:0 3px; } html[data-fs="3"].skin .mx-gal .clc.mini .clc-ovr b{ font-size:.6rem; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-team{ padding:0 3px; font-size:.4rem; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-rib{ left:2%; right:2%; padding:0 2px; gap:2px; } html[data-fs="3"].skin .mx-gal .clc.mini .clc-rib b{ font-size:.46rem; } html[data-fs="3"].skin .mx-gal .clc.mini .clc-rib span{ font-size:.36rem; }
+}
