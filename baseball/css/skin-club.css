@@ -12,8 +12,17 @@ html.skin .cl-note{ margin:0 4px; display:grid; gap:2px; }
 html.skin .cl-note p{ margin:0; font-size:.76rem; font-weight:800; color:#fff; text-shadow:0 1px 0 #0b3a8c; line-height:1.35; }
 html.skin .cl-act{ margin-top:auto; }
 html.skin .cl-act .hb-b{ min-height:3.1rem; grid-auto-flow:column; justify-content:center; gap:6px; }
-html.skin .cl-act .hb-b b{ font-size:.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .cl-act{ container-type:inline-size; }
+html.skin .cl-act .hb-b{ padding-inline:4px; gap:min(6px, 1.2cqw); }
+html.skin .cl-act .hb-b b, html.skin.sk-menu .cl-act .hb-b b{ font-size:min(.82rem, 4cqw); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; letter-spacing:-.02em; }
+html.skin .cl-act .hb-b .gico{ width:min(1.7rem, 7.5cqw); height:min(1.7rem, 7.5cqw); flex:none; }
 html.skin .cl-row{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+/* 대표선수(12-23): 제목 한 줄 + 세 장, 누르면 카드 크게 */
+html.skin .cl-stars{ display:flex; flex-direction:column; gap:4px; }
+html.skin .cl-sth{ margin:0; align-self:flex-start; padding:2px 12px; border-radius:999px; background:rgba(8,16,40,.72); color:#ffe58a; font-size:min(.86rem, 3.8vw); font-weight:900; letter-spacing:.06em; white-space:nowrap; }
+html.skin .cl-star{ all:unset; display:block; cursor:pointer; border-radius:12px; -webkit-tap-highlight-color:transparent; }
+html.skin .cl-star:focus-visible{ outline:3px solid #ffe58a; outline-offset:2px; }
+html.skin .cl-star:active{ transform:scale(.97); }
 
 /* 카드: 뒤에 빛나는 큰 등급 판(SS·S·A·B·C), 앞에 선수 그림, 아래 능력치 막대. 등급 색(--gc)은 판·테두리·빛에만 입힘 */
 html.skin .clc{ --gc:#0f9fa8; perspective:700px; min-width:0; }
@@ -380,3 +389,26 @@ html.skin .cl-lw img{ -webkit-user-drag:none; user-select:none; -webkit-touch-ca
 html.skin .cl-lw .cl-tok, html.skin .cl-lw .cl-tcard{ user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
 html.skin .cl-ghost{ position:fixed; z-index:80; pointer-events:none; opacity:.92; transform-origin:center; filter:drop-shadow(0 8px 12px rgba(0,0,0,.5)); }
 html.skin .cl-ghost{ translate:none !important; left:0 !important; top:0 !important; }
+/* 내 구단 경기 설정 (12-23): 혼자 하기 설정과 같은 모양. 가로 화면에서는 두 칸 */
+@media (orientation:landscape) and (max-height:620px){
+  html.skin .sk-body.k-cl-play{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); align-items:stretch; column-gap:10px; }
+  html.skin .k-cl-play .su-t .emb.big{ width:2.6rem; height:2.6rem; }
+  html.skin .k-cl-play .su{ gap:4px; padding:7px; }
+}
+/* 세로 휴대폰에서도 넘치지 않게: 줄 사이와 단추 높이를 줄임 */
+html.skin .k-cl-play .su{ gap:5px; padding:8px; }
+html.skin .k-cl-play .su .seg button{ min-height:2.1rem; }
+html.skin .k-cl-play .su-t{ padding:6px 6px 5px; }
+html.skin .k-cl-play .su-t .emb.big{ width:2.8rem; height:2.8rem; }
+/* 세로 영상(타자): 세로 화면은 가득 채우고, 가로 화면은 잘리지 않게 가운데에 */
+html.skin .cl-fx .cl-vid.tall{ top:0; translate:none; height:100%; object-fit:cover; -webkit-mask:none; mask:none; }
+@media (min-aspect-ratio: 3/4){ html.skin .cl-fx .cl-vid.tall{ object-fit:contain; background:transparent; } }
+/* 넘치면 단계마다 더 줄임 (skin.js가 f1→f2→f3을 붙임) */
+html.skin .k-cl-play .su .seg button{ padding:.25rem .15rem; }
+html.skin .sk-body.k-cl-play.f1 .su .seg button{ min-height:1.8rem; } html.skin .sk-body.k-cl-play.f1 .su{ gap:3px; padding:6px 8px; }
+html.skin .sk-body.k-cl-play.f2 .su-t small{ display:none; } html.skin .sk-body.k-cl-play.f2 .su-t .emb.big{ width:2.2rem; height:2.2rem; } html.skin .sk-body.k-cl-play.f2 .su-row > span{ font-size:.66rem; }
+html.skin .sk-body.k-cl-play.f3 .su .seg button{ min-height:1.55rem; font-size:.72rem; } html.skin .sk-body.k-cl-play.f3 .su-vs .emb.big{ display:none; }
+/* 구단 머리: 큰 글씨에서도 이름이 다 보이게 */
+html.skin .cl-head{ container-type:inline-size; }
+html.skin .cl-head .cl-hd b{ font-size:min(1.05rem, 5.2cqw); } html.skin .cl-head .cl-hd small{ font-size:min(.72rem, 3.6cqw); }
+html.skin .cl-head .cl-coin{ padding:3px 8px; gap:3px; } html.skin .cl-head .cl-coin b{ font-size:min(1.05rem, 5cqw); } html.skin .cl-head .cl-coin small{ font-size:min(.66rem, 3cqw); } html.skin .cl-head .cl-coin img{ width:min(1.4rem, 6.5cqw); height:auto; }

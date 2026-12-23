@@ -33,13 +33,31 @@ const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pa
 function clHomeSkin(S){
   const C = CLUB; if(!C) return null;
   const T = clubInfo(), mk = C.market && C.market.list.length;
-  const best = Object.keys(C.cards).filter(id => CARD[id]).sort((a, b) => cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv)).slice(0, 3);
+  const best = clubStars().map((id, i) => [id, clOpt(S, 'star' + i)]);
   const notes = (S.note || []).map(l => `<p>${esc(l)}</p>`).join('');
   return `<div class="cl-head panel" style="--tc:${C.color}">${emb(T, 'big')}<span class="cl-hd"><b>${esc(C.name)}</b><small>${C.w}승 ${C.l}패${C.d ? ` ${C.d}무` : ''} · 카드 ${Object.keys(C.cards).length}장${mk ? ' · 이적시장 열림' : ''}</small></span>${clCoin()}</div>
-    ${best.length ? `<div class="cl-row">${best.map((id, i) => clCardHTML(id, { mini:true, i })).join('')}</div>` : ''}
+    ${best.length ? `<div class="cl-stars"><h3 class="cl-sth">대표선수</h3><div class="cl-row">${best.map(([id, o], i) => o ? `<button type="button" class="cl-star" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${clCardHTML(id, { mini:true, i })}</button>` : clCardHTML(id, { mini:true, i })).join('')}</div></div>` : ''}
     ${notes ? `<div class="cl-note">${notes}</div>` : ''}
     ${clBtns([[clOpt(S, 'draw'), 'shop', '선수 뽑기'], [clOpt(S, 'dup'), 'enh', '같은 카드'], [clOpt(S, 'line'), 'list', '편성'], [clOpt(S, 'cards'), 'bag', '내 카드'], [clOpt(S, 'play'), 'play', '경기 하기'],
       [clOpt(S, 'market'), 'office', '이적시장'], [clOpt(S, 'news'), 'paper', S.opts.find(o => o.key === 'news').t.replace('구단 소식 ', '소식 ')], [clOpt(S, 'name'), 'set', '이름과 색'], [clOpt(S, 'more'), 'cab', '코인·백업'], [clOpt(S, 'back'), 'home', '처음 화면']])}`;
+}
+/* ---------- 내 구단 경기 설정: 한 화면 (혼자 하기 설정과 같은 모양) ---------- */
+function clPlaySkin(S){
+  const C = CLUB, p = S.cfg; if(!C || !p) return null;
+  const o = key => (S.opts || []).find(x => x.key === key && !x.hide), mgr = p.who === 'mgr';
+  const seg = (label, key, list, cur) => `<div class="su-row"><span>${esc(label)}</span><div class="seg">${list.map(([v, t]) => `<button type="button" class="${String(v) === String(cur) ? 'on' : ''}" data-sk="set" data-k="${key}" data-v="${v}" aria-pressed="${String(v) === String(cur)}">${esc(t)}</button>`).join('')}</div></div>`;
+  const T = clubInfo(), O = p.opp ? teamInfo(p.opp) : { short:'?', name:'아무 팀', color:'#64748b' }, opp = o('opp'), start = o('go');
+  return `<div class="su-l"><div class="su-vs"><span class="su-t" style="--tc:${C.color}">${emb(T, 'big')}<b>${esc(T.short)}</b><small>내 구단</small></span><span class="vs-x">VS</span>
+      <button type="button" class="su-t" data-sk="opt" data-n="${opp.n}" style="--tc:${O.color}">${emb(O, 'big')}<b>${esc(p.opp ? O.short : '아무 팀')}</b><small>상대 · 바꾸기</small></button></div>
+    ${S.note && S.note.length ? `<p class="su-park">${esc(S.note.join(' '))}</p>` : ''}
+    <button type="button" class="crplay su-go" data-sk="opt" data-n="${start.n}"><span class="pp">▶</span><span><b>경기 시작</b><small>${esc(clubPlayText(p))} · ${p.inn}이닝</small></span></button></div>
+    <div class="su-r"><div class="su panel">
+      ${seg('누가 경기를 하나요', 'who', CL_WHO, p.who)}
+      ${mgr ? seg('작전을 묻는 때', 'ask', CL_ASK, p.ask) : seg('직접 하는 때', 'part', CL_PART, p.part) + seg('직접 하는 방식', 'style', CL_STYLE, p.style)}
+      ${seg('이닝', 'inn', [1, 3, 5, 7, 9].map(n => [n, n + '회']), p.inn)}
+      ${seg('공격 순서', 'first', [[1, '먼저 (원정)'], [2, '나중 (홈)']], p.first === 2 ? 2 : 1)}
+      ${seg('컴퓨터 수준', 'diff', [[0, '쉬움'], [1, '보통'], [2, '어려움']], p.diff)}
+    </div></div>`;
 }
 /* ---------- 뽑기 ---------- */
 function clDrawSkin(S){
@@ -53,8 +71,10 @@ function clDrawSkin(S){
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
 const FX_T = { R:'a', E:'s', L:'ss' };
 // 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
-const FX_VID = { a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] };
-function clFxVid(k){ return k === 'pitch' && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine) && !clStill(); }
+const FX_VID = { pitch:{ a:[4.13, 3.0], s:[7.13, 5.5], ss:[9.58, 7.9] },
+  bat:{ a:[4.83, 3.83], s:[7.79, 6.79], ss:[9.83, 8.83] } };   // 타자(12-23): 세로 영상, 쳐서 날아간 불공이 화면을 하얗게 덮는 때
+const FX_TALL = { bat:true };   // 세로로 찍은 영상: 화면을 가득 채움
+function clFxVid(k){ return !!FX_VID[k] && typeof SET !== 'undefined' && SET.cine !== false && !(navigator.webdriver && !window.__cine) && !clStill(); }
 function clStill(){ try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch(e){ return false; } }
 // 영상이 실제로 돌기 시작하면 번쩍임·글자 시간을 맞춰 풀어 줌. 2.5초 안에 못 틀면 영상을 빼고 그림 장면으로
 // 불공이 화면을 덮을 때 번쩍 → 등급 글자가 가운데 크게 → FX_HOLD초 뒤 영상이 걷히며 글자가 카드의 등급 자리로 날아가 앉고, 그때 카드가 뒤집혀 나옴
@@ -97,10 +117,10 @@ function clFxHTML(res){
   const best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
   const t = best && FX_T[best.gr]; if(!t) return '';
   const c = CARD[best.id], k = c.kind === 'p' ? 'pitch' : 'bat', L = LETTER[c.letter] || LETTER.C;
-  const vid = clFxVid(k) ? FX_VID[t] : null;
+  const vid = clFxVid(k) ? FX_VID[k][t] : null;
   return `<div class="cl-fx fx-${t} fx-${k}${vid ? ' fx-vid' : ''}" style="--gc:${L.color}${vid ? `;--d:${vid[0]}s;--hit:${vid[1]}s` : ''}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="등장 장면 건너뛰기">
     <span class="fx-rays" aria-hidden="true"></span><span class="fx-ground" aria-hidden="true"></span>${clFig(c.kind)}<span class="fx-ball" aria-hidden="true"></span><span class="fx-trail" aria-hidden="true"></span>
-    ${vid ? `<video class="cl-vid" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" onplaying="clFxVidGo(this)" onerror="clFxVidBad(this)"></video>`
+    ${vid ? `<video class="cl-vid${FX_TALL[k] ? ' tall' : ''}" src="vid/${k}-${t}.mp4" poster="vid/${k}-${t}.jpg" muted playsinline autoplay preload="auto" disablepictureinpicture aria-hidden="true" onplaying="clFxVidGo(this)" onerror="clFxVidBad(this)"></video>`
       : `<img class="cl-gif" src="img/fx/${k}-${t}.gif" alt="" onerror="this.remove()">`}
     <b class="fx-ltr" aria-hidden="true">${esc(c.letter)}</b><span class="fx-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}" aria-hidden="true"></span><span class="fx-name">${esc(c.name)}</span><small class="fx-skip">누르면 넘어갑니다</small></div>`;
 }
@@ -111,7 +131,7 @@ function clRevealSkin(S){
   const lines = (S.say || []).slice(one ? 1 : 0, one ? 3 : 1).map(l => `<p>${esc(l.s || l)}</p>`).join('');
   const first = !(res.fxAt && Date.now() - res.fxAt > 400);
   const fx = clFxHTML(res), best = (res.cards || []).slice().sort((a, b) => GR_ORDER.indexOf(b.gr) - GR_ORDER.indexOf(a.gr))[0];
-  const vid = !!fx && clFxVid(CARD[best.id].kind === 'p' ? 'pitch' : 'bat'), ft = fx ? (vid ? FX_VID[FX_T[best.gr]][1] + FX_HOLD : FX_DUR[FX_T[best.gr]]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
+  const vid = !!fx && clFxVid(CARD[best.id].kind === 'p' ? 'pitch' : 'bat'), ft = fx ? (vid ? FX_VID[CARD[best.id].kind === 'p' ? 'pitch' : 'bat'][FX_T[best.gr]][1] + FX_HOLD : FX_DUR[FX_T[best.gr]]) : 0, pk = CU.free ? 'gift' : CU.pack || 'one';
   // 처음 그릴 때만: 카드팩이 흔들리다 터짐(img/fx/pack-open.webp, 1.6초) → 등급 장면 → 카드가 뒷면에서 앞면으로 뒤집힘
   const open = first ? `<div class="cl-open p-${pk}" data-sk="set" data-k="fx" data-v="skip" role="button" aria-label="카드팩 여는 장면 건너뛰기"><img src="img/fx/pack-open.webp?${res.fxAt || ''}" alt="" onerror="this.remove()"><small class="fx-skip">누르면 넘어갑니다</small></div>` : '';
   if(first && fx) setTimeout(() => { const h = document.querySelector('#skBody .cl-fxhost'); if(h && !h.dataset.done && CU.res === res && res.fxAt > 1){ h.dataset.done = 1; h.innerHTML = fx;
@@ -149,7 +169,7 @@ function clCardSkin(S){
       <button type="button" class="cl-nav" ${nx ? `data-sk="opt" data-n="${nx.n}"` : 'disabled'} aria-label="다음 카드">${skIco('next1')}</button>
     </div>
     <p class="cl-hint">${S.dt ? '카드를 다시 누르면 그림으로 돌아갑니다' : '카드를 누르면 자세한 내용이 나옵니다'}</p>
-    <div class="cl-tools">${clTool(up, 'enh', '강화', `${o.lv}단계${o.mat ? ` · 재료 ${o.mat}` : ''}`)}${clTool(sell, 'buy', '팔기', `${sellPrice(id)}코인`)}${clTool(clOpt(S, 'back'), 'list', '카드 모음', '')}</div>`;
+    <div class="cl-tools">${clTool(up, 'enh', '강화', `${o.lv}단계${o.mat ? ` · 재료 ${o.mat}` : ''}`)}${clTool(sell, 'buy', '팔기', `${sellPrice(id)}코인`)}${clTool(clOpt(S, 'back'), CU.fromHome ? 'home' : 'list', CU.fromHome ? '구단으로' : '카드 모음', '')}</div>`;
 }
 // 강화: 카드와 능력치 전후. 방금 강화했으면 빛이 모이고 단계 숫자가 튀어 오름 (한 번만)
 function clUpSkin(S){
@@ -248,4 +268,4 @@ function clLineSkin(S){
   document.addEventListener('dragstart', e => { if(e.target.closest && e.target.closest('#skBody .cl-lw')) e.preventDefault(); });   // 카드 그림이 브라우저 기본 끌기로 빠지지 않게
   document.addEventListener('click', e => { if(block){ e.stopPropagation(); e.preventDefault(); block = false; } }, true);   // 끌기가 끝난 뒤 따라오는 누르기는 무시
 })();
-Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin });
+Object.assign(CAREER_SK, { 'cl-line':clLineSkin, 'cl-cards':clCardsSkin, 'cl-up':clUpSkin, 'cl-first':clFirstSkin, 'cl-home':clHomeSkin, 'cl-draw':clDrawSkin, 'cl-reveal':clRevealSkin, 'cl-card':clCardSkin, 'cl-dup':clDupSkin, 'cl-play':clPlaySkin });

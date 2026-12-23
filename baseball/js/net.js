@@ -24,6 +24,7 @@ const EMU = new URLSearchParams(location.search).has('emu') && /^(localhost|127\
 
 let FB = null, fbLoading = null;
 function fbInit(){
+  if(typeof TEST !== 'undefined' && TEST) return Promise.reject(new Error('시험 모드에서는 온라인을 쓸 수 없습니다. 주소 끝을 ?test=0 으로 바꿔 열면 나갑니다.'));
   if(FB) return Promise.resolve(FB);
   if(fbLoading) return fbLoading;
   fbLoading = (async () => {

@@ -2,11 +2,18 @@
 /* ===================== 공통 도구 · 설정 ===================== */
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+/* 시험 모드(12-23): 주소 끝에 ?test=1 을 붙여 열면 이 탭에서는 진짜 저장을 건드리지 않음 (?test=0 으로 나감)
+   - 저장은 'T:' 칸에만 씀. 읽을 때 시험 칸이 비어 있으면 진짜 값을 빌려 옴(설정·육성 등은 지금 상태 그대로 시작)
+   - 내 구단과 코인만은 처음부터 시작하고, 코인은 100만 개. 온라인(대전·순위표)은 막음 */
+const TEST = (() => { try { const q = location.search; if(/[?&]test=0/.test(q)) sessionStorage.removeItem('bb_test'); else if(/[?&]test=1/.test(q)) sessionStorage.setItem('bb_test', '1'); return sessionStorage.getItem('bb_test') === '1'; } catch(e){ return false; } })();
+const TEST_FRESH = ['bb_club', 'bb_coin'], TEST_COIN = 1000000;
+const lsKey = k => TEST ? 'T:' + k : k;
 const ls = {
-  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} },
-  del(k){ try{ localStorage.removeItem(k); }catch(e){} },
+  get(k, d){ try{ let v = localStorage.getItem(lsKey(k)); if(v == null && TEST && !TEST_FRESH.includes(k)) v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(lsKey(k), JSON.stringify(v)); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(lsKey(k)); }catch(e){} },
 };
+if(TEST) document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'test-badge'; b.setAttribute('role', 'status'); b.textContent = '시험 모드: 진짜 기록은 그대로입니다'; document.body.appendChild(b); });
 
 /* 규칙 버전과 저장 불러오기 뼈대
    RULES_VER: 경기 계산·화면 정의가 바뀌어 두 기기가 서로 맞지 않게 되는 때 올림. 온라인 방(cfg.ver)과 상태(ver)에 실어 보내고, 다르면 들어가지 못하게 막음.

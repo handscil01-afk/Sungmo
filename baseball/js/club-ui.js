@@ -67,15 +67,18 @@ function clubHomeScreen(){
     { n:1, key:'draw', t:'선수 뽑기', s:`기본 팩 ${PACKS.one.price}코인, 묶음 팩 ${PACKS.ten.price}코인, 포지션 팩 ${PACKS.pos.price}코인. 확률을 보고 뽑습니다.`, act: v => go(drawScreen, v) },
     { n:10, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, s:'강화 재료로 둘지 코인으로 바꿀지 고릅니다.', act: v => go(dupScreen, v) },
     { n:2, key:'line', t:'편성', s:`타순 9명, 후보 4명, 투수 5명을 정합니다.`, act: v => go(lineupScreen, v) },
-    { n:3, key:'cards', t:`내 카드 (${Object.keys(C.cards).length}장)`, s:'카드를 보고 강화하거나 팝니다.', act: v => { CU.page = 0; go(cardsScreen, v); } },
+    { n:3, key:'cards', t:`내 카드 (${Object.keys(C.cards).length}장)`, s:'카드를 보고 강화하거나 팝니다.', act: v => { CU.page = 0; CU.fromHome = false; go(cardsScreen, v); } },
     { n:4, key:'play', t:'경기 하기', s:`컴퓨터 팀과 겨룹니다. 지금까지 ${C.w}승 ${C.l}패${C.d ? ` ${C.d}무` : ''}.`, act: v => go(clubPlayScreen, v) },
     { n:5, key:'market', t:'이적시장', hide: !mk, s:`선수 ${mk}명이 나와 있습니다.`, act: v => go(marketScreen, v) },
     { n:6, key:'news', t: nn ? `구단 소식 (답할 것 ${nn}건)` : '구단 소식', s: nn ? '고를 일이 있는 소식부터 봅니다.' : '최근 일어난 일을 봅니다.', act: v => go(newsScreen, v) },
     { n:7, key:'name', t:'구단 이름과 색', s:`${C.name}, ${clubColorName(C.color)}`, act: v => go(clubNameScreen, v) },
     { n:8, key:'more', t:'코인 기록과 백업', s:'코인 얻는 방법, 최근 코인 기록, 백업 파일', act: v => go(clubMoreScreen, v) },
+    ...clubStars().map((id, i) => ({ n: 31 + i, key:'star' + i, t:`대표선수 ${i + 1}: ${CARD[id].name}, ${cardGrade(CARD[id])}, 종합 ${cardOvr(CARD[id], C.cards[id].lv)}`, s:'카드를 크게 봅니다.', act: v => { CU.card = id; CU.dt = false; CU.fromHome = true; go(cardScreen, v); } })),
     { n:9, key:'back', t:'처음 화면으로', act: v => go(homeScreen, v) },
   ] };
 }
+// 대표선수: 가진 카드 가운데 종합 능력치가 가장 높은 세 장
+function clubStars(){ const C = CLUB; return Object.keys(C.cards).filter(id => CARD[id]).sort((a, b) => cardOvr(CARD[b], C.cards[b].lv) - cardOvr(CARD[a], C.cards[a].lv)).slice(0, 3); }
 
 /* ---------- 뽑기 ---------- */
 function drawScreen(){
@@ -277,14 +280,14 @@ function cardScreen(){
   const id = CU.card, c = CARD[id], o = CLUB.cards[id];
   if(!c || !o) return cardsScreen();
   const D = cardDetail(id), step = d => { const l = cardsList(), i = l.indexOf(id); CU.card = l[(i + d + l.length) % l.length] || id; CU.dt = false; };
-  return { kind:'cl-card', card:id, detail: D, dt: !!CU.dt, set: (k) => { if(k === 'dt') CU.dt = !CU.dt; }, q:`${cardLabel(c)}. 종합 ${cardOvr(c, o.lv)}.`, back: v => { CU.dt = false; go(cardsScreen, v); },
+  return { kind:'cl-card', card:id, detail: D, dt: !!CU.dt, set: (k) => { if(k === 'dt') CU.dt = !CU.dt; }, q:`${cardLabel(c)}. 종합 ${cardOvr(c, o.lv)}.`, back: v => { CU.dt = false; go(CU.fromHome ? clubHomeScreen : cardsScreen, v); },
     say:[`${cardStatText(c, o.lv)}.`, cardRecord(c), D.info.slice(4).map(([k, v]) => `${k}: ${v}`).join('. ') + '.', c.fic ? '실제 선수가 아닌 가상 유망주 카드입니다.' : ''].filter(Boolean),
     opts:[
       { n:1, key:'up', t:'강화하기', hide: o.lv >= UP_MAX, s:`지금 ${o.lv}단계.${o.mat ? ` 재료 ${o.mat}개가 있습니다.` : ''} 코인으로는 ${upCost(id)}코인.`, act: v => { CU.dt = false; CU.upFx = null; go(upScreen, v); } },
       { n:3, key:'sell', t:`팔기: ${sellPrice(id)}코인`, hide: inRoster(id), s:'카드를 내보내고 코인을 받습니다. 되돌릴 수 없습니다.', act: () => openDlg('카드 팔기', [`${cardLabel(c)} 카드를 ${sellPrice(id)}코인에 팔까요? 되돌릴 수 없습니다.`], [{ label:'팔기', act: () => { CU.dt = false; go(cardsScreen, 'click', [sellCard(id)]); } }, { label:'그만두기' }]) },
       { n:4, key:'nextc', t:'다음 카드', act: v => { step(1); go(cardScreen, v); } },
       { n:5, key:'prevc', t:'앞 카드', act: v => { step(-1); go(cardScreen, v); } },
-      { n:0, key:'back', t:'카드 모음으로', act: v => { CU.dt = false; go(cardsScreen, v); } },
+      { n:0, key:'back', t: CU.fromHome ? '구단 첫 화면으로' : '카드 모음으로', act: v => { CU.dt = false; go(CU.fromHome ? clubHomeScreen : cardsScreen, v); } },
     ] };
 }
 // 강화 화면: 지금 단계와 다음 단계 능력치를 나란히, 하면 빛과 함께 단계가 오름
@@ -305,27 +308,53 @@ function upScreen(){
 }
 
 /* ---------- 경기 하기 ---------- */
-const CL_MODES = [['simple', 'pitch', '간단 모드 (공 하나씩)'], ['simple', 'pa', '간단 모드 (타석 한 번에)'], ['detail', null, '정밀 모드'], ['manager', null, '감독 모드']];
+// 내 구단 경기 설정 (12-23): 누가 경기를 하나(감독으로 작전만 / 직접) → 감독이면 작전을 묻는 때, 직접이면 언제 직접 할지와 방식
+const CL_WHO = [['mgr', '감독으로'], ['me', '직접 하기']];
+const CL_ASK = [['key', '중요한 순간만'], ['every', '매 타석']];
+const CL_PART = [['key', '중요할 때만'], ['all', '모든 순간']];
+const CL_STYLE = [['pitch', '공 하나씩'], ['pa', '타석 한 번에'], ['detail', '정밀']];
+const clPick = (L, v) => (L.find(x => x[0] === v) || L[0]);
+const clNext = (L, v) => L[(L.findIndex(x => x[0] === v) + 1) % L.length][0];
+function clubPlayCfg(){
+  const C = CLUB, p = C.play || (C.play = { inn:3, diff:1, first:1 });
+  if(!p.who){ p.who = p.mode === 'manager' ? 'mgr' : 'me'; p.style = p.mode === 'detail' ? 'detail' : p.unit === 'pa' ? 'pa' : 'pitch'; p.ask = SET.mgrAsk === 'every' ? 'every' : 'key'; p.part = 'all'; }   // 예전 설정(경기 방식 한 줄)에서 옮김
+  return p;
+}
+const clubPlayText = p => p.who === 'mgr' ? `감독으로, 작전은 ${clPick(CL_ASK, p.ask)[1]}` : `직접 하기, ${clPick(CL_PART, p.part)[1]}, ${clPick(CL_STYLE, p.style)[1]}`;
 function clubPlayScreen(){
-  const C = CLUB, p = C.play || (C.play = { mode:'simple', unit:'pitch', inn:3, diff:1, first:1 });
-  const mi = Math.max(0, CL_MODES.findIndex(m => m[0] === p.mode && (!m[1] || m[1] === p.unit))), opp = p.opp ? teamInfo(p.opp).name : '아무 팀이나';
-  const r = clubRoster(), save = () => clubSave();
-  return { kind:'cl-play', list:true, q:'내 구단으로 컴퓨터 팀과 경기합니다. 설정을 고른 뒤 경기 시작을 누르세요.', back: v => go(clubHomeScreen, v),
+  const C = CLUB, p = clubPlayCfg(), opp = p.opp ? teamInfo(p.opp).name : '아무 팀이나';
+  const r = clubRoster(), save = () => clubSave(), mgr = p.who === 'mgr';
+  const set = (k, v) => {
+    if(k === 'who' && CL_WHO.some(x => x[0] === v)) p.who = v;
+    else if(k === 'ask' && CL_ASK.some(x => x[0] === v)) p.ask = v;
+    else if(k === 'part' && CL_PART.some(x => x[0] === v)) p.part = v;
+    else if(k === 'style' && CL_STYLE.some(x => x[0] === v)) p.style = v;
+    else if(k === 'inn' && [1, 3, 5, 7, 9].includes(+v)) p.inn = +v;
+    else if(k === 'first') p.first = +v === 2 ? 2 : 1;
+    else if(k === 'diff' && [0, 1, 2].includes(+v)) p.diff = +v;
+    save();
+  };
+  return { kind:'cl-play', set, cfg:p, q:`내 구단으로 컴퓨터 팀과 경기합니다. 지금: ${clubPlayText(p)}, ${p.inn}이닝. 설정을 고른 뒤 경기 시작을 누르세요.`, back: v => go(clubHomeScreen, v),
     note: r && r.notes.length ? r.notes : undefined, opts:[
-      { n:1, key:'go', t:'경기 시작', s:`${CL_MODES[mi][2]}, ${p.inn}이닝, 상대 ${opp}`, act: v => clubStartGame(v) },
-      { n:2, t:`상대 팀: ${opp}`, s:'고를 때마다 바뀝니다.', act: () => { const k = [null, ...TEAMS.map(t => t.key)], i = k.indexOf(p.opp || null); p.opp = k[(i + 1) % k.length]; save(); stay(`상대 팀: ${p.opp ? teamInfo(p.opp).name : '아무 팀이나'}`); } },
-      { n:3, t:`경기 방식: ${CL_MODES[mi][2]}`, act: () => { const m = CL_MODES[(mi + 1) % CL_MODES.length]; p.mode = m[0]; if(m[1]) p.unit = m[1]; save(); stay(`경기 방식: ${m[2]}`); } },
-      { n:4, t:`이닝: ${p.inn}회`, act: () => { const k = [1, 3, 5, 7, 9]; p.inn = k[(k.indexOf(p.inn) + 1) % k.length]; save(); stay(`이닝: ${p.inn}회`); } },
-      { n:5, t:`공격 순서: ${p.first === 1 ? '먼저 (원정)' : '나중 (홈)'}`, act: () => { p.first = p.first === 1 ? 2 : 1; save(); stay(`공격 순서: ${p.first === 1 ? '먼저' : '나중'}`); } },
-      { n:6, t:`컴퓨터 수준: ${['쉬움', '보통', '어려움'][p.diff]}`, act: () => { p.diff = (p.diff + 1) % 3; save(); stay(`컴퓨터 수준: ${['쉬움', '보통', '어려움'][p.diff]}`); } },
-      { n:9, t:'돌아가기', act: v => go(clubHomeScreen, v) },
+      { n:1, key:'go', t:'경기 시작', s:`${clubPlayText(p)}, ${p.inn}이닝, 상대 ${opp}`, act: v => clubStartGame(v) },
+      { n:2, key:'opp', t:`상대 팀: ${opp}`, s:'고를 때마다 바뀝니다.', act: () => { const k = [null, ...TEAMS.map(t => t.key)], i = k.indexOf(p.opp || null); p.opp = k[(i + 1) % k.length]; save(); stay(`상대 팀: ${p.opp ? teamInfo(p.opp).name : '아무 팀이나'}`); } },
+      { n:3, key:'who', t:`누가 경기를 하나: ${clPick(CL_WHO, p.who)[1]}`, s: mgr ? '선수들은 알아서 하고, 나는 작전과 교체만 정합니다.' : '공을 던지고 치는 것을 내가 직접 고릅니다.', act: () => { p.who = clNext(CL_WHO, p.who); save(); stay(`누가 경기를 하나: ${clPick(CL_WHO, p.who)[1]}`); } },
+      { n:4, key:'ask', hide: !mgr, t:`작전을 묻는 때: ${clPick(CL_ASK, p.ask)[1]}`, s:'중요한 순간은 득점권, 경기 후반 접전, 투수가 지쳤을 때입니다.', act: () => { p.ask = clNext(CL_ASK, p.ask); save(); stay(`작전을 묻는 때: ${clPick(CL_ASK, p.ask)[1]}`); } },
+      { n:4, key:'part', hide: mgr, t:`직접 하는 때: ${clPick(CL_PART, p.part)[1]}`, s:'중요할 때만 고르면, 득점권이나 경기 후반 접전 같은 타석만 직접 하고 나머지는 선수들이 알아서 합니다.', act: () => { p.part = clNext(CL_PART, p.part); save(); stay(`직접 하는 때: ${clPick(CL_PART, p.part)[1]}`); } },
+      { n:5, key:'style', hide: mgr, t:`직접 하는 방식: ${clPick(CL_STYLE, p.style)[1]}`, s:'공 하나씩, 타석 한 번에, 정밀(구종·코스까지 고름) 차례로 바뀝니다.', act: () => { p.style = clNext(CL_STYLE, p.style); save(); stay(`직접 하는 방식: ${clPick(CL_STYLE, p.style)[1]}`); } },
+      { n:6, key:'inn', t:`이닝: ${p.inn}회`, act: () => { const k = [1, 3, 5, 7, 9]; p.inn = k[(k.indexOf(p.inn) + 1) % k.length]; save(); stay(`이닝: ${p.inn}회`); } },
+      { n:7, key:'first', t:`공격 순서: ${p.first === 1 ? '먼저 (원정)' : '나중 (홈)'}`, act: () => { p.first = p.first === 1 ? 2 : 1; save(); stay(`공격 순서: ${p.first === 1 ? '먼저' : '나중'}`); } },
+      { n:8, key:'diff', t:`컴퓨터 수준: ${['쉬움', '보통', '어려움'][p.diff]}`, act: () => { p.diff = (p.diff + 1) % 3; save(); stay(`컴퓨터 수준: ${['쉬움', '보통', '어려움'][p.diff]}`); } },
+      { n:9, key:'back', t:'돌아가기', act: v => go(clubHomeScreen, v) },
     ] };
 }
 function clubStartGame(via){
-  const C = CLUB, p = C.play, r = clubRoster('club'); if(!r) return;
+  const C = CLUB, p = clubPlayCfg(), r = clubRoster('club'); if(!r) return;
   const opp = p.opp || TEAMS[Math.floor(Math.random() * TEAMS.length)].key, me = p.first === 1 ? 0 : 1;
   const teams = me === 0 ? ['club', opp] : [opp, 'club'], ctrl = me === 0 ? ['human', 'cpu'] : ['cpu', 'human'], rosters = me === 0 ? [r.R, null] : [null, r.R];
-  startGame({ mode: p.mode, unit: p.unit, innings: p.inn, teams, ctrl, who:['', ''], diff: p.diff, easy: SET.easy ?? 1, rev: SET.rev ?? 2, rosters, club:{ side: me }, seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 }, via);
+  const mgr = p.who === 'mgr', mode = mgr ? 'manager' : p.style === 'detail' ? 'detail' : 'simple', unit = p.style === 'pa' ? 'pa' : 'pitch';
+  if(mgr && SET.mgrAsk !== p.ask){ SET.mgrAsk = p.ask; saveSet(); }   // 감독 모드의 '작전을 묻는 때'는 경기 중 설정과 같은 값
+  startGame({ mode, unit, innings: p.inn, teams, ctrl, who:['', ''], diff: p.diff, easy: SET.easy ?? 1, rev: SET.rev ?? 2, rosters, club:{ side: me }, keyOnly: !mgr && p.part === 'key', seed: (Date.now() ^ Math.floor(Math.random() * 1e9)) >>> 0 }, via);
 }
 // 경기가 끝나면 (game.js·online.js가 부름): 코인과 내 구단 기록. 돌려주는 값: 안내 줄 [{ s, k }]
 function clubOnGameEnd(G){
@@ -388,6 +417,7 @@ function clubMoreScreen(){
     say:[...coinHowLines(), ...log.slice(0, 10).map(x => `${new Date(x.at).toLocaleDateString('ko-KR')} ${x.t}: ${x.d > 0 ? '+' : ''}${x.d}코인`)], opts:[
     { n:1, t:'백업 파일 내려받기', s:'구단과 코인을 파일로 저장합니다. 기기를 바꿀 때 씁니다.', act: v => clubExport(v) },
     { n:2, t:'백업 파일 불러오기', s:'지금 구단과 코인 대신 파일의 것을 씁니다.', act: () => clubImport() },
+    { n:4, t:'시험 코인 채우기', hide: !TEST, s:`시험 모드에서만 보입니다. 코인을 ${TEST_COIN.toLocaleString('ko-KR')}개로 채웁니다.`, act: v => { coinAdd(TEST_COIN - coins(), '시험 코인 채우기'); go(clubMoreScreen, v, [`코인을 ${TEST_COIN.toLocaleString('ko-KR')}개로 채웠습니다.`]); } },
     { n:3, t:'구단 지우기', act: () => openDlg('구단 지우기', ['내 구단과 카드를 모두 지울까요? 코인은 남습니다. 되돌릴 수 없으니 먼저 백업해 두세요.'], [{ label:'지우기', act: () => { ls.del(CLUB_KEY); CLUB = null; if(typeof TEAM_EXTRA !== 'undefined') delete TEAM_EXTRA.club; go(clubIntroScreen, 'click', ['구단을 지웠습니다.']); } }, { label:'그만두기' }]) },
     { n:9, t:'돌아가기', act: v => go(clubHomeScreen, v) },
   ] };

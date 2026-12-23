@@ -31,6 +31,7 @@ const nightPick = () => SET.night === 'night' || (SET.night !== 'day' && ((h => 
 function startGame(opts, via){
   G = newGame(opts);
   if(opts.custom) G.custom = true;
+  if(opts.keyOnly) G.keyOnly = true;   // 직접 하되 중요한 순간만 (내 구단 경기)
   if(opts.club) G.club = { side: opts.club.side, done:false };   // 내 구단 경기 (club-ui.js)   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
   G.night = nightPick();
   GS.opts = opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
@@ -156,6 +157,11 @@ function gameNext(via, res){
     GS.holder = side; go(reviewScreen, via, lines); return;
   }
   if(GS.auto && autoDone()) GS.auto = null;
+  // 직접 하되 중요할 때만: 타석이 시작될 때 내 팀에 중요한 순간(득점권·후반 접전·투수가 지침)이 아니면 이번 타석을 선수들에게 맡김
+  if(G.keyOnly && !GS.auto && !NET.on && !G.over && !G.pre && !G.pendingThrow && G.pitchNo === 0){
+    const me = myTeam();
+    if(me >= 0 && !mgrImportant(G, me)){ GS.auto = { side: me, scope:'pa', seq: G.seq, pitchNo: G.pitchNo, pa: G.pa, half: G.half }; GS.autoScope = 'key'; }
+  }
   const off = batIdx(G), def = 1 - off;
   if(GS.auto && !needs(off) && !needs(def)){ // 혼자 하기에서 맡겨 둔 동안은 바로 끝까지 진행
     const more = runSteps(() => autoDone());

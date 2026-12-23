@@ -508,7 +508,7 @@ voiceUI();
     saveLeague(); location.replace(location.href.replace(/[?&]ff=\w+/, ''));
   } catch(e){ console.error(e); } }, 300));
   // scr=line: 화면 보며 하기로 바꾸고(fs=0~3 글자 크기), 구단이 없으면 시험 구단을 만들어 편성 화면을 바로 띄움
-  if(/[?&]scr=line/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+  if(/[?&]scr=(line|home)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
     if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 4; i++) openPack('ten'); clubFinishSetup(); }
     if(/[?&]long=1/.test(q)){   // 이름이 긴 선수(4~5글자)를 자리마다 넣어 봄
@@ -518,7 +518,7 @@ voiceUI();
       clubSave();
     }
     if(/[?&]empty=1/.test(q)){ CLUB.bat[1].id = null; CLUB.bench[0] = null; CLUB.pit[2] = null; clubSave(); }   // 빈 자리 모양 보기
-    go(lineupScreen, 'click');
+    go(/[?&]scr=home/.test(q) ? clubHomeScreen : lineupScreen, 'click');
     // ts=1.3: 휴대폰의 글꼴 크기 설정처럼 화면 글자를 모두 그 배율로 키워 봄
     const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
     if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
