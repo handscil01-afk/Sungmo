@@ -106,8 +106,8 @@ function drawScreen(){
 // 시즌 팩 연도 고르기 (쪽마다 7개)
 function yearPackScreen(){
   const per = 7, pages = Math.max(1, Math.ceil(SEASON_YEARS.length / per)), pg = Math.min(CU.ypage || 0, pages - 1), show = SEASON_YEARS.slice(pg * per, pg * per + per);
-  return { kind:'cl-pos', q:`어느 연도 카드를 뽑을까요? ${PACKS.seasonyr.price}코인입니다.${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''}`, back: v => go(drawScreen, v),
-    opts:[...show.map((y, i) => ({ n: i + 1, t:`${y}년 (카드 ${CARD_SEASON.filter(id => CARD[id].year === y).length}장)`, act: v => doPack('seasonyr', y, v) })),
+  return { kind:'cl-pos', skTitle:'시즌 팩: 연도 고르기', q:`어느 연도 카드를 뽑을까요? ${PACKS.seasonyr.price}코인입니다.${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''}`, back: v => go(drawScreen, v),
+    opts:[...show.map((y, i) => ({ n: i + 1, t:`${y}년`, s:`카드 ${CARD_SEASON.filter(id => CARD[id].year === y).length}장`, act: v => doPack('seasonyr', y, v) })),
       { n:8, t:'다음 쪽', hide: pg >= pages - 1, act: v => { CU.ypage = pg + 1; go(yearPackScreen, v); } }, { n:10, t:'앞 쪽', hide: pg <= 0, act: v => { CU.ypage = pg - 1; go(yearPackScreen, v); } },
       { n:9, t:'돌아가기', act: v => go(drawScreen, v) }] };
 }
