@@ -284,7 +284,9 @@ ok(dxRewards().every(r => !/season|leg/.test(r.gid)), '시즌·레전드 묶음�
 DX.by = 'season'; DX.gpage = 0; const dh = dexScreen(); ok(dh.groups.length > 0 && dh.q.includes('시즌별'), '도감 처음 화면: 시즌별');
 DX.by = 'leg'; const dh2 = dexScreen(); ok(dh2.groups.some(g => g.name === '해태'), '도감 처음 화면: 레전드별');
 DX.gid = 'leg:해태'; DX.flt = 'all'; DX.page = 0; const dl = dexListScreen(); ok(dl.cards.length === 1 && !/NaN|null/.test(JSON.stringify(dl.opts)), '레전드 묶음 목록');
-DX.by = 'team'; ok(dexScreen().groups.length === 11, '구단별은 10구단 + 가상 유망주 그대로');
+DX.by = 'team'; DX.gpage = 0; ok(dxGroups('team').length === 11 && dexScreen().groups.length === 9, '구단별은 10구단 + 가상 유망주 그대로 (한 쪽에 9묶음)');
+DX.gpage = 1; { const p2 = dexScreen(); ok(p2.groups.length === 2 && p2.groups.every(g => g.rep === null || CLUB.cards[g.rep]), '구단별 둘째 쪽, 대표 카드는 가진 카드만'); } DX.gpage = 0;
+{ const g0 = dxGroups('team')[0], keep = {}; g0.ids.forEach(id => { if(CLUB.cards[id]){ keep[id] = CLUB.cards[id]; delete CLUB.cards[id]; } }); const e = dexScreen().groups[0]; ok(e.rep === null, '가진 카드가 없는 묶음은 대표 카드 없음(카드 뒷면)'); Object.assign(CLUB.cards, keep); }
 
 // 9. 카드 자세히·연도별 기록
 CU.card = 't1-2023'; CU.fromHome = false; const cs = cardScreen();
