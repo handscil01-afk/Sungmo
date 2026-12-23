@@ -639,6 +639,7 @@ function menuOpts(S){
   const teams = want.filter(team).length >= 4;
   // 돌아가기만 있는 화면(기록 보기 등)은 작은 단추로
   if(want.length === 1 && /돌아가기/.test(want[0].t)) return `<div class="mback"><button type="button" class="gb b" data-sk="opt" data-n="${want[0].n}">${skIco('back')}${esc(want[0].t)}</button></div>`;
+  if(typeof pickOpts === 'function'){ const pk = pickOpts(S, want); if(pk) return pk; }   // 고르기 화면은 그림 타일·숫자·야구장 배치 (skin-pick.js)
   let cards = want.map(o => {
     const T = team(o);
     if(teams && T) return `<button type="button" class="card team" style="--tc:${T.color}" data-sk="opt" data-n="${o.n}">${emb(T, 'big')}<span class="tx"><b>${esc(T.name)}</b><small>${esc(o.s || '')}</small></span></button>`;

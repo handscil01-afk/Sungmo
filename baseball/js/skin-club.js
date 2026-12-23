@@ -152,7 +152,7 @@ function rvCard(){
 }
 // 등급·이름이 작아지며 그 카드 자리로 들어감 → 카드가 뒤집힘 → 다음 카드
 function rvFly(el, i){
-  if(RV.i !== i) return; RV.busy = 'fly';
+  if(RV.i !== i) return; RV.busy = 'fly'; RV.flyI = i;
   const cen = el.querySelector('.rv-cen'), slot = rvSlot(i), r0 = cen.getBoundingClientRect();
   el.classList.add('p-fly');
   if(slot){ const r = slot.getBoundingClientRect(), sc = Math.max(.08, Math.min(r.width / r0.width, r.height / r0.height));
@@ -164,7 +164,7 @@ function rvFly(el, i){
 function rvTap(){
   if(!RV.res) return;
   if(RV.busy === 'open'){ rvCard(); return; }
-  if(RV.busy === 'fly') return;
+  if(RV.busy === 'fly'){ rvClear(); rvShow(RV.flyI, true); RV.i = RV.flyI + 1; RV.res.rv.i = RV.i; rvCard(); return; }   // 들어가는 중이면 바로 다음 카드
   rvClear(); rvShow(RV.i, true); RV.i++; RV.res.rv.i = RV.i; rvCard();
 }
 function rvSkipAll(){
@@ -236,7 +236,7 @@ function clDupSkin(S){
   const sm = (x, ico, t) => x ? `<button type="button" class="cl-ds" data-sk="opt" data-n="${x.n}" aria-label="${esc(x.t + (x.s ? '. ' + x.s : ''))}">${ico}<b>${esc(t)}</b></button>` : '';
   const allCoin = (CLUB.pendDup || []).reduce((t, x) => t + (CARD[x] ? GRADE[CARD[x].gr].dupe : 0), 0);
   return `<div class="cl-dupw" style="--gc:${(LETTER[c.letter] || LETTER.C).color}">
-    <div class="cl-dcard">${clCardHTML(id, { big:true, dup:true })}</div>
+    <div class="cl-dcard">${clCardHTML(id, { big:true })}</div>
     <div class="cl-dside"><p class="cl-dq"><b>같은 카드가 나왔습니다</b>${n > 1 ? `<small>남은 같은 카드 ${n}장</small>` : ''}</p>
       <div class="cl-dact">${big(op(1), hubIco('enh'), '강화 재료로', `재료 ${o.mat || 0}개 · 강화 ${o.lv || 0}단계`, 'k')}${big(op(2), coinI, '코인으로', `${GRADE[c.gr].dupe}코인 받기`, 'c')}</div>
       ${op(3) || op(4) ? `<div class="cl-dall">${sm(op(3), hubIco('enh'), `${n}장 모두 재료로`)}${sm(op(4), coinI, `${n}장 모두 ${allCoin}코인`)}</div>` : ''}</div></div>`;
