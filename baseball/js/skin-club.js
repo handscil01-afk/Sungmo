@@ -94,7 +94,7 @@ function clWantSkin(S){
   const nav = S.pages > 1 ? `<div class="cl-pg dx-pg"><button type="button" class="pg-b" ${clOpt(S, 'prev') ? `data-sk="opt" data-n="${clOpt(S, 'prev').n}"` : 'disabled'} aria-label="앞 쪽">${skIco('back')}</button><span>${S.pg + 1} / ${S.pages}</span><button type="button" class="pg-b" ${clOpt(S, 'next') ? `data-sk="opt" data-n="${clOpt(S, 'next').n}"` : 'disabled'} aria-label="다음 쪽">${skIco('next1')}</button></div>` : '';
   return `<div class="cl-wtop panel"><span class="cl-wtx"><b>고른 선수 ${S.want.length}/${S.max}</b><small>고른 선수 카드는 확률 두 배</small></span><span class="cl-wslots">${top}</span></div>
     <form class="wt-find" id="wtFind" autocomplete="off" role="search"><input id="wtIn" type="search" maxlength="12" value="${esc(S.find || '')}" placeholder="선수 이름 찾기" aria-label="선수 이름 찾기" enterkeyhint="search"><button type="submit">찾기</button></form>
-    ${chips}${cards ? `<div class="dx-gal">${cards}</div>` : '<p class="dx-empty panel">찾는 선수가 없습니다.</p>'}${nav}${clBtns([[clOpt(S, 'back'), 'back', '뽑기로']])}`;
+    ${chips}${cards ? `<div class="dx-gal${S.per === 6 ? ' g6' : ''}">${cards}</div>` : '<p class="dx-empty panel">찾는 선수가 없습니다.</p>'}${nav}${clBtns([[clOpt(S, 'back'), 'back', '뽑기로']])}`;
 }
 // 안 쓰는 카드로 강화 · 카드 합성 (12-23): 위는 강화할 카드와 값 막대(또는 합성 등급과 확률), 가운데 고른 카드 칸, 아래 넣을 카드 4×2
 // 그림 자리: 단추 아이콘은 HUB_PIC의 syn·auto·clr (사용자가 새 아이콘을 주면 그 자리만 바꿈)

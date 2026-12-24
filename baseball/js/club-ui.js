@@ -121,13 +121,15 @@ const legPname = pid => { const id = CARD_LEG.find(x => CARD[x].pid === pid); re
 const legPlayers = () => { const m = new Map(); CARD_LEG.forEach(id => { const c = CARD[id], p = m.get(c.pid); if(!p || c.lgr > CARD[p].lgr || (c.lgr === CARD[p].lgr && cardOvr(c) > cardOvr(CARD[p]))) m.set(c.pid, id); }); return [...m.values()]; };   // 선수마다 대표 카드(가장 높은 등급) 하나
 const legTeams = () => [...new Set(legPlayers().map(id => CARD[id].team || '기타'))];
 const WANT_PER = 9;
+// 12-24: 휴대폰처럼 화면이 낮으면 한 쪽에 6명(3×2)으로 카드를 크게 (누가 누군지 보이게)
+const wantPer = () => { const d = typeof document !== 'undefined' && document.documentElement; return d && d.classList && d.classList.contains('skin') && typeof matchMedia === 'function' && matchMedia('(max-height:900px)').matches ? 6 : WANT_PER; };
 function legWantScreen(){
   const want = legWant(), q = String(CU.wq || '').trim(), tm = CU.wteam || 'all';
   const all = legPlayers().filter(id => (tm === 'all' || (CARD[id].team || '기타') === tm) && (!q || CARD[id].pname.includes(q)))
     .sort((a, b) => (want.includes(CARD[b].pid) - want.includes(CARD[a].pid)) || CARD[b].lgr - CARD[a].lgr || CARD[a].pname.localeCompare(CARD[b].pname, 'ko'));
-  const pages = Math.max(1, Math.ceil(all.length / WANT_PER)), pg = Math.min(CU.wpage || 0, pages - 1), show = all.slice(pg * WANT_PER, pg * WANT_PER + WANT_PER);
+  const per = wantPer(), pages = Math.max(1, Math.ceil(all.length / per)), pg = Math.min(CU.wpage || 0, pages - 1), show = all.slice(pg * per, pg * per + per);
   const nCard = pid => CARD_LEG.filter(id => CARD[id].pid === pid).length, redo = (msg, v) => go(legWantScreen, v, msg ? [msg] : undefined);
-  return { kind:'cl-want', skTitle:'갖고 싶은 레전드 선수', want: want.map(pid => legPlayers().find(id => CARD[id].pid === pid)).filter(Boolean), cards: show.map(id => ({ id, on: want.includes(CARD[id].pid), n: nCard(CARD[id].pid) })), q, tm, teams: ['all', ...legTeams()], pg, pages, max: LEGP.want,
+  return { kind:'cl-want', skTitle:'갖고 싶은 레전드 선수', per, want: want.map(pid => legPlayers().find(id => CARD[id].pid === pid)).filter(Boolean), cards: show.map(id => ({ id, on: want.includes(CARD[id].pid), n: nCard(CARD[id].pid) })), q, tm, teams: ['all', ...legTeams()], pg, pages, max: LEGP.want,
     set: (k, v) => { if(k === 'tm'){ CU.wteam = v; CU.wpage = 0; } if(k === 'q'){ CU.wq = String(v || '').slice(0, 12); CU.wpage = 0; } },
     find: q, q:`갖고 싶은 레전드 선수를 ${LEGP.want}명까지 고릅니다. 고른 선수의 카드는 레전드 팩에서 레전드가 나올 때 다른 카드보다 나올 확률이 두 배입니다. 지금 ${want.length}명: ${want.length ? want.map(legPname).join(', ') : '없음'}.${q ? ` 찾는 이름: ${q}.` : ''} ${tm === 'all' ? '모든 구단' : tm} 선수 ${all.length}명.${pages > 1 ? ` ${pages}쪽 가운데 ${pg + 1}쪽.` : ''}`,
     back: v => go(drawScreen, v),

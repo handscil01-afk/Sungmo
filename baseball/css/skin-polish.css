@@ -688,3 +688,7 @@ html.skin .cl-rev.few.n5, html.skin .cl-rev.few.n6{ grid-template-columns:repeat
 html.skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 250px) / 2 / 1.45)); }
 html[data-fs="3"].skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 290px) / 2 / 1.45)); }
 html.skin .cl-rev.few .clc-nm{ font-size:1rem; } html.skin .cl-rev.few .clc-tm{ font-size:.72rem; }
+
+/* v228: 갖고 싶은 선수 고르기 화면, 낮은 화면은 한 쪽에 3×2로 카드를 크게 */
+html.skin .dx-gal.g6{ grid-template-rows:repeat(2, minmax(0, 1fr)); }
+html.skin .dx-gal.g6 .clc-nm{ font-size:.82rem; } html.skin .dx-gal.g6 .clc-tm{ font-size:.62rem; }
