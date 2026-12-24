@@ -755,7 +755,7 @@ html[data-fs="3"].skin .dx-gal .dx-card .dx-tag{ font-size:.56rem; padding:0 6px
 html.skin .clc.leg .clc-ltr.lg, html.skin .clc.mini.leg .clc-ltr.lg, html.skin .clc.big.leg .clc-ltr.lg{ position:absolute; left:50%; top:1.2cqi; transform:translateX(-50%); width:27cqi; height:14cqi; font-size:10cqi; z-index:3; }
 html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
 /* 작은 카드: 종합 숫자와 소속팀 사이에 들어가게 조금 더 작게 */
-html.skin .clc.mini.leg .clc-ltr.lg{ width:22cqi; height:11.4cqi; top:2cqi; }
+html.skin .clc.mini.leg .clc-ltr.lg{ width:27cqi; height:14cqi; }
 /* 와펜이 선수 머리를 가리지 않게: 와펜은 카드 맨 위에 붙이고, 레전드 카드의 선수 그림은 조금 낮게 */
 html.skin .clc.leg .clc-ltr.lg, html.skin .clc.mini.leg .clc-ltr.lg, html.skin .clc.big.leg .clc-ltr.lg{ top:-2.6cqi; }
 html.skin .clc.leg .clc-fig{ height:86%; }
