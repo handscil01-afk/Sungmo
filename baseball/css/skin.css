@@ -828,7 +828,7 @@ html.skin .wz-top{ display:grid; grid-template-columns:auto minmax(0, 1fr); gap:
 html.skin .wz-card{ display:grid; justify-items:center; align-content:center; gap:4px; width:7.6rem; padding:8px 6px; border-radius:16px; border:3px solid color-mix(in srgb, var(--tc) 55%, #000);
   background:radial-gradient(circle at 50% 30%, #fff, color-mix(in srgb, var(--tc) 30%, #fff)); box-shadow:0 3px 0 color-mix(in srgb, var(--tc) 50%, #000); }
 html.skin .wz-card .crf.big{ width:5rem; height:5rem; }
-html.skin .wz-jer{ display:grid; justify-items:center; width:100%; padding:3px 4px 4px; border-radius:10px 10px 14px 14px; background:var(--tc); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.45); }
+html.skin .wz-jer{ display:grid; justify-items:center; width:100%; padding:3px 4px 4px; border-radius:10px 10px 14px 14px; background:var(--tc); color:#fff; text-shadow:0 0 2px rgba(0,0,0,.9), 0 0 1px #000, 0 1px 0 rgba(0,0,0,.6);   /* 노란 팀색 위에서도 읽히게 테두리처럼 */ }
 html.skin .wz-jer .wz-nm{ font-size:.66rem; font-weight:900; letter-spacing:.04em; max-width:100%; overflow:hidden; white-space:nowrap; }
 html.skin .wz-jer b{ font-size:1.5rem; font-weight:900; line-height:1; font-family:inherit; }
 html.skin .wz-sub{ margin:0; font-size:.64rem; font-weight:800; color:var(--ink2); text-align:center; }

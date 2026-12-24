@@ -564,7 +564,7 @@ function mg2Hud(st){
   return `<div class="mg-hud"><span class="mg-dots" aria-hidden="true">${dots}</span><span class="mg-n">${Math.min(st.i + (st.phase === 'end' ? 0 : 1), st.n)}/${st.n}</span>
     <span class="mg-sc"><small>점수</small><b>${st.score}</b></span><span class="mg-bs"><small>최고</small><b>${best ?? '-'}</b></span></div>`;
 }
-const MG2_FX = [20, 50, 80], MG2_FY = [70, 52, 34];   // 뜬공 칸 자리(%): 왼쪽·가운데·오른쪽 / 앞·제자리·뒤
+const MG2_FX = [20, 50, 80], MG2_FY = [34, 52, 70];   // 뜬공 칸 자리(%): 왼쪽·가운데·오른쪽 / 앞·제자리·뒤. 외야수가 타자 쪽을 보는 눈높이라 앞(내야 쪽)이 위, 뒤(담장 쪽)가 아래: ▲앞·위 화살표·8번이 화면에서도 위로 움직임
 const mg2FPos = (c, r) => [MG2_FX[c + 1], MG2_FY[r + 1]];
 function mg2TgtStage(st){
   const live = st.phase === 'live', L = st.last, hit = !live && L && L.g === 'tgt' && L.hit ? L.hit : null, goal = st.goal;
@@ -583,7 +583,7 @@ function mg2FlyStage(st){
   let cells = '';
   for(let rr = -1; rr <= 1; rr++) for(let c = -1; c <= 1; c++){ const p = mg2FPos(c, rr); cells += `<i class="fy-c" style="left:${p[0]}%;top:${p[1]}%"></i>`; }
   const land = !live && L && L.g === 'fly' && f ? mg2FPos(f.lc, f.lr) : null;
-  const wind = f && (f.wc || f.wr) ? `<span class="fy-wind">${f.wc < 0 ? '◀ ' : ''}${f.wr < 0 ? '▼ ' : f.wr > 0 ? '▲ ' : ''}바람${f.wc > 0 ? ' ▶' : ''}</span>` : '<span class="fy-wind no">바람 없음</span>';
+  const wind = f && (f.wc || f.wr) ? `<span class="fy-wind">${f.wc < 0 ? '◀ ' : ''}${f.wr < 0 ? '▲ ' : f.wr > 0 ? '▼ ' : ''}바람${f.wc > 0 ? ' ▶' : ''}</span>` : '<span class="fy-wind no">바람 없음</span>';
   const hint = st.mode === 'pick' && st.phase !== 'end' && f ? `<span class="fy-hint">타구: ${esc(MG2_COL[f.c0 + 1])} · ${esc(MG2_FR[f.r0 + 1])}</span>` : '';
   return `<div class="mg2-st fy" id="fySt"><span class="fy-wall"></span>${cells}${land ? `<span class="fy-land" style="left:${land[0]}%;top:${land[1]}%"></span>` : ''}
     <span class="fy-sh" id="fyShadow"></span><span class="fy-ball" id="fyBall"></span>
@@ -652,7 +652,7 @@ function mg2Tick(){
     if(ball && sh){
       if(k < 0 || k > 1.12){ ball.style.opacity = '0'; sh.style.opacity = '0'; }
       else {
-        const kk = Math.min(1, k), H = [50, 90], P0 = mg2FPos(f.c0, f.r0), P1 = mg2FPos(f.lc, f.lr);
+        const kk = Math.min(1, k), H = [50, 6], P0 = mg2FPos(f.c0, f.r0), P1 = mg2FPos(f.lc, f.lr);
         const gx = H[0] + (P0[0] - H[0]) * kk + (P1[0] - P0[0]) * kk * kk, gy = H[1] + (P0[1] - H[1]) * kk + (P1[1] - P0[1]) * kk * kk, h = 4 * kk * (1 - kk) * (24 + (f.r0 + 1) * 6);
         ball.style.opacity = '1'; ball.style.left = gx + '%'; ball.style.top = (gy - h) + '%'; ball.style.transform = `translate(-50%, -50%) scale(${0.7 + h / 80})`;
         sh.style.opacity = '.55'; sh.style.left = gx + '%'; sh.style.top = gy + '%';

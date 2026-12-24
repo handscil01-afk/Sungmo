@@ -533,3 +533,5 @@ html.skin .rv-card.rv-n.p-grade .rv-vid{ opacity:0; }   /* B·C·D 영상은 번
   html.skin .cl-packs{ grid-template-columns:repeat(3, minmax(0, 1fr)); }
   html.skin .cl-packs .cl-pack{ grid-template-columns:minmax(0, 1fr); justify-items:center; text-align:center; gap:4px; padding:8px; }
 }
+/* 2026-12-24 뽑기 확률 막대: 금색(SS)·주황(S) 칸은 흰 글씨가 묻혀 진한 글씨로 */
+html.skin .cl-odds span.g-L, html.skin .cl-odds span.g-E{ color:#2b1a00; text-shadow:0 1px 0 rgba(255,255,255,.35); }
