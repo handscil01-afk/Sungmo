@@ -195,8 +195,8 @@ html.skin .rv-card.leg .rv-rib{ background:linear-gradient(180deg, color-mix(in 
 html.skin .rv-card.leg .rv-ltr{ font-size:min(26vw, 8rem); color:#fff; -webkit-text-stroke:5px var(--gc); }
 html.skin .rv-card.leg .rv-cen{ display:flex; flex-direction:column; align-items:center; }
 /* 레전드는 등급 글자 그림이 없으므로 글자(불멸·전설·명예)를 그대로 보여 줌 */
-html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
-html.skin.gl-img .rv-card.leg .rv-ltr{ display:block !important; }
+html.skin.gl-img .clc.leg .clc-ltr.lg{ display:inline-grid !important; }
+html.skin.gl-img .rv-card.leg .rv-ltr{ display:inline-grid !important; }
 html.skin .rv-rib{ opacity:0; transform:translateY(12px); transition:opacity .35s, transform .35s; }
 html.skin .rv-card.p-name .rv-rib{ opacity:1; transform:none; }
 /* 도감: 레전드별은 어두운 금빛 칸, 시즌별은 크림색 옛 종이 칸 (카드와 같은 느낌) */
@@ -658,3 +658,15 @@ html.skin .cl-wtop .cl-wslot .clc-nm{ font-size:.6rem; white-space:nowrap; overf
 html.skin .clc.leg .clc-ltr.lg{ white-space:nowrap; }
 html.skin .sk-body.k-cl-draw .cl-want{ min-height:118px; }
 html[data-fs="3"].skin .sk-body.k-cl-draw .cl-want{ min-height:104px; padding:4px 8px 6px; }
+
+/* v228: 뽑기 등장 장면의 레전드 등급 글자도 와펜 모양으로 (12-24 사용자: 와펜으로 만들어 준다 했잖아) */
+html.skin .rv-card.leg .rv-ltr{ display:inline-grid; place-items:center; font-family:inherit; font-weight:900; font-size:min(15vw, 4.6rem); line-height:1; letter-spacing:.04em; white-space:nowrap;
+  padding:.3em .6em .32em; border-radius:.55em / .7em; color:#fff; -webkit-text-stroke:0; background:var(--wpb); border:.1em solid var(--wpe); outline:.06em dashed rgba(255,255,255,.8); outline-offset:-.28em;
+  text-shadow:0 .05em 0 rgba(0,0,0,.6); box-shadow:0 .1em .3em rgba(0,0,0,.6), inset 0 0 .4em rgba(0,0,0,.45), 0 0 .6em var(--gc); transform:rotate(-4deg); }
+html.skin .rv-card.leg.lt1 .rv-ltr{ --wpb:radial-gradient(circle at 50% 35%, #2f8a72, #14463a); --wpe:#d8dee3; }
+html.skin .rv-card.leg.lt2 .rv-ltr{ --wpb:radial-gradient(circle at 50% 35%, #8b5cf6, #3b1d7a); --wpe:#f2c74a; }
+html.skin .rv-card.leg.lt3 .rv-ltr{ --wpb:radial-gradient(circle at 50% 35%, #3a3a3a, #050505); --wpe:#ffd96b; color:#fffdf2; text-shadow:0 .05em 0 rgba(0,0,0,.7), 0 0 .3em #9fd8ff;
+  border-image:linear-gradient(90deg, #ff6b6b, #ffd166, #6bff95, #6bc6ff, #c56bff) 1; border-radius:0; clip-path:polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); outline-offset:-.34em; }
+html.skin.wp-img .rv-card.leg .rv-ltr{ color:transparent; text-shadow:none; background:url(../img/leg-wappen.webp) no-repeat; background-size:200% 200%; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none;
+  width:4.2em; height:2.6em; padding:0; transform:none; filter:drop-shadow(0 .1em .2em rgba(0,0,0,.6)); }
+html.skin.wp-img .rv-card.leg.lt3 .rv-ltr{ background-position:0 0; } html.skin.wp-img .rv-card.leg.lt2 .rv-ltr{ background-position:100% 0; } html.skin.wp-img .rv-card.leg.lt1 .rv-ltr{ background-position:0 100%; }
