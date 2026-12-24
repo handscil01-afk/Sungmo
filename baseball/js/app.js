@@ -538,7 +538,9 @@ voiceUI();
     if(/[?&]leg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // leg=1: 레전드 카드(불멸·전설·명예·영웅 하나씩)와 시즌 카드 몇 장을 줌 (새 카드 모양 시험)
       [3, 2, 1, 0].forEach(n => { const id = CARD_LEG.find(x => CARD[x].lgr === n && !CLUB.cards[x]); if(id) clubGive(id); });
       ['L', 'E', 'R', 'N'].forEach(g => { const id = CARD_SEASON.find(x => CARD[x].gr === g && !CLUB.cards[x]); if(id) clubGive(id); });
-      const lid = CARD_LEG.find(x => CARD[x].lgr === 3 && CLUB.cards[x]); if(lid){ CU.card = lid; CU.dt = false; const b = CLUB.bat.find(b => b.pos === CARD[lid].pos); if(b) b.id = lid; } clubSave(); }
+      const lid = CARD_LEG.find(x => CARD[x].lgr === 3 && CLUB.cards[x]); if(lid){ CU.card = lid; CU.dt = false; const b = CLUB.bat.find(b => b.pos === CARD[lid].pos); if(b) b.id = lid; }
+      if(/[?&]lu4=1/.test(q)) [3, 2, 1, 0].forEach((n, i) => { const id = CARD_LEG.find(x => CARD[x].lgr === n && CARD[x].kind === 'b'); if(id && CLUB.bat[i]){ if(!CLUB.cards[id]) clubGive(id); CLUB.bat.forEach(b => { if(b.id === id) b.id = null; }); CLUB.bat[i].id = id; } });   // lu4=1: 편성 1~4번에 불멸·전설·명예·영웅 타자 (등급 표시 시험)
+      clubSave(); }
     if(/[?&]rvleg=[12]/.test(q) && typeof CARD_LEG !== 'undefined'){   // rvleg=2: 등장 장면을 건너뛴 결과 화면   // rvleg=1: 레전드 1장과 시즌 카드가 나온 뽑기 결과 장면을 바로 띄움 (와펜·타자 글씨 시험)
       const ids = ((/rvleg=\d.*[?&]all4=1/.test(q) ? [3, 2, 1, 0].map(n => CARD_LEG.find(x => CARD[x].lgr === n && CARD[x].kind === 'b')) : null) || [CARD_LEG.find(x => CARD[x].lgr === 1), CARD_LEG.find(x => CARD[x].lgr === 3), CARD_SEASON.find(x => CARD[x].gr === 'R' && CARD[x].kind !== 'p'), CARD_SEASON.find(x => CARD[x].gr === 'N')]).filter(Boolean);   // all4=1: 불멸·전설·명예·영웅 타자 한 장씩
       ids.forEach(id => clubGive(id)); CU.res = { cards: ids.map(id => ({ id, gr: CARD[id].gr })), rv: /rvleg=2/.test(q) ? { i:ids.length, done:ids.map((_, i) => i), end:true } : { i:0, done:[] } }; CU.pack = 'one'; CU.pos = null; CU.free = false; clubSave(); if(typeof RV === 'object' && RV) RV.hold = /[?&]rvhold=1/.test(q); go(revealScreen, 'click'); return; }   // rvhold=1: 영상 없이 카드 얼굴에서 멈춤
