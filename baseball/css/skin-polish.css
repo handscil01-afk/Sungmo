@@ -765,3 +765,4 @@ html.skin .clc.mini.leg .clc-ovr b{ font-size:min(.75rem, 11cqi); } html.skin .c
 html.skin .clc.mini.leg .clc-team{ font-size:min(.5rem, 6.5cqi); padding:0 min(4px, 2.5cqi); }
 /* 도감 카드 목록: 카드를 칸 위쪽에 붙여 '없음·보냄' 표시가 그 카드 위에 바로 붙게 */
 html.skin .dx-gal .dx-card{ align-items:flex-start; padding-top:9px; }
+html.skin .dx-gal .dx-card .dx-tag{ top:9px; transform:translate(-50%, -40%); }
