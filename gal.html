@@ -4,4 +4,7 @@
 // 여러 화면을 한꺼번에 보는 시험용 페이지: gal.html?ref=<커밋>&w=360&h=740&fs=1&fn=a,b,c  (각 칸: scr=fn&fn=이름)
 const p=new URLSearchParams(location.search), w=+(p.get('w')||360), h=+(p.get('h')||740), base='https://raw.githack.com/handscil01-afk/Sungmo/'+(p.get('ref')||'main')+'/baseball/index.html?dbg=1&test=1&';
 (p.get('fn')||'homeScreen').split(',').forEach((f,i)=>{ const q=f.includes('=')?f:'scr=fn&fn='+f; document.write('<div><span>'+f+'</span><iframe width="'+w+'" height="'+h+'" src="'+base+q+'&fs='+(p.get('fs')||1)+'&k='+i+'"></iframe></div>'); });
+// ck=1 칸들이 보낸 명암 대비 결과를 맨 위 한 줄씩 모음
+document.write('<pre id="cksum" style="flex-basis:100%;margin:0;color:#ff0;white-space:pre-wrap">CKSUM</pre>');
+addEventListener('message',e=>{ if(e.data&&e.data.ck){ document.getElementById('cksum').textContent+='\n'+e.data.k+' '+e.data.ck; } });
 </script>

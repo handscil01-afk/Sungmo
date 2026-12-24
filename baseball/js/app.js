@@ -555,6 +555,7 @@ voiceUI();
     const bad = out.filter(x => x.cr < 2), weak = out.filter(x => x.cr >= 2);
     const d = document.createElement('div'); d.id = 'ckOut'; d.setAttribute('style', 'position:fixed;left:0;top:0;z-index:99999;max-width:100%;background:#000;color:#ff0;font:11px/1.3 sans-serif;padding:2px 4px;white-space:normal');
     d.textContent = `CK 나쁨 ${bad.length}: ` + bad.map(x => `${x.k} ${x.cr.toFixed(1)}「${x.t}」`).join(' | ') + ` / 약함 ${weak.length}: ` + weak.map(x => `${x.k} ${x.cr.toFixed(1)}`).join(' | '); document.body.appendChild(d);
+    try { parent.postMessage({ ck: d.textContent, k: (q.match(/[?&]fn=(\w+)/) || [])[1] + ((q.match(/[?&]mg=(\w+)/) || [])[1] || '') + ((q.match(/[?&]mgq=(\w+)/) || [])[1] || '') }, '*'); } catch(e){}
   } catch(e){ console.error(e); } }, 2600));
   // scr=fn&fn=이름: 그 화면 함수를 바로 띄움 (그림 모드, 구단이 없으면 시험 구단). dup=1이면 같은 카드 3장을 기다리게 함
   if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
