@@ -750,3 +750,7 @@ html.skin .dx-stack > .clc.leg .clc-ovr{ display:none; }
 html.skin .dx-gal .dx-card{ position:relative; overflow:visible; }
 html.skin .dx-gal .dx-card .dx-tag{ top:0; transform:translate(-50%, -55%); z-index:5; padding:0 8px; font-size:.66rem; line-height:1.35; border:1.5px solid rgba(255,255,255,.85); }
 html[data-fs="3"].skin .dx-gal .dx-card .dx-tag{ font-size:.56rem; padding:0 6px; }
+/* v232 (12-24 사용자: "와펜을 중앙 위쪽에 올려. 지금 너무 다 가리잖아. 소속팀이랑 비슷한 크기면 되겠다"):
+   레전드 카드의 와펜을 카드 위쪽 가운데(종합 숫자와 소속팀 사이)에 소속팀 표시만 한 크기로. 크기는 카드 폭(cqi)에 맞춰 모든 카드 크기에 같은 비율 */
+html.skin .clc.leg .clc-ltr.lg, html.skin .clc.mini.leg .clc-ltr.lg, html.skin .clc.big.leg .clc-ltr.lg{ position:absolute; left:50%; top:1.2cqi; transform:translateX(-50%); width:27cqi; height:14cqi; font-size:10cqi; z-index:3; }
+html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
