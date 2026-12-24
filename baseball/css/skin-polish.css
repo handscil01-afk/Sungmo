@@ -731,3 +731,5 @@ html.skin .cl-tray .cl-tcard{ width:min(max(76px, 4.6rem), 14dvh); }
   html.skin .cl-lw{ gap:4px; }
   html.skin .cl-tray{ padding:2px 2px 4px; }
 }
+/* v229: 좁은 화면에서 제목이 두 줄로 꺾이지 않게 화면 폭에 맞춰 줄임 */
+@media (max-width:360px){ html.skin .bar .ttl:not(.long){ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:min(1.08rem, 5.2vw); } }
