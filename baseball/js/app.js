@@ -578,7 +578,7 @@ voiceUI();
     const mg = (q.match(/[?&]mg=(\w+)/) || [])[1], mgp = (q.match(/[?&]mgp=(\w+)/) || [])[1];   // mg=tgt&mgp=tm: 그 미니게임을 바로 시작
     if(mg && typeof MG === 'object'){ MG.g = mg; if(mgp){ mgBegin(mgp, 'click');   // mgq=ok|bad|end: 퀴즈를 맞힌 뒤·틀린 뒤·끝난 화면으로 (시험)
       const mq = (q.match(/[?&]mgq=(\w+)/) || [])[1], st = MG.st;
-      if(mq && st && st.g === 'quiz'){ if(mq === 'end' || mq === 'res'){ while(st.i < st.n){ st.q = st.qs[st.i]; mg2QuizAnswer(st.i % 3 ? st.q.ans : (st.q.ans + 1) % 4, 'click'); } if(/mgq=res/.test(q)) mgFinish('click'); } else mg2QuizAnswer(mq === 'ok' ? st.q.ans : (st.q.ans + 1) % 4, 'click'); }
+      if(mq && st && st.g === 'quiz'){ if(mq === 'end' || mq === 'res'){ while(st.i < st.n){ st.q = st.qs[st.i]; mg2QuizAnswer(st.i % 3 ? st.q.ans : (st.q.ans + 1) % 4, 'click'); } if(/mgq=res/.test(q)) setTimeout(() => { MG.eat = 0; mgFinish('click'); }, 50); } else mg2QuizAnswer(mq === 'ok' ? st.q.ans : (st.q.ans + 1) % 4, 'click'); }
       return; } }
     const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
   } catch(e){ console.error(e); } }, 600));
