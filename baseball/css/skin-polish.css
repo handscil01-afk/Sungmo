@@ -782,3 +782,5 @@ html.skin .cl-srow .cl-tok .lt-g.lg{ position:static; flex:none; width:1.9rem; h
 html.skin .clc.leg .clc-yrm, html.skin .clc.big.leg .clc-yrm{ display:block; left:auto; bottom:auto; right:calc(50% + 11.6cqi); top:3.4cqi; z-index:3; font-size:6cqi; line-height:1.15; padding:.2cqi .8cqi; border-radius:1.6cqi; border-width:1px; background:rgba(8,12,24,.8); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 html.skin .clc.leg .clc-yrm i{ font-style:normal; margin-left:.04em; }
 html.skin .clc.mini.leg .clc-yrm{ font-size:6.6cqi; right:calc(50% + 12.6cqi); top:5.4cqi; padding:0 .5cqi; border-radius:1.6cqi; letter-spacing:-.04em; }
+/* v240: 카드 그림 폭이 80px보다 좁은 아주 작은 카드(편성 아래 줄, 고른 선수 칸 등)는 두 자리 연도도 5px 아래로 작아져 빼 둠 */
+@container (max-width: 80px){ html.skin .clc.mini.leg .clc-yrm{ display:none; } }
