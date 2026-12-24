@@ -744,3 +744,5 @@ html.skin .k-cl-want .dx-gal .wt-card{ position:relative; overflow:visible; }
 html.skin .k-cl-want .dx-gal .wt-tag{ top:0; transform:translate(-50%, -55%); z-index:5; padding:0 8px; font-size:.66rem; line-height:1.35; border:1.5px solid #fff; }
 html.skin .k-cl-want .dx-gal .wt-n{ top:auto; bottom:0; right:0; transform:translateY(45%); z-index:5; padding:0 6px; font-size:.62rem; line-height:1.35; border:1.5px solid rgba(255,255,255,.8); background:#1b2540; }
 html[data-fs="3"].skin .k-cl-want .dx-gal .wt-tag{ font-size:.56rem; padding:0 6px; } html[data-fs="3"].skin .k-cl-want .dx-gal .wt-n{ font-size:.54rem; padding:0 5px; }
+/* v231: 도감 '레전드별' 묶음 칸의 작은 카드는 종합 숫자가 가운데 와펜을 덮음 → 레전드 카드는 숫자를 숨기고 와펜이 보이게 */
+html.skin .dx-stack > .clc.leg .clc-ovr{ display:none; }
