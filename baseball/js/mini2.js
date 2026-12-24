@@ -352,10 +352,10 @@ function mg2FlyRes(f, pos, e, timed){
   const dist = Math.abs(pos.c - f.lc) + Math.abs(pos.r - f.lr), land = MG2_FNAME(f.lc, f.lr), me = MG2_FNAME(pos.c, pos.r), tol = 0.22 * mgTol();
   const wind = mg2WindDir(f) ? ` 바람이 ${mg2WindDir(f)}으로 불어 공이 밀렸습니다.` : '';
   const tm = timed && e != null ? ` 타이밍 ${mgSec(e * 1000)}초 ${e < 0 ? '빠름' : '늦음'}.` : '';
-  if(e == null) return { g:'fly', k:'out', pts:0, land, text:`공은 ${land}에 떨어졌습니다.${wind} 잡지 못했습니다.` };
-  if(dist === 0 && Math.abs(e) <= tol){ const top = Math.abs(e) <= 0.08 * mgTol(); return { g:'fly', k:'safe', pts: top ? 12 : 10, land, text:`${land}에서 ${top ? '정확히 ' : ''}잡았습니다!${wind}` }; }
-  if(dist === 1 && Math.abs(e) <= tol + 0.05) return { g:'fly', k:'good', pts:4, land, text:`한 칸 옆(${me})에서 몸을 날려 잡았습니다. 공은 ${land}.${wind}${tm}` };
-  return { g:'fly', k:'out', pts:0, land, text: dist ? `공은 ${land}에 떨어졌고 나는 ${me}에 있었습니다.${wind}` : `자리는 맞았지만 타이밍이 ${e < 0 ? '너무 빨랐습니다' : '너무 늦었습니다'}.${tm}` };
+  if(e == null) return { g:'fly', lc:f.lc, lr:f.lr, k:'out', pts:0, land, text:`공은 ${land}에 떨어졌습니다.${wind} 잡지 못했습니다.` };
+  if(dist === 0 && Math.abs(e) <= tol){ const top = Math.abs(e) <= 0.08 * mgTol(); return { g:'fly', lc:f.lc, lr:f.lr, k:'safe', pts: top ? 12 : 10, land, text:`${land}에서 ${top ? '정확히 ' : ''}잡았습니다!${wind}` }; }
+  if(dist === 1 && Math.abs(e) <= tol + 0.05) return { g:'fly', lc:f.lc, lr:f.lr, k:'good', pts:4, land, text:`한 칸 옆(${me})에서 몸을 날려 잡았습니다. 공은 ${land}.${wind}${tm}` };
+  return { g:'fly', lc:f.lc, lr:f.lr, k:'out', pts:0, land, text: dist ? `공은 ${land}에 떨어졌고 나는 ${me}에 있었습니다.${wind}` : `자리는 맞았지만 타이밍이 ${e < 0 ? '너무 빨랐습니다' : '너무 늦었습니다'}.${tm}` };
 }
 function mg2FlyPick(c, r, via){
   const st = MG.st, f = st.fl, dist = Math.abs(c - f.lc) + Math.abs(r - f.lr), x = Math.random();
@@ -363,7 +363,7 @@ function mg2FlyPick(c, r, via){
   if(dist === 0 && x < 0.9){ k = 'safe'; pts = 10; } else if(dist <= 1 && x < (dist === 0 ? 1 : 0.45)){ k = 'good'; pts = 4; }
   const land = MG2_FNAME(f.lc, f.lr), me = MG2_FNAME(c, r), wind = mg2WindDir(f) ? ` 바람이 ${mg2WindDir(f)}으로 불어 공이 밀렸습니다.` : '';
   const text = k === 'safe' ? `${land}에서 잡았습니다!${wind}` : k === 'good' ? `${me}에서 달려가 몸을 날려 잡았습니다. 공은 ${land}.${wind}` : `공은 ${land}에 떨어졌고 나는 ${me}로 갔습니다.${wind}`;
-  mgAfter({ g:'fly', k, pts, land, text }, via);
+  mgAfter({ g:'fly', lc:f.lc, lr:f.lr, k, pts, land, text }, via);
 }
 function mg2Abort(via){
   const st = MG.st; mgStop();
@@ -582,7 +582,7 @@ function mg2FlyStage(st){
   const pos = (r && r.pos) || st.pos || { c:0, r:0 }, me = mg2FPos(pos.c, pos.r);
   let cells = '';
   for(let rr = -1; rr <= 1; rr++) for(let c = -1; c <= 1; c++){ const p = mg2FPos(c, rr); cells += `<i class="fy-c" style="left:${p[0]}%;top:${p[1]}%"></i>`; }
-  const land = !live && L && L.g === 'fly' && f ? mg2FPos(f.lc, f.lr) : null;
+  const land = !live && L && L.g === 'fly' && L.lc != null ? mg2FPos(L.lc, L.lr) : null;   // 방금 공이 떨어진 곳 (st.fl은 이미 다음 공이라 쓰지 않음)
   const wind = f && (f.wc || f.wr) ? `<span class="fy-wind">${f.wc < 0 ? '◀ ' : ''}${f.wr < 0 ? '▲ ' : f.wr > 0 ? '▼ ' : ''}바람${f.wc > 0 ? ' ▶' : ''}</span>` : '<span class="fy-wind no">바람 없음</span>';
   const hint = st.mode === 'pick' && st.phase !== 'end' && f ? `<span class="fy-hint">타구: ${esc(MG2_COL[f.c0 + 1])} · ${esc(MG2_FR[f.r0 + 1])}</span>` : '';
   return `<div class="mg2-st fy" id="fySt"><span class="fy-wall"></span>${cells}${land ? `<span class="fy-land" style="left:${land[0]}%;top:${land[1]}%"></span>` : ''}
