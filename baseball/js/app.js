@@ -518,7 +518,6 @@ voiceUI();
   // scr=line: 화면 보며 하기로 바꾸고(fs=0~3 글자 크기), 구단이 없으면 시험 구단을 만들어 편성 화면을 바로 띄움
   if(/[?&]scr=(line|home)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
-    const ovc = (q.match(/[?&]ovc=([ab])/) || [])[1]; if(ovc) document.documentElement.classList.add('dbg-ov' + ovc);   // ovc=a|b: 연도·종합 숫자 색 비교 시험
     if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 4; i++) openPack('ten'); clubFinishSetup(); }
     if(/[?&]long=1/.test(q)){   // 이름이 긴 선수(4~5글자)를 자리마다 넣어 봄
       const L = Object.values(CARD).filter(c => c.name.length >= 4).sort((a, b) => b.name.length - a.name.length);
@@ -535,6 +534,7 @@ voiceUI();
   // scr=fn&fn=이름: 그 화면 함수를 바로 띄움 (그림 모드, 구단이 없으면 시험 구단). dup=1이면 같은 카드 3장을 기다리게 함
   if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    const ovc = (q.match(/[?&]ovc=([ab])/) || [])[1]; if(ovc) document.documentElement.classList.add('dbg-ov' + ovc);   // ovc=a|b: 연도·종합 숫자 색 비교 시험
     if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 3; i++) openPack('ten'); clubFinishSetup(); }
     if(/[?&]leg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // leg=1: 레전드 카드(불멸·전설·명예·영웅 하나씩)와 시즌 카드 몇 장을 줌 (새 카드 모양 시험)
       [3, 2, 1, 0].forEach(n => { const id = CARD_LEG.find(x => CARD[x].lgr === n && !CLUB.cards[x]); if(id) clubGive(id); });
