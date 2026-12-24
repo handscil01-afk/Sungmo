@@ -715,6 +715,6 @@ html.skin .dx-gal.g3{ grid-template-rows:minmax(0, 1fr); }
 /* v228: 작은 카드에서 종합 숫자 상자·팀 띠·타자 띠도 카드 폭에 맞춰 줄여 와펜과 겹치지 않게 */
 html.skin .clc-ovr b{ font-size:min(1.05rem, 13cqi); } html.skin .clc-ovr i{ font-size:min(.5rem, 6cqi); }
 html.skin .clc.big .clc-ovr b{ font-size:min(1.5rem, 13cqi); }
-html.skin .clc-plate small, html.skin .clc.yr:not(.leg) .clc-plate small{ font-size:min(.6rem, 7.5cqi); }
-html.skin .clc.big .clc-plate small{ font-size:min(.78rem, 7.5cqi); }
+html.skin .clc-plate small, html.skin .clc.yr:not(.leg) .clc-plate small{ font-size:min(.6rem, 9cqi); }
+html.skin .clc.big .clc-plate small{ font-size:min(.78rem, 9cqi); }
 html.skin .clc-team{ font-size:min(.66rem, 8cqi); } html.skin .clc.mini .clc-team{ font-size:min(.5rem, 8cqi); } html.skin .clc.big .clc-team{ font-size:min(.85rem, 8cqi); }
