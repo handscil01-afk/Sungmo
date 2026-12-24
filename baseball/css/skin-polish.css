@@ -757,3 +757,5 @@ html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
 /* 비교용 2안(html.wp2): 일반 카드의 등급 글자처럼 가운데에 크게, 선수 그림 뒤에 */
 html.skin.wp2 .clc.leg .clc-ltr.lg, html.skin.wp2 .clc.mini.leg .clc-ltr.lg, html.skin.wp2 .clc.big.leg .clc-ltr.lg{ position:relative; left:auto; top:auto; transform:translateY(-12%); width:66cqi; height:34cqi; z-index:0; }
 html.skin.wp2 .clc.leg .clc-fig{ z-index:1; }
+/* 작은 카드: 종합 숫자와 소속팀 사이에 들어가게 조금 더 작게 */
+html.skin .clc.mini.leg .clc-ltr.lg{ width:22cqi; height:11.4cqi; top:2cqi; }
