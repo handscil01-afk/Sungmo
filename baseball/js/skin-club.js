@@ -129,7 +129,7 @@ if(typeof document !== 'undefined') document.addEventListener('submit', e => {
 });
 // 뽑기 등장 장면: 나온 카드 가운데 가장 높은 등급이 A 이상이면 짧게(A) 또는 길게(S·SS). 투수는 마운드에서 던지고, 타자는 쳐서 공이 날아감
 const FX_T = { R:'a', E:'s', L:'ss' };
-// 투수 장면 영상(vid/pitch-a|s|ss.mp4, 소리 없음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
+// 투수 장면 영상(vid/pitch-v-a|s|ss.mp4, 12-24부터 소리 있음): [길이, 불붙은 공이 터지는 때] 초. 설정 > 큰 장면 영상을 끄면 그림 장면
 const FX_VID = { pitch:{ a:[4.0, 2.9], s:[7.0, 5.5], ss:[9.5, 8.0] },   // 투수(12-23 새 세로 영상): 던진 불공이 화면을 하얗게 덮는 때
   bat:{ a:[4.83, 3.83], s:[7.79, 6.79], ss:[9.83, 8.83] },   // 타자(12-23): 세로 영상, 쳐서 날아간 불공이 화면을 하얗게 덮는 때
   card:{ n:[2.0, 1.85] }, pack:{ o:[2.0, 1.85] } };   // B·C·D 카드(카드 뒷면이 빛나다 번쩍), 카드팩 여는 장면
@@ -214,7 +214,10 @@ function rvCard(){
     if(RV.skip) v.currentTime = Math.max(0, hit - 1.2);   // 건너뛸 때 S·SS: 번쩍 조금 전부터
     let ok = false;
     const tick = () => { if(RV.i !== i || !el.isConnected) return; if(v.currentTime > 0.05) ok = true; if(v.ended || v.currentTime >= hit - .08) flash(); else requestAnimationFrame(tick); };
-    const p = v.play && v.play(); if(p && p.catch) p.catch(() => {});
+    // 12-24: 타자 영상(타격음·환호)과 투수 영상(바람 소리·폭발·환호)에 소리를 넣음. 효과음을 켰을 때만 소리 나게, 못 틀면 소리 없이 다시
+    const snd = typeof SET !== 'undefined' && SET.snd !== false && !!k && k !== 'card' && k !== 'pack';
+    v.muted = !snd; v.volume = .9;
+    const p = v.play && v.play(); if(p && p.catch) p.catch(() => { if(!v.muted){ v.muted = true; const q = v.play(); if(q && q.catch) q.catch(() => {}); } });
     requestAnimationFrame(tick);
     rvAt(2.5, () => { if(!ok && !el.dataset.f){ v.remove(); el.classList.add('novid'); flash(); } });   // 영상을 못 틀면 바로 번쩍
   } else rvAt(big ? .9 : .5, flash);
