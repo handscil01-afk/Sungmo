@@ -535,6 +535,7 @@ voiceUI();
   if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
     if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 3; i++) openPack('ten'); clubFinishSetup(); }
+    if(/[?&]wp=2/.test(q)) document.documentElement.classList.add('wp2');   // 시험용 wp=2: 와펜을 일반 등급 글자처럼 가운데 크게(선수 뒤) 비교
     if(/[?&]leg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // leg=1: 레전드 카드(불멸·전설·명예·영웅 하나씩)와 시즌 카드 몇 장을 줌 (새 카드 모양 시험)
       [3, 2, 1, 0].forEach(n => { const id = CARD_LEG.find(x => CARD[x].lgr === n && !CLUB.cards[x]); if(id) clubGive(id); });
       ['L', 'E', 'R', 'N'].forEach(g => { const id = CARD_SEASON.find(x => CARD[x].gr === g && !CLUB.cards[x]); if(id) clubGive(id); });

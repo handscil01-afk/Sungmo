@@ -163,8 +163,9 @@ function cardOvr(c, lv = 0){
 })();
 // 영웅 카드 (12-24 사용자: "불멸, 전설, 명예, 영웅 이렇게 하자"): 레전드의 가장 낮은 등급(lgr 0, 'LG0').
 //   은퇴 레전드가 아닌 지금 선수의 지난 시즌 카드(kbo-history.js) 가운데 SS·S 등급(gr L·E) 시즌에서 선수마다 종합 능력이 가장 높은 시즌 하나.
-//   능력치와 기록은 그 시즌 카드 그대로, 영웅 최고값(85)을 넘는 칸만 85로 맞춤. id는 'H-' + 시즌 카드 id
+//   기록은 그 시즌 카드 그대로. 능력치는 영웅 최고값(85)까지로 맞춘 뒤 HERO_DROP만큼 낮춤(아래). id는 'H-' + 시즌 카드 id
 //   능력 계산(cardOvr)이 쓰는 값이 정해진 뒤라 글자 등급 매김(letters) 다음에 둠
+const HERO_DROP = 6;
 (function buildHero(){
   const T = LEG_TIER[0]; if(!T) return;
   const best = new Map();
@@ -174,6 +175,8 @@ function cardOvr(c, lv = 0){
     const now = CARD[s.pid], k = { ...s, id, leg:true, lgr:0, gr:'L', letter:'LG0', sign:'', grade:T.tag, teamKo:s.team, cur: now && now.team || s.team,
       intro:`${s.year}년 ${s.team}에서 뛴 시즌입니다. 이 게임에 실린 ${s.pname} 선수의 지난 시즌 가운데 종합 능력이 가장 높은 해입니다.` };
     (s.kind === 'b' ? ['con', 'pow', 'eye', 'spd', 'def'] : ['ctl', 'stf']).forEach(f => { if(k[f] > T.cap) k[f] = T.cap; });
+    // 12-24 사용자: 영웅은 '명예보다 낮게' → 타격(컨택·파워·선구안)·투구(제구·구위)를 HERO_DROP만큼 낮춤 (평균 종합 67 → 62쯤, 명예 평균 64보다 아래)
+    (s.kind === 'b' ? ['con', 'pow', 'eye'] : ['ctl', 'stf']).forEach(f => { k[f] = Math.max(20, k[f] - HERO_DROP); });
     CARD[id] = k; CARD_LEG.push(id); (CARD_BY_PID[k.pid] || (CARD_BY_PID[k.pid] = [])).push(id);
   });
 })();
