@@ -780,12 +780,10 @@ html.skin .cl-field .cl-tok .lt-g.lg{ right:-10px; top:-11px; width:min(2.3rem, 
 html.skin .cl-srow .cl-tok .lt-g.lg{ position:static; flex:none; width:1.9rem; height:1rem; }
 /* v240: 레전드 카드 위쪽 줄 와펜 왼쪽에 두 자리 연도(94’), 화면 읽기는 카드 이름표의 네 자리 연도 그대로 */
 html.skin .clc.leg .clc-yrm, html.skin .clc.big.leg .clc-yrm{ display:block; left:auto; bottom:auto; right:calc(50% + 11.6cqi); top:3.4cqi; z-index:3; font-size:6cqi; line-height:1.15; padding:.2cqi .8cqi; border-radius:1.6cqi; border-width:1px; background:rgba(8,12,24,.8); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
-html.skin .clc.leg .clc-yrm i{ font-style:normal; margin-left:.04em; }
 html.skin .clc.mini.leg .clc-yrm{ font-size:6.6cqi; right:calc(50% + 12.6cqi); top:5.4cqi; padding:0 .5cqi; border-radius:1.6cqi; letter-spacing:-.04em; }
 /* v240: 카드 그림 폭이 80px보다 좁은 아주 작은 카드(편성 아래 줄, 고른 선수 칸 등)는 두 자리 연도도 5px 아래로 작아져 빼 둠 */
 @container (max-width: 80px){ html.skin .clc.mini.leg .clc-yrm{ display:none; } }
 /* v241: 이름 위 띠 연도 두 자리(94’) — 따옴표는 숫자에 붙게 */
-html.skin .clc-rib b i{ font-style:normal; margin-left:-.06em; }
 /* v241: 레전드 카드 종합 숫자를 등급 색으로 (위쪽 흰 연도와 한눈에 구별, 어두운 종합 칸 위 명암 대비 7:1 넘게) */
 html.skin .clc.lt3 .clc-ovr b{ color:#ffe27a; } html.skin .clc.lt2 .clc-ovr b{ color:#d9c2ff; }
 html.skin .clc.lt1 .clc-ovr b{ color:#8fe8c6; } html.skin .clc.lt0 .clc-ovr b{ color:#9cc8ff; }
