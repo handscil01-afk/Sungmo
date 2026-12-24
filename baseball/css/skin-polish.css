@@ -771,5 +771,5 @@ html.skin .cl-tok .lt-g.lg, html.skin .cl-field .cl-tok .lt-g.lg{ width:2.5rem; 
   background:url(../img/leg-wappen.webp) no-repeat 0 0 / 200% 200%; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
 html.skin .cl-field .cl-tok .lt-g.lg{ width:min(2.5rem, 11.5cqw); height:min(1.3rem, 6cqw); }
 html.skin .cl-tok .lt-g.lg .lt-l, html.skin .cl-field .cl-tok .lt-g.lg .lt-l{ display:block !important; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-html.skin .cl-tok .lt-g.lt3{ background-position:0 0; } html.skin .cl-tok .lt-g.lt2{ background-position:100% 0; }
-html.skin .cl-tok .lt-g.lt1{ background-position:0 100%; } html.skin .cl-tok .lt-g.lt0{ background-position:100% 100%; }
+html.skin .cl-tok .lt-g.lg.lt3{ background-position:0 0; } html.skin .cl-tok .lt-g.lg.lt2{ background-position:100% 0; }
+html.skin .cl-tok .lt-g.lg.lt1{ background-position:0 100%; } html.skin .cl-tok .lt-g.lg.lt0{ background-position:100% 100%; }
