@@ -531,6 +531,29 @@ voiceUI();
     const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
     if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
   } catch(e){ console.error(e); } }, 600));
+  // dk=1: 기기의 어두운 화면 설정을 흉내(어두운 화면 규칙을 늘 켜 둠). ck=1: 화면에 보이는 글씨의 명암 대비를 재어 3:1 아래인 것을 왼쪽 위에 적음 (시험)
+  if(/[?&]dk=1/.test(q)) window.addEventListener('load', () => { for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; }
+    for(let i = rs.length - 1; i >= 0; i--){ const r = rs[i]; if(r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)){ const t = [...r.cssRules].map(x => x.cssText); sh.deleteRule(i); t.reverse().forEach(x => { try { sh.insertRule(x, i); } catch(e){} }); } } } });
+  if(/[?&]ck=1/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const lum = c => { const v = c.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    const rgb = t => (t.match(/rgba?\([^)]+\)/g) || []).map(x => x.replace(/rgba?\(|\)/g, '').split(/[ ,\/]+/).filter(Boolean).map(Number)).map(a => a.length < 4 ? [...a, 1] : a);
+    const out = [];
+    document.querySelectorAll('body *').forEach(el => {
+      if(el.id === 'ckOut' || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if(r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || +cs.opacity < .2) return;
+      const fg = rgb(cs.color)[0]; if(!fg || fg[3] < .3) return;
+      let bg = null, img = false;
+      for(let e = el; e && e !== document.documentElement; e = e.parentElement){ const s = getComputedStyle(e);
+        if(/url\(/.test(s.backgroundImage)){ img = true; break; }
+        const gr = /gradient/.test(s.backgroundImage) ? rgb(s.backgroundImage).filter(a => a[3] >= .5) : []; if(gr.length){ bg = gr; break; }
+        const bc = rgb(s.backgroundColor)[0]; if(bc && bc[3] >= .5){ bg = [bc]; break; } }
+      if(img || !bg) return;
+      const L = lum(fg), cr = Math.min(...bg.map(b => { const l = lum(b); return (Math.max(L, l) + .05) / (Math.min(L, l) + .05); }));
+      if(cr < 3) out.push(`${(el.className && el.className.baseVal == null ? el.className : el.tagName).toString().slice(0, 24)}「${el.textContent.trim().slice(0, 14)}」${cr.toFixed(1)}`);
+    });
+    const d = document.createElement('div'); d.id = 'ckOut'; d.setAttribute('style', 'position:fixed;left:0;top:0;z-index:99999;max-width:100%;background:#000;color:#ff0;font:11px/1.3 sans-serif;padding:2px 4px;white-space:normal');
+    d.textContent = `CK ${out.length}: ` + out.slice(0, 25).join(' | '); document.body.appendChild(d);
+  } catch(e){ console.error(e); } }, 2600));
   // scr=fn&fn=이름: 그 화면 함수를 바로 띄움 (그림 모드, 구단이 없으면 시험 구단). dup=1이면 같은 카드 3장을 기다리게 함
   if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
@@ -547,7 +570,10 @@ voiceUI();
     if(/[?&]dup=1/.test(q)){ const ids = Object.keys(CLUB.cards).slice(0, 3); CLUB.pendDup = ids; clubSave(); }
     if(/[?&]yr=1/.test(q) && typeof YR === 'object'){ const c = Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic && (CARD_BY_PID[c.pid] || []).length > 1) || Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic); if(c){ YR.pid = c.pid; YR.page = 0; } }   // yr=1: 연도별 기록 시험
     const mg = (q.match(/[?&]mg=(\w+)/) || [])[1], mgp = (q.match(/[?&]mgp=(\w+)/) || [])[1];   // mg=tgt&mgp=tm: 그 미니게임을 바로 시작
-    if(mg && typeof MG === 'object'){ MG.g = mg; if(mgp){ mgBegin(mgp, 'click'); return; } }
+    if(mg && typeof MG === 'object'){ MG.g = mg; if(mgp){ mgBegin(mgp, 'click');   // mgq=ok|bad|end: 퀴즈를 맞힌 뒤·틀린 뒤·끝난 화면으로 (시험)
+      const mq = (q.match(/[?&]mgq=(\w+)/) || [])[1], st = MG.st;
+      if(mq && st && st.g === 'quiz'){ if(mq === 'end'){ while(st.i < st.n){ st.q = st.qs[st.i]; mg2QuizAnswer(st.i % 3 ? st.q.ans : (st.q.ans + 1) % 4, 'click'); } } else mg2QuizAnswer(mq === 'ok' ? st.q.ans : (st.q.ans + 1) % 4, 'click'); }
+      return; } }
     const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
   } catch(e){ console.error(e); } }, 600));
   // scr=run: 육성 선수(타자)가 1루에 나가 있는 2군 경기 화면 / scr=up: 능력치 올리기 화면 (능력 포인트 3). 육성 저장을 덮으므로 test=1과 함께 씀
