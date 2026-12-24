@@ -655,3 +655,6 @@ html.skin .cl-wtop .cl-wslot .clc-nm{ font-size:.6rem; white-space:nowrap; overf
   html.skin .sk-body.k-cl-draw .cl-xpk{ padding:3px; } html.skin .sk-body.k-cl-draw .cl-xpk img{ height:2rem; }
   html.skin .sk-body.k-cl-draw .cl-packs, html.skin .sk-body.k-cl-draw .cl-xp{ gap:4px; }
 }
+html.skin .clc.leg .clc-ltr.lg{ white-space:nowrap; }
+html.skin .sk-body.k-cl-draw .cl-want{ min-height:118px; }
+html[data-fs="3"].skin .sk-body.k-cl-draw .cl-want{ min-height:104px; padding:4px 8px 6px; }
