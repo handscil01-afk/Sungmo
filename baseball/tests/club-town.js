@@ -96,7 +96,7 @@ ok(sumOf(clubRoster('club', false).R) === sumOf(base) && plus.bat.every(p => p.c
 ok(/묶음 효과 \d+개/.test(dxLineNote()), '편성 화면 한 줄: ' + dxLineNote());
 // 화면 정의
 ['dexScreen', 'dexFxScreen', 'dexRewScreen'].forEach(n => { const S = global[n] ? global[n]() : eval(n + '()'); ok(S.kind && S.q && S.opts.length >= 4 && new Set(S.opts.map(o => o.n)).size === S.opts.length, `${n}: kind ${S.kind}, 선택지 ${S.opts.length}개, 번호 겹침 없음`); });
-DX.gid = 'team:KIA'; { const S = dexListScreen(); ok(S.cards.length === DX_PER && S.opts.some(o => o.n === 9), `카드 목록 한 쪽 ${S.cards.length}장, ${S.pages}쪽`); }
+DX.gid = 'team:KIA'; { const S = dexListScreen(); ok(S.cards.length === dxPer() && S.opts.some(o => o.n === 9), `카드 목록 한 쪽 ${S.cards.length}장, ${S.pages}쪽`); }
 ok(typeof dexSub() === 'string' && dexSub().includes('효과'), 'dexSub: ' + dexSub());
 
 // ---------- 3. 구단 키우기 ----------

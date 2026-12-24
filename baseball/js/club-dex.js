@@ -147,7 +147,9 @@ const dxLineNote = () => { if(!CLUB) return ''; const n = dxFxOn().length; retur
 
 /* ---------- 화면 ---------- */
 const DX = { tab:'cards', by:'team', gid:null, page:0, flt:'all', fx:'now', fpage:0, rflt:'can', rpage:0 };
-const DX_GPER = 9, DX_PER = 9, DX_FPER = 6, DX_RPER = 5;
+const DX_GPER = 9, DX_FPER = 6, DX_RPER = 5;
+// 카드 목록은 가장 큰 글씨(그림 화면)에서 한 쪽에 6장(2줄)으로: 카드가 너무 작아 글자가 잘리지 않게
+const dxPer = () => { const d = typeof document !== 'undefined' && document.documentElement; return d && d.dataset && d.dataset.fs === '3' && d.classList && d.classList.contains('skin') ? 6 : 9; };
 const dxTabs = [['cards', '모은 카드'], ['fx', '묶음 효과'], ['rew', '보상']];
 const dxTabOpts = (cur, key) => dxTabs.map(([k, t], i) => ({ n: i + 1, key:'tab-' + k, t: k === cur ? `${t} (지금 보는 화면)` : t, act: v => { DX.tab = k; DX.page = DX.fpage = DX.rpage = 0; go(k === 'cards' ? dexScreen : k === 'fx' ? dexFxScreen : dexRewScreen, v); } }));
 const dxBack = { n:9, key:'back', t:'구단 첫 화면으로', act: v => go(clubHomeScreen, v) };
@@ -183,8 +185,8 @@ const DX_ST = { have:'가지고 있음', past:'가졌다가 보냄', none:'아�
 function dexListScreen(){
   dxEnsure();
   const g = dxGroupOf(DX.gid); if(!g) return dexScreen();
-  const all = g.ids.filter(id => DX.flt === 'all' || dxCardState(id) === DX.flt), pages = Math.max(1, Math.ceil(all.length / DX_PER)), pg = Math.min(DX.page, pages - 1);
-  const show = all.slice(pg * DX_PER, pg * DX_PER + DX_PER), fl = DX_FLT.find(x => x[0] === DX.flt);
+  const all = g.ids.filter(id => DX.flt === 'all' || dxCardState(id) === DX.flt), pages = Math.max(1, Math.ceil(all.length / dxPer())), pg = Math.min(DX.page, pages - 1);
+  const show = all.slice(pg * dxPer(), pg * dxPer() + dxPer()), fl = DX_FLT.find(x => x[0] === DX.flt);
   const cnt = s => g.ids.filter(id => dxCardState(id) === s).length;
   return { kind:'dx-list', skTitle:`${g.name} 카드`, gname:g.name, have:dxHave(g), total:g.ids.length, flt:DX.flt, fltList:DX_FLT.map(([k]) => [k, DX_FLT_S[k], k === 'all' ? g.ids.length : cnt(k)]), pg, pages,
     cards: show.map(id => ({ id, st: dxCardState(id) })),
@@ -271,7 +273,7 @@ function dxListSkin(S){
   const cards = S.cards.map((x, i) => { const o = dxOpt(S, 'c' + i); if(!o) return '';
     return `<button type="button" class="cl-gcell dx-card st-${x.st}" data-sk="opt" data-n="${o.n}" aria-label="${dxE(o.t)}">${typeof clCardHTML === 'function' ? clCardHTML(x.id, { mini:true, i }) : ''}${x.st === 'have' ? '' : `<em class="dx-tag" aria-hidden="true">${x.st === 'past' ? '보냄' : '없음'}</em>`}</button>`; }).join('');
   return `<div class="dx-sum panel"><span><b>${dxE(S.gname)}</b> <b>${S.have}</b> / ${S.total}장</span>${dxBar(S.have, S.total)}</div>
-    ${dxChips(S.fltList, S.flt, 'flt')}${cards ? `<div class="dx-gal">${cards}</div>` : '<p class="dx-empty panel">이 보기에 해당하는 카드가 없습니다.</p>'}${dxNav(S)}${dxBackBtn(S, '도감으로')}`;
+    ${dxChips(S.fltList, S.flt, 'flt')}${cards ? `<div class="dx-gal${dxPer() === 6 ? ' g6' : ''}">${cards}</div>` : '<p class="dx-empty panel">이 보기에 해당하는 카드가 없습니다.</p>'}${dxNav(S)}${dxBackBtn(S, '도감으로')}`;
 }
 function dxFxSkin(S){
   const rows = S.rows.map((r, i) => { const o = dxOpt(S, 'e' + i);
