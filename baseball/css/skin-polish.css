@@ -692,3 +692,6 @@ html.skin .cl-rev.few .clc-nm{ font-size:1rem; } html.skin .cl-rev.few .clc-tm{ 
 /* v228: 갖고 싶은 선수 고르기 화면, 낮은 화면은 한 쪽에 3×2로 카드를 크게 */
 html.skin .dx-gal.g6{ grid-template-rows:repeat(2, minmax(0, 1fr)); }
 html.skin .dx-gal.g6 .clc-nm{ font-size:.82rem; } html.skin .dx-gal.g6 .clc-tm{ font-size:.62rem; }
+/* v228: 레전드 카드 수(2장 등)가 팀 이름 위에 겹치지 않게 그림 오른쪽으로, 위쪽 고른 선수 칸은 종합 숫자를 빼서 와펜이 보이게 */
+html.skin .k-cl-want .dx-gal .wt-n{ bottom:auto; top:36%; right:6%; }
+html.skin .cl-wtop .cl-wslot .clc-ovr{ display:none; }
