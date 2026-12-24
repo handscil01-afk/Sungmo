@@ -779,6 +779,6 @@ html.skin .cl-field .cl-tok .lt-g.lg{ right:-10px; top:-11px; width:min(2.3rem, 
 /* 후보·불펜 칸: 자리 이름 오른쪽 한 줄에 들어가는 크기 */
 html.skin .cl-srow .cl-tok .lt-g.lg{ position:static; flex:none; width:1.9rem; height:1rem; }
 /* v239: 레전드 카드 위쪽 줄 와펜 왼쪽에 연도 (사용자 제안). 종합 숫자와 와펜 사이 빈칸에 들어가게 카드 폭(cqi)에 맞춘 크기 */
-html.skin .clc.leg .clc-yrm, html.skin .clc.big.leg .clc-yrm{ display:block; left:auto; bottom:auto; right:calc(50% + 11cqi); top:3cqi; z-index:3; font-size:4.8cqi; line-height:1.15; padding:.2cqi .9cqi; border-radius:1.3cqi; border-width:1px; background:rgba(8,12,24,.78); letter-spacing:-.04em; font-variant-numeric:tabular-nums; }
+html.skin .clc.leg .clc-yrm, html.skin .clc.big.leg .clc-yrm{ display:block; left:auto; bottom:auto; right:calc(50% + 10.8cqi); top:3cqi; z-index:3; font-size:4.6cqi; line-height:1.15; padding:.2cqi .5cqi; border-radius:1.3cqi; border-width:1px; background:rgba(8,12,24,.78); letter-spacing:-.06em; font-variant-numeric:tabular-nums; }
 /* 한 줄 3장짜리 작은 카드는 연도 글자가 4~5px로 작아져 읽히지 않으므로 넣지 않음(아래 띠에 연도가 그대로 있음) */
 html.skin .clc.mini.leg .clc-yrm{ display:none; }
