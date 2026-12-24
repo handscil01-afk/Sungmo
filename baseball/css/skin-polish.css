@@ -699,12 +699,12 @@ html.skin .cl-wtop .cl-wslot .clc-ovr{ display:none; }
 
 /* v228: 카드 폭에 맞춰 와펜·연도 띠 글자를 줄임 (큰 글씨·좁은 화면에서 잘리지 않게) */
 html.skin .clc-stage{ container-type:inline-size; }
-html.skin .clc.leg .clc-ltr.lg{ font-size:min(1.75rem, 15cqi); }
-html.skin .clc.mini.leg .clc-ltr.lg{ font-size:min(.92rem, 15cqi); }
-html.skin .clc.big.leg .clc-ltr.lg{ font-size:min(2.7rem, 15cqi); }
-html.skin .clc-rib b{ font-size:min(.78rem, 7.5cqi); } html.skin .clc-rib span{ font-size:min(.62rem, 6.2cqi); }
-html.skin .clc.mini .clc-rib b{ font-size:min(.6rem, 7.5cqi); } html.skin .clc.mini .clc-rib span{ font-size:min(.5rem, 6.2cqi); }
-html.skin .clc.big .clc-rib b{ font-size:min(1.05rem, 7.5cqi); } html.skin .clc.big .clc-rib span{ font-size:min(.8rem, 6.2cqi); }
+html.skin .clc.leg .clc-ltr.lg{ font-size:min(1.75rem, 22cqi); }
+html.skin .clc.mini.leg .clc-ltr.lg{ font-size:min(.92rem, 22cqi); }
+html.skin .clc.big.leg .clc-ltr.lg{ font-size:min(2.7rem, 22cqi); }
+html.skin .clc-rib b{ font-size:min(.78rem, 10cqi); } html.skin .clc-rib span{ font-size:min(.62rem, 8cqi); }
+html.skin .clc.mini .clc-rib b{ font-size:min(.6rem, 10cqi); } html.skin .clc.mini .clc-rib span{ font-size:min(.5rem, 8cqi); }
+html.skin .clc.big .clc-rib b{ font-size:min(1.05rem, 10cqi); } html.skin .clc.big .clc-rib span{ font-size:min(.8rem, 8cqi); }
 html.skin .clc-rib{ white-space:nowrap; }
 /* 아주 낮은 화면의 고르기 화면: 한 줄에 3명 */
 html.skin .dx-gal.g3{ grid-template-rows:minmax(0, 1fr); }
