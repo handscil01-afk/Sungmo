@@ -313,7 +313,12 @@ const many = CARD_SEASON.length; ok(Math.ceil(many / YR_PER) >= 1, '쪽 넘기�
 {
   coinAdd(1e8, '시험'); Object.keys(CLUB.cards).forEach(id => { if(!inRoster(id) && !CARD[id].leg) delete CLUB.cards[id]; });
   const free = gr => LEGP_POOL().filter(id => CARD[id].gr === gr && !CLUB.cards[id]);
-  const giveN = (gr, n) => { const l = free(gr).slice(0, n); l.forEach(id => clubGive(id)); return l; };
+  const giveN = (gr, n) => {   // 앞선 무작위 뽑기로 그 등급 카드가 명단에 많이 들어가 있으면 모자랄 수 있음: 그때는 명단에서 빼서 씀
+    let l = free(gr).slice(0, n);
+    if(l.length < n) LEGP_POOL().filter(id => CARD[id].gr === gr && CARD[id].kind === 'b' && CLUB.cards[id] && inRoster(id) && id !== rost && !CLUB.pit.includes(id)).forEach(id => { if(l.length >= n) return;
+      const rep = () => { const r = CARD_IDS.find(x => CARD[x].gr === 'N' && CARD[x].kind === 'b' && !CLUB.cards[x] && !CARD[x].leg); clubGive(r); return r; };   // 빈 자리 없이 다른 카드로 바꿔 넣음
+      CLUB.bat.forEach(b => { if(b.id === id) b.id = rep(); }); CLUB.bench = CLUB.bench.map(x => x === id ? rep() : x); delete CLUB.cards[id]; l.push(id); });
+    l.forEach(id => clubGive(id)); return l; };
   const rost = Object.keys(CLUB.cards).find(id => inRoster(id)), legOwn = CARD_LEG.find(id => CLUB.cards[id]) || (clubGive(CARD_LEG[0]), CARD_LEG[0]);
   ok(matAvail(rost, null) === (CLUB.cards[rost].mat || 0) && matAvail(legOwn, null) === 0, '명단 카드는 모아 둔 재료만, 레전드 카드는 재료로 못 씀');
   // 강화 재료 값과 코인
@@ -352,7 +357,8 @@ const many = CARD_SEASON.length; ok(Math.ceil(many / YR_PER) >= 1, '쪽 넘기�
   { const sl = { [rost]: 1 }; const cnt = Object.keys(CLUB.cards).length; ok(!!synthesize(CARD[rost].gr, sl).err && CLUB.cards[rost] && Object.keys(CLUB.cards).length === cnt, '명단 카드는 합성에 못 넣음'); }
   CU.mx = { mode:'syn', g:'N', sel:{}, page:0 }; const ss = matScreen(); ok(ss.opts.some(o => o.key === 'g') && new Set(ss.opts.map(o => o.n)).size === ss.opts.length && !/NaN|undefined/.test(ss.q), `합성 화면: ${ss.q}`);
   ok(cardsScreen().opts.some(o => o.key === 'syn') && (CU.card = Object.keys(CLUB.cards).find(id => CLUB.cards[id].lv < UP_MAX), upScreen().opts.some(o => o.key === 'upx')), '카드 모음에 합성, 강화 화면에 다른 카드로 강화 단추');
-  CU.pack = 'syn'; CU.res = { ok:true, g:'N', next:60, cards:[{ id:tgt, gr:'L', dup:false, syn:'ok' }] }; const rv = revealScreen(); ok(rv.opts.some(o => o.key === 'again' && /합성/.test(o.t)), '합성 결과 화면: 또 합성하기'); CU.pack = 'one'; CU.res = null;
+  CLUB.pendDup = []; CU.free = false;   // 앞선 무작위 뽑기에서 남은 '같은 카드 정하기'가 있으면 버튼이 숨으므로 비움
+  CU.pack = 'syn'; CU.res = { ok:true, g:'N', next:60, cards:[{ id:tgt, gr:'L', dup:false, syn:'ok' }] }; const rv = revealScreen(); ok(rv.opts.some(o => o.key === 'again' && /합성/.test(o.t)), `합성 결과 화면: 또 합성하기`); CU.pack = 'one'; CU.res = null;
 }
 // 10. 구단 색 기본값
 global.esc = global.esc || (x => String(x)); vm.runInThisContext(fs.readFileSync(path.join(dir, 'skin-club.js'), 'utf8').replace(/^'use strict';/, '').split('\nObject.assign(CAREER_SK')[0].replace(/\n\(function glLoad[\s\S]*?\}\)\(\);/, ''), { filename:'skin-club.js(앞부분)' });
