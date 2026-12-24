@@ -685,8 +685,8 @@ html.skin .sk-body.k-cl-draw .cl-want{ flex:1 1 auto; }
 /* v228: 뽑기·합성 결과가 2~6장이면 화면을 채우게 크게 (12-24: 자리 남는데 작게 넣지 말 것) */
 html.skin .cl-rev.few{ grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:10px; justify-items:center; align-content:start; }
 html.skin .cl-rev.few.n5, html.skin .cl-rev.few.n6{ grid-template-columns:repeat(3, minmax(0, 1fr)) !important; }
-html.skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 260px) / 2 / 1.6)); }
-html[data-fs="3"].skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 300px) / 2 / 1.6)); }
+html.skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 250px) / 2 / 1.42)); }
+html[data-fs="3"].skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 290px) / 2 / 1.5)); }
 html.skin .cl-rev.few .clc-bars{ display:none; }   /* 능력치 막대는 카드 자세히 보기에서 */
 html.skin .cl-rev.few .clc-nm{ font-size:1rem; } html.skin .cl-rev.few .clc-tm{ font-size:.72rem; }
 
