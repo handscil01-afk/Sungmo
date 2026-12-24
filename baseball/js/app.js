@@ -542,17 +542,19 @@ voiceUI();
       if(el.id === 'ckOut' || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
       const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if(r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || +cs.opacity < .2) return;
       const fg = rgb(cs.color)[0]; if(!fg || fg[3] < .3) return;
-      let bg = null, img = false;
+      let bg = null, img = false, bgEl = null;
       for(let e = el; e && e !== document.documentElement; e = e.parentElement){ const s = getComputedStyle(e);
         if(/url\(/.test(s.backgroundImage)){ img = true; break; }
-        const gr = /gradient/.test(s.backgroundImage) ? rgb(s.backgroundImage).filter(a => a[3] >= .5) : []; if(gr.length){ bg = gr; break; }
-        const bc = rgb(s.backgroundColor)[0]; if(bc && bc[3] >= .5){ bg = [bc]; break; } }
+        const gr = /gradient/.test(s.backgroundImage) ? rgb(s.backgroundImage).filter(a => a[3] >= .5) : []; if(gr.length){ bg = gr; bgEl = e; break; }
+        const bc = rgb(s.backgroundColor)[0]; if(bc && bc[3] >= .5){ bg = [bc]; bgEl = e; break; } }
       if(img || !bg) return;
       const L = lum(fg), cr = Math.min(...bg.map(b => { const l = lum(b); return (Math.max(L, l) + .05) / (Math.min(L, l) + .05); }));
-      if(cr < 3) out.push(`${(el.className && el.className.baseVal == null ? el.className : el.tagName).toString().slice(0, 24)}「${el.textContent.trim().slice(0, 14)}」${cr.toFixed(1)}`);
+      const nm = e => e ? ((typeof e.className === 'string' && e.className.trim() ? e.className.trim().split(/\s+/)[0] : e.tagName.toLowerCase())) : '';
+      if(cr < 3){ const k = nm(el) + '<' + nm(bgEl); const o = out.find(x => x.k === k); if(!o) out.push({ k, cr, t: el.textContent.trim().slice(0, 10) }); else o.cr = Math.min(o.cr, cr); }
     });
+    const bad = out.filter(x => x.cr < 2), weak = out.filter(x => x.cr >= 2);
     const d = document.createElement('div'); d.id = 'ckOut'; d.setAttribute('style', 'position:fixed;left:0;top:0;z-index:99999;max-width:100%;background:#000;color:#ff0;font:11px/1.3 sans-serif;padding:2px 4px;white-space:normal');
-    d.textContent = `CK ${out.length}: ` + out.slice(0, 25).join(' | '); document.body.appendChild(d);
+    d.textContent = `CK 나쁨 ${bad.length}: ` + bad.map(x => `${x.k} ${x.cr.toFixed(1)}「${x.t}」`).join(' | ') + ` / 약함 ${weak.length}: ` + weak.map(x => `${x.k} ${x.cr.toFixed(1)}`).join(' | '); document.body.appendChild(d);
   } catch(e){ console.error(e); } }, 2600));
   // scr=fn&fn=이름: 그 화면 함수를 바로 띄움 (그림 모드, 구단이 없으면 시험 구단). dup=1이면 같은 카드 3장을 기다리게 함
   if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
