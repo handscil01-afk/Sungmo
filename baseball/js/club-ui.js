@@ -121,8 +121,8 @@ const legPname = pid => { const id = CARD_LEG.find(x => CARD[x].pid === pid); re
 const legPlayers = () => { const m = new Map(); CARD_LEG.forEach(id => { const c = CARD[id], p = m.get(c.pid); if(!p || c.lgr > CARD[p].lgr || (c.lgr === CARD[p].lgr && cardOvr(c) > cardOvr(CARD[p]))) m.set(c.pid, id); }); return [...m.values()]; };   // 선수마다 대표 카드(가장 높은 등급) 하나
 const legTeams = () => [...new Set(legPlayers().map(id => CARD[id].team || '기타'))];
 const WANT_PER = 9;
-// 12-24: 휴대폰처럼 화면이 낮으면 한 쪽에 6명(3×2)으로 카드를 크게 (누가 누군지 보이게)
-const wantPer = () => { const d = typeof document !== 'undefined' && document.documentElement; return d && d.classList && d.classList.contains('skin') && typeof matchMedia === 'function' && matchMedia('(max-height:900px)').matches ? 6 : WANT_PER; };
+// 12-24: 휴대폰처럼 화면이 낮으면 한 쪽에 6명(3×2), 아주 낮으면 3명(한 줄)으로 카드를 크게 (누가 누군지 보이게)
+const wantPer = () => { const d = typeof document !== 'undefined' && document.documentElement; return d && d.classList && d.classList.contains('skin') && typeof matchMedia === 'function' && matchMedia('(max-height:900px)').matches ? (matchMedia('(max-height:700px)').matches ? 3 : 6) : WANT_PER; };
 function legWantScreen(){
   const want = legWant(), q = String(CU.wq || '').trim(), tm = CU.wteam || 'all';
   const all = legPlayers().filter(id => (tm === 'all' || (CARD[id].team || '기타') === tm) && (!q || CARD[id].pname.includes(q)))
