@@ -253,7 +253,8 @@ function clRevealSkin(S){
   res.fxAt ||= Date.now();
   const st = res.rv, run = !st.end;
   if(run) setTimeout(() => { if(CU.res === res && !res.rv.end) rvStart(res); }, 0);
-  return `<div class="cl-rev${one ? ' one' : ''}">${L.map((x, i) => clCardHTML(x.id, { flip: run && !st.done.includes(i), hold: run && !st.done.includes(i), di:i, big: one, mini: !one, dup: x.dup, pity: x.pity, lp: x.lp })).join('')}</div>
+  const few = !one && L.length <= 6;   // 12-24: 2~6장이면 남는 자리만큼 크게 (2열·3열), 10장은 작은 카드
+  return `<div class="cl-rev${one ? ' one' : few ? ' few n' + L.length : ''}">${L.map((x, i) => clCardHTML(x.id, { flip: run && !st.done.includes(i), hold: run && !st.done.includes(i), di:i, big: one, mini: !one && !few, dup: x.dup, pity: x.pity, lp: x.lp })).join('')}</div>
     <div class="cl-note">${lines}</div>
     ${clBtns([[clOpt(S, 'dup'), 'enh', '같은 카드 정하기'], [clOpt(S, 'again'), CU.pack === 'syn' ? 'syn' : 'again', CU.free ? '다음 카드팩' : CU.pack === 'syn' ? '또 합성' : '한 번 더'], [clOpt(S, 'line'), 'list', CU.free ? '명단 만들기' : '편성'], [clOpt(S, 'back'), 'back', CU.free ? '나중에 열기' : CU.pack === 'syn' ? '카드 모음' : '뽑기 화면']])}`;
 }
