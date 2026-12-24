@@ -12,6 +12,8 @@ const clTeam = c => `<span class="clc-team" style="--tm:${clTeamCol(c)}">${esc(c
 const clFig = kind => `<img class="clc-fig ${kind === 'p' ? 'p' : 'b'}" src="img/card-${kind === 'p' ? 'pitcher' : 'batter'}.webp" alt="" decoding="async">`;
 // 등급 글자 그림: img/grade-letters.webp 한 장(4칸 × 2줄: SS S A B / C D + -), 오바로크 자수 느낌. 그림이 있으면 글자 대신 씀(html.gl-img)
 const GL_CELL = { SS:[0, 0], S:[1, 0], A:[2, 0], B:[3, 0], C:[0, 1], D:[1, 1], '+':[2, 1], '-':[3, 1] };
+// 레전드 등급 와펜 그림: img/leg-wappen.webp 한 장(2칸 × 2줄: 불멸 전설 / 명예 LEGEND). 그림이 있으면 글자 와펜 대신 씀(html.wp-img)
+(function wpLoad(){ if(typeof Image === 'undefined' || typeof document === 'undefined') return; const im = new Image(); im.onload = () => document.documentElement.classList.add('wp-img'); im.src = 'img/leg-wappen.webp'; })();
 (function glLoad(){ if(typeof Image === 'undefined' || typeof document === 'undefined') return; const im = new Image(); im.onload = () => document.documentElement.classList.add('gl-img'); im.src = 'img/grade-letters.webp'; })();
 function clCardHTML(id, o = {}){
   const c = CARD[id]; if(!c) return '';
@@ -73,7 +75,7 @@ function clDrawSkin(S){
   const LT = { L:'SS', E:'S', R:'A', N:'B·C·D' }, LC = { L:LETTER.SS.color, E:LETTER.S.color, R:LETTER.A.color, N:LETTER.B.color };   // 확률 막대: 글자 등급만
   const odds = `<div class="cl-odds">${GR_ORDER.slice().reverse().map(g => `<span class="g-${g}" style="--gc:${LC[g]};flex:${Math.max(GRADE[g].p, 5)}"><b>${LT[g]}</b><i>${GRADE[g].p}%</i></span>`).join('')}</div>`;
   const pk = (k, name, price, desc) => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-pack p-${k}" data-sk="opt" data-n="${o.n}"><img class="cl-pk-img" src="${PACK_IMG[k]}" alt="" aria-hidden="true"><span class="tx"><b>${esc(name)}</b><small>${esc(desc)}</small></span><strong>${price}<i>코인</i></strong></button>` : ''; };
-  return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>선수 뽑기</b><small>SS등급은 ${pityLeft()}장 안에 보장</small></span></div>${odds}
+  return `<div class="cl-head panel">${clCoin()}<span class="cl-hd"><b>SS등급 보장</b><small>${pityLeft()}장 안에 꼭 나옵니다</small></span></div>${odds}
     <div class="cl-packs">${pk('one', PACKS.one.name, PACKS.one.price, PACKS.one.desc)}${pk('ten', PACKS.ten.name, PACKS.ten.price, PACKS.ten.desc)}${pk('pos', PACKS.pos.name, PACKS.pos.price, PACKS.pos.desc)}</div>
     ${['season', 'seasonyr', 'legend'].some(k => clOpt(S, k)) ? `<div class="cl-xp">${['season', 'seasonyr', 'legend'].map(k => { const o = clOpt(S, k); return o ? `<button type="button" class="cl-xpk p-${k}" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}"><img src="${PACK_IMG[k]}" alt="" aria-hidden="true"><b>${esc(PACKS[k].name.replace(' (연도 고르기)', ''))}</b><small>${k === 'seasonyr' ? '연도 고르기' : k === 'season' ? '연도 무작위' : `확정까지 ${legLeft()}팩`}</small><strong>${PACKS[k].price}<i>코인</i></strong></button>` : ''; }).join('')}</div>
     ${clWantRow(S)}<p class="cl-xodds">${S.xodds ? esc(S.xodds.filter(x => /^레전드/.test(x)).join(' ') || S.xodds.join(' ')) : ''}</p>` : ''}
@@ -82,7 +84,7 @@ function clDrawSkin(S){
 // 갖고 싶은 레전드 선수 3칸 (뽑기 화면): 누르면 고르는 화면
 function clWantRow(S){
   const o = clOpt(S, 'want'); if(!o) return '';
-  const w = legWant(), slots = Array.from({ length: LEGP.want }, (_, i) => { const id = w[i] && legPlayers().find(x => CARD[x].pid === w[i]); return id ? `<span class="cl-wslot on">${clCardHTML(id, { mini:true })}</span>` : '<span class="cl-wslot"><i>+</i></span>'; }).join('');
+  const w = legWant(), slots = Array.from({ length: LEGP.want }, (_, i) => { const id = w[i] && legPlayers().find(x => CARD[x].pid === w[i]); return id ? `<span class="cl-wslot on">${clCardHTML(id, { mini:true })}</span>` : '<span class="cl-wslot"><i>+<small>선수 고르기</small></i></span>'; }).join('');
   return `<button type="button" class="cl-want" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}"><span class="cl-wtx"><b>갖고 싶은 선수</b><small>레전드가 나오면 두 배</small><em>${w.length}/${LEGP.want}</em></span><span class="cl-wslots">${slots}</span></button>`;
 }
 // 갖고 싶은 레전드 선수 고르기: 위에 고른 3칸, 이름 찾기, 구단 칩, 카드 3칸 × 3줄
