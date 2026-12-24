@@ -319,11 +319,12 @@ const KBO_LEGEND = {
   ],
 };
 
-// 레전드 등급: 이름, 카드에 쓸 표시, 능력치 최고값, 바탕색
+// 레전드 등급: 이름, 카드에 쓸 표시, 능력치 최고값, 바탕색 (불멸 > 전설 > 명예 > 영웅)
 const LEGEND_GR = {
   3: { name:'불멸', tag:'불멸', cap:99, color:'#c9a227' },
   2: { name:'전설', tag:'전설', cap:95, color:'#8b5cf6' },
   1: { name:'명예', tag:'명예', cap:90, color:'#2f7d6b' },
+  0: { name:'영웅', tag:'영웅', cap:85, color:'#1f4fa8' },   // 12-24 추가: 이 파일의 은퇴 선수가 아니라 club.js가 지금 선수의 지난 시즌 가운데 고름
 };
 const legendCards = (() => {
   let made = null;

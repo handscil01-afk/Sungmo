@@ -347,7 +347,7 @@ function cardsScreen(){
 // 카드 한 장 크게: 능력치, 2026 기록, 계약·상태, 강화·팔기
 function cardDetail(id){
   const c = CARD[id], o = CLUB.cards[id] || { lv:0 }, s = cardStats(c, o.lv), st = statusText(id), r = c.st, f3 = f3v;
-  const info = [['구단', c.fic ? '가상 유망주' : c.team], ...(c.fic ? [] : [['연도', `${c.year}${c.leg ? ' 레전드' : ''}`]]), ['포지션', POS_KO(c.pos) + ((c.alt || []).length ? ` (${c.alt.map(POS_KO).join('·')}도 봄)` : '')],
+  const info = [['구단', c.fic ? '가상 유망주' : c.team], ...(c.fic ? [] : [['연도', `${c.year}${c.leg ? ' ' + c.grade : ''}`]]), ['포지션', POS_KO(c.pos) + ((c.alt || []).length ? ` (${c.alt.map(POS_KO).join('·')}도 봄)` : '')],
     [c.kind === 'p' ? '던지는 손' : '치는 손', c.hand === 'L' ? '왼손' : '오른손'], ['등급', `${cardGrade(c)} (능력 최고값 ${cardCap(c)})`], ['강화', `${o.lv}단계${o.mat ? `, 재료 ${o.mat}개` : ''}`],
     ['계약', o.ct != null ? `${o.ct}경기 남음` : '-'], ['지금', inRoster(id) ? whereIs(id).replace(/^지금 /, '') : '명단에 없음'], ...(st ? [['상태', st]] : [])];
   const rec = c.fic ? [] : !r ? [['기록', '확인 안 됨']] : c.kind === 'b' ? [['경기', nv(r.G)], ['타율', f3(r.AVG)], ['홈런', nv(r.HR)], ['타점', nv(r.RBI)], ['도루', nv(r.SB)], ['출루율', f3(r.OBP)], ['장타율', f3(r.SLG)], ['OPS', f3(r.OPS)]]

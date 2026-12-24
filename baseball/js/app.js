@@ -347,7 +347,7 @@ const HELP = {
   '선수 자료 출처': [
     '2026 시즌 선수 기록: 스탯티즈 내맘대로 프로야구 기록실(mykbo.statiz.co.kr).',
     '지난 시즌 카드와 레전드 카드의 기록과 소개: 한국어 위키백과(ko.wikipedia.org)의 선수별 문서, 일부 시즌은 일본어 위키백과(ja.wikipedia.org). 저작자 표시-동일조건변경허락 4.0 국제 라이선스(CC BY-SA 4.0)로 쓰였습니다. 게임용으로 계산한 능력치와 등급은 실제와 다릅니다.',
-    '레전드 카드는 불멸·전설·명예로 나뉘며 일반 카드의 등급(SS~D)과 별개입니다. 능력이 세서 명단에 3명까지, 그 가운데 불멸은 1명까지 넣을 수 있습니다.',
+    '레전드 카드는 불멸·전설·명예·영웅으로 나뉘며 일반 카드의 등급(SS~D)과 별개입니다. 능력이 세서 명단에 3명까지, 그 가운데 불멸은 1명까지 넣을 수 있습니다.',
     '출루율·OPS처럼 표에 없는 칸은 희생타를 뺀 계산값이라 "약"을 붙였고, 확인하지 못한 기록은 "기록 확인 안 됨"으로 적었습니다. 선수 사진과 구단 로고는 쓰지 않았습니다.',
   ],
   '키 안내': [
@@ -535,8 +535,8 @@ voiceUI();
   if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
     if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 3; i++) openPack('ten'); clubFinishSetup(); }
-    if(/[?&]leg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // leg=1: 레전드 카드(불멸·전설·명예 하나씩)와 시즌 카드 몇 장을 줌 (새 카드 모양 시험)
-      [3, 2, 1].forEach(n => { const id = CARD_LEG.find(x => CARD[x].lgr === n && !CLUB.cards[x]); if(id) clubGive(id); });
+    if(/[?&]leg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // leg=1: 레전드 카드(불멸·전설·명예·영웅 하나씩)와 시즌 카드 몇 장을 줌 (새 카드 모양 시험)
+      [3, 2, 1, 0].forEach(n => { const id = CARD_LEG.find(x => CARD[x].lgr === n && !CLUB.cards[x]); if(id) clubGive(id); });
       ['L', 'E', 'R', 'N'].forEach(g => { const id = CARD_SEASON.find(x => CARD[x].gr === g && !CLUB.cards[x]); if(id) clubGive(id); });
       const lid = CARD_LEG.find(x => CARD[x].lgr === 3 && CLUB.cards[x]); if(lid){ CU.card = lid; CU.dt = false; const b = CLUB.bat.find(b => b.pos === CARD[lid].pos); if(b) b.id = lid; } clubSave(); }
     if(/[?&]rvleg=[12]/.test(q) && typeof CARD_LEG !== 'undefined'){   // rvleg=2: 등장 장면을 건너뛴 결과 화면   // rvleg=1: 레전드 1장과 시즌 카드가 나온 뽑기 결과 장면을 바로 띄움 (와펜·타자 글씨 시험)
@@ -574,8 +574,8 @@ voiceUI();
     window.__cine = true; window.__flyK = +((q.match(/[?&]fly=([\d.]+)/) || [])[1] || 1); setView('gfx');
     if(!CLUB){ clubNew({ name:'시험 구단' }); clubFinishSetup(); }
     const g = (q.match(/[?&]g=([LER])/) || [])[1] || 'L', k = (q.match(/[?&]k=([pb])/) || [])[1] || 'p';
-    const lgq = +((q.match(/[?&]lg=(\d)/) || [])[1] || 0), yq = /[?&]yr=1/.test(q);   // lg=3|2|1: 레전드 카드, yr=1: 옛 시즌 카드
-    const id = lgq && typeof CARD_LEG !== 'undefined' ? CARD_LEG.find(i => CARD[i].lgr === lgq && CARD[i].kind === k) || CARD_LEG.find(i => CARD[i].lgr === lgq)
+    const lgm = q.match(/[?&]lg=(\d)/), lgq = lgm ? +lgm[1] : -1, yq = /[?&]yr=1/.test(q);   // lg=3|2|1|0: 레전드 카드 (0 영웅), yr=1: 옛 시즌 카드
+    const id = lgq >= 0 && typeof CARD_LEG !== 'undefined' ? CARD_LEG.find(i => CARD[i].lgr === lgq && CARD[i].kind === k) || CARD_LEG.find(i => CARD[i].lgr === lgq)
       : yq && typeof CARD_SEASON !== 'undefined' ? CARD_SEASON.find(i => CARD[i].gr === g && CARD[i].kind === k) : CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
     const n = +((q.match(/[?&]n=(\d+)/) || [])[1] || 1), rest = CARD_IDS.filter(i => CARD[i].gr === 'N').slice(0, n - 1).map(i => ({ id:i, gr:'N' }));   // n=10: 10장 팩처럼
     CU.res = { cards:[...rest.slice(0, 4), { id, gr:CARD[id].gr }, ...rest.slice(4)] }; CU.pack = n > 1 ? 'ten' : 'one'; CU.pos = null; CU.free = false;

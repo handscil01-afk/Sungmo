@@ -29,7 +29,7 @@ const GR_ORDER = ['N', 'R', 'E', 'L'];
 // 색: SS 번쩍이는 금색 · S 금색 · A 짙은 빨강 · B 청록 · C 주황 · D 회색
 const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#d9a21b', name:'S' }, A:{ color:'#b3122e', name:'A' }, B:{ color:'#0f9fa8', name:'B' }, C:{ color:'#ea7a1a', name:'C' }, D:{ color:'#7c8796', name:'D' } };
 const GR_CAP = { N:75, R:82, E:90, L:99 };
-const cardCap = c => c.leg && typeof LEG_TIER !== 'undefined' && LEG_TIER[c.lgr] ? LEG_TIER[c.lgr].cap : GR_CAP[c.gr];   // 레전드 카드는 불멸 99 · 전설 95 · 명예 90   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
+const cardCap = c => c.leg && typeof LEG_TIER !== 'undefined' && LEG_TIER[c.lgr] ? LEG_TIER[c.lgr].cap : GR_CAP[c.gr];   // 레전드 카드는 불멸 99 · 전설 95 · 명예 90 · 영웅 85   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
 const PITY_N = 50;                            // 50장 동안 레전드가 없으면 50번째는 레전드
 const UP_MAX = 5;                             // 강화 단계 0~5
 const MARKET_EVERY = 10;                      // 이적시장은 경기 10번마다
@@ -105,9 +105,9 @@ function addExtraCards(D, kind){
 const CARD_IDS = Object.keys(CARD);
 // 시즌별 카드와 레전드 카드: 자료 파일(kbo-history.js·kbo-legend.js)이 비어 있으면 없음
 const CARD_SEASON = [...addExtraCards(typeof KBO_HIST !== 'undefined' ? KBO_HIST : null, 'bat'), ...addExtraCards(typeof KBO_HIST !== 'undefined' ? KBO_HIST : null, 'pit')];
-// 레전드 카드: kbo-legend.js의 legendCards()가 만든 카드(leg, lgr 1~3 = 명예·전설·불멸). 일반 등급(SS·S·A·B·C·D)과 별개라 글자 등급은 'LG3'·'LG2'·'LG1'로 따로 두고 화면에는 불멸·전설·명예로 보임
-const LEG_TIER = typeof LEGEND_GR !== 'undefined' ? LEGEND_GR : { 3:{ name:'불멸', tag:'불멸', cap:99, color:'#c9a227' }, 2:{ name:'전설', tag:'전설', cap:95, color:'#8b5cf6' }, 1:{ name:'명예', tag:'명예', cap:90, color:'#2f7d6b' } };
-[3, 2, 1].forEach(n => { LETTER['LG' + n] = { color: LEG_TIER[n].color, name: LEG_TIER[n].tag }; });
+// 레전드 카드: kbo-legend.js의 legendCards()가 만든 카드(leg, lgr 1~3 = 명예·전설·불멸, 영웅 lgr 0은 아래 buildHero). 일반 등급(SS·S·A·B·C·D)과 별개라 글자 등급은 'LG3'·'LG2'·'LG1'로 따로 두고 화면에는 불멸·전설·명예로 보임
+const LEG_TIER = typeof LEGEND_GR !== 'undefined' ? LEGEND_GR : { 3:{ name:'불멸', tag:'불멸', cap:99, color:'#c9a227' }, 2:{ name:'전설', tag:'전설', cap:95, color:'#8b5cf6' }, 1:{ name:'명예', tag:'명예', cap:90, color:'#2f7d6b' }, 0:{ name:'영웅', tag:'영웅', cap:85, color:'#1f4fa8' } };
+[3, 2, 1, 0].filter(n => LEG_TIER[n]).forEach(n => { LETTER['LG' + n] = { color: LEG_TIER[n].color, name: LEG_TIER[n].tag }; });
 const CARD_LEG = [];
 (function buildLegend(){
   let raw = []; try{ raw = typeof legendCards === 'function' ? legendCards() : []; }catch(e){}
@@ -134,8 +134,8 @@ const POS_KO = p => ({ SP:'선발 투수', RP:'불펜 투수', OF:'외야수' })
 const cardName = (c, force) => !c ? '' : c.year === KBO_YEAR && !c.fic && (force || ownsOtherYear(c)) ? `${c.year} ${c.pname || c.name}` : c.name;
 const ownsOtherYear = c => !!CLUB && !!c.pid && (CARD_BY_PID[c.pid] || []).some(x => x !== c.id && CLUB.cards[x]);
 const cardLabel = (c, withGr = true, force) => c ? `${c.fic ? '가상 유망주' : c.team} ${cardName(c, force)} (${POS_KO(c.pos)}${withGr ? `, ${cardGrade(c)}` : ''})` : '';
-// "SS등급"처럼 글자 등급. 레전드 카드는 "SS등급 레전드"
-const cardGrade = c => c ? c.leg ? `레전드 ${c.grade}` : `${c.grade || c.letter || ''}등급` : '';
+// "SS등급"처럼 글자 등급. 레전드 카드는 "전설 등급"처럼 (12-24: 전설 옆에 레전드를 또 쓰지 않음)
+const cardGrade = c => c ? c.leg ? `${c.grade} 등급` : `${c.grade || c.letter || ''}등급` : '';
 // 강화를 더한 능력치. 등급 최고값을 넘지 않음
 const UP_STATS = { b:['con', 'pow', 'eye'], p:['ctl', 'stf'] };
 function cardStats(c, lv = 0){
@@ -160,6 +160,22 @@ function cardOvr(c, lv = 0){
   };
   // 기본 카드(2026·가상 유망주) 288장은 따로 계산 (시즌별·레전드 카드가 있어도 글자 등급이 바뀌지 않음). 시즌별 카드와 레전드 카드도 각각 따로
   [CARD_IDS, CARD_SEASON].forEach(pool => ['b', 'p'].forEach(kind => [['L', ['SS']], ['E', ['S']], ['R', ['A']], ['N', ['B', 'C', 'D']]].forEach(([g, ls]) => band(pool.filter(id => CARD[id].gr === g && CARD[id].kind === kind), ls))));
+})();
+// 영웅 카드 (12-24 사용자: "불멸, 전설, 명예, 영웅 이렇게 하자"): 레전드의 가장 낮은 등급(lgr 0, 'LG0').
+//   은퇴 레전드가 아닌 지금 선수의 지난 시즌 카드(kbo-history.js) 가운데 SS·S 등급(gr L·E) 시즌에서 선수마다 종합 능력이 가장 높은 시즌 하나.
+//   능력치와 기록은 그 시즌 카드 그대로, 영웅 최고값(85)을 넘는 칸만 85로 맞춤. id는 'H-' + 시즌 카드 id
+//   능력 계산(cardOvr)이 쓰는 값이 정해진 뒤라 글자 등급 매김(letters) 다음에 둠
+(function buildHero(){
+  const T = LEG_TIER[0]; if(!T) return;
+  const best = new Map();
+  CARD_SEASON.forEach(id => { const c = CARD[id]; if(!c || c.leg || (c.gr !== 'L' && c.gr !== 'E')) return; const p = best.get(c.pid); if(!p || cardOvr(c) > cardOvr(p)) best.set(c.pid, c); });
+  best.forEach(s => {
+    const id = 'H-' + s.id; if(CARD[id]) return;
+    const now = CARD[s.pid], k = { ...s, id, leg:true, lgr:0, gr:'L', letter:'LG0', sign:'', grade:T.tag, teamKo:s.team, cur: now && now.team || s.team,
+      intro:`${s.year}년 ${s.team}에서 뛴 시즌입니다. 이 게임에 실린 ${s.pname} 선수의 지난 시즌 가운데 종합 능력이 가장 높은 해입니다.` };
+    (s.kind === 'b' ? ['con', 'pow', 'eye', 'spd', 'def'] : ['ctl', 'stf']).forEach(f => { if(k[f] > T.cap) k[f] = T.cap; });
+    CARD[id] = k; CARD_LEG.push(id); (CARD_BY_PID[k.pid] || (CARD_BY_PID[k.pid] = [])).push(id);
+  });
 })();
 // 카드가 그 자리를 볼 수 있는지 (지명타자는 누구나)
 const canPlay = (c, pos) => !!c && c.kind === 'b' && (pos === 'DH' || c.pos === pos || (c.alt || []).includes(pos) || (pos === 'OF' && ['LF', 'CF', 'RF'].includes(c.pos)));
@@ -419,8 +435,8 @@ function openPack(kind, pos, free){
 /* ---------- 레전드 팩 (12-23 사용자 요청: 확률로, 몇 번 열면 확정, 갖고 싶은 선수 3명은 두 배) ----------
    한 팩에 1장. 레전드 10%, 아니면 SS 3% · S 17% · A 70% (2026 카드와 시즌 카드에서 그 글자 등급 하나).
    4팩 연속 레전드가 없으면 5번째는 레전드 확정(CLUB.legp: 레전드 없이 연 팩 수). 기본 팩 SS 보장(CLUB.pity)과 따로 셈.
-   레전드가 나오면 등급은 명예 60% · 전설 33% · 불멸 7%, 그 등급 안에서 같은 무게, 갖고 싶은 선수(CLUB.legWant, pid 3명까지)의 카드는 무게 2 */
-const LEGP = { leg:10, let:[['SS', 3], ['S', 17], ['A', 70]], N:5, tier:[[1, 60], [2, 33], [3, 7]], want:3, wantW:2 };
+   레전드가 나오면 등급은 영웅 45% · 명예 30% · 전설 19% · 불멸 6% (12-24 영웅 추가), 그 등급 안에서 같은 무게, 갖고 싶은 선수(CLUB.legWant, pid 3명까지)의 카드는 무게 2 */
+const LEGP = { leg:10, let:[['SS', 3], ['S', 17], ['A', 70]], N:5, tier:[[0, 45], [1, 30], [2, 19], [3, 6]], want:3, wantW:2 };
 const legWant = () => (CLUB && Array.isArray(CLUB.legWant) ? CLUB.legWant : []).filter(pid => CARD_LEG.some(id => CARD[id].pid === pid)).slice(0, LEGP.want);
 const legLeft = () => Math.max(1, LEGP.N - (CLUB ? CLUB.legp || 0 : 0));   // 레전드 확정까지 남은 팩 (이번 팩 포함)
 const wPick = list => { const tot = list.reduce((s, x) => s + x[1], 0); let r = rnd01() * tot; for(const x of list){ r -= x[1]; if(r < 0) return x[0]; } return list[list.length - 1][0]; };
@@ -477,8 +493,8 @@ function openExtraPack(kind, yr){
   return { cards:[{ id, gr:c.gr, dup, pity:lp, lp }] };
 }
 // 새 팩의 확률 안내 글 (화면에 밝힘)
-const legTierText = () => [3, 2, 1].map(n => { const k = CARD_LEG.filter(id => CARD[id].lgr === n).length; return k ? `${LEG_TIER[n].name} ${k}장` : ''; }).filter(Boolean).join(', ');
-const extraOddsText = kind => kind === 'legend' ? `레전드 팩 확률: 레전드 ${LEGP.leg}%, SS등급 ${LEGP.let[0][1]}%, S등급 ${LEGP.let[1][1]}%, A등급 ${LEGP.let[2][1]}%. ${LEGP.N - 1}팩을 연달아 열어도 레전드가 없으면 ${LEGP.N}번째 팩은 레전드가 확정입니다. 레전드가 나오면 명예 ${LEGP.tier[0][1]}%, 전설 ${LEGP.tier[1][1]}%, 불멸 ${LEGP.tier[2][1]}%이고, 그 등급 카드 가운데 하나를 받습니다. 갖고 싶은 선수로 고른 선수(${LEGP.want}명까지)의 카드는 다른 카드보다 나올 확률이 두 배입니다. 레전드 카드는 ${CARD_LEG.length}장(${legTierText()})입니다. SS·S·A 카드는 2026 카드와 시즌 카드에서 나옵니다.`
+const legTierText = () => [3, 2, 1, 0].map(n => { const k = CARD_LEG.filter(id => CARD[id].lgr === n).length; return k ? `${LEG_TIER[n].name} ${k}장` : ''; }).filter(Boolean).join(', ');
+const extraOddsText = kind => kind === 'legend' ? `레전드 팩 확률: 레전드 ${LEGP.leg}%, SS등급 ${LEGP.let[0][1]}%, S등급 ${LEGP.let[1][1]}%, A등급 ${LEGP.let[2][1]}%. ${LEGP.N - 1}팩을 연달아 열어도 레전드가 없으면 ${LEGP.N}번째 팩은 레전드가 확정입니다. 레전드가 나오면 ${LEGP.tier.filter(([n]) => LEG_TIER[n]).map(([n, p]) => `${LEG_TIER[n].name} ${p}%`).join(', ')}이고, 그 등급 카드 가운데 하나를 받습니다. 갖고 싶은 선수로 고른 선수(${LEGP.want}명까지)의 카드는 다른 카드보다 나올 확률이 두 배입니다. 레전드 카드는 ${CARD_LEG.length}장(${legTierText()})입니다. SS·S·A 카드는 2026 카드와 시즌 카드에서 나옵니다.`
   : `${PACKS[kind].name} 확률: 등급은 기본 팩과 같습니다 (${GR_ORDER.slice().reverse().map(g => `${GRADE[g].name}등급 ${GRADE[g].p}%`).join(', ')}). 시즌 카드 ${CARD_SEASON.length}장 가운데 그 등급 카드 하나를 같은 확률로 받고, 그 등급이 없으면 한 단계 낮춥니다. SS등급 보장 셈에는 넣지 않습니다.`;
 // 화면 한 줄용 (자세한 글은 extraOddsText)
 const extraOddsShort = kind => kind === 'legend' ? `레전드 팩: 레전드 ${LEGP.leg}%, SS ${LEGP.let[0][1]}%, S ${LEGP.let[1][1]}%, A ${LEGP.let[2][1]}%, ${LEGP.N}팩째 확정.`: `시즌 팩: 기본 팩과 같음.`;

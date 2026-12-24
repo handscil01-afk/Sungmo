@@ -156,7 +156,7 @@ html.skin .clc.leg .clc-in{ border:4px double color-mix(in srgb, var(--gc) 70%, 
   box-shadow:0 0 0 2px #120d04, 0 0 0 4px color-mix(in srgb, var(--gc) 85%, #fff), 0 0 16px 4px color-mix(in srgb, var(--gc) 65%, transparent); }
 html.skin .clc.leg .clc-rib{ background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 45%, #fff), var(--gc) 55%, color-mix(in srgb, var(--gc) 60%, #000)); color:#fff; border:1.5px solid #fff8dc; text-shadow:0 1px 0 rgba(0,0,0,.55); box-shadow:0 2px 0 rgba(0,0,0,.45), 0 0 10px color-mix(in srgb, var(--gc) 80%, transparent);
   clip-path:polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); padding:2px 13px; }
-html.skin .clc.leg .clc-rib span::before{ content:'레전드 '; font-weight:800; opacity:.92; }
+/* 12-24: 띠에는 등급 이름만 (전설 옆에 '레전드'를 또 쓰지 않음) */
 html.skin .clc.leg .clc-plate{ background:radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gc) 50%, transparent), transparent 70%); border:2px solid color-mix(in srgb, var(--gc) 55%, #fff); }
 html.skin .clc.leg .clc-plate::before{ content:''; position:absolute; inset:6% 6% 14%; z-index:0; background:var(--gc); opacity:.75;
   -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='black'%3E%3Cpath d='M50 92c-20-4-36-22-38-44-1-9 1-18 5-26l3 2c-4 7-5 15-4 23 2 19 16 36 34 41z'/%3E%3Cpath d='M50 92c20-4 36-22 38-44 1-9-1-18-5-26l-3 2c4 7 5 15 4 23-2 19-16 36-34 41z'/%3E%3Cellipse cx='16' cy='30' rx='4' ry='9' transform='rotate(-25 16 30)'/%3E%3Cellipse cx='14' cy='48' rx='4' ry='9' transform='rotate(-5 14 48)'/%3E%3Cellipse cx='19' cy='65' rx='4' ry='9' transform='rotate(20 19 65)'/%3E%3Cellipse cx='30' cy='79' rx='4' ry='9' transform='rotate(45 30 79)'/%3E%3Cellipse cx='84' cy='30' rx='4' ry='9' transform='rotate(25 84 30)'/%3E%3Cellipse cx='86' cy='48' rx='4' ry='9' transform='rotate(5 86 48)'/%3E%3Cellipse cx='81' cy='65' rx='4' ry='9' transform='rotate(-20 81 65)'/%3E%3Cellipse cx='70' cy='79' rx='4' ry='9' transform='rotate(-45 70 79)'/%3E%3Cpath d='M50 4l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
@@ -614,22 +614,15 @@ html.skin .cl-flipbox:not(.on) .cl-ov{ display:none; }
   html[data-fs="2"].skin .cl-ov .cl-rec b{ font-size:.66rem; } html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.54rem; }
   html[data-fs="2"].skin .cl-ov .cl-rec span{ padding:3px 1px; }
 }
-/* v228: 레전드 등급 글자를 자수 와펜 모양으로 (명예 초록·은, 전설 보라·금, 불멸 검정·무지개). 그림(img/leg-wappen.webp)이 오면 html.wp-img로 바로 바뀜 */
-html.skin .clc.leg .clc-ltr.lg{ display:inline-grid; place-items:center; position:relative; z-index:2; font-family:inherit; font-weight:900; letter-spacing:.02em; line-height:1;
-  font-size:1.75rem; padding:.28em .55em .3em; border-radius:.55em / .7em; color:#fff; -webkit-text-stroke:0; background:var(--wpb, #1f5a4c);
-  border:.12em solid var(--wpe, #cfd6dc); outline:.07em dashed rgba(255,255,255,.75); outline-offset:-.3em;
-  text-shadow:0 .06em 0 rgba(0,0,0,.55), 0 0 .02em #000; box-shadow:0 .12em .25em rgba(0,0,0,.55), inset 0 0 .35em rgba(0,0,0,.45); transform:rotate(-4deg); filter:none; }
-html.skin .clc.lt1 .clc-ltr.lg{ --wpb:radial-gradient(circle at 50% 35%, #2f8a72, #14463a); --wpe:#d8dee3; }
-html.skin .clc.lt2 .clc-ltr.lg{ --wpb:radial-gradient(circle at 50% 35%, #8b5cf6, #3b1d7a); --wpe:#f2c74a; }
-html.skin .clc.lt3 .clc-ltr.lg{ --wpb:radial-gradient(circle at 50% 35%, #3a3a3a, #050505); --wpe:#ffd96b; color:#fffdf2; -webkit-text-stroke:0; text-shadow:0 .06em 0 rgba(0,0,0,.7), 0 0 .3em #9fd8ff;
-  border-image:linear-gradient(90deg, #ff6b6b, #ffd166, #6bff95, #6bc6ff, #c56bff) 1; border-radius:0; clip-path:polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); outline-offset:-.36em; }
+/* v230: 레전드 등급 와펜은 사용자가 만든 그림 한 장(img/leg-wappen.webp, 2칸 × 2줄: 불멸 전설 / 명예 영웅). 글자는 화면 읽기용으로만 두고 숨김 */
+html.skin .clc.leg .clc-ltr.lg{ display:inline-block; position:relative; z-index:2; font-size:1.75rem; width:4.2em; height:2.16em; padding:0; line-height:1;
+  color:transparent; -webkit-text-stroke:0; text-shadow:none; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none; border-radius:0; transform:none;
+  background:url(../img/leg-wappen.webp) no-repeat 0 0 / 200% 200%; filter:drop-shadow(0 .08em .1em rgba(0,0,0,.55)); overflow:hidden; }
+html.skin .clc.lt3 .clc-ltr.lg{ background-position:0 0; } html.skin .clc.lt2 .clc-ltr.lg{ background-position:100% 0; }
+html.skin .clc.lt1 .clc-ltr.lg{ background-position:0 100%; } html.skin .clc.lt0 .clc-ltr.lg{ background-position:100% 100%; }
 html.skin .clc.mini.leg .clc-ltr.lg{ font-size:.92rem; }
 html.skin .clc.big.leg .clc-ltr.lg{ font-size:2.7rem; }
 html.skin .clc.leg .clc-plate::before{ opacity:.35; }
-/* 그림 와펜이 있으면 글자는 숨기고 그림 칸을 씀 */
-html.skin.wp-img .clc.leg .clc-ltr.lg{ color:transparent; text-shadow:none; background:url(../img/leg-wappen.webp) no-repeat; background-size:200% 200%; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none;
-  width:4.2em; height:2.6em; padding:0; transform:none; filter:drop-shadow(0 .1em .12em rgba(0,0,0,.5)); }
-html.skin.wp-img .clc.lt3 .clc-ltr.lg{ background-position:0 0; } html.skin.wp-img .clc.lt2 .clc-ltr.lg{ background-position:100% 0; } html.skin.wp-img .clc.lt1 .clc-ltr.lg{ background-position:0 100%; }
 /* 카드의 타자·투수 글씨: 그림 위에서도 읽히게 작은 띠로 */
 html.skin .clc-plate small, html.skin .clc.yr:not(.leg) .clc-plate small{ z-index:3; left:5%; bottom:24%; padding:.12em .55em; border-radius:999px; color:#fff; background:rgba(12,18,36,.82); border:1px solid rgba(255,255,255,.55); text-shadow:none; letter-spacing:.02em; }
 html.skin .clc.big .clc-plate small{ font-size:.78rem; }
@@ -659,17 +652,12 @@ html.skin .clc.leg .clc-ltr.lg{ white-space:nowrap; }
 html.skin .sk-body.k-cl-draw .cl-want{ min-height:118px; }
 html[data-fs="3"].skin .sk-body.k-cl-draw .cl-want{ min-height:104px; padding:4px 8px 6px; }
 
-/* v228: 뽑기 등장 장면의 레전드 등급 글자도 와펜 모양으로 (12-24 사용자: 와펜으로 만들어 준다 했잖아) */
-html.skin .rv-card.leg .rv-ltr{ display:inline-grid; place-items:center; font-family:inherit; font-weight:900; font-size:min(15vw, 4.6rem); line-height:1; letter-spacing:.04em; white-space:nowrap;
-  padding:.3em .6em .32em; border-radius:.55em / .7em; color:#fff; -webkit-text-stroke:0; background:var(--wpb); border:.1em solid var(--wpe); outline:.06em dashed rgba(255,255,255,.8); outline-offset:-.28em;
-  text-shadow:0 .05em 0 rgba(0,0,0,.6); box-shadow:0 .1em .3em rgba(0,0,0,.6), inset 0 0 .4em rgba(0,0,0,.45), 0 0 .6em var(--gc); transform:rotate(-4deg); }
-html.skin .rv-card.leg.lt1 .rv-ltr{ --wpb:radial-gradient(circle at 50% 35%, #2f8a72, #14463a); --wpe:#d8dee3; }
-html.skin .rv-card.leg.lt2 .rv-ltr{ --wpb:radial-gradient(circle at 50% 35%, #8b5cf6, #3b1d7a); --wpe:#f2c74a; }
-html.skin .rv-card.leg.lt3 .rv-ltr{ --wpb:radial-gradient(circle at 50% 35%, #3a3a3a, #050505); --wpe:#ffd96b; color:#fffdf2; text-shadow:0 .05em 0 rgba(0,0,0,.7), 0 0 .3em #9fd8ff;
-  border-image:linear-gradient(90deg, #ff6b6b, #ffd166, #6bff95, #6bc6ff, #c56bff) 1; border-radius:0; clip-path:polygon(8% 0, 92% 0, 100% 50%, 92% 100%, 8% 100%, 0 50%); outline-offset:-.34em; }
-html.skin.wp-img .rv-card.leg .rv-ltr{ color:transparent; text-shadow:none; background:url(../img/leg-wappen.webp) no-repeat; background-size:200% 200%; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none;
-  width:4.2em; height:2.6em; padding:0; transform:none; filter:drop-shadow(0 .1em .2em rgba(0,0,0,.6)); }
-html.skin.wp-img .rv-card.leg.lt3 .rv-ltr{ background-position:0 0; } html.skin.wp-img .rv-card.leg.lt2 .rv-ltr{ background-position:100% 0; } html.skin.wp-img .rv-card.leg.lt1 .rv-ltr{ background-position:0 100%; }
+/* v230: 뽑기 등장 장면의 레전드 등급도 같은 와펜 그림 */
+html.skin .rv-card.leg .rv-ltr{ display:inline-block; font-size:min(15vw, 4.6rem); width:4.2em; height:2.16em; padding:0; line-height:1; white-space:nowrap; overflow:hidden;
+  color:transparent; -webkit-text-stroke:0; text-shadow:none; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none; border-radius:0; transform:none;
+  background:url(../img/leg-wappen.webp) no-repeat 0 0 / 200% 200%; filter:drop-shadow(0 .08em .2em rgba(0,0,0,.6)) drop-shadow(0 0 .3em var(--gc)); }
+html.skin .rv-card.leg.lt3 .rv-ltr{ background-position:0 0; } html.skin .rv-card.leg.lt2 .rv-ltr{ background-position:100% 0; }
+html.skin .rv-card.leg.lt1 .rv-ltr{ background-position:0 100%; } html.skin .rv-card.leg.lt0 .rv-ltr{ background-position:100% 100%; }
 
 /* v228: 기본·묶음·포지션 팩도 시즌·레전드 팩처럼 한 줄에 세 칸으로 (12-24: 갖고 싶은 선수 카드 3장이 크게 들어갈 자리를 만듦) */
 html.skin .cl-xpk.p-one, html.skin .cl-xpk.p-ten, html.skin .cl-xpk.p-pos{ background:linear-gradient(180deg, #f2f7ff, #d9e7ff); border:2px solid #2a62c9; color:#10254f; }
