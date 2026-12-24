@@ -733,3 +733,15 @@ html.skin .cl-tray .cl-tcard{ width:min(max(76px, 4.6rem), 14dvh); }
 }
 /* v229: 좁은 화면에서 제목이 두 줄로 꺾이지 않게 화면 폭에 맞춰 줄임 */
 @media (max-width:360px){ html.skin .bar .ttl:not(.long){ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:min(1.08rem, 5.2vw); } }
+/* v229: 낮은 화면(휴대폰 640~720)의 큰 글씨: 내 구단 첫 화면이 넘쳐 아래 단추가 잘리지 않게 줄임 */
+@media (max-height:740px){
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-note p, html[data-fs="2"].skin .sk-body.k-cl-home .cl-note p{ font-size:.62rem; line-height:1.25; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-tile, html[data-fs="2"].skin .sk-body.k-cl-home .cl-tile{ min-height:0; padding:4px 6px; gap:5px; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-tile .gico, html[data-fs="2"].skin .sk-body.k-cl-home .cl-tile .gico{ width:28px; height:28px; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-tile small{ -webkit-line-clamp:1; font-size:.5rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-add{ margin:4px 0; gap:5px; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-star{ max-width:5.2rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-act .hb{ min-height:0; padding-top:4px; padding-bottom:4px; }
+}
+/* 좁은 화면 큰 글씨의 탭(도감 등): 글자가 칸 밖으로 잘리지 않게 */
+@media (max-width:360px){ html[data-fs="3"].skin .ld-tabs button{ font-size:.66rem !important; padding-left:2px; padding-right:2px; white-space:nowrap; letter-spacing:-.03em; } }
