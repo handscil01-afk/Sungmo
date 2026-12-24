@@ -188,7 +188,7 @@ function rvCard(){
   const x = L[RV.i], c = CARD[x.id], i = RV.i, Lt = LETTER[c.letter] || LETTER.C, t = FX_T[x.gr];
   let k = c.kind === 'p' ? 'pitch' : 'bat';
   if(!t && clFxVid('card')){ k = 'card'; }   // B·C·D: 카드 뒷면 영상
-  const vt = t || 'n', vid = (t || k === 'card') && clFxVid(k) ? FX_VID[k][vt] : null;
+  const vt = t || 'n', vid = !RV.hold && (t || k === 'card') && clFxVid(k) ? FX_VID[k][vt] : null;
   const sg = c.sign ? `<span class="rv-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span><i class="rv-sg">${c.sign === '-' ? '−' : '+'}</i>` : '';
   const stage = RV.root.querySelector('.rv-stage');
   stage.innerHTML = `<div class="rv-card g-${c.letter} ${t ? 'rv-' + t : 'rv-n'}${c.leg ? ' leg lt' + c.lgr : c.year && c.year !== KBO_YEAR ? ' yr' : ''}" style="--gc:${Lt.color}">
@@ -205,7 +205,7 @@ function rvCard(){
     el.classList.add('p-flash');
     rvAt(.3, () => el.classList.add('p-grade'));
     rvAt(.3 + hold, () => el.classList.add('p-name'));
-    rvAt(.3 + hold + (big ? 1.3 : .9), () => rvFly(el, i));
+    if(!RV.hold) rvAt(.3 + hold + (big ? 1.3 : .9), () => rvFly(el, i));   // RV.hold: 시험용(rvhold=1), 카드 얼굴에서 멈춤
   };
   if(vid){
     const v = el.querySelector('video'), hit = vid[1];
