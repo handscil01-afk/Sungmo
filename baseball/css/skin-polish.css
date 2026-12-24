@@ -778,3 +778,5 @@ html.skin .cl-field .cl-tok.lgt .lt-top{ text-align:left; padding:0 0 0 min(.75r
 html.skin .cl-field .cl-tok .lt-g.lg{ right:-10px; top:-11px; width:min(2.3rem, 10.5cqw); height:min(1.2rem, 5.5cqw); }
 /* 후보·불펜 칸: 자리 이름 오른쪽 한 줄에 들어가는 크기 */
 html.skin .cl-srow .cl-tok .lt-g.lg{ position:static; flex:none; width:1.9rem; height:1rem; }
+/* v239: 레전드 카드 위쪽 줄 와펜 왼쪽에 연도 (사용자 제안). 종합 숫자와 와펜 사이 빈칸에 들어가게 카드 폭(cqi)에 맞춘 크기 */
+html.skin .clc.leg .clc-yrm, html.skin .clc.big.leg .clc-yrm{ display:block; left:auto; bottom:auto; right:calc(50% + 12.6cqi); top:3.2cqi; z-index:3; font-size:5.4cqi; line-height:1.15; padding:.2cqi 1.1cqi; border-radius:1.4cqi; border-width:1px; background:rgba(8,12,24,.72); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
