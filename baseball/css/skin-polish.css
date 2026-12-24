@@ -781,4 +781,4 @@ html.skin .cl-srow .cl-tok .lt-g.lg{ position:static; flex:none; width:1.9rem; h
 /* v240: 레전드 카드 위쪽 줄 와펜 왼쪽에 두 자리 연도(94’), 화면 읽기는 카드 이름표의 네 자리 연도 그대로 */
 html.skin .clc.leg .clc-yrm, html.skin .clc.big.leg .clc-yrm{ display:block; left:auto; bottom:auto; right:calc(50% + 11.6cqi); top:3.4cqi; z-index:3; font-size:6cqi; line-height:1.15; padding:.2cqi .8cqi; border-radius:1.6cqi; border-width:1px; background:rgba(8,12,24,.8); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
 html.skin .clc.leg .clc-yrm i{ font-style:normal; margin-left:.04em; }
-html.skin .clc.mini.leg .clc-yrm{ font-size:7.4cqi; right:calc(50% + 11.4cqi); top:3cqi; padding:0 .6cqi; border-radius:1.6cqi; }
+html.skin .clc.mini.leg .clc-yrm{ font-size:8.4cqi; right:calc(50% + 11.2cqi); top:3.4cqi; padding:0; border:0; background:none; letter-spacing:-.04em; text-shadow:0 0 2px #000, 0 0 2px #000, 0 1px 1px #000; }
