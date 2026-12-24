@@ -718,3 +718,16 @@ html.skin .clc.big .clc-ovr b{ font-size:min(1.5rem, 13cqi); }
 html.skin .clc-plate small, html.skin .clc.yr:not(.leg) .clc-plate small{ font-size:min(.6rem, 9cqi); }
 html.skin .clc.big .clc-plate small{ font-size:min(.78rem, 9cqi); }
 html.skin .clc-team{ font-size:min(.66rem, 8cqi); } html.skin .clc.mini .clc-team{ font-size:min(.5rem, 8cqi); } html.skin .clc.big .clc-team{ font-size:min(.85rem, 8cqi); }
+/* v229: 갖고 싶은 선수 고르기 화면 위 칸: 글이 카드에 가리지 않게 글을 두 줄까지 접고 고른 카드 칸을 조금 줄임 */
+html.skin .cl-wtop .cl-wtx{ flex:1 1 auto; min-width:0; }
+html.skin .cl-wtop .cl-wtx b, html.skin .cl-wtop .cl-wtx small{ white-space:normal; word-break:keep-all; overflow-wrap:anywhere; line-height:1.2; }
+html.skin .cl-wtop .cl-wslots{ flex:none; }
+@media (max-width:380px){ html.skin .cl-wtop .cl-wslot{ width:3rem; } html[data-fs="3"].skin .cl-wtop .cl-wslot{ width:2.5rem; } html.skin .cl-wtop{ gap:6px; } }
+/* v229: 낮거나 좁은 화면의 편성: 경기장과 아래 카드 줄을 화면 높이에 맞춰 줄여 아래 카드가 잘리지 않게 */
+html.skin .cl-tray .cl-tcard{ width:min(max(76px, 4.6rem), 14dvh); }
+@media (max-height:760px){
+  html.skin .cl-field{ min-height:140px; }
+  html.skin .cl-srow .cl-tok{ min-height:2.9rem; }
+  html.skin .cl-lw{ gap:4px; }
+  html.skin .cl-tray{ padding:2px 2px 4px; }
+}
