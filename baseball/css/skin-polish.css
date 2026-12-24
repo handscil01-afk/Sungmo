@@ -784,3 +784,10 @@ html.skin .clc.leg .clc-yrm i{ font-style:normal; margin-left:.04em; }
 html.skin .clc.mini.leg .clc-yrm{ font-size:6.6cqi; right:calc(50% + 12.6cqi); top:5.4cqi; padding:0 .5cqi; border-radius:1.6cqi; letter-spacing:-.04em; }
 /* v240: 카드 그림 폭이 80px보다 좁은 아주 작은 카드(편성 아래 줄, 고른 선수 칸 등)는 두 자리 연도도 5px 아래로 작아져 빼 둠 */
 @container (max-width: 80px){ html.skin .clc.mini.leg .clc-yrm{ display:none; } }
+/* v241: 이름 위 띠 연도 두 자리(94’) — 따옴표는 숫자에 붙게 */
+html.skin .clc-rib b i{ font-style:normal; margin-left:.02em; }
+/* v241 비교(시험): 가안 = 위쪽 연도 글자를 금색으로 */
+html.dbg-ova.skin .clc.leg .clc-yrm{ color:#ffd76a; border-color:#ffd76a; }
+/* v241 비교(시험): 나안 = 종합 숫자를 등급 색으로 */
+html.dbg-ovb.skin .clc.lt3 .clc-ovr b{ color:#ffe27a; } html.dbg-ovb.skin .clc.lt2 .clc-ovr b{ color:#d9c2ff; }
+html.dbg-ovb.skin .clc.lt1 .clc-ovr b{ color:#8fe8c6; } html.dbg-ovb.skin .clc.lt0 .clc-ovr b{ color:#9cc8ff; }
