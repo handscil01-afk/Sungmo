@@ -733,3 +733,14 @@ html.skin .cl-tray .cl-tcard{ width:min(max(76px, 4.6rem), 14dvh); }
 }
 /* 좁은 화면 큰 글씨의 탭(도감 등): 글자가 칸 밖으로 잘리지 않게 */
 @media (max-width:360px){ html[data-fs="3"].skin .ld-tabs button{ font-size:.66rem !important; padding-left:2px; padding-right:2px; white-space:nowrap; letter-spacing:-.03em; } }
+
+/* v231: 레전드 카드는 와펜이 넓어 '타자·투수' 띠가 와펜에 겹침 → 아래 연도 띠 안으로 옮김 (작은 카드는 전처럼 안 보임) */
+html.skin .clc.leg .clc-plate small{ display:none; }
+html.skin .clc-rr{ display:none; }
+html.skin .clc.leg:not(.mini) .clc-rr{ display:inline-block; font-style:normal; font-weight:900; font-size:.62rem; line-height:1.25; padding:0 .45em; border-radius:999px; color:#fff; background:rgba(12,18,36,.82); border:1px solid rgba(255,255,255,.6); text-shadow:none; letter-spacing:.02em; }
+html.skin .clc.big.leg .clc-rr{ font-size:.8rem; }
+/* v231: 갖고 싶은 선수 고르기: '고름'은 카드 위 테두리에, 'N장'은 카드 아래 오른쪽 모서리에 걸쳐 두어 와펜과 종합 숫자를 가리지 않게 */
+html.skin .k-cl-want .dx-gal .wt-card{ position:relative; overflow:visible; }
+html.skin .k-cl-want .dx-gal .wt-tag{ top:0; transform:translate(-50%, -55%); z-index:5; padding:0 8px; font-size:.66rem; line-height:1.35; border:1.5px solid #fff; }
+html.skin .k-cl-want .dx-gal .wt-n{ top:auto; bottom:0; right:0; transform:translateY(45%); z-index:5; padding:0 6px; font-size:.62rem; line-height:1.35; border:1.5px solid rgba(255,255,255,.8); background:#1b2540; }
+html[data-fs="3"].skin .k-cl-want .dx-gal .wt-tag{ font-size:.56rem; padding:0 6px; } html[data-fs="3"].skin .k-cl-want .dx-gal .wt-n{ font-size:.54rem; padding:0 5px; }
