@@ -670,3 +670,12 @@ html.skin .rv-card.leg.lt3 .rv-ltr{ --wpb:radial-gradient(circle at 50% 35%, #3a
 html.skin.wp-img .rv-card.leg .rv-ltr{ color:transparent; text-shadow:none; background:url(../img/leg-wappen.webp) no-repeat; background-size:200% 200%; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none;
   width:4.2em; height:2.6em; padding:0; transform:none; filter:drop-shadow(0 .1em .2em rgba(0,0,0,.6)); }
 html.skin.wp-img .rv-card.leg.lt3 .rv-ltr{ background-position:0 0; } html.skin.wp-img .rv-card.leg.lt2 .rv-ltr{ background-position:100% 0; } html.skin.wp-img .rv-card.leg.lt1 .rv-ltr{ background-position:0 100%; }
+
+/* v228: 기본·묶음·포지션 팩도 시즌·레전드 팩처럼 한 줄에 세 칸으로 (12-24: 갖고 싶은 선수 카드 3장이 크게 들어갈 자리를 만듦) */
+html.skin .cl-xpk.p-one, html.skin .cl-xpk.p-ten, html.skin .cl-xpk.p-pos{ background:linear-gradient(180deg, #f2f7ff, #d9e7ff); border:2px solid #2a62c9; color:#10254f; }
+html.skin .cl-xpk.p-ten{ background:linear-gradient(180deg, #f6f0ff, #e2d4ff); border-color:#6b3fd1; color:#2a1258; }
+html.skin .cl-xpk.p-pos{ background:linear-gradient(180deg, #fff4ea, #ffdcc0); border-color:#d0661c; color:#4a2008; }
+html.skin .cl-xpk.p-one small, html.skin .cl-xpk.p-ten small, html.skin .cl-xpk.p-pos small{ color:inherit; opacity:.85; white-space:nowrap; }
+html.skin .cl-xpk.p-one strong, html.skin .cl-xpk.p-ten strong, html.skin .cl-xpk.p-pos strong{ color:#b54a00; }
+html.skin .sk-body.k-cl-draw .cl-xpm{ flex:1.6 1 auto; }
+html.skin .sk-body.k-cl-draw .cl-want{ flex:5 1 auto; }

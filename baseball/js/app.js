@@ -541,7 +541,7 @@ voiceUI();
       const lid = CARD_LEG.find(x => CARD[x].lgr === 3 && CLUB.cards[x]); if(lid){ CU.card = lid; CU.dt = false; const b = CLUB.bat.find(b => b.pos === CARD[lid].pos); if(b) b.id = lid; } clubSave(); }
     if(/[?&]rvleg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // rvleg=1: 레전드 1장과 시즌 카드가 나온 뽑기 결과 장면을 바로 띄움 (와펜·타자 글씨 시험)
       const ids = [CARD_LEG.find(x => CARD[x].lgr === 1), CARD_LEG.find(x => CARD[x].lgr === 3), CARD_SEASON.find(x => CARD[x].gr === 'R' && CARD[x].kind !== 'p'), CARD_SEASON.find(x => CARD[x].gr === 'N')].filter(Boolean);
-      ids.forEach(id => clubGive(id)); CU.res = { cards: ids.map(id => ({ id, gr: CARD[id].gr })), rv:{ i:0 } }; CU.pack = 'one'; CU.pos = null; CU.free = false; clubSave(); go(revealScreen, 'click'); return; }
+      ids.forEach(id => clubGive(id)); CU.res = { cards: ids.map(id => ({ id, gr: CARD[id].gr })), rv:{ i:0, done:[] } }; CU.pack = 'one'; CU.pos = null; CU.free = false; clubSave(); go(revealScreen, 'click'); return; }
     if(/[?&]dup=1/.test(q)){ const ids = Object.keys(CLUB.cards).slice(0, 3); CLUB.pendDup = ids; clubSave(); }
     if(/[?&]yr=1/.test(q) && typeof YR === 'object'){ const c = Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic && (CARD_BY_PID[c.pid] || []).length > 1) || Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic); if(c){ YR.pid = c.pid; YR.page = 0; } }   // yr=1: 연도별 기록 시험
     const mg = (q.match(/[?&]mg=(\w+)/) || [])[1], mgp = (q.match(/[?&]mgp=(\w+)/) || [])[1];   // mg=tgt&mgp=tm: 그 미니게임을 바로 시작
