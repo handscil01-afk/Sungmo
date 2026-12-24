@@ -679,3 +679,5 @@ html.skin .cl-xpk.p-one small, html.skin .cl-xpk.p-ten small, html.skin .cl-xpk.
 html.skin .cl-xpk.p-one strong, html.skin .cl-xpk.p-ten strong, html.skin .cl-xpk.p-pos strong{ color:#b54a00; }
 html.skin .sk-body.k-cl-draw .cl-xpm{ flex:1.6 1 auto; }
 html.skin .sk-body.k-cl-draw .cl-want{ flex:5 1 auto; }
+html.skin .sk-body.k-cl-draw .cl-xp, html.skin .sk-body.k-cl-draw .cl-xpm{ flex:0 0 auto; }
+html.skin .sk-body.k-cl-draw .cl-want{ flex:1 1 auto; }
