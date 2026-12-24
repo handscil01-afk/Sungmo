@@ -572,6 +572,9 @@ voiceUI();
       ids.forEach(id => clubGive(id)); CU.res = { cards: ids.map(id => ({ id, gr: CARD[id].gr })), rv: /rvleg=2/.test(q) ? { i:ids.length, done:ids.map((_, i) => i), end:true } : { i:0, done:[] } }; CU.pack = 'one'; CU.pos = null; CU.free = false; clubSave(); if(typeof RV === 'object' && RV) RV.hold = /[?&]rvhold=1/.test(q); go(revealScreen, 'click'); return; }   // rvhold=1: 영상 없이 카드 얼굴에서 멈춤
     if(/[?&]dup=1/.test(q)){ const ids = Object.keys(CLUB.cards).slice(0, 3); CLUB.pendDup = ids; clubSave(); }
     if(/[?&]yr=1/.test(q) && typeof YR === 'object'){ const c = Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic && (CARD_BY_PID[c.pid] || []).length > 1) || Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic); if(c){ YR.pid = c.pid; YR.page = 0; } }   // yr=1: 연도별 기록 시험
+    if(/[?&]cr=1/.test(q)){   // cr=1: 시험 육성 선수를 새로 만들고 그 화면들을 봄 (시험)
+      LSRC = 'career'; NEW.mode = 'simple'; NEW.len = 18; NEW.a = TEAMS[0].key;
+      Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG()); }
     const mg = (q.match(/[?&]mg=(\w+)/) || [])[1], mgp = (q.match(/[?&]mgp=(\w+)/) || [])[1];   // mg=tgt&mgp=tm: 그 미니게임을 바로 시작
     if(mg && typeof MG === 'object'){ MG.g = mg; if(mgp){ mgBegin(mgp, 'click');   // mgq=ok|bad|end: 퀴즈를 맞힌 뒤·틀린 뒤·끝난 화면으로 (시험)
       const mq = (q.match(/[?&]mgq=(\w+)/) || [])[1], st = MG.st;
