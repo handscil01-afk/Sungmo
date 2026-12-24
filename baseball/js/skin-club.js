@@ -332,7 +332,7 @@ function clTok(slot, id, label, o = {}){
   const ov = c ? cardOvr(c, lv) : 0;
   const top = `<span class="lt-top">${o.no ? `<i class="lt-no">${o.no}</i>` : ''}<em class="lt-pos">${esc(o.pos || label)}</em>${c ? c.leg ? `<span class="lt-g lg lt${c.lgr}"><b class="lt-l">${esc(c.grade)}</b></span>` : `<span class="lt-g"><span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span><b class="lt-l">${esc(c.letter)}</b></span>` : ''}</span>`;
   const inner = c ? `<span class="lt-n">${esc(c.name)}</span><span class="lt-o">종합 <b>${ov}</b></span>` : '<span class="lt-plus" aria-hidden="true">+</span>';
-  return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}${c && c.name.length >= 5 ? ' nl' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
+  return `<button type="button" class="cl-tok${c ? ' has' : ' empty'}${sel ? ' sel' : ''}${o.off ? ' off' : ''}${o.small ? ' sm' : ''}${c && c.kind === 'p' ? ' kp' : ''}${c && c.leg ? ' lgt' : ''}${c && c.name.length >= 5 ? ' nl' : ''}" data-slot="${slot}" ${c ? `data-card="${id}"` : ''} data-sk="set" data-k="slot" data-v="${slot}"
     style="${o.xy ? `left:${o.xy[0]}%;top:${o.xy[1]}%;` : ''}${L ? `--gc:${L.color}` : ''}" aria-label="${esc(label)}: ${c ? esc(`${cardName(c)}, ${cardGrade(c)}, 종합 능력치 ${ov}`) : '비어 있음'}${o.off ? ', 낯선 자리' : ''}">
     ${top}${inner}</button>`;
 }

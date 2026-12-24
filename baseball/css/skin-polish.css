@@ -773,3 +773,8 @@ html.skin .cl-field .cl-tok .lt-g.lg{ width:min(2.5rem, 11.5cqw); height:min(1.3
 html.skin .cl-tok .lt-g.lg .lt-l, html.skin .cl-field .cl-tok .lt-g.lg .lt-l{ display:block !important; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
 html.skin .cl-tok .lt-g.lg.lt3{ background-position:0 0; } html.skin .cl-tok .lt-g.lg.lt2{ background-position:100% 0; }
 html.skin .cl-tok .lt-g.lg.lt1{ background-position:0 100%; } html.skin .cl-tok .lt-g.lg.lt0{ background-position:100% 100%; }
+/* 편성 경기장 칸: 레전드 와펜이 자리 이름을 가리지 않게. 자리 이름을 왼쪽(타순 번호 옆)으로 붙이고 와펜은 오른쪽 위 모서리에 */
+html.skin .cl-field .cl-tok.lgt .lt-top{ text-align:left; padding:0 0 0 min(.75rem, 3.6cqw); }
+html.skin .cl-field .cl-tok .lt-g.lg{ right:-10px; top:-11px; width:min(2.3rem, 10.5cqw); height:min(1.2rem, 5.5cqw); }
+/* 후보·불펜 칸: 자리 이름 오른쪽 한 줄에 들어가는 크기 */
+html.skin .cl-srow .cl-tok .lt-g.lg{ position:static; flex:none; width:1.9rem; height:1rem; }
