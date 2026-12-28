@@ -522,7 +522,7 @@ const BASE_NAME = ['1루', '2루', '3루', '홈'];
 const throwMargin = m => m >= 0.3 ? '여유 있게 아웃시킬 수 있습니다' : m >= 0.1 ? '아웃시킬 가능성이 높습니다' : m > -0.1 ? '아슬아슬합니다' : '주자가 먼저 닿을 것 같습니다';
 function throwScreen(){
   const p = G.pendingThrow, T = batTeam(G), isHit = p.kind !== 'gb';
-  const runnerOf = o => o.who < 0 ? '타자 주자' : (T.bat[G.bases[o.who]] || { name:'주자' }).name;
+  const runnerOf = o => o.who < 0 ? '타자' : (T.bat[G.bases[o.who]] || { name:'' }).name;   // 뒤에 ' 주자'가 붙음 (예전엔 '타자 주자 주자'로 읽힘)
   const choose = (base, v) => {
     clearTimeout(GS.throwT);
     if(NET.on && NET.role === 'guest'){ NET.sent = true; netSendAct({ k:'throw', base }); gameNext(v, null); return; }
