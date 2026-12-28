@@ -1126,7 +1126,10 @@ function inPlay(G, o){
     const who = fielder(F, r.pos);
     // auto: 컴퓨터가 고르는 곳. 태그업(뜬공)은 주자마다 따로 판단해서 하나로 정해지지 않으므로 null (고르지 않으면 지금까지처럼 컴퓨터가 알아서)
     const pk = r.kind === 'hit' ? 'hit' : r.kind === 'fo' || r.kind === 'lo' ? 'tag' : 'gb';
-    G.pendingThrow = { kind: pk, opts: r.throwOpts, pos: r.pos, who, auto: pk === 'tag' ? null : (r.tgt ?? -1), bb, opt, fi, info, hrun: !!G.hrun, fx: G.fx.splice(0), evs: (G.evs || []).splice(0), n: G.anim ? G.anim.n : 0 };
+    // 안타 때 고를 곳마다 미리 계산해 봄: 그 베이스로 던지면 주자가 송구를 보고 멈추는 경우(hold)가 있어, '아웃시킬 수 있습니다'라고 안내했는데 아무도 안 잡히고 만루가 되는 일이 있었음 (2026-12-28)
+    const opts = pk !== 'hit' ? r.throwOpts : r.throwOpts.map(o => { if(o.base < 0) return o; G.rng = rng0; const q = simPlay(G, bb, { ...opt, throwTo: o.base }); return { ...o, hold: !q.err && !(q.call || []).some(c => c.base === o.base) }; });
+    G.rng = rng0;
+    G.pendingThrow = { kind: pk, opts, pos: r.pos, who, auto: pk === 'tag' ? null : (r.tgt ?? -1), bb, opt, fi, info, hrun: !!G.hrun, fx: G.fx.splice(0), evs: (G.evs || []).splice(0), n: G.anim ? G.anim.n : 0 };
     if(G.anim) G.anim.n--;   // 이 공의 그림·소리·중계는 고른 뒤에 한꺼번에 (그림이 먼저 끝까지 가 버리지 않게)
     (G.evs ||= []).push({ k:'throwq', pos: r.pos, who, opts: r.throwOpts.map(o => o.base) });   // (이 함수 안에서 ev는 타구 힘이라 ev()를 못 씀)
     emit(G, pk === 'tag' ? `${head} ${ga(who)} 공을 잡았습니다! 주자들이 태그업해서 더 가려고 합니다. 어디로 던질까요?` : r.kind === 'hit' ? `${head} ${ga(who)} 공을 잡았습니다! 주자들이 더 가려고 합니다. 어디로 던질까요?` : `${head} 땅볼 타구가 ${who}에게 갑니다! 잡았습니다. 어디로 던질까요?`, 'r');

@@ -583,6 +583,15 @@ voiceUI();
       return; } }
     const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
   } catch(e){ console.error(e); } }, 600));
+  // scr=thr: 안타 때 송구 선택 화면 (주자가 멈추는 곳이 있는 장면을 찾음, 시험)
+  if(/[?&]scr=thr/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet(); window.SAGA_OFF = true;
+    for(let sd = 31005; sd < 31205; sd++){
+      startGame({ mode:'detail', unit:'pa', innings:9, teams:[TEAMS[0].key, TEAMS[1].key], ctrl:['human', 'human'], who:['', ''], diff:1, easy:1, seed: sd }, 'click');
+      let g = 0; while(!G.over && g++ < 4000){ if(G.review) resolveReview(G, false); else if(G.pendingThrow){ if(G.pendingThrow.opts.some(o => o.hold)) break; resolveThrow(G, null); } else playStep(G, aiDefChoice(G), aiOffChoice(G)); }
+      if(G.pendingThrow){ gameNext('click', flush(G)); return; }
+    }
+  } catch(e){ console.error(e); } }, 600));
   // scr=run: 육성 선수(타자)가 1루에 나가 있는 2군 경기 화면 / scr=up: 능력치 올리기 화면 (능력 포인트 3). 육성 저장을 덮으므로 test=1과 함께 씀
   if(/[?&]scr=(run|up)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
     const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();

@@ -534,7 +534,7 @@ function throwScreen(){
   const opts = p.opts.slice().sort((a, b) => a.base - b.base).map(o => o.base < 0
     ? { n:6, t:`던지지 않고 중계${o.base === p.auto ? ' (컴퓨터 추천)' : ''}`, s:'공을 중계 야수에게 돌려 더 가려는 주자를 막지 않습니다. 대신 위험한 송구를 하지 않습니다.', act: v => choose(-1, v) }
     : { n: o.base + 1, t:`${BASE_NAME[o.base]}${o.base === p.auto ? ' (컴퓨터 추천)' : ''}`,
-      s:`${runnerOf(o)} 주자. ${throwMargin(o.m)}.${o.dp ? ' 잡으면 1루로 이어 던져 병살도 노릴 수 있습니다.' : ''}`, act: v => choose(o.base, v) });
+      s: o.hold ? `${runnerOf(o)} 주자. 이쪽으로 던지면 주자가 멈춰 버려 아웃시키기 어렵습니다.` : `${runnerOf(o)} 주자. ${throwMargin(o.m)}.${o.dp ? ' 잡으면 1루로 이어 던져 병살도 노릴 수 있습니다.' : ''}`, act: v => choose(o.base, v) });
   opts.push({ n:5, t:'컴퓨터가 고르게 하기', s: p.auto == null ? '주자마다 컴퓨터가 알아서 판단합니다.' : `추천은 ${p.auto < 0 ? '던지지 않고 중계' : BASE_NAME[p.auto]}입니다.`, act: v => choose(null, v) });
   return { board:true, q:`${p.who}, ${p.kind === 'tag' ? '뜬공을 잡았습니다. 주자들이 태그업을 노립니다' : isHit ? '공을 잡았습니다. 주자들이 더 가려고 합니다' : '땅볼을 잡았습니다'}. 어디로 던질까요?${SET.throwSec > 0 ? ` (${SET.throwSec}초 안에 고르세요)` : ''}`, opts };
 }
