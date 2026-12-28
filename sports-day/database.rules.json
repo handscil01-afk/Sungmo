@@ -331,6 +331,34 @@
           ".write": "auth != null && !data.exists() && newData.val() === auth.uid && $uid !== auth.uid && root.child('baseball/vouch/' + $uid + '/to').val() === auth.token.email",
           ".validate": "newData.isString()"
         }
+      },
+      "saves": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && auth.provider !== 'anonymous'",
+          ".validate": "newData.hasChildren(['club', 'coin', 'at'])",
+          "club": {
+            ".validate": "newData.isString() && newData.val().length <= 2000000"
+          },
+          "coin": {
+            ".validate": "newData.isString() && newData.val().length <= 200000"
+          },
+          "at": {
+            ".validate": "newData.val() === now"
+          },
+          "n": {
+            ".validate": "newData.isNumber()"
+          },
+          "dev": {
+            ".validate": "newData.isString() && newData.val().length <= 24"
+          },
+          "prev": {
+            ".validate": "newData.hasChildren(['club', 'coin', 'at']) && newData.child('club').isString() && newData.child('club').val().length <= 2000000 && newData.child('coin').isString() && newData.child('coin').val().length <= 200000 && newData.child('at').isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     },
     "goldenbell1": {

@@ -10,7 +10,7 @@ const TEST_FRESH = ['bb_club', 'bb_coin'], TEST_COIN = 1000000;
 const lsKey = k => TEST ? 'T:' + k : k;
 const ls = {
   get(k, d){ try{ let v = localStorage.getItem(lsKey(k)); if(v == null && TEST && !TEST_FRESH.includes(k)) v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
-  set(k, v){ try{ localStorage.setItem(lsKey(k), JSON.stringify(v)); }catch(e){} },
+  set(k, v){ try{ localStorage.setItem(lsKey(k), JSON.stringify(v)); }catch(e){} if((k === 'bb_club' || k === 'bb_coin') && typeof cloudDirty === 'function') cloudDirty(); },   // 구단·코인이 바뀌면 계정에도 저장 (cloud.js)
   del(k){ try{ localStorage.removeItem(lsKey(k)); }catch(e){} },
 };
 if(TEST) document.addEventListener('DOMContentLoaded', () => { const b = document.createElement('div'); b.className = 'test-badge'; b.setAttribute('role', 'status'); b.textContent = '시험 모드: 진짜 기록은 그대로입니다'; document.body.appendChild(b); });

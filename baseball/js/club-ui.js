@@ -66,10 +66,11 @@ const CLUB_ADD = [
   { n:24, key:'town', t:'구단 키우기', scr:() => typeof townScreen === 'function' && townScreen, s:() => typeof townSub === 'function' ? townSub() : '', dot:() => typeof townDot === 'function' && townDot() },
 ];
 function clubHomeScreen(){
+  if(typeof cloudGate === 'function'){ const g = cloudGate(); if(g) return g; }   // 계정 구단 불러오기·고르기 (cloud.js)
   if(!CLUB) return clubIntroScreen();
   if(!clubReady()) return firstPackScreen();
   const daily = coinDaily(), sync = coinSync().lines.join(' '), C = CLUB, mk = C.market && C.market.list.length, nn = C.news.length, pd = (C.pendDup || []).length;
-  const note = [daily, sync, pd ? `같은 카드 ${pd}장을 어떻게 할지 아직 정하지 않았습니다.` : '', nn ? `구단 소식 ${nn}건이 답을 기다립니다.` : '', mk ? '이적시장이 열려 있습니다. 다음 경기 전까지 열려 있습니다.' : `이적시장은 ${Math.max(0, (C.nextMarket || MARKET_EVERY) - C.games)}경기 뒤에 열립니다.`].filter(Boolean);
+  const note = [daily, sync, typeof CLOUD === 'object' && CLOUD.err && cloudOn() ? `계정에 구단을 저장하지 못했습니다. ${CLOUD.err}` : '', pd ? `같은 카드 ${pd}장을 어떻게 할지 아직 정하지 않았습니다.` : '', nn ? `구단 소식 ${nn}건이 답을 기다립니다.` : '', mk ? '이적시장이 열려 있습니다. 다음 경기 전까지 열려 있습니다.' : `이적시장은 ${Math.max(0, (C.nextMarket || MARKET_EVERY) - C.games)}경기 뒤에 열립니다.`].filter(Boolean);
   return { kind:'cl-home', q:`${C.name}. 가진 코인 ${coins()}개. 무엇을 할까요?`, note, back: v => go(homeScreen, v), opts:[
     { n:1, key:'draw', t:'선수 뽑기', s:`기본 팩 ${PACKS.one.price}코인, 묶음 팩 ${PACKS.ten.price}코인, 포지션 팩 ${PACKS.pos.price}코인. 확률을 보고 뽑습니다.`, act: v => go(drawScreen, v) },
     { n:10, key:'dup', t:`같은 카드 정하기 (${pd}장)`, hide: !pd, s:'강화 재료로 둘지 코인으로 바꿀지 고릅니다.', act: v => go(dupScreen, v) },

@@ -145,6 +145,8 @@ async function accRun(via, what){
     return;
   }
   ACC.pw = ACC.old = ''; ACC.force = false;
+  if(typeof cloudAfterLogin === 'function' && (mode === 'new' || mode === 'in')){ try{ msg += await cloudAfterLogin(); }catch(e){} }   // 내 구단도 계정에 맞춤 (cloud.js)
+  if(mode === 'out' && typeof cloudOut === 'function') cloudOut();
   go(onlineHome, 'click', [msg]);
 }
 async function accCreate(){
