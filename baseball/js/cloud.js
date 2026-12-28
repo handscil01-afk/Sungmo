@@ -99,8 +99,8 @@ function cloudPickScreen(){
   return { q:'구단 고르기. 이 기기와 계정에 서로 다른 구단이 있습니다. 어느 쪽을 쓸까요? 고르지 않은 쪽은 지우지 않고 백업으로 남겨 둡니다.', back: v => { CLOUD.later = true; go(homeScreen, v); },
     note:[`이 기기 구단: ${cloudDesc(loc.club, loc.coin)}.`, `계정 구단: ${cloudDesc(svClub, svCoin, k.sv.at)}.`],
     opts:[
-      { n:1, t:`계정 구단 쓰기: ${(svClub && svClub.name) || '이름 없음'}, 선수 ${cloudCount(svClub)}명`, s:`${cloudDesc(svClub, svCoin)}. 이 기기 구단은 백업으로 남습니다.`, act: v => { cloudApply(k.sv, k.uid); CLOUD.conflict = null; go(clubHomeScreen, v, ['계정에 저장된 구단을 불러왔습니다.']); } },
-      { n:2, t:`이 기기 구단 올리기: ${loc.club.name || '이름 없음'}, 선수 ${cloudCount(loc.club)}명`, s:`${cloudDesc(loc.club, loc.coin)}. 계정에 있던 구단은 서버에 백업으로 남습니다.`, act: v => {
+      { n:1, t:`계정에 있는 ${(svClub && svClub.name) || '구단'} 쓰기 (선수 ${cloudCount(svClub)}명)`, s:`${cloudDesc(svClub, svCoin)}. 이 기기 구단은 백업으로 남습니다.`, act: v => { cloudApply(k.sv, k.uid); CLOUD.conflict = null; go(clubHomeScreen, v, ['계정에 저장된 구단을 불러왔습니다.']); } },
+      { n:2, t:`이 기기의 ${loc.club.name || '구단'} 올리기 (선수 ${cloudCount(loc.club)}명)`, s:`${cloudDesc(loc.club, loc.coin)}. 계정에 있던 구단은 서버에 백업으로 남습니다.`, act: v => {
         go(() => ({ q:'계정에 올리는 중입니다…', opts:[] }), v);
         cloudPush(k.uid, loc, k.sv).then(() => { CLOUD.conflict = null; go(clubHomeScreen, 'click', ['이 기기 구단을 계정에 올렸습니다. 다른 기기에서도 이 구단이 보입니다.']); })
           .catch(e => { CLOUD.later = true; go(clubHomeScreen, 'click', [`올리지 못했습니다. ${typeof netErr === 'function' ? netErr(e) : ''}`]); });
