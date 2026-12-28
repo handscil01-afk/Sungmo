@@ -51,11 +51,11 @@ function accErr(e){
 /* ---------- 화면 ---------- */
 function accHome(){
   const id = accCur(), back = v => go(onlineHome, v);
-  if(id) return { q:`계정 ${id}${josa(id, '으로', '로')} 들어와 있습니다. 다른 기기에서도 이 아이디와 비밀번호로 들어가면 같은 기록이 이어집니다.`, back, opts:[
+  if(id) return { q:`계정 ${id}입니다. 이 기기는 이 계정으로 들어와 있습니다. 다른 기기에서도 같은 아이디와 비밀번호로 들어가면 같은 기록이 이어집니다.`, back, opts:[
     { n:1, t:'비밀번호 바꾸기', s:'지금 비밀번호를 한 번 적고 새 비밀번호를 정합니다.', act: v => accStart('pw', v) },
     { n:2, t:'이 기기에서 계정 나가기', s:'이 기기는 계정 없이 새로 시작합니다. 기록은 계정에 그대로 남습니다.', act: v => go(accOutAsk, v) },
   ] };
-  return { q:'계정이 없으면 온라인 기록이 이 기기에만 묶여서, 다른 기기로 들어가면 순위표에 새 사람으로 올라갑니다. 아이디와 비밀번호로 계정을 쓰면 어느 기기에서든 같은 기록이 이어집니다.', back, opts:[
+  return { q:'온라인 계정입니다. 지금은 계정이 없어서 온라인 기록이 이 기기에만 묶여 있습니다. 다른 기기로 들어가면 순위표에 새 사람으로 올라갑니다. 아이디와 비밀번호로 계정을 쓰면 어느 기기에서든 같은 기록이 이어집니다.', back, opts:[
     { n:1, t:'계정 만들기', s:'이 기기에서 쌓은 기록을 그대로 가지고 아이디와 비밀번호를 정합니다.', act: v => accStart('new', v) },
     { n:2, t:'계정으로 들어가기', s:'다른 기기에서 만든 아이디로 들어갑니다. 이 기기에서 쌓은 기록은 그 계정에 합쳐집니다.', act: v => accStart('in', v) },
   ] };
@@ -69,19 +69,19 @@ function accInput(){
   const m = ACC.mode, s = ACC.step, back = v => { ACC.pw = ACC.old = ''; go(accHome, v); };
   const ask = (q, secret, fn) => ({ q, secret, focusCmd:true, back, opts:[], onText: (t, v) => fn(String(t || '').trim(), v) });
   const next = (step, v, msg) => { ACC.step = step; go(accInput, v === 'key' ? 'click' : v, msg ? [msg] : []); };
-  if(s === 'id') return ask(m === 'new' ? '쓸 아이디를 명령 칸에 적고 입력을 누르세요. 한글, 영어, 숫자로 2자에서 10자까지 됩니다.' : '아이디를 명령 칸에 적고 입력을 누르세요.', false, (t, v) => {
+  if(s === 'id') return ask(m === 'new' ? '아이디 정하기. 쓸 아이디를 명령 칸에 적고 입력을 누르세요. 한글, 영어, 숫자로 2자에서 10자까지 됩니다.' : '아이디 적기. 계정 아이디를 명령 칸에 적고 입력을 누르세요.', false, (t, v) => {
     const id = accNorm(t);
     if(!accOkId(id)){ speak('아이디는 한글, 영어, 숫자로 2자에서 10자까지입니다. 띄어쓰기와 기호는 쓸 수 없습니다. 다시 적어 주세요.'); return; }
     ACC.id = id; next('pw', v, `아이디는 ${id}입니다.`);
   });
-  if(s === 'old') return ask('지금 비밀번호를 명령 칸에 적고 입력을 누르세요. 적는 글자는 화면에 점으로 보입니다.', true, (t, v) => { if(!t) return; ACC.old = t; next('pw', v); });
-  if(s === 'pw') return ask(m === 'in' ? `${ACC.id} 계정의 비밀번호를 명령 칸에 적고 입력을 누르세요. 적는 글자는 화면에 점으로 보입니다.`
-      : `${m === 'pw' ? '새 ' : ''}비밀번호를 정해서 명령 칸에 적고 입력을 누르세요. 6자 이상이어야 합니다. 적는 글자는 화면에 점으로 보입니다.`, true, (t, v) => {
+  if(s === 'old') return ask('지금 비밀번호 적기. 지금 쓰는 비밀번호를 명령 칸에 적고 입력을 누르세요. 적는 글자는 화면에 점으로 보입니다.', true, (t, v) => { if(!t) return; ACC.old = t; next('pw', v); });
+  if(s === 'pw') return ask(m === 'in' ? `비밀번호 적기. ${ACC.id} 계정의 비밀번호를 명령 칸에 적고 입력을 누르세요. 적는 글자는 화면에 점으로 보입니다.`
+      : `${m === 'pw' ? '새 ' : ''}비밀번호 정하기. 비밀번호를 명령 칸에 적고 입력을 누르세요. 6자 이상이어야 합니다. 적는 글자는 화면에 점으로 보입니다.`, true, (t, v) => {
     if(t.length < 6){ speak('비밀번호는 6자 이상이어야 합니다. 다시 적어 주세요.'); return; }
     ACC.pw = t;
     if(m === 'in') accRun(v); else next('pw2', v);
   });
-  if(s === 'pw2') return ask('확인을 위해 같은 비밀번호를 한 번 더 적고 입력을 누르세요.', true, (t, v) => {
+  if(s === 'pw2') return ask('비밀번호 확인. 같은 비밀번호를 한 번 더 명령 칸에 적고 입력을 누르세요.', true, (t, v) => {
     if(t !== ACC.pw){ ACC.pw = ''; next('pw', v, '두 비밀번호가 다릅니다. 처음부터 다시 정해 주세요.'); return; }
     accRun(v);
   });
@@ -134,7 +134,7 @@ async function accCreate(){
   await F.AU.linkWithCredential(u, F.AU.EmailAuthProvider.credential(accEmail(ACC.id), ACC.pw));
   accSync(F.auth.currentUser);
   if(!SET.name){ SET.name = ACC.id.slice(0, 12); saveSet(); }
-  return `계정 ${ACC.id}${josa(ACC.id, '을', '를')} 만들었습니다. 이 기기 기록이 그대로 계정 기록이 됩니다. 다른 기기에서는 온라인 대전의 계정 메뉴에서 이 아이디와 비밀번호로 들어가세요.`;
+  return `계정 ${josa(ACC.id, '을', '를')} 만들었습니다. 이 기기 기록이 그대로 계정 기록이 됩니다. 다른 기기에서는 온라인 대전의 계정 메뉴에서 이 아이디와 비밀번호로 들어가세요.`;
 }
 async function accLogin(){
   const F = await fbInit(), AU = F.AU, A = F.auth.currentUser, email = accEmail(ACC.id);
@@ -157,7 +157,7 @@ async function accLogin(){
     try{ const g = await accMerge(A.uid, rows); tail = ` 이 기기에서 한 ${g}경기 기록을 계정에 합쳤습니다.`; }
     catch(e){ tail = ' 이 기기 기록은 아직 합치지 못했습니다. 다음에 온라인 대전에 들어오면 다시 합칩니다.'; }
   }
-  return `계정 ${ACC.id}${josa(ACC.id, '으로', '로')} 들어왔습니다.${tail}`;
+  return `계정 ${josa(ACC.id, '으로', '로')} 들어왔습니다.${tail}`;
 }
 // 예전 기기 번호 a의 순위표 줄을 지금 계정 줄에 더함 (rows가 없으면 서버에서 다시 읽음)
 async function accMerge(a, rows){
