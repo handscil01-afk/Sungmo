@@ -79,7 +79,7 @@ function accInput(){
   const m = ACC.mode, s = ACC.step, back = v => { ACC.pw = ACC.old = ''; go(accHome, v); };
   const ask = (q, secret, fn) => ({ q, secret, focusCmd:true, back, opts:[], onText: (t, v) => fn(String(t || '').trim(), v) });
   const next = (step, v, msg) => { ACC.step = step; go(accInput, v === 'key' ? 'click' : v, msg ? [msg] : []); };
-  if(s === 'id') return ask(m === 'new' ? '아이디나 이메일 정하기. 쓸 아이디나 이메일 주소를 명령 칸에 적고 입력을 누르세요. 이메일 주소로 만들면 비밀번호를 잊었을 때 그 메일로 찾을 수 있습니다. 아이디는 한글, 영어, 숫자로 2자에서 10자까지 됩니다.'
+  if(s === 'id') return ask(m === 'new' ? '계정 정하기. 쓸 아이디나 이메일 주소를 명령 칸에 적고 입력을 누르세요. 이메일 주소로 만들면 비밀번호를 잊었을 때 그 메일로 찾을 수 있습니다. 아이디는 한글, 영어, 숫자로 2자에서 10자까지 됩니다.'
       : '아이디나 이메일 적기. 계정을 만들 때 쓴 아이디나 이메일 주소를 명령 칸에 적고 입력을 누르세요.', false, (t, v) => {
     const id = accNorm(t);
     if(accIsMail(id)){ if(!accOkMail(id)){ speak('이메일 주소 모양이 맞지 않습니다. 다시 적어 주세요.'); return; } }
