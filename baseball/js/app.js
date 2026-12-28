@@ -589,7 +589,7 @@ voiceUI();
     for(let sd = 31005; sd < 31205; sd++){
       startGame({ mode:'detail', unit:'pa', innings:9, teams:[TEAMS[0].key, TEAMS[1].key], ctrl:['human', 'human'], who:['', ''], diff:1, easy:1, seed: sd }, 'click');
       let g = 0; while(!G.over && g++ < 4000){ if(G.review) resolveReview(G, false); else if(G.pendingThrow){ if(G.pendingThrow.opts.some(o => o.hold)) break; resolveThrow(G, null); } else playStep(G, aiDefChoice(G), aiOffChoice(G)); }
-      if(G.pendingThrow){ gameNext('click', flush(G)); return; }
+      if(G.pendingThrow){ G.ctrl = G.ctrl.map((c, i) => i === batIdx(G) ? 'cpu' : 'human'); gameNext('click', flush(G)); return; }   // 기기 넘기기 화면 없이
     }
   } catch(e){ console.error(e); } }, 600));
   // scr=run: 육성 선수(타자)가 1루에 나가 있는 2군 경기 화면 / scr=up: 능력치 올리기 화면 (능력 포인트 3). 육성 저장을 덮으므로 test=1과 함께 씀
