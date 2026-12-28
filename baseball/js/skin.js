@@ -627,7 +627,7 @@ function menuHTML(S){
     out.push(`<div class="keypad">${keys.map(o => `<button type="button" class="key" data-sk="opt" data-n="${o.n}">${esc(o.t)}</button>`).join('')}<button type="button" class="key del" data-sk="back">지우기</button></div>`);
     return out.join('');
   }
-  if(S.focusCmd || S.onText) out.push(`<form id="skForm" class="sk-form" autocomplete="off"><input id="skIn" type="text" maxlength="40" placeholder="여기에 적으세요" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit" class="gb y">확인</button></form>`);
+  if(S.focusCmd || S.onText) out.push(`<form id="skForm" class="sk-form" autocomplete="off"><input id="skIn" type="${S.secret ? 'password' : 'text'}" maxlength="40" placeholder="${S.secret ? '비밀번호를 적으세요' : '여기에 적으세요'}" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit" class="gb y">확인</button></form>`);
   if(S.grid) out.push(gridHTML(S));
   else out.push(menuOpts(S));
   return out.join('');

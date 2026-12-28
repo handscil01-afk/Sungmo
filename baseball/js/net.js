@@ -42,7 +42,8 @@ function fbInit(){
     if(EMU) R.connectDatabaseEmulator(db, '127.0.0.1', 9000);
     const st = { offset:0, connected:false };
     R.onValue(R.ref(db, '.info/serverTimeOffset'), s => { st.offset = s.val() || 0; });
-    FB = { R, db, uid: user.uid, st, ref: p => R.ref(db, NET_ROOT + p), now: () => Date.now() + st.offset, TS: R.serverTimestamp() };
+    if(typeof accSync === 'function') accSync(user);   // 계정(아이디·비밀번호)으로 들어와 있는지 이 기기에 적어 둠 (account.js)
+    FB = { R, db, AU, auth, uid: user.uid, st, ref: p => R.ref(db, NET_ROOT + p), now: () => Date.now() + st.offset, TS: R.serverTimestamp() };
     return FB;
   })().catch(e => { fbLoading = null; throw e; });
   return fbLoading;

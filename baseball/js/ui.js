@@ -93,6 +93,7 @@ function stay(msg){ rerender(); speak(msg); }
 function render(){
   const S = UI.S, hadFocus = $('#opts').contains(document.activeElement);
   applySet();
+  { const ci = $('#cmd'); if(ci) ci.type = S.secret ? 'password' : 'text'; }   // 비밀번호를 적는 화면(계정)은 글자를 점으로 가림
   // 화면 보며 하기: 같은 화면 정의(S)를 새 게임 화면(js/skin.js)으로 그림. 고르는 길(choose)은 두 방식이 같음
   const skin = VIEW.gfx && typeof skinRender === 'function';
   document.documentElement.classList.toggle('skin', skin);

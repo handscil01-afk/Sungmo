@@ -8,8 +8,10 @@
 function onlineHome(){
   const sv = ls.get('bb_net', null);
   RK.ret = null;   // 순위표·내 전적에서 돌아갈 곳: 여기서 들어가면 온라인 대전 화면
+  if(typeof accRetryMerge === 'function') accRetryMerge();   // 계정으로 들어왔는데 이 기기 기록을 아직 못 합쳤으면 다시 해 봄
+  const acc = typeof accCur === 'function' ? accCur() : '';
   return { q:'온라인 대전입니다. 무엇을 할까요?', back: v => go(homeScreen, v),
-    note:[`내 이름: ${SET.name || '아직 없음'}. 음성 대화 방식: ${SET.vmode === 'ptt' ? '무전기' : '통화'}.`, ...(typeof rankHomeNote === 'function' ? rankHomeNote() : [])],
+    note:[`내 이름: ${SET.name || '아직 없음'}. 계정: ${acc || '없음 (기록이 이 기기에만 묶임)'}. 음성 대화 방식: ${SET.vmode === 'ptt' ? '무전기' : '통화'}.`, ...(typeof rankHomeNote === 'function' ? rankHomeNote() : [])],
     opts:[
       { n:1, t:'방 만들기', s:'방을 만들고 방 코드를 상대에게 알려 줍니다. 팀과 경기 방식은 방 안에서 고릅니다.', act: v => needName(v, () => createRoomFlow('click')) },
       { n:2, t:'방 코드로 들어가기', s:'상대에게 받은 숫자 네 자리를 누릅니다.', act: v => needName(v, () => { UI.codeBuf = ''; go(codeScreen, 'click'); }) },
@@ -19,6 +21,7 @@ function onlineHome(){
       { n:6, t:`내 이름: ${SET.name || '없음'}`, s:'상대에게 보이는 이름입니다.', act: v => go(() => nameScreen(() => go(onlineHome, 'click')), v) },
       { n:7, t:`음성 대화 방식: ${SET.vmode === 'ptt' ? '무전기 (누르는 동안 말하기)' : '통화 (계속 켜 두기)'}`, s:'목소리는 기기끼리 직접 오가서 서버 한도를 쓰지 않습니다.',
         act: () => { SET.vmode = SET.vmode === 'ptt' ? 'call' : 'ptt'; saveSet(); applyMic(); voiceUI(); stay(`음성 대화 방식 ${SET.vmode === 'ptt' ? '무전기' : '통화'}`); } },
+      { n:8, t: acc ? `계정: ${acc}` : '계정 만들기·들어가기', hide: typeof accHome !== 'function', s: acc ? '어느 기기에서든 이 아이디로 들어가면 같은 기록이 이어집니다.' : '아이디와 비밀번호를 정하면 다른 기기에서도 같은 기록이 이어집니다.', act: v => go(accHome, v) },
     ] };
 }
 function needName(via, next){ if(SET.name) next(); else go(() => nameScreen(next), via); }

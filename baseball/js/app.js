@@ -581,6 +581,8 @@ voiceUI();
       const fyh = +((q.match(/[?&]fyh=(\d+)/) || [])[1] || 0); if(fyh && st && st.g === 'fly' && st.fl) st.fl.hang = fyh;   // fyh=20000: 뜬공이 오래 떠 있게 (움직임 시험)
       if(mq && st && st.g === 'quiz'){ if(mq === 'end' || mq === 'res'){ while(st.i < st.n){ st.q = st.qs[st.i]; mg2QuizAnswer(st.i % 3 ? st.q.ans : (st.q.ans + 1) % 4, 'click'); } if(/mgq=res/.test(q)) setTimeout(() => { MG.eat = 0; mgFinish('click'); }, 50); } else mg2QuizAnswer(mq === 'ok' ? st.q.ans : (st.q.ans + 1) % 4, 'click'); }
       return; } }
+    const ac = (q.match(/[?&]acc=(\w+)/) || [])[1];   // acc=id|pw|pw2|in|on: 계정 화면 시험 (on은 '조원석'으로 들어와 있는 것처럼)
+    if(ac && typeof ACC === 'object'){ if(ac === 'on') ls.set('bb_acc', { id:'조원석' }); else Object.assign(ACC, { mode: ac === 'in' ? 'in' : 'new', step: ac === 'in' ? 'pw' : ac, id:'조원석' }); }
     const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
   } catch(e){ console.error(e); } }, 600));
   // scr=thr: 안타 때 송구 선택 화면 (주자가 멈추는 곳이 있는 장면을 찾음, 시험)
