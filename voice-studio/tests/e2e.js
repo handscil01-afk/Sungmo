@@ -11,6 +11,12 @@ function tone(n){  // 줄마다 0.8초 소리 + 1.2초 무음
   for(let k = 0; k < n; k++){ for(let i = 0; i < sr * 0.8; i++) seg.push(Math.round(Math.sin(i * 0.07) * 9000 * (1 + (k % 3) / 3))); for(let i = 0; i < sr * 1.2; i++) seg.push(0); }
   return Buffer.from(new Int16Array(seg).buffer);
 }
+// 3.8 모델처럼 WAV로 감싸고, 끝에 소리가 아닌 표식(큰 잡음으로 들리는 자료)을 붙임
+function wavOf(pcm){
+  const h = Buffer.alloc(44), tail = Buffer.alloc(7716, 0x5a); tail.write('C2PA', 0); tail.writeUInt32LE(7708, 4);
+  h.write('RIFF', 0); h.writeUInt32LE(36 + pcm.length + tail.length, 4); h.write('WAVEfmt ', 8); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22); h.writeUInt32LE(24000, 24); h.writeUInt32LE(48000, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34); h.write('data', 36); h.writeUInt32LE(pcm.length, 40);
+  return Buffer.concat([h, pcm, tail]);
+}
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
   await new Promise(r => setTimeout(r, 800));
@@ -28,11 +34,12 @@ function tone(n){  // 줄마다 0.8초 소리 + 1.2초 무음
       ok(req.headers()['x-goog-api-key'] === 'TESTKEY-1234', `${name}: API 키가 요청 머리에 없음`);
       calls++;
       if(name === 'phone' && calls === dailyAfter) return route.fulfill({ status:429, body: JSON.stringify({ error:{ code:429, message:'quota', details:[{ violations:[{ quotaId:'GenerateRequestsPerDayPerProjectPerModel-FreeTier' }] }] } }) });
-      const body = JSON.parse(req.postData()), text = body.contents[0].parts[0].text;
-      ok(/exactly as written/.test(text), `${name}: 글자 그대로 읽으라는 지시가 없음`);
-      const n = text.split('Lines:\n')[1].split('\n\n').length;
+      const body = JSON.parse(req.postData()), part = body.contents[0].parts[0], text = part.text;
+      // 3.8 모델은 text를 모두 읽으므로 대본만 들어 있어야 하고, 말투는 speech_metadata에
+      ok(!/Read the following|Lines:|Voice and tone/.test(text) && /캐스터|해설/.test((part.speech_metadata || {}).style || ''), `${name}: 읽을 글에 안내문이 섞였거나 말투가 빠짐`);
+      const n = text.split('\n<long pause>\n').length;
       const pcm = real && text.includes('실책은 흐름을 바꿀 수 있어요.') ? real : tone(n);
-      route.fulfill({ json:{ candidates:[{ content:{ parts:[{ inlineData:{ mimeType:'audio/L16;codec=pcm;rate=24000', data: pcm.toString('base64') } }] } }] } });
+      route.fulfill({ json:{ candidates:[{ content:{ parts:[{ inlineData:{ mimeType:'audio/wav', data: wavOf(pcm).toString('base64') } }] } }] } });
     });
     await page.addInitScript(() => { try{ if(!localStorage.getItem('voice-studio-cfg')) localStorage.setItem('voice-studio-cfg', JSON.stringify({ wait:0 })); }catch(e){} });
     await page.goto(`http://localhost:${PORT}/voice-studio/`);
@@ -61,6 +68,7 @@ function tone(n){  // 줄마다 0.8초 소리 + 1.2초 무음
     await page.waitForFunction(() => /모든 묶음을 다 만들었습니다/.test(document.getElementById('status').textContent), null, { timeout:120000 });
     const st = await page.evaluate(() => { const B = window.__vs.BUNDLES(), R = window.__vs.REC; return { n:B.length, made:B.filter(b => R[b.code]).length, ok:B.filter(b => R[b.code] && R[b.code].ok && R[b.code].segs.length === b.lines.length).length }; });
     ok(st.made === st.n && st.ok === st.n, `${name}: 묶음 ${st.n}개 중 만든 것 ${st.made}, 맞게 잘린 것 ${st.ok}`);
+    ok(await page.evaluate(() => window.__vs.BUNDLES().every(b => window.__vs.REC[b.code].pcm.byteLength === b.lines.length * 24000 * 2 * 2)), `${name}: WAV 머리말이나 끝의 표식이 소리에 섞임`);
     if(real){
       const r = await page.evaluate(c => { const x = window.__vs.REC[c]; return { ok:x.ok, warn:x.segs.filter(s => s.warn).length, segs:x.segs.length }; }, realCode);
       ok(r.ok && r.warn === 0, `${name}: 실제 녹음 묶음 ${realCode}가 깔끔하게 잘리지 않음 ${JSON.stringify(r)}`);

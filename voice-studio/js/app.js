@@ -85,9 +85,26 @@ function promptOf(b){
     'Do not add, remove, repeat, or improvise anything. Pause for about two seconds of complete silence between lines.\n' +
     `Voice and tone: ${b.style}\n\nLines:\n` + b.lines.map(l => l.text).join('\n\n');
 }
+// 3.8 음성 모델은 text에 적힌 것을 모두 소리 내어 읽음. 그래서 text에는 대본만 넣고, 말투는 따로 마련된 칸(speech_metadata)에 넣음
+const isNew = m => /^gemini-(3\.[89]|[4-9])/.test(m);
+const partOf = b => isNew(cfg.model) ? { text: b.lines.map(l => l.text).join('\n<long pause>\n'), speech_metadata:{ style: b.style } } : { text: promptOf(b) };
+// 3.8은 소리를 WAV 파일로 보냄: 앞의 머리말과 뒤에 붙은 표식(소리가 아니라 잡음으로 들림)을 떼고 소리만 꺼냄. 예전 모델은 소리만 보냄
+function pcmFrom(u8, rate){
+  const t = i => String.fromCharCode(u8[i], u8[i + 1], u8[i + 2], u8[i + 3]), dv = new DataView(u8.buffer);
+  if(u8.length > 44 && t(0) === 'RIFF' && t(8) === 'WAVE'){
+    let sr = rate;
+    for(let i = 12; i + 8 <= u8.length;){
+      const n = dv.getUint32(i + 4, true);
+      if(t(i) === 'fmt ') sr = dv.getUint32(i + 12, true);
+      if(t(i) === 'data'){ const e = Math.min(u8.length, i + 8 + n); return { pcm: u8.buffer.slice(i + 8, e - ((e - i) % 2)), sr }; }
+      i += 8 + n + (n % 2);
+    }
+  }
+  return { pcm: u8.buffer.slice(0, u8.length - (u8.length % 2)), sr: rate };
+}
 class ApiError extends Error{ constructor(code, msg, daily){ super(msg); this.code = code; this.daily = daily; } }
 async function tts(b){
-  const body = { contents:[{ parts:[{ text: promptOf(b) }] }],
+  const body = { contents:[{ role:'user', parts:[partOf(b)] }],
     generationConfig:{ responseModalities:['AUDIO'], speechConfig:{ voiceConfig:{ prebuiltVoiceConfig:{ voiceName: voiceOf(b) } } } } };
   let r;
   try{
@@ -103,7 +120,7 @@ async function tts(b){
   const m = /rate=(\d+)/.exec(part.mimeType || ''), sr = m ? +m[1] : 24000;
   const bin = atob(part.data), u8 = new Uint8Array(bin.length);
   for(let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
-  return { pcm: u8.buffer.slice(0, u8.length - (u8.length % 2)), sr };
+  return pcmFrom(u8, sr);
 }
 // 구글이 보낸 원래 문구도 함께 보여 줌(원인을 알 수 있게)
 const apiMsg = e => {
@@ -237,7 +254,7 @@ function detail(code){
       case 'recut': cutRec(r, b); await dbPut(r); redraw(); toast('다시 잘랐습니다'); break;
       case 'ok': r.checked = !r.checked; await dbPut(r); redraw(); break;
       case 'del': if(await ask(`${code} 녹음을 지울까요?`, '지우기')){ delete REC[code]; await dbDel(code); redraw(); } break;
-      case 'copy': copyText(`[${b.code}] Voice: ${voiceOf(b)}\n\n` + promptOf(b)); break;
+      case 'copy': copyText(isNew(cfg.model) ? `[${b.code}] Voice: ${voiceOf(b)}\n\n[Style 칸]\n${b.style}\n\n[본문 칸]\n${partOf(b).text}` : `[${b.code}] Voice: ${voiceOf(b)}\n\n` + promptOf(b)); break;
       case 'file': pickFile(b, redraw); break;
       case 'make':
         if(!cfg.key){ keySheet(); break; }
@@ -391,7 +408,7 @@ document.addEventListener('fullscreenchange', paintInstall);
 document.addEventListener('webkitfullscreenchange', paintInstall);
 document.addEventListener('visibilitychange', () => { if(running && document.visibilityState === 'visible') keepAwake(true); });
 if('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-window.__vs = { cfg, get REC(){ return REC; }, BUNDLES: () => BUNDLES, store, paint };  // 시험용
+window.__vs = { cfg, pcmFrom, partOf, get REC(){ return REC; }, BUNDLES: () => BUNDLES, store, paint };  // 시험용
 
 paintInstall();
 (async () => {
