@@ -625,3 +625,22 @@ html[data-view=visual] .selw select{padding-left:1.8rem}
 html[data-view=sr] .phrow .phn{display:inline}
 html[data-view=sr] .phrow .item-main{flex-basis:100%}
 html[data-view=sr] .phrow .item-main .t1{white-space:normal}
+
+/* ===================== 7판: 문자 안내 · 뿌리오 하위 탭 · 실패 되돌리기 · 보이는 곳 상태 바꾸기 ===================== */
+html[data-view=visual] .phbtns2.mst .lng{display:none}
+.smsnote{display:block;font-size:.68rem;font-weight:700;line-height:1.15}
+html[data-view=sr] #bulkBtn{width:100%;margin:.2rem 0}
+#ppTabs{margin:0 0 .3rem}
+#dx-sms .field{margin:.1rem 0}
+#dx-sms .chk{min-height:40px;align-items:center;font-size:.92rem}
+#dx-sms .btn.full{width:100%;margin:.2rem 0}
+#ppFail{height:6rem}
+.ppnames{max-height:9rem;overflow-y:auto;border:1px solid var(--line);border-radius:10px;padding:.3rem .6rem;margin:.2rem 0;font-size:.92rem}
+.pphit p{margin:.2rem 0}
+.ppdone{margin:.3rem 0;padding:.3rem .6rem;border:2px solid var(--ok);border-radius:10px;background:var(--okbg);color:var(--ok);font-weight:700;font-size:.92rem}
+.ppdone p{margin:.1rem 0 .3rem}
+.copyta{height:40dvh;font-size:.95rem}
+.bulksum{margin:.2rem 0 .4rem}
+html[data-view=visual] .phbtns2.mst{gap:.3rem}
+html[data-view=visual] .phbtns2.mst .btn{padding:.2rem .45rem;font-size:.82rem;gap:.2rem}
+html[data-view=sr] #dx-sms select{font-size:.82rem;padding:.4rem .15rem}

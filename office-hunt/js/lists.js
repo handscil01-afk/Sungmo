@@ -114,7 +114,7 @@ function agItem_visual(id, a){
   if(a.ver === 'gone') extra.push('폐업·없음 표시됨'); else if(a.ver === 'ok') extra.push('실재 확인됨');
   const due = agDueLabel(a), isDueNow = agDue(a);
   const d = distOf(a);
-  const t4 = `${a.asgN ? `<span class="asgn">${ico('assignee', 16)}<span class="sr">담당 </span><span>${esc(a.asgN)}</span></span>` : ''}${due ? (a.asgN ? srComma : '') + `<span class="duetag${isDueNow ? ' now' : ''}">${ico('date', 16)}<span>${esc(due)}</span></span>` : ''}${smsNums(a).length ? ((a.asgN || due) ? srComma : '') + `<span class="mobtag">${ico('sms', 16)}<span>문자 가능</span></span>` : ''}`;
+  const t4 = `${a.asgN ? `<span class="asgn">${ico('assignee', 16)}<span class="sr">담당 </span><span>${esc(a.asgN)}</span></span>` : ''}${due ? (a.asgN ? srComma : '') + `<span class="duetag${isDueNow ? ' now' : ''}">${ico('date', 16)}<span>${esc(due)}</span></span>` : ''}${smsNums(a, { local:false }).length ? ((a.asgN || due) ? srComma : '') + `<span class="mobtag">${ico('sms', 16)}<span>문자 가능</span></span>` : ''}`;
   return `<li class="item card${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}"><span class="t1">${esc(a.name || '(이름 없음)')}</span>${srComma}<span class="t2"><span class="stb s-${esc(k)}">${ico(AG_ICO[k] || 'memo', 16)}<span>${esc(st)}</span></span>${srComma}<span class="where">${ico('center', 16)}<span class="dong">${esc(a.dong || '동 미상')}</span>${d != null ? srComma + `<span class="dist"><span class="sr">센터에서 </span>${esc(fmtDist(d))}</span>` : ''}</span></span>${srComma}<span class="t3">${esc(recentLine(a))}</span>${extra.length || t4 ? srComma + `<span class="t4">${esc(extra.join(' · '))}${extra.length && t4 ? srComma : ''}${t4}</span>` : ''}</button>${tel || map ? `<span class="side">${tel}${map}</span>` : ''}</li>`;
 }
 const agItem = (id, a) => isSR() ? agItem_sr(id, a) : agItem_visual(id, a);
@@ -168,6 +168,7 @@ function renderAgency(){
   $('#agToday').innerHTML = !due.length ? '' : `<button type="button" class="btn todaybtn" data-act="todayToggle" aria-pressed="${AG.due}">${ico('date', 18)}<span>${isSR() ? '오늘 할 곳 ' : '오늘 '}${due.length}곳</span>${isSR() ? '' : '<span class="sr"> (오늘 할 곳)</span>'}</button>`;
   paintAsgSelects(all, byAsg);
   const ab = $('#asgBtn'); if(ab) ab.hidden = !isMaster();
+  $('#phBtns').classList.toggle('mst', isMaster());
   // 동 탭 순서: 전체 자료의 곳 수 많은 순 (동 미상은 맨 뒤)
   const dc = {}; all.forEach(a => { const k = dongOf(a); dc[k] = (dc[k] || 0) + 1; });
   const order = Object.keys(dc).sort((x, y) => (x === '동 미상') - (y === '동 미상') || dc[y] - dc[x] || x.localeCompare(y, 'ko'));
@@ -188,6 +189,7 @@ function renderAgency(){
   AG.arr = arr; AG.allN = all.length;
   $('#h-agency').textContent = isSR() ? '부동산 ' + arr.length + '곳' : '부동산';
   paintStatusSelect($('#agStSel'), [{ k:'all', n:'전체' }, ...AG_ST.map(o => ({ k:o.k, n:labels[o.k] }))], counts, AG.st);
+  paintBulkBtn();
   paintAgList();
 }
 /* 담당·추가 연락처 거르기 select (보기 좋은 화면은 글자 앞에 "담당:" 같은 이름을 붙이고, 화면낭독기는 라벨이 따로 읽힘) */
@@ -218,6 +220,8 @@ function layoutLists(){
   if(sr){ $('#agFilters').append(sort, $('#agAsgF'), $('#agMobF')); $('#agFilters').after(row); $('#lsFilters').appendChild(lsF); }
   else { $('#agControls').appendChild(sort); $('#agAsgRow').append($('#agAsgF'), $('#agMobF'), $('#agToday')); $('#agChips').after(row); $('#tp-listing .controls').appendChild(lsF); }
   if(sr) row.append($('#agToday'));
+  const bulk = $('#bulkBtn');
+  if(sr) row.after(bulk); else $('#phBtns').prepend(bulk);
   $('#agSortF label').classList.toggle('sr', !sr); $('#agAsgF label').classList.toggle('sr', !sr); $('#agMobF label').classList.toggle('sr', !sr);
   $('#agFilters').hidden = !sr; $('#agChips').hidden = sr;
   $('#lsFilters').hidden = !sr; $('#lsChips').hidden = sr;
@@ -232,6 +236,102 @@ function paintAgList(focusIdx){
   if(focusIdx != null){ const b = $$('#agList .item-main')[focusIdx]; if(b) b.focus(); }
 }
 function agMore(){ const old = Math.min(AG.arr.length, AG.limit); AG.limit += AG_PAGE; paintAgList(old); }
+
+/* ----- 보이는 곳 모두 상태 바꾸기 (마스터만) -----
+   대상 = 지금 검색·동 탭·상태·담당·추가 연락처 거르기에 걸린 곳 전부(아직 "더 보기"로 안 펼친 곳 포함).
+   기록 한 줄(ref b:<번호>)의 prev 에 곳별 이전 상태(s)·보낸 날짜(m)를 담아 한 번에 되돌림. 곳에는 묶음 번호 stB */
+function paintBulkBtn(){
+  const b = $('#bulkBtn'); if(!b) return;
+  b.hidden = !isMaster(); b.disabled = !AG.arr.length;
+  const say = '보이는 곳 ' + AG.arr.length + '곳 상태 바꾸기';
+  const html = isSR() ? say : ico('memo', 20) + '<span>상태 바꾸기</span>';
+  if(b.dataset.sig !== html){ b.innerHTML = html; b.dataset.sig = html; }
+  b.setAttribute('aria-label', isSR() ? say : '상태 바꾸기: 보이는 곳 ' + AG.arr.length + '곳');
+}
+function filterSummary(){
+  const out = [], cfg = cfgLabels(), sel = id => { const o = $(id).selectedOptions[0]; return o ? o.textContent.replace(/ \d+곳$/, '') : ''; };
+  if(AG.q.trim()) out.push('검색 "' + AG.q.trim() + '"');
+  if(AG.dong !== 'all') out.push('동 ' + AG.dong);
+  if(AG.st !== 'all') out.push('상태 ' + agLabel(AG.st, cfg));
+  if(AG.asg !== 'all') out.push('담당 ' + sel('#agAsg'));
+  if(AG.mob !== 'all') out.push('추가 연락처 ' + sel('#agMob'));
+  if(AG.due) out.push('오늘 할 곳');
+  return out.join(' · ') || '거르기 없음(전체)';
+}
+let bulkBusy = false;
+function openBulkStatus(){
+  if(!isMaster() || bulkBusy) return;
+  // 검색 칸에 방금 친 글이 아직 목록에 안 들어갔으면 먼저 반영
+  if($('#agQ').value !== AG.q){ AG.q = $('#agQ').value; renderAgency(); }
+  const ids = AG.arr.map(a => a.id); if(!ids.length) return;
+  const cfg = cfgLabels();
+  openModal(`<h2>보이는 곳 ${ids.length}곳 상태 바꾸기</h2><form class="stack"><p class="bulksum">${esc(filterSummary())}</p>
+    <div class="field"><label for="bkSt">바꿀 상태</label><select id="bkSt" required><option value="">고르세요</option>${optHtml(AG_ST.map(o => [o.k, agLabel(o.k, cfg)]), null)}</select></div>
+    <div class="field"><label for="bkMemo">메모 (선택, 각 곳에 남김)</label><input id="bkMemo" type="text" maxlength="300" autocomplete="off"></div>
+    <p id="bkMsg" class="asgsum" role="status"></p>
+    <div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary" type="submit">${ids.length}곳 바꾸기</button></div></form>`,
+    { focus:'h2', fallback:'#bulkBtn', onSubmit(e, box){
+      const st = box.querySelector('#bkSt').value; if(!st){ box.querySelector('#bkSt').focus(); return; }
+      bulkStatusSave(ids, st, box.querySelector('#bkMemo').value.trim(), box);
+    } });
+}
+async function bulkStatusSave(ids, st, memo, box){
+  if(bulkBusy || !isMaster()) return;
+  const key = DB.key('log'), prev = {}, fm = {}, today = ymd();
+  const list = ids.filter(id => S.agencies[id]);
+  list.forEach(id => {
+    const a = S.agencies[id], old = a.st || 'none', f = {};
+    if(old !== st){ f.st = st; f.stB = key; if(st === 'sms') f.smsAt = today; else if(st === 'none') f.smsAt = null; prev[id] = { s:old, m:a.smsAt || '' }; }
+    fm[id] = f;
+  });
+  const todo = memo ? list : list.filter(id => prev[id]);
+  const msg = box.querySelector('#bkMsg');
+  if(!todo.length){ msg.textContent = '이미 모두 그 상태라 바꿀 곳이 없습니다.'; return; }
+  bulkBusy = true;
+  box.querySelector('[type=submit]').disabled = true;
+  const done = await bulkAgencies(todo, id => fm[id], (d, n) => { msg.textContent = '저장하는 중입니다 ' + d + '/' + n + '곳'; },
+    memo ? id => ({ ['agencyNotes/' + id + '/' + DB.key('agencyNotes/' + id)]:{ t:memo, by:S.uid, n:S.name, at:DB.ts() } }) : null);
+  bulkBusy = false;
+  const label = agLabel(st, cfgLabels()), saved = {};
+  todo.slice(0, done).forEach(id => { if(prev[id]) saved[id] = prev[id]; });
+  const changed = Object.keys(saved).length;
+  const part = changed < list.length ? '보이는 ' + list.length + '곳 중 ' : '';     // 이미 그 상태였던 곳은 세지 않음
+  const what = changed ? part + changed + '곳을 \'' + label + '\'' + ro(label) + ' 바꿈' : done + '곳에 메모 남김';
+  if(done > 0){
+    const e = { by:S.uid, n:S.name, at:DB.ts(), t:what, ref:changed ? 'b:' + key : 'p:', rn:'' };
+    if(changed){ e.prev = saved; e.st = st; }
+    await write({ ['log/' + key]:e }, false);
+  }
+  renderAgency();
+  if(done === todo.length){
+    if(box.isConnected) closeModal();
+    toast(what.replace(/바꿈$/, '바꿨습니다').replace(/남김$/, '남겼습니다'));
+  } else msg.textContent = done + '곳까지만 저장했습니다. 연결을 확인해 주세요. 저장된 곳은 기록에서 되돌릴 수 있습니다.';
+}
+/* 기록 한 줄로 아직 되돌릴 수 있는 곳: 그 묶음으로 바꾼 뒤 상태가 그대로인 곳 */
+function bulkRemainIds(key){
+  const e = S.log[key]; if(!e || !e.prev) return [];
+  return Object.keys(e.prev).filter(id => { const a = S.agencies[id]; return a && a.stB === key && (a.st || 'none') === e.st; });
+}
+function bulkRemain(){
+  const c = {}; Object.entries(S.log).forEach(([k, e]) => { if(String(e.ref || '') === 'b:' + k) c[k] = bulkRemainIds(k).length; });
+  return c;
+}
+function bulkUndoAsk(key){
+  const n = bulkRemainIds(key).length; if(!n || !isMaster()) return;
+  confirmModal('바꾼 상태를 되돌릴까요?', `<p><b>${n}곳</b>을 바꾸기 전 상태로 되돌립니다. 그 뒤에 상태를 다시 바꾼 곳과 남긴 메모는 그대로 둡니다.</p>`, '되돌리기', () => bulkUndo(key), { danger:true });
+}
+async function bulkUndo(key){
+  if(!isMaster() || bulkBusy) return;
+  const prev = (S.log[key] || {}).prev || {}, ids = bulkRemainIds(key);
+  if(!ids.length){ toast('되돌릴 곳이 없습니다'); return; }
+  bulkBusy = true;
+  const done = await bulkAgencies(ids, id => ({ st:prev[id].s, smsAt:prev[id].m || null, stB:null }));
+  bulkBusy = false;
+  if(done > 0) await write({ ['log/' + DB.key('log')]:{ by:S.uid, n:S.name, at:DB.ts(), t:'상태 바꾸기 되돌림: ' + done + '곳', ref:'b:' + key, rn:'' } }, false);
+  toast(done + '곳의 상태를 되돌렸습니다');
+  renderLog(); if(!listShown('agency')) LISTS.agency.dirty = true;
+}
 
 /* ================= 매물 ================= */
 function lsBadges(l){
@@ -292,16 +392,18 @@ function paintLogWho(){
 function logItem(e){
   const [kind, id] = String(e.ref || '').split(':');
   const exists = id && (kind === 'a' ? S.agencies[id] : kind === 'l' ? S.listings[id] : null);
-  const undo = kind === 'g' && isMaster() && !/되돌림/.test(e.t) && (LOGREM[id] || 0) > 0 ? `<button type="button" class="btn sm danger" data-asg-undo-log="${esc(id)}" aria-label="${esc(e.t)} 되돌리기 (아직 ${LOGREM[id]}곳에 남아 있음)">되돌리기</button>` : '';
+  const attr = kind === 'g' ? 'data-asg-undo-log' : kind === 'b' ? 'data-bulk-undo' : '';
+  const left = kind === 'g' ? LOGREM[id] : kind === 'b' ? BULKREM[id] : 0;
+  const undo = attr && isMaster() && !/되돌림/.test(e.t) && left > 0 ? `<button type="button" class="btn sm danger" ${attr}="${esc(id)}" aria-label="${esc(e.t)} 되돌리기 (아직 ${left}곳에 남아 있음)">되돌리기</button>` : '';
   // 화면낭독기: 한 줄에 한 항목 "박직원, 상호, 매물, 고침, 3분 전"
   const body = isSR()
     ? esc([e.n, e.rn || '', kind === 'l' ? '매물' : '', e.t, relTime(e.at, DB.now())].filter(Boolean).join(', '))
-    : `${ico(kind === 'l' ? 'listing' : kind === 'a' ? 'agency' : kind === 'g' ? 'assignee' : kind === 'p' ? 'sms' : 'settings', 18)}<span><b>${esc(e.n)}</b> · ${esc(e.rn || '')} ${kind === 'l' ? '<span class="tag">매물</span> ' : ''}${esc(e.t)}${srComma}<span class="t3 blk2">${esc(relTime(e.at, DB.now()))}, ${esc(fullTime(e.at))}</span></span>`;
+    : `${ico(kind === 'l' ? 'listing' : kind === 'a' ? 'agency' : kind === 'g' ? 'assignee' : kind === 'b' ? 'memo' : kind === 'p' ? 'sms' : 'settings', 18)}<span><b>${esc(e.n)}</b> · ${esc(e.rn || '')} ${kind === 'l' ? '<span class="tag">매물</span> ' : ''}${esc(e.t)}${srComma}<span class="t3 blk2">${esc(relTime(e.at, DB.now()))}, ${esc(fullTime(e.at))}</span></span>`;
   return `<li class="item${isSR() ? '' : ' card'}">${undo ? `<div class="item-main plain"><span class="t1 logt">${body}</span></div>${undo}` : exists ? `<button type="button" class="item-main" data-open="${esc(e.ref)}"><span class="t1 logt">${body}</span></button>` : `<div class="item-main plain"><span class="t1 logt">${body}</span></div>`}</li>`;
 }
-let LOGREM = {};
+let LOGREM = {}, BULKREM = {};
 function renderLog(){
-  LOGREM = asgRemain();
+  LOGREM = asgRemain(); BULKREM = bulkRemain();
   const L = LISTS.log; L.pend.clear(); L.dirty = false; hidePending('log');
   let arr = Object.entries(S.log).map(([id, e]) => ({ id, ...e })).sort((a, b) => (b.at || 0) - (a.at || 0));
   if(LG.day === 'today'){ const t0 = new Date(); t0.setHours(0, 0, 0, 0); arr = arr.filter(e => (e.at || 0) >= t0.getTime()); }

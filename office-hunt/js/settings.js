@@ -59,9 +59,9 @@ function selectDataTab(k, focus){
   if(!DX_TABS.some(t => t.k === k)) k = 'file';
   DX_TABS.forEach(t => { const on = t.k === k, b = $('#ytab-' + t.k); if(!b) return; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#dx-' + t.k).hidden = !on; });
   ls.set('dxtab', k);
-  if(k === 'sms'){ const b = $('#dx-sms'); if(!b.contains(document.activeElement)) b.innerHTML = ppHtml(); ppSync(); }
+  if(k === 'sms'){ const b = $('#dx-sms'); if(!b.contains(document.activeElement)) b.innerHTML = ppHtml(); selectPpTab(ls.get('pptab', 'get'), false); }
   if(k === 'hlp') paintHelper();
-  if(focus){ const p = $('#dx-' + k + ' select, #dx-' + k + ' button'); if(p) p.focus(); }
+  if(focus){ const p = k === 'sms' ? $('#ppTabs [aria-selected=true]') : $('#dx-' + k + ' select, #dx-' + k + ' input, #dx-' + k + ' button'); if(p) p.focus(); }
 }
 /* 방향키: 탭 줄 안에서 옮기면 바로 그 탭이 열리고 초점은 탭 줄에 남음 */
 function subTabKey(e){
@@ -72,7 +72,7 @@ function subTabKey(e){
   else if(e.key === 'Home') n = 0; else if(e.key === 'End') n = tabs.length - 1;
   if(n < 0) return;
   e.preventDefault(); const t = tabs[n];
-  if(t.dataset.stab) selectSetTab(t.dataset.stab, false); else if(t.dataset.ytab) selectDataTab(t.dataset.ytab, false); else if(t.dataset.atab) asgSelectTab(t.dataset.atab, false); else selectTx(t.dataset.xtab, false);
+  if(t.dataset.stab) selectSetTab(t.dataset.stab, false); else if(t.dataset.ytab) selectDataTab(t.dataset.ytab, false); else if(t.dataset.atab) asgSelectTab(t.dataset.atab, false); else if(t.dataset.ptab) selectPpTab(t.dataset.ptab, false); else selectTx(t.dataset.xtab, false);
   t.focus();
 }
 
@@ -158,8 +158,14 @@ function cfgChanged(){
 }
 document.addEventListener('change', e => {
   const t = e.target;
-  if(t.dataset && t.dataset.pp){ PP[t.dataset.pp] = t.type === 'checkbox' ? t.checked : t.value; ppSync(); }
+  if(t.dataset && t.dataset.pp){ ppSet(t); }
   else if(t.id === 'hlpScope'){ HLP.scope = t.value; ls.set('hlpScope', t.value); }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if(t.dataset && t.dataset.pp === 'addr') ppSet(t);
+  else if(t.id === 'ppFail'){ PP.fail = t.value; ppFailSync(); }
+  else if(t.id === 'hlpAddr'){ HLP.addr = t.value; ls.set('hlpAddr', t.value); paintHelper(); }
 });
 document.addEventListener('submit', async e => {
   const f = e.target;
@@ -210,7 +216,7 @@ function rekey(){
 const lastNote = (kind, id) => notesOf(kind, id).map(n => n.n + ' ' + fullTime(n.at) + ': ' + n.t.replace(/\s+/g, ' ')).join(' / ');
 function exportAgencies(){
   const cfg = cfgLabels();
-  const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '문자가능번호', '추가연락처', '추가연락처상태', '단체문자보낸날', '최근입력자', '최근입력시각', '메모']];
+  const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '문자보낼번호', '추가연락처', '추가연락처상태', '단체문자보낸날', '최근입력자', '최근입력시각', '메모']];
   Object.entries(S.agencies).sort((a, b) => String(a[1].dong || '').localeCompare(String(b[1].dong || ''), 'ko') || String(a[1].name).localeCompare(String(b[1].name), 'ko')).forEach(([id, a]) => {
     rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, smsNums(a).join(' / '), extraNums(a).join(' / '), (MOB_ST.find(o => o.k === mobStat(a)) || {}).n, a.smsAt || '', hasAct(a) ? a.act.n : '', hasAct(a) ? fullTime(a.act.at) : '', lastNote('a', id)]);
   });

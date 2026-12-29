@@ -1,15 +1,21 @@
 'use strict';
 /* ===================== 전화번호 · 추가 연락처 (부동산 상세의 "번호" 탭) =====================
    번호 종류·문자 가능 여부는 data.js(phoneKind·smsable). 추가 연락처는 mob/mobChk 칸에 저장(구조는 data.js 머리 주석).
-   문자 보내기는 휴대폰(010…)·인터넷전화(070) 번호가 있을 때만. */
+   문자 보내기는 휴대폰·070·02(지역번호) 번호가 있을 때. 02 는 인터넷전화일 때만 받는다고 알림. */
 const MOB_SRC = { naver:'네이버 도우미', paste:'붙여 넣기', manual:'직접 입력' };
-const NO_SMS_MSG = '문자를 보낼 수 있는 번호(010·070)가 없습니다. 일반전화(02)와 안심번호(0507)로는 문자가 가지 않습니다.';
+const NO_SMS_MSG = '문자를 보낼 수 있는 번호가 없습니다. 안심번호(0507)와 대표번호(15xx)는 전화만 됩니다.';
+const localNote = p => areaOf(p) + ' 번호, 인터넷전화일 때만 받음';
+const smsKindText = p => isLocal(p) ? '인터넷전화면 문자 받음' : smsable(p) ? '문자 가능' : '전화만';
 
 /* 조건 문자 보내기 단추 (문자 가능 번호가 있을 때만 켜짐) */
 function smsAct(a, cls, label, icoName){
   const m = smsNums(a);
-  if(m.length) return `<a class="${cls}" href="${esc(smsHref(m[0], condText()))}" aria-label="조건 문자 보내기 (${esc(m[0])})">${icoName ? ico(icoName, 26) : ''}<span>${label}</span></a>`;
-  return `<button type="button" class="${cls}" disabled>${icoName ? ico(icoName, 26) : ''}<span>${isSR() ? '문자 보낼 수 없음 (010·070 번호 없음)' : '문자 없음'}</span></button>`;
+  if(m.length){
+    const loc = isLocal(m[0]), say = '조건 문자 보내기' + (loc ? ', ' + localNote(m[0]) : '');
+    const text = !loc ? label : isSR() ? say : label + ' <small class="smsnote">(인터넷전화면 받음)</small>';
+    return `<a class="${cls}" href="${esc(smsHref(m[0], condText()))}" aria-label="${esc(say)} (${esc(m[0])})">${icoName ? ico(icoName, 26) : ''}<span>${text}</span></a>`;
+  }
+  return `<button type="button" class="${cls}" disabled>${icoName ? ico(icoName, 26) : ''}<span>${isSR() ? '문자 보낼 수 없음 (' + (allNums(a).length ? '안심·대표번호는 전화만' : '번호 없음') + ')' : '문자 없음'}</span></button>`;
 }
 /* 추가 연락처 번호별 출처 (예전 자료는 srcs 가 없어 mob.src) */
 function mobEntries(a){
@@ -49,9 +55,9 @@ function agPhoneHtml(a){
   const rows = list.map((c, i) => {
     const p = c.num, ok = smsable(p), label = `연락처 ${i + 1}`;
     const tel = `<a class="btn sm" href="${esc(telHref(p))}" aria-label="${label} ${esc(p)}로 전화">${ico('call', 20)}<span>전화</span></a>`;
-    const smsBtn = ok ? `<a class="btn sm" href="${esc(smsHref(p, condText()))}" aria-label="${label} ${esc(p)}로 조건 문자 보내기">${ico('sms', 20)}<span>문자</span></a>` : '';
+    const smsBtn = ok ? `<a class="btn sm" href="${esc(smsHref(p, condText()))}" aria-label="${label} ${esc(p)}로 조건 문자 보내기${isLocal(p) ? ' (인터넷전화면 받음)' : ''}">${ico('sms', 20)}<span>문자</span></a>` : '';
     const del = c.extra ? `<button type="button" class="btn sm ghost" data-act="mobDel" data-num="${esc(p)}" aria-label="${label} ${esc(p)} 번호 지우기">지우기</button>` : '';
-    return `<li class="item phrow"><div class="item-main plain"><span class="t1"><span class="phn">${label}</span> ${esc(p)}</span>${srComma}<span class="t3 pk${ok ? ' ok' : ''}">${esc(c.kind.n)} · ${ok ? '문자 가능' : '전화만'}${c.src ? ' · ' + esc(c.src) : ''}</span></div><span class="side row">${tel}${smsBtn}${del}</span></li>`;
+    return `<li class="item phrow"><div class="item-main plain"><span class="t1"><span class="phn">${label}</span> ${esc(p)}</span>${srComma}<span class="t3 pk${ok ? ' ok' : ''}">${esc(c.kind.n)} · ${smsKindText(p)}${c.src ? ' · ' + esc(c.src) : ''}</span></div><span class="side row">${tel}${smsBtn}${del}</span></li>`;
   }).join('');
   const none = st === 'none' ? `<button type="button" class="btn" data-act="mobNoneUndo">없음 표시 풀기</button>` : st === 'found' ? '' : `<button type="button" class="btn" data-act="mobNone">추가 연락처 없음(확인함)</button>`;
   return `<p class="mobst">${mobStatusLine(a)}</p>
@@ -109,7 +115,7 @@ function naverWrong(){
 }
 function mobManualModal(){
   if(!D || D.kind !== 'a') return; const id = D.id;
-  openModal(`<h2>연락처 직접 입력</h2><form class="stack"><div class="field"><label for="mmTa">전화번호 (여러 개면 한 줄에 하나씩, 지역번호까지)</label><textarea id="mmTa" rows="3" placeholder="010-1234-5678"></textarea></div><p class="muted small">010·070 번호만 문자를 보낼 수 있습니다.</p><p id="mmMsg" class="msg" role="alert" hidden></p>
+  openModal(`<h2>연락처 직접 입력</h2><form class="stack"><div class="field"><label for="mmTa">전화번호 (여러 개면 한 줄에 하나씩, 지역번호까지)</label><textarea id="mmTa" rows="3" placeholder="010-1234-5678"></textarea></div><p class="muted small">02 같은 일반전화는 인터넷전화일 때만 문자를 받습니다. 0507·15xx는 전화만 됩니다.</p><p id="mmMsg" class="msg" role="alert" hidden></p>
     <div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary" type="submit">저장</button></div></form>`,
     { focus:'#mmTa', fallback:'#dph-phone', onSubmit(e, box){
       const r = findPhones(box.querySelector('#mmTa').value), found = [...r.mobiles, ...r.others], msg = box.querySelector('#mmMsg');
@@ -132,7 +138,7 @@ function mobPasteModal(){
   const upd = () => {
     const r = findPhones(ta.value), all = [...r.mobiles, ...r.others], have = allNums(S.agencies[id] || {});
     if(!ta.value.trim()){ res.innerHTML = ''; sv.disabled = true; return; }
-    res.innerHTML = all.length ? `<fieldset class="fs tight"><legend>찾은 번호 (저장할 것을 고르세요)</legend>${all.map(n => { const dup = hasNum(have, n); return `<label class="chk"><input type="checkbox" value="${esc(n)}"${dup ? ' disabled' : ' checked'}><span>${esc(n)} <small class="muted">${esc(phoneKind(n).n)} · ${smsable(n) ? '문자 가능' : '전화만'}${dup ? ' · 이미 있음' : ''}</small></span></label>`; }).join('')}</fieldset>`
+    res.innerHTML = all.length ? `<fieldset class="fs tight"><legend>찾은 번호 (저장할 것을 고르세요)</legend>${all.map(n => { const dup = hasNum(have, n); return `<label class="chk"><input type="checkbox" value="${esc(n)}"${dup ? ' disabled' : ' checked'}><span>${esc(n)} <small class="muted">${esc(phoneKind(n).n)} · ${smsKindText(n)}${dup ? ' · 이미 있음' : ''}</small></span></label>`; }).join('')}</fieldset>`
       : '<p class="msg">전화번호를 찾지 못했습니다.</p>';
     sync();
   };

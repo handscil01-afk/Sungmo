@@ -17,5 +17,5 @@ const QS = new URLSearchParams(location.search);
 const DEMO = QS.has('demo');
 // 개발용: 내 PC(localhost)에서 ?emu=1 을 붙이면 Firebase 에뮬레이터에 연결
 const EMU = QS.has('emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-const APP_VER = '5';                          // 판 번호 (바꾸면 sw.js 캐시 이름도)
+const APP_VER = '7';                          // 판 번호 (바꾸면 sw.js 캐시 이름도)
 const APP_ADDR = 'handscil01-afk.github.io/Sungmo/office-hunt/';

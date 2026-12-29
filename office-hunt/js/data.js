@@ -6,7 +6,7 @@ const DEFAULT_COND = `사무실 임차 매물 문의
 - 지역: 동작구 내
 - 보증금: 5,000만 원
 - 월세: 최대한 낮은 곳
-- 면적: 10평 내외 (1명이 책상을 두고 근무할 수 있는 정도면 충분합니다.)
+- 면적: 상관없음
 - 건축물대장상 용도: 노유자시설 (필수 조건입니다.)
 
 [매물 범위]
@@ -60,7 +60,7 @@ function listingSummary(l){
 function basicHints(l){
   const out = [];
   if(l.deposit !== undefined && l.deposit !== null && l.deposit !== '') out.push({ ok:Number(l.deposit) <= 5000, t:Number(l.deposit) <= 5000 ? '보증금 5,000만 원 이내' : '보증금 5,000만 원 넘음' });
-  if(l.area !== undefined && l.area !== null && l.area !== ''){ const a = Number(l.area); out.push({ ok:a >= 8 && a <= 12, t:(a >= 8 && a <= 12) ? '면적 10평 내외' : '면적 10평 내외가 아님' }); }
+  if(l.area !== undefined && l.area !== null && l.area !== '') out.push({ ok:null, t:'면적 ' + Number(l.area) + '평' });   // 면적 조건은 상관없음: 판정 없이 참고만
   return out;
 }
 const dongFromAddr = a => { const m = /([가-힣]+[0-9]?동)(?![가-힣])/.exec(a || ''); return m && m[1] !== '동작구' ? m[1] : ''; };
@@ -69,7 +69,8 @@ const agKey = a => a.regno ? 'r:' + String(a.regno).replace(/\s/g, '') : 'n:' + 
 const seedId = a => 's' + hash36(agKey(a));
 /* ===================== 전화번호 종류 · 추가 연락처 =====================
    번호 종류: 휴대폰(010·011·016·017·018·019) / 일반(02·지역번호) / 인터넷(070) / 안심(050x) / 대표(15xx·16xx·18xx) / 없음.
-   문자는 휴대폰(010…)과 인터넷전화(070)로만 갑니다(smsable). 일반전화(02)·안심번호(050x)·대표번호는 전화만.
+   문자 단추·뿌리오 대상(smsable): 휴대폰(010…) → 인터넷전화(070) → 02·지역번호 일반전화 순.
+   일반전화는 실제로 인터넷전화인 곳만 문자를 받으므로 일단 보내 보고 실패한 번호를 되돌립니다. 안심번호(050x)·대표번호(15xx)는 전화만.
    부동산 자료의 "추가 연락처" 필드(이름은 예전 그대로 mob — 서버 규칙을 바꾸지 않으려고):
      mob = { nums:[모든 종류, 최대 8개], srcs:[번호별 출처], src:마지막 출처('naver'|'paste'|'manual'), at, n, url, place:{ name, addr, note } }
      mobChk = 'found'|'none'|'check' (+ mobAt·mobN·mobNote). 전화번호 칸(phones)에 있는 번호는 nums 에 다시 넣지 않음 */
@@ -86,7 +87,13 @@ function phoneKind(p){
   return { k:'other', n:'기타 번호' };
 }
 const isMobile = p => phoneKind(p).k === 'mobile';
-const smsable = p => ['mobile', 'internet'].includes(phoneKind(p).k);
+const SMS_RANK = { mobile:0, internet:1, local:2 };
+const smsable = p => phoneKind(p).k in SMS_RANK;
+const isLocal = p => phoneKind(p).k === 'local';
+const areaOf = p => { const d = digitsOf(p); return d.startsWith('02') ? '02' : d.slice(0, 3); };
+/* 주소에 들어간 글로 거르기: 공백 무시·부분 일치, 비우면 전체 */
+const squash = s => String(s || '').replace(/\s+/g, '').toLowerCase();
+const addrHas = (a, q) => { const k = squash(q); return !k || squash(a && a.addr).includes(k); };
 const MAX_EXTRA = 8;
 /* 숫자만 → 하이픈 모양 (010-1234-5678 · 02-815-6154 · 1588-1234) */
 function fmtPhone(p){
@@ -120,8 +127,11 @@ function allNums(a){
   ((a && a.mob && a.mob.nums) || []).forEach(p => add(p, fmtPhone(p)));
   return out;
 }
-/* 문자를 보낼 수 있는 번호(010·070). 휴대폰 먼저 */
-function smsNums(a){ return allNums(a).filter(smsable).sort((x, y) => isMobile(y) - isMobile(x)).map(fmtPhone); }
+/* 문자를 보내 볼 번호: 휴대폰 → 070 → 일반전화(opt.local === false 면 일반전화 빼기) */
+function smsNums(a, opt){
+  const local = !opt || opt.local !== false;
+  return allNums(a).filter(p => smsable(p) && (local || !isLocal(p))).sort((x, y) => SMS_RANK[phoneKind(x).k] - SMS_RANK[phoneKind(y).k]).map(fmtPhone);
+}
 /* 전화번호 칸에 없는 추가 연락처 */
 function extraNums(a){
   const have = new Set(((a && a.phones) || []).map(digitsOf));
@@ -134,8 +144,8 @@ function mobStat(a){
   return a && a.mobChk === 'none' ? 'none' : 'new';
 }
 const MOB_ST = [{ k:'new', n:'안 찾아봄' }, { k:'found', n:'있음' }, { k:'none', n:'없음(확인함)' }, { k:'check', n:'확인 필요' }];
-const PHONE_CLS = [{ k:'mobile', n:'문자 가능 번호 있음(010·070)' }, { k:'local', n:'전화만 되는 번호만' }, { k:'none', n:'번호 없음' }];
-function phoneCls(a){ if(smsNums(a).length) return 'mobile'; return allNums(a).length ? 'local' : 'none'; }
+const PHONE_CLS = [{ k:'mobile', n:'휴대폰·070 있음' }, { k:'local', n:'02 등 다른 번호만 있음' }, { k:'none', n:'번호 없음' }];
+function phoneCls(a){ if(smsNums(a, { local:false }).length) return 'mobile'; return allNums(a).length ? 'local' : 'none'; }
 const telHref = p => 'tel:' + String(p || '').replace(/[^0-9+*#]/g, '');
 function smsHref(p, body){
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

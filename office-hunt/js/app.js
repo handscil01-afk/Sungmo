@@ -48,7 +48,8 @@ const ACT = {
   assign(){ openAssign(); },
   mobManual(){ mobManualModal(); }, mobPaste(){ mobPasteModal(); }, mobNone(){ mobNone(); }, mobNoneUndo(){ mobNoneUndo(); },
   mobDel(el){ mobDelete(el.dataset.num); }, nvWrong(){ naverWrong(); },
-  ppDownload(){ ppDownload(); }, ppMark(){ ppMark(); },
+  ppCopy(){ ppCopy(); }, ppDownload(){ ppDownload(); }, ppMark(){ ppMark(); }, ppRevert(){ ppRevert(); },
+  bulkStatus(){ openBulkStatus(); },
   hlpSend5(){ helperSend(5); }, hlpSend50(){ helperSend(50); },
   agMore(){ agMore(); },
   reClear(){ if(D && S.agencies[D.id] && S.agencies[D.id].re){ $('#dRe').value = ''; saveAgency(D.id, { re:null }, '다시 연락 날짜 지움', undefined, '다시 연락 날짜 지움'); } },
@@ -76,6 +77,10 @@ document.addEventListener('click', e => {
   if(mapA && isMobileUA() && !e.ctrlKey && !e.metaKey){ e.preventDefault(); openMapApp(mapA); return; }
   const ul = e.target.closest('[data-asg-undo-log]');
   if(ul){ asgUndoAsk(ul.dataset.asgUndoLog); return; }
+  const bu = e.target.closest('[data-bulk-undo]');
+  if(bu){ bulkUndoAsk(bu.dataset.bulkUndo); return; }
+  const ptab = e.target.closest('[data-ptab]');
+  if(ptab){ selectPpTab(ptab.dataset.ptab, true); return; }
   const dtab = e.target.closest('[data-dtab]');
   if(dtab){ selectDTab(dtab.dataset.dtab, true); return; }
   const stab = e.target.closest('[data-stab]');

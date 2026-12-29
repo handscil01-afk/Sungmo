@@ -141,14 +141,15 @@ async function delNote(kind, id, nid){
 
 /* ===================== 여러 곳 한꺼번에 고치기 (배분·단체문자 표시) =====================
    60곳씩 나눠 update 하고 진행을 알림. 서버 규칙상 곳마다 by·n·at 도 내 것으로 함께 씀(그래서 "최근 고침"은 쓰지 않음).
-   fieldsOf(id, a) → 고칠 칸 묶음. 반환: 저장한 곳 수 */
-async function bulkAgencies(ids, fieldsOf, onProgress){
+   fieldsOf(id, a) → 고칠 칸 묶음, extraOf(id) → 같이 쓸 다른 경로(메모 등). 반환: 저장한 곳 수 */
+async function bulkAgencies(ids, fieldsOf, onProgress, extraOf){
   let done = 0;
   for(let i = 0; i < ids.length; i += 60){
     const up = {}, chunk = ids.slice(i, i + 60);
     chunk.forEach(id => {
       const f = clean({ ...fieldsOf(id, S.agencies[id] || {}), by:S.uid, n:S.name, at:DB.ts() });
       for(const k in f) up['agencies/' + id + '/' + k] = f[k];
+      if(extraOf) Object.assign(up, extraOf(id));
     });
     if(!(await write(up, false))) break;
     done += chunk.length;
