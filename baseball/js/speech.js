@@ -152,7 +152,7 @@ const REC = { pitch:['pitch'], strike:['strike'], ballc:['ball'], foul:['foul'],
   out:['out'], k:['strikeout'], change:['change'], batter:['atbat'], pchange:['pitcher'], sub:['batter'], start:['organ'],
   // 헛스윙은 타격 방법마다(강하게·보통·맞히기), 타격음은 잘 맞은 정도마다 다른 소리 (여럿이면 그때그때 하나)
   'whiff-p':['whiff-p', 'whiff-p2'], 'whiff-s':['whiff-n', 'whiff-n2'], 'whiff-c':['whiff-c', 'whiff-c2'],
-  bunt:['bat-b1', 'bat-b2'], batF:['bat-f1', 'bat-f2', 'bat-f3'], batW:['bat-w1', 'bat-w2', 'bat-w3'], bat:['bat-n1', 'bat-n2', 'bat-n3'], batG:['bat-g1', 'bat-g2', 'bat-g3'], batBig:['bat-h1', 'bat-h2', 'bat-h3'] };
+  bunt:['bat-b1', 'bat-b2'], batF:['bat-f1', 'bat-f2', 'bat-f3'], batW:['bat-w1', 'bat-w2', 'bat-w3'], bat:['bat-n1', 'bat-n2', 'bat-n3'], batG:['bat-g1', 'bat-g2', 'bat-g3'], batS:['bat-s1', 'bat-s2', 'bat-s3'], batBig:['bat-h1', 'bat-h2', 'bat-h3'] };
 /* 효과음 대응표: 사건마다 어떤 소리를 언제 내는지를 한곳에 적음 (시각은 공 하나의 시간표 timeline.js의 이름)
    release 공을 놓음 · contact 공이 포수 미트나 방망이에 닿음 · hit 안타가 정해짐(공이 떨어지거나 내야를 빠져나감) · result 모든 플레이가 끝남
  */
@@ -168,11 +168,13 @@ const RECBUF = {}, RECLOAD = {}, RECNOW = [];
 // 여럿이면 무작위로 고르되 바로 앞에 낸 것은 피함
 const REC_LAST = {};
 const recPick = ev => { const a = REC[ev], b = a.length > 1 ? a.filter(n => n !== REC_LAST[ev]) : a; return REC_LAST[ev] = b[Math.floor(Math.random() * b.length)]; };
-// 방망이에 맞은 정도: 빗맞음(batW) · 보통(bat) · 정통(batG). 아주 잘 맞음(batBig)·파울(batF)·번트는 엔진이 따로 알려 줌
+// 방망이에 맞은 정도: 빗맞음(batW) · 보통(bat) · 조금 센 정타(batG) · 센 정타(batS) · 가장 센 정타(batBig). batBig·파울(batF)·번트는 엔진이 따로 알려 줌
+// 파울도 세기(anim.fs)에 따라 스친 소리(batF)부터 정타 셋까지 나눠 씀
 const batKind = (k, A) => {
+  if(k === 'batF' && A && A.res === 'foul' && A.fs != null) return A.fs > 0.71 ? 'batBig' : A.fs > 0.57 ? 'batS' : A.fs > 0.42 ? 'batG' : 'batF';
   if(k !== 'bat' || !A || A.res !== 'inplay' || A.q == null) return k;
   const ty = A.bb && A.bb.type;
-  return ty === 'pu' ? 'batW' : A.q > (ty === 'ld' ? 0.45 : 0.58) ? 'batG' : A.q < 0.35 && ty !== 'ld' ? 'batW' : 'bat';
+  return ty === 'pu' ? 'batW' : A.q > 0.75 ? 'batBig' : A.q > (ty === 'ld' ? 0.58 : 0.66) ? 'batS' : A.q > (ty === 'ld' ? 0.45 : 0.56) ? 'batG' : A.q < 0.35 && ty !== 'ld' ? 'batW' : 'bat';
 };
 function recLoad(name){
   const c = audio(); if(!c || RECBUF[name] || RECLOAD[name]) return;
@@ -237,7 +239,7 @@ function playRec(c, uniq){
     const d = recPlay(c, nm, t + (main === 'out' ? 0.15 : 0), 0.85, main === 'hr' ? 10 : 4); t += Math.min(d || 1, 2.5);
   }
   // 방망이 소리를 따로 냈으면 결과 소리도 방망이 소리를 잘라 낸 것으로 (두 번 '딱' 하지 않게)
-  else if(main){ let nm = recPick(main); if(contact && REC_NB.has(nm)) nm += '-nb'; const d = recPlay(c, nm, t, 0.85, main === 'hr' ? 10 : 4); t += Math.min(d || 1, 2.5); }
+  else if(main){ let nm = recPick(main); if(contact && REC_NB.has(nm)) nm += '-nb'; const d = recPlay(c, nm, t, 0.85, main === 'hr' ? 10 : main === 'start' ? 6 : 4); t += Math.min(d || 1, 2.5); }
   if(change && !cast) recPlay(c, 'change', t, 0.7, 4);
   else if(!cast && !pitch && !main && !contact && uniq.includes('batter')) recPlay(c, 'atbat', t, 0.6, 3);
   return true;

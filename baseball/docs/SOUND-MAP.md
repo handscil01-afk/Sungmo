@@ -40,11 +40,12 @@
 
 | 맞은 정도 | 파일 |
 |---|---|
-| 파울 | `bat-f1`~`3` |
+| 살짝 스친 파울 | `bat-f1`~`3` (센 파울은 아래 정타 셋을 세기에 맞춰 씀) |
 | 빗맞음 | `bat-w1`~`3` |
 | 보통 | `bat-n1`~`3` |
-| 정통 | `bat-g1`~`3` |
-| 아주 잘 맞음 (홈런이 나올 만한 타구) | `bat-h1`~`3` |
+| 조금 센 정타 | `bat-g1`~`3` (255판 소리) |
+| 센 정타 | `bat-s1`~`3` (256판 소리) |
+| 가장 센 정타 (홈런이 나올 만한 타구) | `bat-h1`~`3` (원래 정타 소리를 재서 다시 만든 것) |
 | 번트 | `bat-b1` `bat-b2` |
 
 - 어느 것을 낼지는 `js/speech.js`의 `REC`(대응표)와 `batKind`(맞은 정도 나누기)가 정합니다.
@@ -67,7 +68,7 @@ ffmpeg -i 받은파일.wav -ac 2 -ar 44100 -af "loudnorm=I=-19:TP=-2" -b:a 128k 
 
 ## 지금 있는 소리는 어디서 왔나
 
-- `ch-*`, `st-*`, `groan`, `clap`, `mitt*`, `glove*`, `scoop*`는 `tools/cheer_make.py`가, `bat-*`, `pitch`, `whiff-*`, `amb*`, `swell*`, `roar`, `cheer1`, `cheer2`, `atbat`, `organ`은 `tools/sfx_make.py`가 만듭니다. 정통과 아주 잘 맞은 소리(`bat-g*`, `bat-h*`)는 사용자가 좋다고 한 예전 정타 소리의 떨림(높이와 길이)을 재어 새로 만든 것이고, 헛스윙은 바람을 가르는 휘익, 오르간은 원래 것처럼 느긋하고 묵직한 화음입니다. 실제 구단 응원가나 방송 소리는 쓰지 않았습니다.
+- `ch-*`, `st-*`, `groan`, `clap`, `mitt*`, `glove*`, `scoop*`는 `tools/cheer_make.py`가, `bat-*`, `pitch`, `whiff-*`, `amb*`, `swell*`, `roar`, `cheer1`, `cheer2`, `atbat`, `organ`은 `tools/sfx_make.py`가 만듭니다. 가장 센 정타(`bat-h*`)와 보통·강한 헛스윙(`whiff-n*`, `whiff-p*`)은 사용자가 고른 원래 소리인데, 원래 파일의 출처를 알 수 없어 재어 둔 표(`tools/src-sfx/old-measure.json`)로 새로 만들었습니다. 오르간은 긴박한 단조 가락(약 5초)입니다. 실제 구단 응원가나 방송 소리는 쓰지 않았습니다.
 - 경기장 소리와 함성은 앱에 원래 있던 관중 녹음(`tools/src-sfx/`)을 낱말보다 짧은 조각으로 부수어 겹친 것입니다. 조각의 절반은 거꾸로 이어 말이 남지 않습니다.
 - `strike`, `ball`, `foul`, `out`, `strikeout`, `change`, `hit`, `double`, `triple`, `homer`, `batter`, `pitcher`는 예전 녹음 그대로입니다. 중계를 껐을 때 판정과 결과를 소리로 알려 줍니다.
 - 저장소가 공개라서, 새로 넣는 소리는 직접 만들었거나 이용 조건이 분명한 것만 넣습니다.

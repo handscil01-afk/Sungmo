@@ -46,5 +46,28 @@ for(let seed = 1; seed <= 40; seed++){
   ok(G.over, `대타를 낸 경기가 끝나지 않음 (${seed})`); ok(subs > 0, '대타를 한 번도 내지 못함');
   G.log.forEach(l => { if(/undefined|NaN|null/.test(l.s)) errs.push('문장 이상: ' + l.s); });
 }
+
+// 4. 방망이 소리: 세기가 커질수록 차례대로 센 소리로 바뀌고, 파울에도 정타 셋이 모두 쓰임. 대응표의 파일이 모두 있고 오프라인 목록에도 있음
+{
+  const sp = fs.readFileSync(path.join(__dirname, '..', 'js', 'speech.js'), 'utf8'), swt = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
+  vm.runInThisContext(sp.match(/const REC = \{[\s\S]*?\};/)[0].replace('const REC', 'globalThis.REC') + sp.match(/const batKind = [\s\S]*?\n\};/)[0].replace('const batKind', 'globalThis.batKind'));
+  Object.values(REC).flat().forEach(n => { ok(fs.existsSync(path.join(__dirname, '..', 'sfx', n + '.mp3')), '소리 파일 없음: ' + n); ok(swt.includes(`'${n}'`), '오프라인 목록에 없음: ' + n); });
+  const ORD = ['batF', 'batW', 'bat', 'batG', 'batS', 'batBig'], up = f => { let p = -1; for(let q = 0; q <= 1; q += 0.01){ const i = ORD.indexOf(f(q)); if(i < p) return false; p = i; } return true; };
+  ok(up(q => batKind('batF', { res:'foul', fs:q })), '파울 소리가 세기 차례와 다름');
+  ['gb', 'fb', 'ld'].forEach(type => ok(up(q => batKind(q > 0.75 ? 'batBig' : 'bat', { res:'inplay', q, bb:{ type } })), '타구 소리가 세기 차례와 다름: ' + type));
+  const fo = {}, ip = {}; let nf = 0, ni = 0;
+  for(let seed = 1; seed <= 30; seed++) for(const mode of ['detail', 'simple']){
+    const G = newGame({ mode, innings:9, teams:[TEAMS[seed % TEAMS.length].key, TEAMS[(seed + 3) % TEAMS.length].key], ctrl:['cpu', 'cpu'], easy:1, seed }); flush(G); let g = 0;
+    while(!G.over && g++ < 6000){
+      if(G.review){ resolveReview(G, false); continue; } if(G.pendingThrow && typeof resolveThrow === 'function'){ resolveThrow(G); continue; }
+      const r = playStep(G, aiDefChoice(G), aiOffChoice(G)), A = G.anim, fx = (r && r.fx) || [];
+      if(A && A.res === 'foul' && A.fs != null){ const k = batKind('batF', A); fo[k] = (fo[k] || 0) + 1; nf++; A.fs = null; }
+      if(A && A.res === 'inplay' && A.q != null){ const k = batKind(A.q > 0.75 ? 'batBig' : 'bat', A); ip[k] = (ip[k] || 0) + 1; ni++; A.q = null; }
+    }
+  }
+  const pc = (o, n) => ORD.filter(k => o[k]).map(k => `${k} ${Math.round(100 * o[k] / n)}%`).join(' · ');
+  console.log(`  파울 ${nf}개: ${pc(fo, nf)}`); console.log(`  안으로 친 공 ${ni}개: ${pc(ip, ni)}`);
+  ['batF', 'batG', 'batS', 'batBig'].forEach(k => ok(fo[k] > nf * 0.03, '파울에 거의 쓰이지 않는 소리: ' + k)); ['batG', 'batS', 'batBig'].forEach(k => ok(ip[k] > ni * 0.03, '타구에 거의 쓰이지 않는 소리: ' + k));
+}
 if(errs.length){ console.log([...new Set(errs)].slice(0, 20).join('\n')); process.exit(1); }
 console.log('타격 방향·높이와 대타 시험 통과');

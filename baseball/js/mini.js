@@ -87,7 +87,7 @@ function mgFx(k){
   if(!SET.snd) return;
   const c = audio(); if(!c) return;
   const t = c.currentTime + 0.01, rec = SET.sndKind !== 'synth';
-  const contact = k === 'hr' ? 'batBig' : k === 'whiff' ? 'whiff-s' : ['b3', 'b2', 'hit', 'foul'].includes(k) ? 'bat' : null;
+  const contact = { hr:'batBig', b3:'batS', b2:'batS', hit:'batG', foul:'batF', whiff:'whiff-s' }[k] || null;
   try{
     if(contact && !(rec && recPlay(c, recPick(contact), 0, 1, 0, SFX.hit))) SOUNDS[contact === 'whiff-s' ? 'whiff' : 'bat'](c, t);
     const after = { hr:'hr', b3:'xbh', b2:'xbh', hit:'hit', foul:'foul', safe:'safe', out:'out', perfect:'safe', bunt:'bunt', pop:'out' }[k];

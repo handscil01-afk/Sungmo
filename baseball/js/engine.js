@@ -18,6 +18,8 @@ function gauss(G){ let u = 0; while(!u) u = rnd(G); return Math.sqrt(-2 * Math.l
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 능력치가 아주 높거나 낮을 때 효과를 조금 누그러뜨림 (50에서 멀수록 k배): 한 시즌 내내 뛰는 리그에서 기록이 터무니없이 튀지 않게
 const soft = (v, k) => 50 + (v - 50) * k;
+// 파울 타구의 세기 0~1 (소리 고르는 데만 씀). 경기 주사위를 건드리지 않게 이미 나온 값으로 정함. 세게 휘두르고 가운데 공일수록 셈
+const foulPow = (a, b, sw, cen) => { const h = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return Math.round(clamp((h - Math.floor(h)) * 0.55 + 0.035 * sw + 0.18 * cen, 0, 1) * 100) / 100; };
 // 정밀 계산(능력치·바람·컨디션)을 쓰는 모드: 정밀 모드와 감독 모드
 const detailed = G => G.mode !== 'simple';
 // [[값, 무게], ...] 중에서 하나
@@ -984,7 +986,7 @@ function playPitch(G, Psel, Bsel){
   // 맞힘: 파울인지 안으로 들어갔는지
   const pFair = clamp(0.46 + (bq - pq) / 300 + (inZone ? 0.10 * cen : -0.12) - (G.strikes === 2 ? SP.c2 : 0), 0.25, 0.75);
   if(rnd(G) >= pFair){
-    fx(G, 'batF', 'foul'); G.anim.res = 'foul';
+    fx(G, 'batF', 'foul'); G.anim.res = 'foul'; G.anim.fs = foulPow(x, y, sw, cen);
     // 파울 플라이: 떨어질 곳과 시간을 계산해 야수가 닿으면 아웃 (playsim.js foulFly)
     let ff = null;
     if(rnd(G) < FOUL_FLY_P * Math.sqrt(parkOf(G).foul || 1)){
@@ -1502,7 +1504,7 @@ function playSimplePitch(G, D, O){
   emit(G, `판정 스윙: 1~${wh} 헛스윙, ${wh + 1}~${wh + fo} 파울, ${wh + fo + 1}~100 인플레이, 주사위 ${d2}.`, 'd');
   if(d2 <= wh){ fx(G, 'whiff-' + kk[0]); G.anim.res = 'whiff'; return strike(pickSay(G, SAY.whiff[kk])); }
   if(d2 <= wh + fo){
-    fx(G, 'batF', 'foul'); G.anim.res = 'foul';
+    fx(G, 'batF', 'foul'); G.anim.res = 'foul'; G.anim.fs = foulPow(d2, wh, { power:8, contact:3 }[O] || 5, inZone ? 0.5 : 0);
     if(G.strikes < 2) G.strikes++;
     emit(G, describeLine({ w:'cnt2', head, say: pickSay(G, SAY.foul[kk]), cnt: countText(G), tail }), 'p'); return flush(G);
   }
@@ -1516,6 +1518,7 @@ function playSimplePitch(G, D, O){
   const tot = Object.values(w).reduce((a, b) => a + b, 0), d3 = rint(G, 1, 100);
   let acc = 0, k = 'GO';
   for(const key of Object.keys(w)){ acc += w[key] / tot * 100; if(d3 <= Math.round(acc)){ k = key; break; } }
+  G.anim.q = clamp(({ HR:0.9, S3:0.72, S2:0.69, S1:0.58, GO:0.42, FO:0.42 }[k] || 0.5) + (d2 % 11 - 5) / 50, 0, 1);   // 간단 모드의 맞은 정도 (방망이 소리 고르는 데 씀)
   emit(G, `판정 타구: 주사위 ${d3}, ${SIMPLE_NAME[k]}.`, 'd');
   simpleOutcome(G, k, `${head} ${pickSay(G, SAY.hit[kk][['HR', 'S2', 'S3', 'S1'].includes(k) ? 'good' : 'bad'])}`);
   if(!G.review) endPA(G);
