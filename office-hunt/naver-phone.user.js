@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         사무실 찾기 – 네이버 번호 찾기 도우미
 // @namespace    https://handscil01-afk.github.io/Sungmo/
-// @version      1.2.1
+// @version      1.2.2
 // @description  사무실 찾기 앱의 "추가 연락처 안 찾아본 곳"을 네이버 지도에서 한 곳씩 천천히 찾아, 맞는 가게인지 확인하고 홈·정보 화면의 전화번호를 모두 앱에 넣어 줍니다
 // @match        https://handscil01-afk.github.io/Sungmo/office-hunt/*
 // @match        http://localhost:8080/office-hunt/*
@@ -14,6 +14,7 @@
 // @grant        GM_openInTab
 // @grant        GM_notification
 // @grant        GM_setClipboard
+// @grant        unsafeWindow
 // @run-at       document-idle
 // @updateURL    https://handscil01-afk.github.io/Sungmo/office-hunt/naver-phone.user.js
 // @downloadURL  https://handscil01-afk.github.io/Sungmo/office-hunt/naver-phone.user.js
@@ -61,7 +62,7 @@
 
   /* ===================== 설정 (고칠 곳은 여기) ===================== */
   const CFG = {
-    version:'1.2.1',
+    version:'1.2.2',
     hosts:{
       app:/^(handscil01-afk\.github\.io|localhost:8080)$/,
       top:/^map\.naver\.com$/,
@@ -93,8 +94,9 @@
       skipNums:['15883820'],                               // 네이버 고객센터처럼 가게 번호가 아닌 것
       maxNums:8,
       minText:60,                                          // 이보다 짧으면 정보를 못 읽은 것으로 봄
-      expandRe:/^(더보기|펼쳐보기|펼치기)$/,
-      expand:true,                                         // 접힌 소개 글 펼치기(단추·링크 없는 요소만, 최대 3번)
+      expandRe:/^(펼쳐보기|펼치기|내용\s*더보기|더보기)$/,
+      expand:true,                                         // 정보 탭에서만 접힌 소개 글 펼치기(최대 5번). 홈 탭의 '더보기'는 사진·리뷰 탭으로 넘어가므로 누르지 않음
+      expandAvoidRe:/사진|리뷰|블로그|소식|메뉴|쿠폰|방문자|이미지|동영상|지도/,   // 이런 글이 단추나 그 영역에 있으면 다른 탭으로 가는 단추로 보고 안 누름
     },
     blockRe:/자동\s*입력\s*방지|보안\s*문자|비정상적인\s*접근|비정상\s*접근|captcha|로봇이\s*아님|일시적으로\s*(이용|접근)|접속이\s*제한/i,   // 보안문자·접속 제한 화면의 글
     loginRe:/로그인이?\s*필요|로그인\s*후\s*(이용|확인)/,                   // 로그인 요구 (지도 화면 안의 평소 문구와 섞이지 않게 iframe 글·거의 빈 화면에서만 봄)
@@ -294,15 +296,53 @@
         heads.push(...leafTexts(body, 8));
       }
     }catch(e){}
-    return { href:location.href, path:location.pathname, title:document.title || '', text:text.slice(0, 30000), links:links.slice(0, 30), heads:heads.slice(0, 12), kind:pm ? 'info' : 'list', id:pm ? pm[1] : '' };
+    const ap = pm ? apolloText(pm[1]) : '';
+    return { href:location.href, path:location.pathname, title:document.title || '', text:text.slice(0, 30000), apollo:ap, links:links.slice(0, 30), heads:heads.slice(0, 12), kind:pm ? 'info' : 'list', id:pm ? pm[1] : '' };
   }
   let expandedN = 0;
   function tryExpand(){
-    if(!CFG.info.expand || expandedN >= 3) return;
+    if(!CFG.info.expand || expandedN >= 5) return;
+    if(!/\/information(\/|$)/.test(location.pathname)) return;      // 정보 탭에서만
     try{
-      const els = Array.from(document.querySelectorAll('button, [role=button], a:not([href]), a[href="#"], span[role=button]'));
-      for(const el of els){ if(expandedN >= 3) break; if(CFG.info.expandRe.test((el.textContent || '').trim()) && !el.dataset.ohx){ el.dataset.ohx = '1'; el.click(); expandedN++; } }
+      const els = Array.from(document.querySelectorAll('[aria-expanded="false"], button, [role=button], a:not([href]), a[href="#"], a[href$="#"], span[role=button]'));
+      for(const el of els){
+        if(expandedN >= 5) break;
+        if(el.dataset.ohx) continue;
+        const t = String(el.textContent || '').replace(/\s+/g, ' ').trim(), aria = el.getAttribute('aria-label') || '';
+        const href = el.getAttribute('href') || '';
+        if(href && href !== '#' && !/#$/.test(href)) continue;                       // 다른 화면으로 가는 링크
+        const area = String(el.getAttribute('data-nlog-area') || '') + ' ' + aria;
+        if(CFG.info.expandAvoidRe.test(t + ' ' + area)) continue;
+        const isExp = el.getAttribute('aria-expanded') === 'false' && t.length <= 20 && !/주소|영업|시간|길찾기|공유|저장/.test(t);
+        if(!(CFG.info.expandRe.test(t) || /펼쳐보기|펼치기/.test(aria) || isExp)) continue;
+        el.dataset.ohx = '1'; el.click(); expandedN++;
+      }
     }catch(e){}
+  }
+  /* 페이지 안 자료(__APOLLO_STATE__)에서 이 장소의 전화·소개 글: 접힌 글을 못 펼쳐도 번호를 읽게 */
+  function apolloText(id){
+    if(!id) return '';
+    try{
+      let st = null;
+      try{ st = (typeof unsafeWindow !== 'undefined' ? unsafeWindow : window).__APOLLO_STATE__; }catch(e){}
+      if(!st){
+        for(const sc of document.querySelectorAll('script:not([src])')){
+          const t = sc.textContent || ''; const i = t.indexOf('__APOLLO_STATE__'); if(i < 0) continue;
+          const j = t.indexOf('{', i); if(j < 0) continue;
+          let depth = 0, k = j, inStr = false, esc = false;
+          for(; k < t.length; k++){ const c = t[k]; if(inStr){ if(esc) esc = false; else if(c === '\\') esc = true; else if(c === '"') inStr = false; continue; } if(c === '"') inStr = true; else if(c === '{') depth++; else if(c === '}'){ depth--; if(!depth) break; } }
+          try{ st = JSON.parse(t.slice(j, k + 1)); }catch(e){} if(st) break;
+        }
+      }
+      if(!st || typeof st !== 'object') return '';
+      const out = [];
+      Object.keys(st).forEach(key => {
+        if(!key.includes(String(id))) return;                         // 이 장소 것만 (추천 장소 제외)
+        const o = st[key]; if(!o || typeof o !== 'object') return;
+        ['phone', 'virtualPhone', 'tel', 'description', 'desc', 'introduction'].forEach(f => { if(typeof o[f] === 'string' && o[f]) out.push(o[f]); });
+      });
+      return out.join('\n').slice(0, 5000);
+    }catch(e){ return ''; }
   }
   function postToTop(snap, final){
     if(!inFrame) return;
@@ -469,7 +509,7 @@
       const body = cutInfo(full), placeAddr = roadLine(body), chk = addrCheck(cur.addr, placeAddr);
       if(chk === 'diff'){ finishItem({ chk:'check', note:'주소 다름(네이버: ' + placeAddr + ')', placeName, placeAddr, placeUrl }); return; }
       const note = chk === 'numdiff' ? '번지 다름' : chk === 'unknown' ? '주소 확인 못 함' : '';
-      const nums = allPhones(body), gap = CFG.timing.gapMinMs + Math.random() * (CFG.timing.gapMaxMs - CFG.timing.gapMinMs);
+      const nums = mergeNums([...allPhones(body), ...allPhones(String(rep.apollo || ''))]), gap = CFG.timing.gapMinMs + Math.random() * (CFG.timing.gapMaxMs - CFG.timing.gapMinMs);
       log('홈 확인: ' + placeName + ' / ' + (placeAddr || '주소 못 찾음') + (note ? ' (' + note + ')' : '') + ', 번호 ' + nums.length + '개');
       setRun(r => ({ ...r, cur:{ ...r.cur, step:'gap', go:NOW() + gap, t0:NOW(), home:{ nums, placeName, placeAddr, note } } }));
       reports = []; return;
@@ -482,7 +522,7 @@
     const elapsed = NOW() - cur.t0, placeUrl = CFG.urls.home(cur.placeId), h = cur.home, rep = placeReport(cur.placeId, 'information');
     const ready = rep && rep.final && (rep.onTab || elapsed > CFG.timing.tabWaitMs) && String(rep.text || '').length >= CFG.info.minText;
     if(!ready && elapsed <= CFG.timing.infoWaitMs) return;
-    const nums = mergeNums([...h.nums, ...(ready ? allPhones(cutInfo(String(rep.text || ''))) : [])]);
+    const nums = mergeNums([...h.nums, ...(ready ? allPhones(cutInfo(String(rep.text || ''))) : []), ...(rep ? allPhones(String(rep.apollo || '')) : [])]);
     const note = [h.note, ready ? '' : '정보 탭을 못 읽음'].filter(Boolean).join(' · ');
     const res = { placeName:h.placeName, placeAddr:h.placeAddr, placeUrl };
     if(nums.length) finishItem({ ...res, chk:'found', nums, note });
@@ -546,7 +586,7 @@
     const pid = snap.id || (pm ? pm[1] : ''), old = gv('manualAcc', {});
     // 같은 가게에서 홈·정보 탭을 차례로 누르면 번호를 모아 둠
     const acc = old.id === pid && pid && NOW() - old.at < 10 * 60 * 1000 ? old : { id:pid, nums:[], name:'', addr:'' };
-    acc.nums = mergeNums([...acc.nums, ...allPhones(body)]); acc.name = acc.name || (snap.heads || [])[0] || names[0] || ''; acc.addr = acc.addr || roadLine(body); acc.at = NOW();
+    acc.nums = mergeNums([...acc.nums, ...allPhones(body), ...allPhones(String(snap.apollo || ''))]); acc.name = acc.name || (snap.heads || [])[0] || names[0] || ''; acc.addr = acc.addr || roadLine(body); acc.at = NOW();
     sv('manualAcc', acc);
     const q = queue().map(it => ({ it, s:(names.some(l => nameMatch(it.name, l)) ? 10 : 0) + addrScore(it.addr, full) })).sort((a, b2) => b2.s - a.s).slice(0, 8);
     out.innerHTML = '';
