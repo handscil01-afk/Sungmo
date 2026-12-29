@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         사무실 찾기 – 네이버 번호 찾기 도우미
 // @namespace    https://handscil01-afk.github.io/Sungmo/
-// @version      1.0.0
+// @version      1.1.0
 // @description  사무실 찾기 앱의 "휴대폰 번호 안 찾아본 곳"을 네이버 지도에서 한 곳씩 천천히 찾아 소개 글의 휴대폰 번호를 앱에 넣어 줍니다
 // @match        https://handscil01-afk.github.io/Sungmo/office-hunt/*
 // @match        http://localhost:8080/office-hunt/*
@@ -29,7 +29,8 @@
  *       앱 탭이 닫혀 있으면 결과는 저장소에 남아 있다가 앱을 다시 열 때 반영됨.
  *
  *  2) 네이버 지도 맨 위 창 (map.naver.com, window === top)  → "조종" 역할 + 작은 패널
- *     한 곳마다: ① https://map.naver.com/p/search/<상호 + 도로명주소> 로 이동
+ *     한 곳마다: ① https://map.naver.com/p/search/<검색어> 로 이동. 검색어는 짧은 것부터 차례로 시도:
+ *        '상호 동이름' → '짧은 상호(공인중개사사무소 등 꼬리 뗌) 동이름' → '동작구 상호' (주소 전체를 넣으면 네이버가 못 찾음)
  *               ② 검색 결과(iframe)에서 상호가 맞는 첫 결과의 장소 번호(place id)를 고름
  *               ③ https://map.naver.com/p/entry/place/<id>?placePath=/information 으로 이동
  *               ④ 정보 iframe 의 글을 읽어 휴대폰 번호(010 등)를 정규식으로 찾음
@@ -58,7 +59,7 @@
 
   /* ===================== 설정 (고칠 곳은 여기) ===================== */
   const CFG = {
-    version:'1.0.0',
+    version:'1.1.0',
     hosts:{
       app:/^(handscil01-afk\.github\.io|localhost:8080)$/,
       top:/^map\.naver\.com$/,
@@ -74,7 +75,7 @@
     list:{
       linkSel:'a[href*="/place/"]',                        // 검색 결과 목록의 장소 링크
       itemSel:'li, [role=listitem], [class*=item]',        // 링크를 감싸는 한 항목(가장 가까운 것) — 글(상호·주소)을 읽는 범위
-      emptyRe:/검색\s*결과가\s*없|결과가\s*없습니다|일치하는\s*(장소|결과)가\s*없/,
+      emptyRe:/검색\s*결과가\s*없|결과가\s*없습니다|일치하는\s*(장소|결과)가\s*없|조건에\s*맞는\s*(업체|장소)가\s*없/,
     },
     info:{
       cutMarkers:['이 장소와 비슷한', '비슷한 장소', '주변 추천', '추천 장소', '관련 장소', '함께 많이 찾는', '이런 곳은 어때요'],
@@ -296,14 +297,37 @@
     const r2 = getRun(); if(blank && r2.blank >= CFG.limits.blankStop) stopRun('빈 화면이 ' + CFG.limits.blankStop + '번 연속이라 멈춤 (네이버 화면이 안 열리거나 구조가 바뀐 것 같아요)', true);
     reports = [];
   }
+  /* 검색어 후보: 주소 전체를 붙이면 네이버 지도가 결과를 못 찾으므로 상호 + 동이름처럼 짧게. 못 찾으면 다음 후보로 */
+  function queriesFor(it){
+    const name = String(it.name || '').replace(/\s+/g, ' ').trim();
+    const short = name.replace(/\([^)]*\)|（[^）]*）|\[[^\]]*\]/g, ' ').replace(/㈜|주식회사/g, ' ').replace(CFG.tails, ' ').replace(/\s+/g, ' ').trim();
+    const dong = String(it.dong || '').trim();
+    const out = [];
+    const add = q => { q = q.replace(/\s+/g, ' ').trim(); if(q && !out.includes(q)) out.push(q); };
+    add(name + ' ' + dong);
+    if(short.length >= 2) add(short + ' ' + dong);
+    add('동작구 ' + name);
+    return out;
+  }
+  /* 지금 검색어로 못 찾았을 때: 남은 검색어가 있으면 몇 초 쉬고 다음 검색어로, 없으면 '확인 필요'로 끝냄 */
+  function retryOrFinish(cur, res){
+    const qs = queriesFor(cur), qi = (cur.qi || 0) + 1;
+    if(qi < qs.length){
+      log('못 찾음(' + res.note + ') → 다른 검색어: ' + qs[qi]);
+      setRun(r => ({ ...r, cur:{ ...r.cur, qi, step:'wait', t0:NOW() } }));
+      setTimeout(() => { const r = getRun(); if(!r.cur || r.cur.id !== cur.id || !r.on || r.paused) return; setRun(x => ({ ...x, cur:{ ...x.cur, step:'search', t0:NOW(), nav:true } })); reports = []; location.href = CFG.urls.search(qs[qi]); }, 3000 + Math.random() * 3000);
+      return;
+    }
+    finishItem({ ...res, note:res.note + ' · 검색어 ' + qs.length + '개 모두 시도' });
+  }
   function startNext(run){
     const st = settings();
     if((run.done || 0) >= run.maxRun){ stopRun('이번 실행 최대 ' + run.maxRun + '곳을 마쳤습니다'); return; }
     if(daily().n >= CFG.limits.dayMax){ stopRun('오늘 최대 ' + CFG.limits.dayMax + '곳에 도달했습니다. 내일 이어서 하세요'); return; }
     const q = queue(); if(!q.length){ stopRun('대기열을 모두 마쳤습니다'); return; }
-    const it = q[0], query = (it.name + ' ' + it.addr).trim();
-    setRun(r => ({ ...r, cur:{ id:it.id, name:it.name, addr:it.addr, dong:it.dong, step:'search', t0:NOW(), nav:true } }));
-    log('시작: ' + it.name + ' / ' + it.addr + ' → 검색');
+    const it = q[0], query = queriesFor(it)[0];
+    setRun(r => ({ ...r, cur:{ id:it.id, name:it.name, addr:it.addr, dong:it.dong, qi:0, step:'search', t0:NOW(), nav:true } }));
+    log('시작: ' + it.name + ' / ' + it.addr + ' → 검색: ' + query);
     reports = []; location.href = CFG.urls.search(query);
   }
   const isBlank = () => !reports.some(r => String(r.text || '').trim().length > 0);        // 글이 하나도 안 읽힌 화면
@@ -327,15 +351,16 @@
       setRun(r => ({ ...r, cur:{ ...r.cur, step:'info', placeId:hit.id, t0:NOW(), nav:true } }));
       reports = []; location.href = CFG.urls.entry(hit.id); return;
     }
-    if(listRep && CFG.list.emptyRe.test(listRep.text || '') && !cands.length){ finishItem({ chk:'check', note:'검색 결과 없음' }); return; }
+    if(!cands.length && reports.some(r => CFG.list.emptyRe.test(r.text || ''))){ retryOrFinish(cur, { chk:'check', note:'검색 결과 없음' }); return; }
     const anyFinal = reports.some(r => r.final);
     if(anyFinal && elapsed > 4000 && (listRep || reports.some(r => r.kind === 'info'))){
       const first = cands[0] ? nameLines(cands[0].text)[0] : '';
-      finishItem({ chk:'check', note:cands.length ? '상호가 맞는 결과 없음(첫 결과: ' + first + ')' : '검색 결과를 읽지 못함' }); return;
+      retryOrFinish(cur, { chk:'check', note:cands.length ? '상호가 맞는 결과 없음(첫 결과: ' + first + ')' : '검색 결과를 읽지 못함' }); return;
     }
     if(elapsed > CFG.timing.searchWaitMs){
       const blank = isBlank();
-      finishItem({ chk:'check', note:blank ? '빈 화면(검색 결과가 안 열림)' : '검색 결과를 읽지 못함(시간 초과)' }, blank);
+      if(blank) finishItem({ chk:'check', note:'빈 화면(검색 결과가 안 열림)' }, true);
+      else retryOrFinish(cur, { chk:'check', note:'검색 결과를 읽지 못함(시간 초과)' });
     }
   }
   function stepInfo(run, cur){
@@ -361,6 +386,7 @@
     if(!run.on || run.paused){ render(); return; }
     if(!inHours()){ stopRun('허용 시간대(' + settings().hourFrom + ':00~' + settings().hourTo + ':00)를 벗어나 멈춤'); return; }
     if(!run.cur){ if(NOW() >= (run.nextAt || 0)) startNext(run); render(); return; }
+    if(run.cur.step === 'wait' && NOW() - run.cur.t0 > 8000){ const qs = queriesFor(run.cur), q2 = qs[Math.min(run.cur.qi || 0, qs.length - 1)]; setRun(x => ({ ...x, cur:{ ...x.cur, step:'search', t0:NOW(), nav:true } })); reports = []; location.href = CFG.urls.search(q2); return; }
     if(run.cur.step === 'search') stepSearch(run, run.cur); else if(run.cur.step === 'info') stepInfo(run, run.cur);
     render();
   }
