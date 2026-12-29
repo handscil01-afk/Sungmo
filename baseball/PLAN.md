@@ -112,6 +112,7 @@
 - 9-20 (완료, 2026-12) 시즌별 카드 1,593장·레전드 카드 204장·연도별 기록·같은 선수 한 명 규칙(kbo-history·kbo-legend·club-years), 만남 장면 121개(career-saga-extra)
 - 9-21 (완료, 2026-12) 응원과 관중 반응: js/cheer.js(crowdPlan·catchPlan·cheerKey: 내 팀 기준 환호와 탄식, 베이스를 지날 때마다 커지는 함성, 번트 안타·도루 환호, 공 잡는 소리, 경기 내내 북과 응원단), 설정 소리 탭 「응원 소리」(`SET.cheer`, 화면 보며 하기 처음 값 보통·소리와 글로 하기 끔), 소리는 tools/cheer_make.py로 만듦(대응표 docs/SOUND-MAP.md), 그동안 주석에 먹혀 안 나던 배경 관중 소리 고침. 시험 tests/cheer.js. 되돌릴 자리: 커밋 ce528b0(시작 전)
 - 9-22 (완료, 2026-12) 정밀 모드 타격 방향과 높이, 대타: 1 당겨치기·2 밀어치기를 고른 뒤 lineScreen에서 1 윗줄·2 가운데 줄·3 아랫줄(4 스윙 세기), 3 그냥 치기는 freeScreen(치기·강하게·맞히기). 선택에 d·ln이 실리고 engine.js lineFit이 공 높이와 견줘 정확도·정타를 보정(LINE_W), ai.js aiPitch는 상대가 같은 줄만 노리면 그 줄을 덜 던짐(T.lnHist). `SET.picks.line`(기본 켬)을 끄면 옛 1~3번(치기·강하게·맞히기). 대타는 8번 안(phOK: 타석 첫 공 전, 육성의 내 선수 타석 제외). 온라인 RULES_VER 5. 시험 tests/batting.js. 되돌릴 자리: 커밋 978abf9(시작 전)
+- 9-23 (완료, 2026-12) 중계 말 다양하게: caster.js pick1이 최근 24번 안에 쓴 말을 피하고, 친 공의 첫마디를 잘 맞았든 빗맞았든 같은 말들에서 고르며(힌트 되는 말은 22%), 말하는 순서 네 가지, 파울도 절반은 같은 첫마디로 시작, 코스를 말하는 볼·스트라이크 말은 실제 코스와 맞을 때만. 4차 녹음 대본 tools/voice7_script.py → docs/VOICE-SCRIPT-STUDIO-4.md(V1~V9), 코드 연결은 끝났고 녹음을 기다림(녹음실 앱 voice-studio/lines.json에는 아직 안 넣음: tools/voice_studio_lines.py). 시험 tests/caster.js variety. 되돌릴 자리: 커밋 ff12801(시작 전)
 
 ## 8단계: 덧붙이면 좋을 것들
 

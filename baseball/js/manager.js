@@ -95,7 +95,7 @@ function phScreen(){
   return { board:true, sub:true, q: VIEW.gfx ? `${B.name} 대신 누구를 낼까요?` : `${B.name}(${statLine(B)}) 대신 누구를 낼까요? 바뀐 선수는 이번 경기에 다시 나오지 못합니다.`, back: v => go(offMain, v),
     opts: T.bench.map((p, i) => ({ n: i + 1, t: `${p.name}, ${p.role}`, s: `${handText(p.hand)}. ${statLine(p)}`,
       act: v => go(() => confirmSub(`${B.name} 대신 ${josa(p.name, '을', '를')} 대타로 낼까요?`, [`지금 타자: ${B.name}, ${statLine(B)}`, `대타: ${p.name}, ${p.role}, ${handText(p.hand)}. ${statLine(p)}`], '대타 내기',
-        w => mgrDo({ k:'ph', b:i }, () => useBench(G, ti, T.bi, i, 'ph'), w, (vv, lines) => go(offMain, vv, lines)), w => go(phScreen, w)), v) })) };
+        w => mgrDo({ k:'ph', b:i }, () => useBench(G, ti, T.bi, i, 'ph'), w, (vv, lines) => { go(offMain, vv, lines); if(castOn() && CAST.idx && CAST.idx.c_ph1) castPlay([pick1('c_ph1', 'c_ph2')], 0.1); }), w => go(phScreen, w)), v) })) };
 }
 function prScreen(slot){
   const ti = batIdx(G), T = G.teams[ti], bs = G.bases;

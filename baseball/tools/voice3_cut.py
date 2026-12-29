@@ -4,7 +4,7 @@
 # (같은 문장 두 번, 감정 표시를 읽음, 문장 빠뜨림 → 사람이 듣고 정함). 자른 뒤 소리 크기·경계를 검사하고 index.json에 더함
 import sys, os, json, subprocess, numpy as np
 here = os.path.dirname(os.path.abspath(__file__)); V = os.path.join(here, '..', 'voice')
-rows = [l.rstrip('\n').split('\t') for l in open(os.path.join(V, 'script3.txt'))]
+rows = [l.rstrip('\n').split('\t') for f in ('script3.txt', 'script4.txt') for l in open(os.path.join(V, f), encoding='utf-8')]   # 4차 대본(V1~V9)은 tools/voice7_script.py
 lines = {}
 for n, code, i, t in rows: lines.setdefault(code, []).append((i, t))
 def load(f):

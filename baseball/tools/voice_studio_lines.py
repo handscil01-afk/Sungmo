@@ -1,5 +1,5 @@
 # 녹음 앱(voice-studio)이 쓰는 대본 파일을 만듦: python3 baseball/tools/voice_studio_lines.py
-# 1차(script.txt)·2차(script2.txt)·3차(script3.txt) 대본을 모두 모아, 같은 화자·같은 말투끼리 묶음(최대 20줄)으로 나눔
+# 1차(script.txt)·2차(script2.txt)·3차(script3.txt)·4차(script4.txt) 대본을 모두 모아, 같은 화자·같은 말투끼리 묶음(최대 20줄)으로 나눔
 # 결과: voice-studio/lines.json  { bundles: [{ code, who, style, part, lines:[{id, text}] }] }
 import os, re, json
 here = os.path.dirname(os.path.abspath(__file__)); V = os.path.join(here, '..', 'voice')
@@ -23,8 +23,8 @@ def add(who, style, part, i, text): groups.setdefault((who, style, part), []).ap
 for n, i, t in (l.rstrip('\n').split('\t') for l in open(os.path.join(V, 'script.txt'), encoding='utf-8')):
     m = re.match(r'\(([^)]*)\)\s*(.*)', t); emo, text = (m.group(1), m.group(2)) if m else ('보통', t)
     emo = MERGE.get(emo, emo); add('caster', CASTER + ' ' + EMO.get(emo, emo), 1, i, text)
-for f, part in (('script2.txt', 2), ('script3.txt', 3)):
-    pdir = 'prompts2_studio' if part == 2 else 'prompts3_studio'
+for f, part in (('script2.txt', 2), ('script3.txt', 3), ('script4.txt', 4)):
+    pdir = f'prompts{part}_studio'
     for n, code, i, t in (l.rstrip('\n').split('\t') for l in open(os.path.join(V, f), encoding='utf-8')):
         who, st = style_of(os.path.join(V, pdir, code + '.txt'))
         add(who, st, part, i, t)

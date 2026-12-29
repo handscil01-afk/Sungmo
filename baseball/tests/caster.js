@@ -76,7 +76,7 @@ for(let gs = 1; gs <= 14 && scenes.length < 20; gs++){
 function record(sc, i){
   const G = newGame({ mode:'detail', innings:3, teams:['star', 'thunder'].map((k, j) => (TEAMS[(sc.game + j * 3) % TEAMS.length]).key), ctrl:['cpu', 'cpu'], seed: 500 + sc.game });
   globalThis.G = G; label.pn = 0;
-  CAST.until = 0; CAST.last = {}; CAST.score = null; CAST.animN = undefined; CAST.playN = undefined;
+  CAST.until = 0; CAST.last = {}; CAST.said = []; CAST.score = null; CAST.animN = undefined; CAST.playN = undefined;
   let res = flush(G), guard = 0;
   for(let st = 0; ; st++){
     const isScene = st === sc.step;
@@ -100,7 +100,7 @@ const innErrs = [], seenCat = {};
   globalThis.SET.analyst = 'often';
   for(let gs = 100; gs < 130; gs++){
     const G = newGame({ mode:'detail', innings:4, teams:[TEAMS[gs % 10].key, TEAMS[(gs + 4) % 10].key], ctrl:['cpu', 'cpu'], seed: 900 + gs });
-    globalThis.G = G; CAST.until = 0; CAST.last = {}; CAST.score = null;
+    globalThis.G = G; CAST.until = 0; CAST.last = {}; CAST.said = []; CAST.score = null;
     let res = flush(G), guard = 0;
     while(!G.over && guard++ < 3000){
       res = G.review ? resolveReview(G, aiChallenge(G)) : playStep(G, aiDefChoice(G), aiOffChoice(G));
@@ -130,7 +130,7 @@ const innErrs = [], seenCat = {};
   const seen2 = {};
   for(let gs = 200; gs < 240; gs++){
     const G = newGame({ mode:'detail', innings:3, teams:[TEAMS[gs % 10].key, TEAMS[(gs + 5) % 10].key], ctrl:['human', 'human'], easy:1, seed: 1300 + gs });
-    globalThis.G = G; CAST.until = 0; CAST.last = {}; CAST.score = null;
+    globalThis.G = G; CAST.until = 0; CAST.last = {}; CAST.said = []; CAST.score = null;
     flush(G); let guard = 0, step = 0;
     while(!G.over && guard++ < 2500){
       let res, forced = null;
@@ -163,7 +163,7 @@ const innErrs = [], seenCat = {};
   const seenX = {};
   for(let gs = 300; gs < 340; gs++){
     const G = newGame({ mode:'detail', innings:3, teams:[TEAMS[gs % 10].key, TEAMS[(gs + 2) % 10].key], ctrl:['cpu', 'cpu'], easy:1, seed: 2300 + gs });
-    globalThis.G = G; CAST.until = 0; CAST.last = {}; CAST.score = null;
+    globalThis.G = G; CAST.until = 0; CAST.last = {}; CAST.said = []; CAST.score = null;
     flush(G); let guard = 0;
     while(!G.over && guard++ < 2500){
       const res = G.review ? resolveReview(G, aiChallenge(G)) : playStep(G, aiDefChoice(G), aiOffChoice(G));
@@ -171,7 +171,7 @@ const innErrs = [], seenCat = {};
       played.length = 0; seedRandom(gs * 17 + guard); castResult(res);
       const A = G.anim, ps = A && A.bb && A.bb.ps, tl = ps ? playTL(A, evs) : null;
       const base = p => p[1].replace(/-\d+$/, '');
-      const xbh = played.filter(p => /^r_(double|triple)2?$/.test(base(p))), hit = played.filter(p => /^r_hit\d$/.test(base(p)));
+      const xbh = played.filter(p => /^r_(double|triple)\d?$/.test(base(p))), hit = played.filter(p => /^r_(hit\d+|bunt_hit\d)$/.test(base(p)));
       if(ps && (pa('b2') || pa('b3')) && ps.runT){
         seenX.xbh = 1;
         xbh.forEach(x => { if(x[0] < tl.contact + ps.runT - 0.01) innErrs.push(`${gs}번 경기: ${base(x)}를 타자 주자가 도착하기 전(${x[0]}초 < ${(tl.contact + ps.runT).toFixed(2)}초)에 말함`); });
@@ -196,6 +196,46 @@ const innErrs = [], seenCat = {};
   ['xbh', 'said', 'walk', 'rules'].forEach(k => { if(!seenX[k]) innErrs.push(`장타·끝내기 시험: ${k} 경우가 한 번도 나오지 않음`); });
   console.log(`장타·끝내기 시험: ${Object.keys(seenX).join(', ')} 확인`);
 }
+// ---- 4차 대본(voice/script4.txt)을 모두 녹음한 것처럼 꾸며서: 상황에 안 맞는 말이 없고, 첫마디로 결과가 짐작되지 않고, 같은 말이 되풀이되지 않는지 ----
+function variety(full){
+  const real = CAST.idx, all = fs.readFileSync(path.join(__dirname, '..', 'voice', 'script4.txt'), 'utf8').trim().split('\n').map(l => l.split('\t')[2]);
+  CAST.idx = { ...real };
+  if(full) all.forEach(id => { const m = id.match(/^(.*)-(\d+)$/), b = m ? m[1] : id, k = m ? +m[2] : 1; CAST.idx[b] = Math.max(CAST.idx[b] || 0, k); CAST.buf[id] = { duration: dur(id), id }; });
+  globalThis.SET.analyst = 'often';
+  const first = {}, said = new Set(), rep = { n:0, same:0 }; let lastFirst = '', nHit = 0, nIn = 0;
+  for(let gs = 400; gs < 460; gs++){
+    const G = newGame({ mode:'detail', innings:5, teams:[TEAMS[gs % 10].key, TEAMS[(gs + 3) % 10].key], ctrl:['cpu', 'cpu'], easy:1, seed: 3300 + gs });
+    globalThis.G = G; CAST.until = 0; CAST.last = {}; CAST.said = []; CAST.score = null;
+    flush(G); let guard = 0; seedRandom(gs * 19);
+    while(!G.over && guard++ < 2500){
+      const wasSteal = G.log.length, res = G.review ? resolveReview(G, aiChallenge(G)) : playStep(G, aiDefChoice(G), aiOffChoice(G));
+      const evs = res.events || [], A = G.anim; if(!evs.some(e => e.k === 'pitch')) continue;
+      played.length = 0; ctx.currentTime += 60; castResult(res);
+      const ids = played.map(p => p[1].replace(/-\d+$/, '')), has1 = id => ids.includes(id), typ = A.res === 'inplay' && A.bb && A.bb.type, pa = r => evs.some(e => e.k === 'pa' && e.r === r), foul = evs.some(e => e.k === 'call' && e.c === 'foul');
+      played.forEach(p => said.add(p[1]));
+      const bad = (c, m) => { if(c) innErrs.push(`${gs}번 경기: ${m} (공 ${A.x.toFixed(2)}, ${A.y.toFixed(2)})`); };
+      bad(has1('r_ball3') && !(A.y < -0.9), '낮지 않은데 "낮습니다"'); bad(has1('r_ball4') && !(A.y > 0.9), '높지 않은데 "높게 빠집니다"'); bad(has1('r_ball5') && !(A.x > 0.9), '바깥쪽이 아닌데 "바깥으로"'); bad(has1('r_ball7') && !(A.x < -0.9), '몸쪽이 아닌데 "몸쪽으로"');
+      bad(has1('r_strike6') && Math.max(Math.abs(A.x), Math.abs(A.y)) >= 0.4, '한가운데가 아닌데 "한가운데"'); bad(has1('r_whiff8') && A.t !== 'FB', '빠른 공이 아닌데 "빠른 공에 밀렸습니다"');
+      bad((has1('r_hit7') || has1('r_hit10')) && typ === 'gb', '땅볼 안타에 뜬 타구 말'); bad(has1('r_hit11') && typ !== 'gb', '뜬 타구에 "내야를 뚫습니다"'); bad((has1('r_catch6') || has1('r_catch7')) && typ === 'ld', '직선타에 맞지 않는 말');
+      bad((has1('r_bunt_hit1') || has1('r_bunt_hit2')) && !(pa('b1') && A.bb.ps.bunt), '번트 안타가 아닌데 "번트 안타"'); bad(ids.some(i => /^r_steal_fail/.test(i)) && !evs.some(e => e.k === 'steal' && !e.safe), '도루 실패가 아닌데 "도루 실패"');
+      bad(ids.some(i => /^r_groundout[1246]$/.test(i) && i !== 'r_groundout2') && !(evs.find(e => e.k === 'play') || {}).kind === 'go', '1루 아웃이 아닌데 1루 아웃 말');
+      // 공이 맞은 뒤의 첫마디
+      if((A.res === 'inplay' && !(A.bb.ps && A.bb.ps.bunt)) || (foul && A.res === 'foul')){
+        const f = ids.find(i => /^(c_|pos_|r_)/.test(i)); if(!f) continue;
+        const hit = pa('b1') || pa('b2') || pa('b3') || pa('hr') ? 1 : 0; nIn++; nHit += hit;
+        const x = first[f] ||= { n:0, hit:0 }; x.n++; x.hit += hit; rep.n++; if(f === lastFirst) rep.same++; lastFirst = f;
+      }
+    }
+  }
+  CAST.idx = real; globalThis.SET.analyst = 'some'; ctx.currentTime = 0;
+  const base = nHit / nIn, open = Object.entries(first).filter(([k, v]) => /^c_(hit[1-4]|open)/.test(k) && v.n >= 60);
+  const top = Math.max(...Object.values(first).map(v => v.n)) / nIn;
+  console.log(`말 다양성(${full ? '4차 녹음까지' : '지금 녹음만'}): 첫마디 ${Object.keys(first).length}가지, 가장 흔한 첫마디 ${(top * 100).toFixed(0)}%, 바로 앞과 같은 첫마디 ${(rep.same / rep.n * 100).toFixed(1)}%, 안타일 확률 전체 ${(base * 100).toFixed(0)}% · 첫마디별 ${open.map(([k, v]) => `${k} ${(v.hit / v.n * 100).toFixed(0)}`).join(', ')}`);
+  open.forEach(([k, v]) => { if(Math.abs(v.hit / v.n - base) > 0.14) innErrs.push(`첫마디 ${k}만 듣고 안타인지 짐작됨: ${(v.hit / v.n * 100).toFixed(0)}% (전체 ${(base * 100).toFixed(0)}%)`); });
+  if(rep.same / rep.n > 0.05) innErrs.push(`같은 첫마디가 연달아 나오는 비율이 높음 ${(rep.same / rep.n * 100).toFixed(1)}%`);
+  if(full){ const never = all.filter(id => !said.has(id) && !/^c_ph/.test(id)); if(never.length) innErrs.push('4차 대본에서 한 번도 안 나온 줄: ' + never.join(', ')); }
+}
+variety(false); variety(true);
 console.log(`이닝 끝 맥락 시험: ${Object.keys(seenCat).join(', ')} 확인, 어긋남 ${innErrs.length}건`);
 
 // ---- 점검: 스냅샷과 별개로 늘 지켜야 하는 것 ----

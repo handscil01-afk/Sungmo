@@ -11,7 +11,7 @@ if not args: print(__doc__ or '사용법: python3 baseball/tools/voice_import.py
 z = zipfile.ZipFile(args[0]); info = json.loads(z.read('manifest.json'))
 ids = [l['id'] for l in info['lines']]
 known = set()
-for f in ('script.txt', 'script2.txt', 'script3.txt'):
+for f in ('script.txt', 'script2.txt', 'script3.txt', 'script4.txt'):
     for l in open(os.path.join(V, f), encoding='utf-8'):
         p = l.rstrip('\n').split('\t'); known.add(p[1] if f == 'script.txt' else p[2])
 bad = [i for i in ids if i not in known or not re.fullmatch(r'(hype/)?[A-Za-z0-9_]+(-\d+)?', i)]
