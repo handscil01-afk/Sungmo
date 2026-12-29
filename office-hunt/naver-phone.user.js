@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         사무실 찾기 – 네이버 번호 찾기 도우미
 // @namespace    https://handscil01-afk.github.io/Sungmo/
-// @version      1.2.0
+// @version      1.2.1
 // @description  사무실 찾기 앱의 "추가 연락처 안 찾아본 곳"을 네이버 지도에서 한 곳씩 천천히 찾아, 맞는 가게인지 확인하고 홈·정보 화면의 전화번호를 모두 앱에 넣어 줍니다
 // @match        https://handscil01-afk.github.io/Sungmo/office-hunt/*
 // @match        http://localhost:8080/office-hunt/*
@@ -61,7 +61,7 @@
 
   /* ===================== 설정 (고칠 곳은 여기) ===================== */
   const CFG = {
-    version:'1.2.0',
+    version:'1.2.1',
     hosts:{
       app:/^(handscil01-afk\.github\.io|localhost:8080)$/,
       top:/^map\.naver\.com$/,
@@ -308,11 +308,26 @@
     if(!inFrame) return;
     try{ window.top.postMessage({ __oh:1, final, ...snap }, '*'); }catch(e){}
   }
+  /* 네이버가 placePath 를 무시하고 사진 탭 등으로 열 때: 장소 iframe 안에서 원하는 탭(홈/정보) 주소로 바로 옮김 (한 장소·탭마다 2번까지) */
+  function fixTab(){
+    try{
+      const run = gv('run', {}), cur = run && run.cur; if(!run.on || !cur || !cur.placeId) return false;
+      const want = cur.step === 'home' ? 'home' : cur.step === 'info' ? 'information' : ''; if(!want) return false;
+      const m = /^(\/[a-z]+\/(\d{5,}))(\/[a-z]+)?/.exec(location.pathname); if(!m || m[2] !== String(cur.placeId)) return false;
+      if((m[3] || '') === '/' + want) return false;
+      const key = 'ohTab:' + cur.placeId + ':' + want, n = Number(sessionStorage.getItem(key) || 0); if(n >= 2) return false;
+      sessionStorage.setItem(key, String(n + 1));
+      location.replace(location.origin + m[1] + '/' + want + location.search);
+      return true;
+    }catch(e){ return false; }
+  }
   function bootWorker(){
+    if(fixTab()) return;
     let last = '', stable = 0, t0 = NOW(), done = false;
     window.addEventListener('message', e => { if(e.data && e.data.oh === 'scan'){ postToTop(snapshot(), true); } });
     const iv = setInterval(() => {
       if(done) return;
+      if(fixTab()){ done = true; clearInterval(iv); return; }   // 네이버가 뒤늦게 사진 탭으로 바꿨을 때도
       tryExpand();
       const s = snapshot(), sig = s.text.length + '|' + s.links.length;
       if(sig === last) stable++; else { stable = 0; last = sig; }
