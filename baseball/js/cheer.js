@@ -23,6 +23,8 @@ const CHEER_SND = {
   // 공 잡는 소리: 포수 미트 · 야수 글러브 · 땅볼 집기
   mitt:['mitt1', 'mitt2'], glove:['glove1', 'glove2', 'glove3'], scoop:['scoop1', 'scoop2'],
 };
+// 공 잡는 소리의 크기: 방망이 소리(speech.js)보다 확실히 작게. 보통으로 맞은 소리와 5~6dB(들리는 크기로 한 배 반쯤) 차이
+const CATCH_VOL = { mitt:0.48, glove:0.52, scoop:0.55 };
 const CH_BAR = 60 / 128 * 4, CH_LEN = CH_BAR * 4;
 const CHEER_LV = { big:1.5, mid:1, low:0.5, off:0 }, CHEER_NAME = { big:'크게', mid:'보통', low:'작게', off:'끔' };
 // 처음 값: 화면 보며 하기는 보통, 소리와 글로 하기는 끔 (화면 낭독기를 덮지 않게. 설정에서 켤 수 있음)
@@ -234,7 +236,7 @@ function cheerResult(c, o){
   crowdPlay(c, crowdPlan({ ...o, me, top }));
   // 결과가 보이기 전에 응원이 먼저 바뀌어 결과를 알려 주지 않게, 그때까지 지금 응원을 그대로 둠
   CHEER.holdKey = c.currentTime + Math.max(o.tl ? o.tl.result : 0.5, o.resAt || 0, o.hitAt || 0) + 1.2;
-  catchPlan(o.anim, o.tl, evs).forEach(x => { const nm = chPick(x.k); if(RECBUF[nm]) recPlay(c, nm, x.at, x.v * (x.k === 'mitt' ? 1 : 1.2)); else { cheerLoad([nm]); try{ SOUNDS[x.k === 'mitt' ? 'glove' : 'mitt'](c, c.currentTime + x.at); }catch(e){} } });
+  catchPlan(o.anim, o.tl, evs).forEach(x => { const nm = chPick(x.k); if(RECBUF[nm]) recPlay(c, nm, x.at, x.v * CATCH_VOL[x.k], 0, SFX.hit); else { cheerLoad([nm]); try{ SOUNDS[x.k === 'mitt' ? 'glove' : 'mitt'](c, c.currentTime + x.at); }catch(e){} } });
 }
 
 // 응원 배경이 나야 하는 때인지

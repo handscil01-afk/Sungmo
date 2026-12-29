@@ -1006,7 +1006,7 @@ function playPitch(G, Psel, Bsel){
   const q = clamp(rnd(G) * 0.75 + 0.08 + dirFit + lnQ + (tmQ == null ? 0 : (tmQ - 0.55) * 0.14) + EZ(G, [0, 0.015, 0.05]) + (bq - pq) / 220 + (inZone ? 0.18 * cen : -0.12), 0, 1);
   const ev = clamp(0.45 * q + 0.45 * soft(B.pow + B.cond * 4, 0.5) / 100 + SP.ev + (pt.fast && vel >= 153 ? 0.02 : 0) + (B.sk ? skillMod(G, B, 'ev', Psel) : 0) + (P.sk ? skillMod(G, P, 'evp', Psel) : 0) + gauss(G) * 0.035, 0, 1.08);
   emit(G, `판정 타구: 정확도 ${Math.round(q * 100)}, 힘 ${Math.round(ev * 100)}.`, 'd');
-  fx(G, q > 0.75 ? 'batBig' : 'bat'); G.anim.res = 'inplay';
+  fx(G, q > 0.75 ? 'batBig' : 'bat'); G.anim.res = 'inplay'; G.anim.q = Math.round(q * 100) / 100;
   G.hrun = hr;
   const hitWord = Psel.e !== 'in' && zd < 0.42 && q > 0.5 ? '가운데로 몰린 실투를 놓치지 않습니다!' : pickSay(G, SAY.hit[kk][q > 0.75 ? 'good' : 'bad']);
   inPlay(G, { head: `${head} ${hitWord}`, x, y, q, ev, k, SP, pt, d: Bsel.d });

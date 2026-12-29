@@ -530,7 +530,7 @@ def st_out():
 
 # ---------- 함성 · 탄식 · 박수 ----------
 def load(name):
-    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(SFX, name + '.mp3'), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HERE, 'src-sfx', name + '.mp3'), '-f', 'f32le', '-ac', '1', '-ar', str(SR), '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).astype(float)
 
 
@@ -606,7 +606,7 @@ CATCH = {
     'scoop2': ('scoop2', 140, ((470, 1.0), (920, 0.8)), 0.013, 0.20, 0.6, 0.08, -5.0),
 }
 ALL = {**{k + b: (lambda k=k, b=b: rich(k, b == 'b')[0], 128) for k in SONGS for b in ('', 'b')},
-       'st-score': (st_score, 80), 'st-out': (st_out, 80), 'roar': (roar, 72), 'groan': (groan, 72), 'clap': (clap, 72),
+       'st-score': (st_score, 80), 'st-out': (st_out, 80), 'groan': (groan, 72), 'clap': (clap, 72),
        **{k: (lambda k=k: leather(*CATCH[k]), 80) for k in CATCH}}
 
 

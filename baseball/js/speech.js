@@ -78,6 +78,9 @@ function audio(){
       boost.gain.value = 1.8; comp.connect(boost); boost.connect(out);
       Object.defineProperty(c, 'destination', { value: comp, configurable: true });
       SFX.master = boost;
+      // 방망이·글러브처럼 짧은 소리가 다니는 길. 위 압축기를 거치면 큰 소리만 눌려서 방망이와 글러브의 크기 차이가 사라지므로 따로 냄 (꼭대기만 둥글게 눌러 찢어지지 않게)
+      const hit = c.createGain(), sh = c.createWaveShaper(), cv = new Float32Array(2049); for(let i = 0; i < 2049; i++) cv[i] = Math.tanh((i / 1024 - 1) * 1.7) * 0.98;
+      sh.curve = cv; hit.connect(sh); sh.connect(out); SFX.hit = hit;
     }catch(e){}
   }
   // 휴대폰에서 음성 대화(마이크)를 켜거나 다른 앱 소리가 끼어들면 소리 장치가 멈출(interrupted·suspended) 수 있음 → 다시 켬
@@ -149,20 +152,28 @@ const REC = { pitch:['pitch'], strike:['strike'], ballc:['ball'], foul:['foul'],
   out:['out'], k:['strikeout'], change:['change'], batter:['atbat'], pchange:['pitcher'], sub:['batter'], start:['organ'],
   // 헛스윙은 타격 방법마다(강하게·보통·맞히기), 타격음은 잘 맞은 정도마다 다른 소리 (여럿이면 그때그때 하나)
   'whiff-p':['whiff-p', 'whiff-p2'], 'whiff-s':['whiff-n', 'whiff-n2'], 'whiff-c':['whiff-c', 'whiff-c2'],
-  bunt:['bat3'], bat:['bat1', 'bat2', 'bat3'], batF:['bat1', 'bat2', 'bat3'], batBig:['bat-big'] };
+  bunt:['bat-b1', 'bat-b2'], batF:['bat-f1', 'bat-f2', 'bat-f3'], batW:['bat-w1', 'bat-w2', 'bat-w3'], bat:['bat-n1', 'bat-n2', 'bat-n3'], batG:['bat-g1', 'bat-g2', 'bat-g3'], batBig:['bat-h1', 'bat-h2', 'bat-h3'] };
 /* 효과음 대응표: 사건마다 어떤 소리를 언제 내는지를 한곳에 적음 (시각은 공 하나의 시간표 timeline.js의 이름)
    release 공을 놓음 · contact 공이 포수 미트나 방망이에 닿음 · hit 안타가 정해짐(공이 떨어지거나 내야를 빠져나감) · result 모든 플레이가 끝남
  */
 const SFX_MAP = {
   pitch: { rec:'pitch', at:'release', lead:-0.15, vol:0.6 },
-  swing: { rec:'contact', at:'contact', vol:0.95 },
+  swing: { rec:'contact', at:'contact', vol:1 },
   // 공 잡는 소리와 관중 반응(함성·탄식·북)은 cheer.js의 catchPlan·crowdPlan이 정함
 };
 const sfxTime = (tl, hitAt, key) => key === 'hit' ? (hitAt != null ? hitAt : tl.result) : tl[key];
 const REC_CONTACT = ['batBig', 'bat', 'batF', 'bunt', 'whiff-p', 'whiff-s', 'whiff-c'];
 const REC_MAIN = ['hr', 'b3', 'b2', 'hit', 'k', 'out', 'strike', 'ballc', 'foul', 'pchange', 'sub', 'start'];
 const RECBUF = {}, RECLOAD = {}, RECNOW = [];
-const recPick = ev => { const a = REC[ev]; return a[Math.floor(Math.random() * a.length)]; };
+// 여럿이면 무작위로 고르되 바로 앞에 낸 것은 피함
+const REC_LAST = {};
+const recPick = ev => { const a = REC[ev], b = a.length > 1 ? a.filter(n => n !== REC_LAST[ev]) : a; return REC_LAST[ev] = b[Math.floor(Math.random() * b.length)]; };
+// 방망이에 맞은 정도: 빗맞음(batW) · 보통(bat) · 정통(batG). 아주 잘 맞음(batBig)·파울(batF)·번트는 엔진이 따로 알려 줌
+const batKind = (k, A) => {
+  if(k !== 'bat' || !A || A.res !== 'inplay' || A.q == null) return k;
+  const ty = A.bb && A.bb.type;
+  return ty === 'pu' ? 'batW' : A.q > (ty === 'ld' ? 0.45 : 0.58) ? 'batG' : A.q < 0.35 && ty !== 'ld' ? 'batW' : 'bat';
+};
 function recLoad(name){
   const c = audio(); if(!c || RECBUF[name] || RECLOAD[name]) return;
   RECLOAD[name] = fetch(new URL(`sfx/${name}.mp3`, document.baseURI).href).then(r => r.arrayBuffer())
@@ -177,10 +188,10 @@ function recStopAll(c){
   RECNOW.splice(0).forEach(x => { try{ x.g.gain.setTargetAtTime(0, c.currentTime, 0.08); x.s.stop(c.currentTime + 0.4); }catch(e){} });
 }
 // at: 몇 초 뒤에 · max: 이 길이가 넘으면 줄이며 끝냄
-function recPlay(c, name, at, vol, max){
+function recPlay(c, name, at, vol, max, dest = c.destination){
   const buf = RECBUF[name]; if(!buf){ recLoad(name); return 0; }
   const s = c.createBufferSource(), g = c.createGain();
-  s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(c.destination);
+  s.buffer = buf; g.gain.value = vol; s.connect(g); g.connect(dest);
   const t = c.currentTime + at; s.start(t);
   if(max && buf.duration > max){ g.gain.setValueAtTime(vol, t + max - 0.6); g.gain.linearRampToValueAtTime(0, t + max); s.stop(t + max + 0.05); }
   RECNOW.push({ s, g });
@@ -205,17 +216,17 @@ function playRec(c, uniq){
   const tl = anim ? playTL(anim, uniq) : null, gx = !!tl;
   let hitAt = null;
   if(gx){
-    recPlay(c, 'pitch', sfxTime(tl, null, SFX_MAP.pitch.at) + SFX_MAP.pitch.lead, SFX_MAP.pitch.vol);
-    if(contact) recPlay(c, recPick(contact), tl.contact, contact === 'bunt' ? 0.4 : SFX_MAP.swing.vol);
-    else if(uniq.includes('foul')) recPlay(c, 'bat3', tl.contact, 0.4);   // 번트 파울
+    recPlay(c, 'pitch', sfxTime(tl, null, SFX_MAP.pitch.at) + SFX_MAP.pitch.lead, SFX_MAP.pitch.vol, 0, SFX.hit);
+    if(contact) recPlay(c, recPick(batKind(contact, anim)), tl.contact, SFX_MAP.swing.vol, 0, SFX.hit);
+    else if(uniq.includes('foul')) recPlay(c, recPick('bunt'), tl.contact, SFX_MAP.swing.vol, 0, SFX.hit);   // 번트 파울
     t = tl.result;
     if(SFX.castAt) t = Math.max(t, SFX.castAt);   // 중계 음성이 결과를 말하는 순간에 맞춤
     // 함성은 플레이가 다 끝나는 때가 아니라 안타가 정해지는 때(중계가 "안타!"를 말하는 때)에 터짐
     const hm = typeof hitMoment === 'function' ? hitMoment(anim) : null;
     hitAt = SFX.hitAt != null ? SFX.hitAt : hm != null ? tl.contact + hm : null;
   } else {
-    if(pitch){ recPlay(c, 'pitch', t, 0.6); t += 0.35; }
-    if(contact){ recPlay(c, recPick(contact), t, 0.9); t += contact === 'batBig' ? 0.45 : 0.3; }
+    if(pitch){ recPlay(c, 'pitch', t, SFX_MAP.pitch.vol, 0, SFX.hit); t += 0.35; }
+    if(contact){ recPlay(c, recPick(batKind(contact, anim)), t, SFX_MAP.swing.vol, 0, SFX.hit); t += contact === 'batBig' ? 0.45 : 0.3; }
   }
   // 관중 반응과 공 잡는 소리 (cheer.js). 그림이 없는 결과(감독 모드·간단 모드·판독 결과)도 결과에 맞춰 환호함
   if(typeof cheerResult === 'function') cheerResult(c, { evs: SFX.ev || [], tl, anim: gx ? anim : null, hitAt, resAt: SFX.castAt || (gx ? t : 0), risp: SFX.risp });
@@ -225,7 +236,8 @@ function playRec(c, uniq){
     let nm = recPick(main); if(REC_NB.has(nm)) nm += '-nb';
     const d = recPlay(c, nm, t + (main === 'out' ? 0.15 : 0), 0.85, main === 'hr' ? 10 : 4); t += Math.min(d || 1, 2.5);
   }
-  else if(main){ const d = recPlay(c, recPick(main), t, 0.85, main === 'hr' ? 10 : 4); t += Math.min(d || 1, 2.5); }
+  // 방망이 소리를 따로 냈으면 결과 소리도 방망이 소리를 잘라 낸 것으로 (두 번 '딱' 하지 않게)
+  else if(main){ let nm = recPick(main); if(contact && REC_NB.has(nm)) nm += '-nb'; const d = recPlay(c, nm, t, 0.85, main === 'hr' ? 10 : 4); t += Math.min(d || 1, 2.5); }
   if(change && !cast) recPlay(c, 'change', t, 0.7, 4);
   else if(!cast && !pitch && !main && !contact && uniq.includes('batter')) recPlay(c, 'atbat', t, 0.6, 3);
   return true;

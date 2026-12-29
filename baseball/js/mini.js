@@ -89,9 +89,9 @@ function mgFx(k){
   const t = c.currentTime + 0.01, rec = SET.sndKind !== 'synth';
   const contact = k === 'hr' ? 'batBig' : k === 'whiff' ? 'whiff-s' : ['b3', 'b2', 'hit', 'foul'].includes(k) ? 'bat' : null;
   try{
-    if(contact && !(rec && recPlay(c, recPick(contact), 0, 0.9))) SOUNDS[contact === 'whiff-s' ? 'whiff' : 'bat'](c, t);
+    if(contact && !(rec && recPlay(c, recPick(contact), 0, 1, 0, SFX.hit))) SOUNDS[contact === 'whiff-s' ? 'whiff' : 'bat'](c, t);
     const after = { hr:'hr', b3:'xbh', b2:'xbh', hit:'hit', foul:'foul', safe:'safe', out:'out', perfect:'safe', bunt:'bunt', pop:'out' }[k];
-    if(['perfect', 'bunt', 'pop', 'weak'].includes(k)) SOUNDS.bunt(c, t);
+    if(['perfect', 'bunt', 'pop', 'weak'].includes(k) && !(rec && recPlay(c, recPick('bunt'), 0, 1, 0, SFX.hit))) SOUNDS.bunt(c, t);
     if(after && SOUNDS[after]) SOUNDS[after](c, t + 0.25);
     if(k === 'hr' && rec && typeof cheer === 'function') cheer(c, 0.3, true, 0.8);
   }catch(e){}
