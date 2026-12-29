@@ -52,6 +52,7 @@ function speakGame(lines, q){
 function speak(text){
   if(!text) return;
   // 안내를 읽는 동안 중계는 작게. 기기 음성은 끝날 때까지(최대 12초), 낭독기·글은 글자 수로 어림함
+  if(SET.voice === 'sr' && typeof CHEER !== 'undefined' && SFX.ctx) CHEER.srUntil = SFX.ctx.currentTime + Math.min(9, 1.2 + text.length * 0.12);   // 낭독기가 읽을 동안 응원도 작게
   if(SET.voice !== 'off' && SET.voice !== 'rec' && typeof castDuck === 'function') castDuck(selfVoice() ? 12 : Math.min(6, 0.8 + text.length * 0.09));
   if(selfVoice()) selfSay(text);
   else if(SET.voice === 'sr' || SET.voice === 'cast') liveSay(text);
@@ -148,18 +149,17 @@ const REC = { pitch:['pitch'], strike:['strike'], ballc:['ball'], foul:['foul'],
   out:['out'], k:['strikeout'], change:['change'], batter:['atbat'], pchange:['pitcher'], sub:['batter'], start:['organ'],
   // 헛스윙은 타격 방법마다(강하게·보통·맞히기), 타격음은 잘 맞은 정도마다 다른 소리 (여럿이면 그때그때 하나)
   'whiff-p':['whiff-p', 'whiff-p2'], 'whiff-s':['whiff-n', 'whiff-n2'], 'whiff-c':['whiff-c', 'whiff-c2'],
-  bat:['bat1', 'bat2', 'bat3'], batF:['bat1', 'bat2', 'bat3'], batBig:['bat-big'] };
+  bunt:['bat3'], bat:['bat1', 'bat2', 'bat3'], batF:['bat1', 'bat2', 'bat3'], batBig:['bat-big'] };
 /* 효과음 대응표: 사건마다 어떤 소리를 언제 내는지를 한곳에 적음 (시각은 공 하나의 시간표 timeline.js의 이름)
    release 공을 놓음 · contact 공이 포수 미트나 방망이에 닿음 · hit 안타가 정해짐(공이 떨어지거나 내야를 빠져나감) · result 모든 플레이가 끝남
-   crowd: 함성의 종류와 크기. 안타 < 장타 < 홈런 ≤ 역전·끝내기. 원정팀 득점은 작게 */
+ */
 const SFX_MAP = {
   pitch: { rec:'pitch', at:'release', lead:-0.15, vol:0.6 },
-  glove: { synth:'glove', at:'contact', when: A => A.res === 'take' || A.res === 'whiff' },   // 스트라이크·볼·헛스윙 모두 미트에 꽂히는 순간
   swing: { rec:'contact', at:'contact', vol:0.95 },
-  crowd: { at:'hit', hit:{ peak:0.75, hold:1.6 }, xbh:{ peak:0.85, hold:2.2 }, big:{ peak:1.0, hold:3.5 }, away:0.6 },
+  // 공 잡는 소리와 관중 반응(함성·탄식·북)은 cheer.js의 catchPlan·crowdPlan이 정함
 };
 const sfxTime = (tl, hitAt, key) => key === 'hit' ? (hitAt != null ? hitAt : tl.result) : tl[key];
-const REC_CONTACT = ['batBig', 'bat', 'batF', 'whiff-p', 'whiff-s', 'whiff-c'];
+const REC_CONTACT = ['batBig', 'bat', 'batF', 'bunt', 'whiff-p', 'whiff-s', 'whiff-c'];
 const REC_MAIN = ['hr', 'b3', 'b2', 'hit', 'k', 'out', 'strike', 'ballc', 'foul', 'pchange', 'sub', 'start'];
 const RECBUF = {}, RECLOAD = {}, RECNOW = [];
 const recPick = ev => { const a = REC[ev]; return a[Math.floor(Math.random() * a.length)]; };
@@ -192,7 +192,10 @@ function playRec(c, uniq){
   const cast = typeof castOn === 'function' && castOn();
   const main = cast ? null : REC_MAIN.find(n => uniq.includes(n)), contact = REC_CONTACT.find(n => uniq.includes(n));
   const pitch = uniq.includes('pitch'), change = uniq.includes('change');
-  if(!main && !contact && !pitch && !change && !uniq.includes('batter')) return false;
+  if(!main && !contact && !pitch && !change && !uniq.includes('batter')){
+    if(typeof cheerResult === 'function' && (SFX.ev || []).length) cheerResult(c, { evs: SFX.ev, tl:null, anim:null, hitAt:null, resAt:0, risp: SFX.risp });   // 간단 모드의 도루, 견제, 판독 결과
+    return false;
+  }
   recStopAll(c);
   // 투구(짧은 바람 소리) → 방망이(헛스윙·타격음) → 결과 → 공수교대 순서로, 겹치지 않게 조금씩 띄움
   let t = 0.02;
@@ -200,29 +203,25 @@ function playRec(c, uniq){
   // 공 하나의 시간표(timeline.js)를 따름: 공을 놓을 때 피칭, 공이 올 때 방망이, 결과가 정해질 때 결과 소리. 친 뒤에는 관중이 술렁임
   const anim = pitch && typeof G !== 'undefined' && G && G.anim && G.mode !== 'manager' ? G.anim : null;
   const tl = anim ? playTL(anim, uniq) : null, gx = !!tl;
+  let hitAt = null;
   if(gx){
-    const inplay = anim.res === 'inplay' && /^bat(Big)?$/.test(contact || ''), foul = contact === 'batF';
     recPlay(c, 'pitch', sfxTime(tl, null, SFX_MAP.pitch.at) + SFX_MAP.pitch.lead, SFX_MAP.pitch.vol);
-    if(contact) recPlay(c, recPick(contact), tl.contact, SFX_MAP.swing.vol);
-    if(SFX_MAP.glove.when(anim)){ try{ SOUNDS.glove(c, c.currentTime + tl.contact); }catch(e){} }   // 미트 소리(합성)
+    if(contact) recPlay(c, recPick(contact), tl.contact, contact === 'bunt' ? 0.4 : SFX_MAP.swing.vol);
+    else if(uniq.includes('foul')) recPlay(c, 'bat3', tl.contact, 0.4);   // 번트 파울
     t = tl.result;
-    if(SFX.castAt){ t = Math.max(t, SFX.castAt); SFX.castAt = 0; }   // 중계 음성이 결과를 말하는 순간에 맞춤
-    const won = ['hr', 'b3', 'b2', 'hit'].find(n => uniq.includes(n));
+    if(SFX.castAt) t = Math.max(t, SFX.castAt);   // 중계 음성이 결과를 말하는 순간에 맞춤
     // 함성은 플레이가 다 끝나는 때가 아니라 안타가 정해지는 때(중계가 "안타!"를 말하는 때)에 터짐
-    const hm = typeof hitMoment === 'function' ? hitMoment(anim) : null, hitAt = SFX.hitAt != null ? SFX.hitAt : hm != null ? tl.contact + hm : null; SFX.hitAt = null;
-    const evs = SFX.ev || [], clutch = evs.some(e => e.k === 'score' && (e.walkoff || e.lc));
-    const kind = !won ? 'fade' : won === 'hr' || clutch ? 'big' : won === 'hit' ? 'hit' : 'xbh';
-    const top = typeof G !== 'undefined' && G ? (evs.some(e => e.k === 'inning') ? !G.top : G.top) : false;   // 이 공을 칠 때가 초인지 (3아웃으로 넘어갔으면 이미 뒤집힘)
-    const low = top ? SFX_MAP.crowd.away : 1;   // 원정팀(초) 안타·득점이면 함성을 작게
-    if(inplay || foul) crowdSwell(c, tl.contact + 0.05, won && hitAt != null ? Math.max(tl.contact + 0.2, Math.min(t, hitAt)) : t, kind, kind === 'fade' ? 1 : low);
+    const hm = typeof hitMoment === 'function' ? hitMoment(anim) : null;
+    hitAt = SFX.hitAt != null ? SFX.hitAt : hm != null ? tl.contact + hm : null;
   } else {
     if(pitch){ recPlay(c, 'pitch', t, 0.6); t += 0.35; }
     if(contact){ recPlay(c, recPick(contact), t, 0.9); t += contact === 'batBig' ? 0.45 : 0.3; }
   }
-  // 화면 보며 하기: 아웃은 녹음 파일(방망이 소리가 섞여 있음) 대신 글러브에 공이 꽂히는 소리
-  // 화면 보며 하기: 결과 소리는 방망이 소리를 잘라 낸 것으로 (아웃은 글러브 소리 뒤에 관중 반응)
+  // 관중 반응과 공 잡는 소리 (cheer.js). 그림이 없는 결과(감독 모드·간단 모드·판독 결과)도 결과에 맞춰 환호함
+  if(typeof cheerResult === 'function') cheerResult(c, { evs: SFX.ev || [], tl, anim: gx ? anim : null, hitAt, resAt: SFX.castAt || (gx ? t : 0), risp: SFX.risp });
+  SFX.restAt = gx ? t : 1.2;
+  // 화면 보며 하기: 결과 소리는 방망이 소리를 잘라 낸 것으로 (아웃은 글러브 소리 뒤에)
   if(main && gx){
-    if(main === 'out'){ try{ SOUNDS.mitt(c, c.currentTime + t); }catch(e){} }
     let nm = recPick(main); if(REC_NB.has(nm)) nm += '-nb';
     const d = recPlay(c, nm, t + (main === 'out' ? 0.15 : 0), 0.85, main === 'hr' ? 10 : 4); t += Math.min(d || 1, 2.5);
   }
@@ -232,23 +231,12 @@ function playRec(c, uniq){
   return true;
 }
 // 관중 함성 (녹음): 안타·득점은 cheer1의 한 부분을 짧게, 홈런은 cheer2를 길게. 중계가 들리게 조금 작게
-function cheer(c, at, big, sc = 1){
+function cheer(c, at, big, sc = 1, dest = c.destination, list = RECNOW){
   const name = big ? 'cheer2' : 'cheer1', buf = RECBUF[name]; if(!buf){ recLoad(name); return; }
-  const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(c.destination);
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; s.connect(g); g.connect(dest);
   const t = c.currentTime + at, dur = big ? 7 : 3.8, off = big ? 0 : Math.random() * Math.max(0, buf.duration - dur - 0.5), v = (big ? 0.7 : 0.45) * sc;
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + 0.25); g.gain.setValueAtTime(v, t + dur - 1.2); g.gain.linearRampToValueAtTime(0, t + dur);
-  s.start(t, off); s.stop(t + dur + 0.05); RECNOW.push({ s, g });
-}
-// 타구가 날아가는 동안 관중이 술렁이며 커지고, 결과에 따라 길게 환호(hit·big)하거나 금세 사그라듦(fade)
-function crowdSwell(c, t0, t1, kind, sc = 1){
-  const buf = RECBUF.crowd; if(!buf){ recLoad('crowd'); return; }
-  const s = c.createBufferSource(), g = c.createGain(), now = c.currentTime;
-  s.buffer = buf; s.connect(g); g.connect(c.destination);
-  const cfg = SFX_MAP.crowd[kind] || SFX_MAP.crowd.hit, a = now + t0, b = now + t1, peak = cfg.peak * sc;
-  g.gain.setValueAtTime(0.05, a); g.gain.linearRampToValueAtTime(0.45 * sc, b);
-  if(kind === 'fade'){ g.gain.linearRampToValueAtTime(0.5, b + 0.15); g.gain.linearRampToValueAtTime(0, b + 0.9); s.start(a, Math.random() * 40); s.stop(b + 1); }
-  else { cheer(c, t1 + 0.05, kind === 'big', sc); const hold = cfg.hold; g.gain.linearRampToValueAtTime(peak, b + 0.3); g.gain.setValueAtTime(peak, b + hold); g.gain.linearRampToValueAtTime(0, b + hold + 1.5); s.start(a, Math.random() * 40); s.stop(b + hold + 1.6); }
-  RECNOW.push({ s, g });
+  s.start(t, off); s.stop(t + dur + 0.05); list.push({ s, g });
 }
 // 함성은 처음 누를 때 미리 불러 둠 (첫 홈런에도 바로 나오게)
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(SET.snd !== false){ recLoad('cheer1'); recLoad('cheer2'); } }, { capture:true, once:true }));
@@ -262,7 +250,8 @@ function crowdSync(){
   if(c.state !== 'running'){ c.resume().then(() => crowdSync()).catch(() => {}); return; }
   if(!RECBUF.crowd){ recLoad('crowd'); if(RECLOAD.crowd) RECLOAD.crowd.then(() => crowdSync()); return; }
   const s = c.createBufferSource(), g = c.createGain();
-  s.buffer = RECBUF.crowd; s.loop = true; g.gain.value = 0.22;   // 전체를 키웠으므로 배경 관중은 조금 낮춤 s.connect(g); g.connect(c.destination); s.start();
+  // (2026-12-29: 주석이 뒤의 코드까지 먹어서 그동안 배경 관중 소리가 나지 않았음. 줄 끝 주석을 여기에 쓰지 않음)
+  s.buffer = RECBUF.crowd; s.loop = true; g.gain.value = 0.5; s.connect(g); g.connect(c.destination); s.start();
   CROWD.src = s;
 }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => setTimeout(crowdSync, 50), { capture:true }));
@@ -275,10 +264,12 @@ function playFx(list, vibMs = 0){
     const c = audio();
     if(c){
       // 녹음 효과음이 맡지 않는 소리(득점·판독·채팅 등)는 간단한 소리로
+      SFX.restAt = 1.2;
       const rec = SET.sndKind !== 'synth' && playRec(c, uniq);
+      SFX.castAt = 0; SFX.hitAt = null; SFX.ev = null;
       const rest = rec ? uniq.filter(n => !REC[n] && !['mitt', 'xbh'].includes(n)) : uniq.map(n => SYN[n] || n);
       let t = c.currentTime + 0.02;
-      [...new Set(rest)].slice(0, 3).forEach(n => { if(SOUNDS[n]){ try{ SOUNDS[n](c, t + (rec ? 1.2 : 0)); }catch(e){} t += 0.35; } });
+      [...new Set(rest)].slice(0, 3).forEach(n => { if(SOUNDS[n]){ try{ SOUNDS[n](c, t + (rec ? SFX.restAt || 1.2 : 0)); }catch(e){} t += 0.35; } });
     }
   }
   if(SET.vib && navigator.vibrate){

@@ -429,33 +429,34 @@ const PORT = +process.env.PORT || 8766;
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
     await page.keyboard.press('1');
     const r = await page.evaluate(() => {
-      // 녹음 소리가 먼저 불러와졌으면 recPlay가 소리 마디를 만들므로 가짜 장치에도 함수를 둠
-      const gainNode = () => ({ gain:{ value:1, setValueAtTime(){}, linearRampToValueAtTime(){}, setTargetAtTime(){}, cancelScheduledValues(){} }, connect(){} });
-      const fake = { currentTime:0, state:'running', destination:{}, createGain: gainNode, createBufferSource: () => ({ buffer:null, connect(){}, start(){}, stop(){} }), createOscillator: () => ({ frequency:{ value:0, setValueAtTime(){}, exponentialRampToValueAtTime(){}, linearRampToValueAtTime(){} }, type:'', connect(){}, start(){}, stop(){} }) }; audio = () => fake; SET.snd = true; SET.sndKind = 'rec'; SET.cast = false;
-      const rec = { swell:[], glove:0, pitches:0 }; crowdSwell = (c, t0, t1, kind, sc) => rec.swell.push({ t0, t1, kind, sc }); SOUNDS.glove = () => { rec.glove++; };
+      // 소리 장치 대신, cheer.js가 정한 관중 반응(crowdPlan)과 공 잡는 소리(catchPlan)를 받아 적음
+      const node = () => new Proxy(function(){}, { get: (t, k) => k === 'value' ? 1 : k === Symbol.toPrimitive ? () => 0 : node(), apply: () => node(), set: () => true });
+      const fake = new Proxy({}, { get: (t, k) => k === 'currentTime' ? 0 : k === 'state' ? 'running' : node() }); audio = () => fake; SET.snd = true; SET.sndKind = 'rec'; SET.cast = false; recPlay = () => {}; cheerTick = () => {};
+      const rec = { roar:[], glove:0, pitches:0 }; crowdPlay = (c, plan) => { const r = plan.find(x => x.k === 'roar'); if(r) rec.roar.push(r); };
+      const cp0 = catchPlan; catchPlan = (...a) => { const L = cp0(...a); rec.glove += L.filter(x => x.k === 'mitt').length; return L; };
       const out = [], kinds = {}; let guard = 0, seed = 41;
-      for(; seed < 53 && !(kinds.hit && kinds.xbh && kinds.big); seed++){
+      for(; seed < 53 && !(kinds.hit && kinds.xbh && kinds.hr); seed++){
       G = newGame({ mode:'detail', innings:3, teams:[TEAMS[0].key, TEAMS[1].key], ctrl:['cpu', 'cpu'], easy:1, seed }); flush(G); guard = 0;
       while(!G.over && guard++ < 2500){
         const res = G.review ? resolveReview(G, false) : playStep(G, aiDefChoice(G), aiOffChoice(G));
-        const pitched = res.events.some(e => e.k === 'pitch'), n0 = rec.swell.length, g0 = rec.glove, top0 = res.events.some(e => e.k === 'inning') ? !G.top : G.top;
+        const pitched = res.events.some(e => e.k === 'pitch'), n0 = rec.roar.length, g0 = rec.glove, top0 = res.events.some(e => e.k === 'inning') ? !G.top : G.top;
         SFX.ev = res.events; SFX.hitAt = null; playFx(res.fx);
         if(!pitched) continue; rec.pitches++;
-        const A = G.anim, tl = playTL(A, res.fx), hm = hitMoment(A), pa = k => res.events.find(e => e.k === 'pa' && e.r === k);
-        if(rec.swell.length > n0 && hm != null && (pa('hr') || pa('b1') || pa('b2') || pa('b3'))){
-          const w = rec.swell[rec.swell.length - 1], want = Math.max(tl.contact + 0.2, Math.min(tl.result, tl.contact + hm));
-          const kind = pa('hr') ? 'hr' : pa('b2') || pa('b3') ? 'xbh' : pa('b1') ? 'hit' : '';
-          if(Math.abs(w.t1 - want) > 1e-6) out.push(`함성 시각 ${w.t1} ≠ 안타 시각 ${want}`);
-          if(w.t1 > tl.result + 1e-6) out.push('함성이 플레이가 끝난 뒤에 터짐');
-          if(w.t1 < tl.result - 0.05) kinds.early = (kinds.early || 0) + 1;
-          if(kind === 'hr' && w.kind !== 'big') out.push('홈런인데 큰 함성이 아님');
-          if(kind === 'xbh' && !['xbh', 'big'].includes(w.kind)) out.push('장타인데 장타 함성이 아님 ' + w.kind);
-          if(kind === 'hit' && !['hit', 'big'].includes(w.kind)) out.push('안타인데 안타 함성이 아님 ' + w.kind);
-          kinds[w.kind] = (kinds[w.kind] || 0) + 1;
-          if(top0 && w.sc >= 1) out.push('원정 팀 안타인데 함성이 작아지지 않음');
-          if(!top0 && w.sc < 1) out.push('홈 팀 안타인데 함성이 작음');
+        const A = G.anim, tl = playTL(A, res.fx), hm = hitMoment(A), pa = k => res.events.find(e => e.k === 'pa' && e.r === k), foul = res.events.some(e => e.k === 'call' && e.c === 'foul');
+        const kind = pa('hr') ? 'hr' : pa('b2') || pa('b3') ? 'xbh' : pa('b1') ? 'hit' : '';
+        if(kind && rec.roar.length === n0) out.push('안타인데 함성이 없음 ' + kind);
+        if(rec.roar.length > n0 && hm != null && kind){
+          const w = rec.roar[n0], want = Math.max(tl.contact + 0.2, Math.min(tl.result, tl.contact + hm)), top = w.steps[w.steps.length - 1][1];
+          if(Math.abs(w.at - want) > 1e-6) out.push(`함성 시각 ${w.at} ≠ 안타 시각 ${want}`);
+          if(w.at > tl.result + 1e-6) out.push('함성이 플레이가 끝난 뒤에 터짐');
+          if(w.at < tl.result - 0.05) kinds.early = (kinds.early || 0) + 1;
+          if(kind === 'hr' && top < 1) out.push('홈런인데 큰 함성이 아님');
+          if(kind === 'xbh' && w.steps.length < 2) out.push('장타인데 함성이 베이스마다 커지지 않음');
+          kinds[kind] = (kinds[kind] || 0) + 1;
+          if(top0 && w.g >= 1) out.push('관전에서 원정 팀 안타인데 함성이 작아지지 않음');
+          if(!top0 && w.g < 1) out.push('관전에서 홈 팀 안타인데 함성이 작음');
         }
-        const taken = A.res === 'take' || A.res === 'whiff';
+        const taken = (A.res === 'take' || A.res === 'whiff') && !foul;
         if(taken && rec.glove === g0) out.push('스트라이크·볼·헛스윙인데 미트 소리가 없음');
         if(!taken && rec.glove > g0) out.push('치거나 파울인데 미트 소리가 남');
       }

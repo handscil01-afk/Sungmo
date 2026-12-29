@@ -191,7 +191,7 @@ function viewScreen(after){
 }
 /* 설정: 탭마다 번호 1~8은 그 탭의 항목, 9번은 다음 탭. 좌우 화살표·탭 단추로도 탭을 옮김.
    탭: 경기(내가 고르는 방법) · 규칙(경기 규칙) · 소리 · 화면 · 접근성(소리와 글로 하기만) · 기타(팀·온라인·저장·도움말)
-   화면 보며 하기에서는 낭독기·키보드용 항목(접근성 탭)을 보이지 않음. 한 탭에 보이는 항목은 8개까지. 설정 값 이름(SET.*)은 그대로 */
+   화면 보며 하기에서는 낭독기·키보드용 항목(접근성 탭)을 보이지 않음. 한 탭에 보이는 항목은 8개까지(진동은 화면 보며 하기면 소리 탭, 소리와 글로 하기면 접근성 탭). 설정 값 이름(SET.*)은 그대로 */
 const setTabs = () => VIEW.gfx ? ['경기', '규칙', '소리', '화면', '기타'] : ['경기', '규칙', '소리', '화면', '접근성', '기타'];
 const DELIVER = { both:'소리와 글', sound:'소리만', text:'글만' };
 let SET_TAB = 0;
@@ -243,8 +243,9 @@ function settingsScreen(backTo, tab){
     castCount: { t:`중계 볼카운트: ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount || 'idle']}`, s:'중계 음성이 공마다 볼카운트를 말할지 정합니다. "오래 고를 때만"이면 고르는 데 6초 넘게 걸릴 때 한 번 말합니다.',
         act: ch(() => { SET.castCount = cycle(['idle', 'always', 'off'], SET.castCount || 'idle'); }, () => `중계 볼카운트 ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount]}`) },
     crowd: { t:`관중 소리: ${onOff(SET.crowd)}`, hide: !VIEW.gfx, s:'화면 보며 하기에서 경기 내내 야구장 관중 소리를 작게 깔아 줍니다. 효과음이 꺼져 있으면 나지 않습니다.', act: ch(() => { SET.crowd = !SET.crowd; crowdSync(); }, () => `관중 소리 ${onOff(SET.crowd)}`) },
+    cheer: { t:`응원 소리: ${CHEER_NAME[cheerSet()]}`, s:'경기 내내 북소리와 응원단 소리를 깔아 줍니다. 내 팀이 공격하면 가까이에서, 상대가 공격하면 멀리서 들립니다. 중계나 안내가 나오는 동안에는 저절로 작아집니다. 크게, 보통, 작게, 끔 순서로 바뀝니다.', act: ch(() => { SET.cheer = cycle(['big', 'mid', 'low', 'off'], cheerSet()); }, () => `응원 소리 ${CHEER_NAME[cheerSet()]}`) },
     rate: { t:`기기 음성 빠르기: ${SET.rate}배`, hide: VIEW.gfx || (SET.voice !== 'tts' && SET.voice !== 'rec'), s:'읽어 주기가 기기 음성일 때만 씁니다.', act: ch(() => { SET.rate = cycle([0.8, 1, 1.2, 1.5, 2], SET.rate); }, () => `음성 빠르기 ${SET.rate}배`) },
-    test: { t:'소리 시험', s:'읽어 주기, 효과음, 중계 음성, 진동을 시험합니다.', act: v => { playFx(['pitch', 'bat', 'hit']); if(castOn()) castSample(); speak('소리 시험입니다. 딱! 잘 맞은 타구, 안타!'); if(v === 'click' && SET.voice === 'sr') note(['소리 시험입니다. 딱! 잘 맞은 타구, 안타!'], v); } },
+    test: { t:'소리 시험', s:'읽어 주기, 효과음, 중계 음성, 진동을 시험합니다.', act: v => { SFX.ev = [{ k:'pa', r:'b1' }]; playFx(['pitch', 'bat', 'hit']); if(castOn()) castSample(); speak('소리 시험입니다. 딱! 잘 맞은 타구, 안타!'); if(v === 'click' && SET.voice === 'sr') note(['소리 시험입니다. 딱! 잘 맞은 타구, 안타!'], v); } },
     del: { t:'저장된 경기 지우기', hide: !loadSaved(), act: () => openDlg('저장된 경기 지우기', ['이어 하던 경기를 지울까요? 되돌릴 수 없습니다.'], [
         { label:'지우기', act: () => { ls.del('bb_game'); stay('저장된 경기를 지웠습니다.'); } }, { label:'그만두기' }]) },
     chat: { t:`받은 채팅 읽어 주기: ${onOff(SET.chatRead)}`, s:'온라인 대전에서 상대가 보낸 채팅을 바로 읽어 줍니다. 채팅 목록은 늘 화면에 남습니다.', act: ch(() => { SET.chatRead = !SET.chatRead; }, () => `채팅 읽어 주기 ${onOff(SET.chatRead)}`) },
@@ -253,9 +254,9 @@ function settingsScreen(backTo, tab){
   const ORDER = {
     '경기':[I.easy, I.picks, I.fine, I.timing, I.pickThrow, I.throwSec, I.watch],
     '규칙':[I.rev, I.mercy, I.weather, I.dice],
-    '소리':[I.snd, I.crowd, I.cast, I.castStyle, I.castCount, I.duck, I.rate, I.vib, I.test],
+    '소리':[I.snd, I.crowd, I.cheer, I.cast, I.castStyle, I.castCount, I.duck, I.rate, ...(VIEW.gfx ? [I.vib] : []), I.test],
     '화면':[I.view, I.fs, I.lowvis, I.night, I.cine, I.theme, I.fsBtn, I.autoFS, I.install],
-    '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.vibInfo],
+    '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.vib, I.vibInfo],
     '기타':[I.center, I.chat, I.away, I.del, I.help],
   };
   const tabs = TABS.map(t => ORDER[t]);

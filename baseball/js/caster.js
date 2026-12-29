@@ -73,7 +73,7 @@ function castPlay(ids, at = 0, late = null){
     const name = castFile(id); if(!name) return;
     const b = CAST.buf[name]; if(!b){ castLoad(name); return; }
     const s = c.createBufferSource(), g = c.createGain();
-    s.buffer = b; g.gain.value = 1; s.connect(g); g.connect(castMaster(c)); s.start(t);
+    s.buffer = b; g.gain.value = 1; s.connect(g); g.connect(castMaster(c)); s.start(t); s.t0 = t; s.t1 = t + b.duration;
     CAST.src.push(s); s.onended = () => { const i = CAST.src.indexOf(s); if(i >= 0) CAST.src.splice(i, 1); };
     t += b.duration + 0.08;
   });
@@ -164,8 +164,7 @@ function castResult(res, opt = {}){
       let hitT = null;
       hitAt = null;
       if(isHit){
-        const land = ev.find(e => e.k === 'land'), first = ev.find(e => e.k === 'ball'), pick = ev.find(e => e.k === 'pickup');
-        hitT = land ? land.t : bb.type === 'gb' && first ? Math.min(first.t1, 1.3) : pick ? pick.t - 0.3 : null;
+        hitT = hitMoment(A);   // timeline.js (함성과 같은 시각)
       }
       // 결과 전까지 들어가는 만큼만 (첫 마디는 꼭)
       const room = (hitT != null ? hitT : tl.result - tl.contact) - (hitT != null ? 0 : 0) - 0.1, fit = [];
@@ -175,7 +174,7 @@ function castResult(res, opt = {}){
       const post = [], dpFallback = !pl && isE(evs, 'play', 'kind', 'dp');
       let later = null;   // 나중에(타자 주자가 도착할 때) 말할 것
       // 안타 말: 땅볼이 빠져나간 안타에는 "떨어집니다"를, 뜬 타구에는 "내야를 빠져나갑니다"를 쓰지 않음
-      const hitWord = () => bb.type === 'gb' ? pick1('r_hit2', 'r_hit3', 'r_hit4', 'r_hit5', 'r_hit6') : pick1('r_hit1', 'r_hit3', 'r_hit4', 'r_hit5');
+      const hitWord = () => ps && ps.kind === 'ifh' ? pick1('r_safe2', 'r_safe3', 'r_hit4', 'r_hit5') : bb.type === 'gb' ? pick1('r_hit2', 'r_hit3', 'r_hit4', 'r_hit5', 'r_hit6') : pick1('r_hit1', 'r_hit3', 'r_hit4', 'r_hit5');
       const pk = pl ? pl.kind : ps ? ps.kind : (dpFallback ? 'dp' : '');
       if(pl && pl.outs >= 3) post.push('r_tp');   // 삼중살
       else if(pk === 'dp' || pk === 'ldp') post.push(pick1('r_dp', 'r_dp2'));

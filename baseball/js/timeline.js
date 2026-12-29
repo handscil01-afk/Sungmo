@@ -9,6 +9,7 @@ const TL_BASE = { release:0.8, contact:1.27 };   // 투구 동작 0.8초, 공이
 // 공이 떨어지거나 내야를 빠져나가는 순간(안타를 말하고 함성이 터지는 때): 친 순간 뒤 몇 초. 안타가 아니면 null
 function hitMoment(A){
   const bb = A && A.bb, ps = bb && bb.ps; if(!ps) return null;
+  if(ps.kind === 'ifh') return ps.runT || ps.result;   // 내야 안타·번트 안타: 송구보다 먼저 1루에 닿는 순간에 정해짐
   const ev = ps.ev || [], land = ev.find(e => e.k === 'land'), first = ev.find(e => e.k === 'ball'), pick = ev.find(e => e.k === 'pickup');
   return land ? land.t : bb.type === 'gb' && first ? Math.min(first.t1, 1.3) : pick ? pick.t - 0.3 : null;
 }

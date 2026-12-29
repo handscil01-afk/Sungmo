@@ -403,6 +403,7 @@ function hitPlay(G, F, res, pick, minBase, runners, vB, tB1, opt = {}){
     if(!out) ahead = to;
     last = Math.max(last, t);
   });
+  res.bt = [0, 1, 2, 3].map(b => arr({ bat:true }, b));   // 타자가 1루·2루·3루·홈을 지나는 시각: 베이스를 돌 때마다 함성이 커짐 (cheer.js)
   res.tgt = target;
   if(cands.length >= 2 && opt.throwTo == null) res.throwOpts = [...cands.map(c => ({ base: c.base, who: c.who, eta: Math.round(c.eta * 100) / 100, rEta: Math.round(c.rEta * 100) / 100, m: Math.round(c.m * 100) / 100, force:false, dp:false })), { base:-1, who:-1, eta:0, rEta:0, m:0.5, force:false, dp:false }];
   if(target == null){ const tt = throwT(Math.min(3, Math.max(1, res.bat))); ev.push({ k:'ball', t0: tp + 0.4, t1: tt, from: Pp, to: BASE_XY[Math.min(3, Math.max(1, res.bat))], h: 3 }); }
