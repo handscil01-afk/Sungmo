@@ -33,7 +33,7 @@ function netChanged(c){
 
 const ACT = {
   fs(){ FS.toggle(); },
-  todayToggle(){ AG.due = !AG.due; AG.limit = AG_PAGE; renderAgency(); const b = $('#agToday button'); if(b) b.focus(); announce(AG.due ? '오늘 연락할 곳만 보여 줍니다' : '전체 목록으로 돌아갑니다'); },
+  todayToggle(){ AG.due = !AG.due; AG.limit = AG_PAGE; renderAgency(); const b = $('#agToday button'); if(b) b.focus(); announce(AG.due ? '오늘 할 곳만 보여 줍니다' : '전체 목록으로 돌아갑니다'); },
   install(){ installSheet(); },
   installLater(){ UIP.installDismissed = true; saveUIP(); paintInstall(); },
   back(){ backFromDetail(); },
@@ -43,8 +43,13 @@ const ACT = {
   addListingFrom(){ if(D && D.kind === 'a') openListing(null, { agency:D.id }, document.activeElement); },
   editAgency(){ editAgencyModal(); },
   saveStx(){ agencySaveStx(); },
-  asgMe(){ if(D) saveAgency(D.id, { asg:S.uid, asgN:S.name }, '담당: ' + S.name, undefined, '담당을 맡음'); },
-  asgOff(){ if(D) saveAgency(D.id, { asg:null, asgN:null }, '담당 해제', undefined, '담당 해제'); },
+  asgMe(){ if(D) saveAgency(D.id, { asg:S.uid, asgN:S.name, asgB:null, asgRe:null }, '담당: ' + S.name, undefined, '담당을 맡음'); },
+  asgOff(){ if(D) saveAgency(D.id, { asg:null, asgN:null, asgB:null, asgRe:null }, '담당 해제', undefined, '담당 해제'); },
+  assign(){ openAssign(); },
+  mobManual(){ mobManualModal(); }, mobPaste(){ mobPasteModal(); }, mobNone(){ mobNone(); }, mobNoneUndo(){ mobNoneUndo(); },
+  mobDel(el){ mobDelete(el.dataset.num); },
+  ppDownload(){ ppDownload(); }, ppMark(){ ppMark(); },
+  hlpSend5(){ helperSend(5); }, hlpSend50(){ helperSend(50); },
   agMore(){ agMore(); },
   reClear(){ if(D && S.agencies[D.id] && S.agencies[D.id].re){ $('#dRe').value = ''; saveAgency(D.id, { re:null }, '다시 연락 날짜 지움', undefined, '다시 연락 날짜 지움'); } },
   editNote(el){ noteAction('editNote', el.dataset.nid); },
@@ -69,12 +74,16 @@ document.addEventListener('click', e => {
   if(open && !e.target.closest('a[data-app]')){ e.preventDefault(); openRecord(open.dataset.open, open); return; }
   const mapA = e.target.closest('a[data-app]');
   if(mapA && isMobileUA() && !e.ctrlKey && !e.metaKey){ e.preventDefault(); openMapApp(mapA); return; }
+  const ul = e.target.closest('[data-asg-undo-log]');
+  if(ul){ asgUndoAsk(ul.dataset.asgUndoLog); return; }
   const dtab = e.target.closest('[data-dtab]');
   if(dtab){ selectDTab(dtab.dataset.dtab, true); return; }
   const stab = e.target.closest('[data-stab]');
   if(stab){ selectSetTab(stab.dataset.stab, true); return; }
   const xtab = e.target.closest('[data-xtab]');
   if(xtab){ selectTx(xtab.dataset.xtab, true); return; }
+  const ytab = e.target.closest('[data-ytab]');
+  if(ytab){ selectDataTab(ytab.dataset.ytab, true); return; }
   const tab = e.target.closest('[data-tab]');
   if(tab){ selectTab(tab.dataset.tab); return; }
   const st = e.target.closest('[data-st]');
@@ -105,7 +114,7 @@ function showApp(){
   buildSettings();
   const finish = () => {
     S.loaded.firstDone = true;
-    renderAgency(); renderListing(); renderLog(); paintLogWho(); paintLastEdit(); paintInstall();
+    renderAgency(); renderListing(); renderLog(); paintLogWho(); paintLastEdit(); paintInstall(); helperReady();
     selectTab(curTab, true);
     if(S.newRecovery){ const c = S.newRecovery; S.newRecovery = null; S.secret = S.secret || { recovery:c }; setTimeout(() => showRecovery(true), 200); }
   };

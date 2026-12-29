@@ -34,6 +34,7 @@ function paintSettingsMaster(){
 const SET_TABS = [
   { k:'view', n:'화면', i:'view' }, { k:'me', n:'내 정보', i:'assignee' }, { k:'text', n:'문구', i:'memo' }, { k:'data', n:'자료', i:'log' }, { k:'master', n:'마스터', i:'center', master:true },
 ];
+const DX_TABS = [{ k:'file', n:'파일' }, { k:'sms', n:'뿌리오' }, { k:'hlp', n:'번호 찾기 도우미' }];
 const TX_TABS = [{ k:'cond', n:'조건 문구' }, { k:'ag', n:'부동산 상태' }, { k:'ls', n:'매물 상태' }];
 const setTabList = () => SET_TABS.filter(t => !t.master || isMaster());
 function selectSetTab(k, focus){
@@ -54,6 +55,14 @@ function selectTx(k, focus){
   ls.set('txtab', k);
   if(focus){ const p = k === 'cond' ? $('#condTa') : $('#tx-' + k + ' input'); if(p) p.focus(); }
 }
+function selectDataTab(k, focus){
+  if(!DX_TABS.some(t => t.k === k)) k = 'file';
+  DX_TABS.forEach(t => { const on = t.k === k, b = $('#ytab-' + t.k); if(!b) return; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#dx-' + t.k).hidden = !on; });
+  ls.set('dxtab', k);
+  if(k === 'sms'){ const b = $('#dx-sms'); if(!b.contains(document.activeElement)) b.innerHTML = ppHtml(); ppSync(); }
+  if(k === 'hlp') paintHelper();
+  if(focus){ const p = $('#dx-' + k + ' select, #dx-' + k + ' button'); if(p) p.focus(); }
+}
 /* 방향키: 탭 줄 안에서 옮기면 바로 그 탭이 열리고 초점은 탭 줄에 남음 */
 function subTabKey(e){
   const tab = e.target.closest('[role=tab]'); if(!tab) return;
@@ -63,7 +72,7 @@ function subTabKey(e){
   else if(e.key === 'Home') n = 0; else if(e.key === 'End') n = tabs.length - 1;
   if(n < 0) return;
   e.preventDefault(); const t = tabs[n];
-  if(t.dataset.stab) selectSetTab(t.dataset.stab, false); else selectTx(t.dataset.xtab, false);
+  if(t.dataset.stab) selectSetTab(t.dataset.stab, false); else if(t.dataset.ytab) selectDataTab(t.dataset.ytab, false); else if(t.dataset.atab) asgSelectTab(t.dataset.atab, false); else selectTx(t.dataset.xtab, false);
   t.focus();
 }
 
@@ -94,11 +103,14 @@ function buildSettings(){
       <div id="tx-ls" role="tabpanel" aria-labelledby="xtab-ls" hidden><div class="fsgrid">${LS_ST.map(o => labInput('ls', o)).join('')}</div></div>
       <p id="labNotice" class="notice" role="status" hidden></p>
       <div class="row"><button class="btn primary" type="submit">상태 이름 저장</button></div></form>`)}
-  ${panel('data', `<div class="setgrid">
+  ${panel('data', `<div id="dxTabs" class="subtabs" role="tablist" aria-label="자료 나누기">${DX_TABS.map(t => `<button type="button" id="ytab-${t.k}" class="stab" role="tab" aria-selected="false" aria-controls="dx-${t.k}" tabindex="-1" data-ytab="${t.k}">${t.n}</button>`).join('')}</div>
+    <div id="dx-file" role="tabpanel" aria-labelledby="ytab-file" hidden><div class="setgrid">
     <fieldset class="fs"><legend>내보내기 (엑셀에서 열림)</legend><div class="btngrid"><button type="button" class="btn" data-act="exportAg">부동산 CSV</button><button type="button" class="btn" data-act="exportLs">매물 CSV</button></div></fieldset>
     <fieldset class="fs"><legend>불러오기</legend><div class="btngrid"><button type="button" class="btn" data-act="importAg">부동산 CSV·JSON 불러오기</button>${isMaster() ? '<button type="button" class="btn" data-act="seedLoad">동작구 기본 목록 불러오기</button>' : ''}</div><input id="impFile" type="file" accept=".csv,.json,text/csv,application/json" hidden>
     <p class="muted small">파일 첫 줄은 <b>상호, 주소, 동, 전화</b> 같은 제목이어야 합니다. 이미 있는 곳은 건너뜁니다.</p></fieldset></div>
-    <p class="muted small">이 앱에 대해: 사무실 찾기 ${APP_VER}판 · ${esc(APP_ADDR)}</p>`)}
+    <p class="muted small">이 앱에 대해: 사무실 찾기 ${APP_VER}판 · ${esc(APP_ADDR)}</p></div>
+    <div id="dx-sms" role="tabpanel" aria-labelledby="ytab-sms" hidden>${ppHtml()}</div>
+    <div id="dx-hlp" role="tabpanel" aria-labelledby="ytab-hlp" hidden>${hlpHtml()}</div>`)}
   ${isMaster() ? panel('master', '<div id="masterBox"></div>') : ''}`;
   $$('input[name=fsize]', box).forEach(r => { r.checked = r.value === fsz; r.addEventListener('change', () => { if(r.checked){ ls.set('fsize', r.value); applyFontSize(); } }); });
   $$('input[name=theme]', box).forEach(r => { r.checked = r.value === themeSaved(); r.addEventListener('change', () => { if(r.checked){ setTheme(r.value); announce('밝기를 ' + THEME_INFO[r.value] + '(으)로 바꿨습니다'); } }); });
@@ -107,6 +119,7 @@ function buildSettings(){
   paintStaff(); paintSettingsMaster(); paintCondMeta();
   selectSetTab(ls.get('settab', 'view'), false);
   const tx = ls.get('txtab', 'cond'); selectTx(TX_TABS.some(t => t.k === tx) ? tx : 'cond', false);
+  selectDataTab(ls.get('dxtab', 'file'), false); ppSync(); paintHelper();
 }
 function applyFontSize(){ document.documentElement.dataset.fs = ls.get('fsize', 'm'); }
 function paintCondMeta(){
@@ -143,6 +156,11 @@ function cfgChanged(){
     if(listShown(k)){ if(labs.by && labs.by !== S.uid){ L.pend.add('_cfg'); showPending(k); } else L.render(); }
   });
 }
+document.addEventListener('change', e => {
+  const t = e.target;
+  if(t.dataset && t.dataset.pp){ PP[t.dataset.pp] = t.type === 'checkbox' ? t.checked : t.value; ppSync(); }
+  else if(t.id === 'hlpScope'){ HLP.scope = t.value; ls.set('hlpScope', t.value); }
+});
 document.addEventListener('submit', async e => {
   const f = e.target;
   if(f.id === 'nameChg'){
@@ -192,9 +210,9 @@ function rekey(){
 const lastNote = (kind, id) => notesOf(kind, id).map(n => n.n + ' ' + fullTime(n.at) + ': ' + n.t.replace(/\s+/g, ' ')).join(' / ');
 function exportAgencies(){
   const cfg = cfgLabels();
-  const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '최근입력자', '최근입력시각', '메모']];
+  const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '휴대폰번호', '휴대폰찾기', '단체문자보낸날', '최근입력자', '최근입력시각', '메모']];
   Object.entries(S.agencies).sort((a, b) => String(a[1].dong || '').localeCompare(String(b[1].dong || ''), 'ko') || String(a[1].name).localeCompare(String(b[1].name), 'ko')).forEach(([id, a]) => {
-    rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, hasAct(a) ? a.act.n : '', hasAct(a) ? fullTime(a.act.at) : '', lastNote('a', id)]);
+    rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, mobNums(a).join(' / '), (MOB_ST.find(o => o.k === mobStat(a)) || {}).n, a.smsAt || '', hasAct(a) ? a.act.n : '', hasAct(a) ? fullTime(a.act.at) : '', lastNote('a', id)]);
   });
   download('부동산_' + ymd() + '.csv', toCSV(rows)); toast('부동산 ' + (rows.length - 1) + '곳을 CSV로 내보냈습니다');
 }

@@ -60,7 +60,7 @@ const repaintIcons = () => $$('.ico[data-ico]').forEach(el => { el.innerHTML = i
 document.addEventListener('error', e => { const t = e.target; if(t && t.tagName === 'IMG'){ const s = t.closest && t.closest('.ico[data-ico]'); if(s) s.innerHTML = svgIcon(s.dataset.ico); } }, true);
 
 /* 상태 → 아이콘 */
-const AG_ICO = { all:'agency', none:'st-none', called:'st-called', waiting:'st-waiting', visited:'st-visited', got:'st-got', nolist:'st-nolisting', excl:'st-excluded', other:'memo' };
+const AG_ICO = { all:'agency', none:'st-none', sms:'sms', inbound:'center', called:'st-called', waiting:'st-waiting', visited:'st-visited', got:'st-got', nolist:'st-nolisting', excl:'st-excluded', other:'memo' };
 const LS_ICO = { all:'listing', review:'cond', seen:'st-visited', cand:'st-got', drop:'st-excluded', other:'memo' };
 const ACC_ICO = { ramp:'access', toilet:'access', door:'access', ext:'fire', spr:'fire', alarm:'fire', exit:'fire', bus:'route' };
 

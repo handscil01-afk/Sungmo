@@ -3,7 +3,7 @@
    다른 직원의 변경이 들어와도 지금 보는 목록은 바꾸지 않고 "새 변경 n건 – 반영하기" 버튼만 띄움
    (목록 순서가 갑자기 바뀌어서 초점·읽던 자리가 튀는 것을 막기 위해) */
 const AG_PAGE = 50;
-const AG = { q:'', st:'all', due:false, sort:ls.get('agSort2', 'near'), dong:ls.get('agDong', 'all'), limit:AG_PAGE, arr:[] };
+const AG = { q:'', st:'all', due:false, asg:ls.get('agAsg', null), mob:'all', sort:ls.get('agSort2', 'near'), dong:ls.get('agDong', 'all'), limit:AG_PAGE, arr:[] };
 const LSF = { st:'all', sort:ls.get('lsSort', 'rent') };
 const LG = { day:'all', who:'', limit:120 };
 const LISTS = {
@@ -50,6 +50,7 @@ function dataApplied(key){
   if(key === 'roster' || key === 'live'){ if(S.loaded.firstDone){ paintStaff(); paintLogWho(); } }
   if(key === 'cfg' && S.loaded.firstDone) cfgChanged();
   if(key === 'log' || key === 'agencies' || key === 'listings') paintLastEdit();
+  if(key === 'agencies' && S.loaded.firstDone){ const b = $('#dx-sms'); if(b && !b.hidden) ppSync(); }
 }
 function paintLastEdit(){
   let best = null;
@@ -75,32 +76,50 @@ function paintChips(box, st, counts, labels){
 /* ================= 부동산 ================= */
 /* 화면낭독기 목록 항목: 단추 하나. "상호, 센터에서 650m, 상태[, 최근 …]" (전화·지도는 목록에 두지 않음) */
 const recentShort = r => hasAct(r) ? '최근 ' + r.act.n + ', ' + relTime(r.act.at, DB.now()) + ', ' + r.act.what : '';
+/* 오늘 할 곳: 예정일(다시 연락할 날짜)이 오늘이거나 지났고 아직 안 끝난 곳.
+   배분이 정한 예정일(asgRe == re)이면 '안 가 봄·단체문자 보냄'일 때만(전화함 이상이면 그날 일은 끝난 것), 사람이 직접 정한 날짜면 제외·해당 매물 없음만 빼고 모두 */
+function agDue(a, today){
+  if(!a.re || a.re > (today || ymd()) || a.ver === 'gone') return false;
+  const st = a.st || 'none';
+  if(st === 'excl' || st === 'nolist') return false;
+  if(a.asgRe && a.asgRe === a.re) return st === 'none' || st === 'sms';
+  return true;
+}
+function agDueLabel(a, today){
+  if(!a.re) return ''; today = today || ymd();
+  const sched = a.asgRe && a.asgRe === a.re;
+  if(agDue(a, today)) return a.re === today ? '오늘 할 곳' : (sched ? '예정일 지남 ' : '다시 연락할 날 지남 ') + dateKo(a.re);
+  if(a.re > today) return (sched ? '예정 ' : '다시 연락 ') + dateKo(a.re);
+  return '';
+}
 function agItem_sr(id, a){
   const st = agStatusText(a, cfgLabels()), dt = distText(a), rs = recentShort(a);
   const parts = [`<span class="t1">${esc(a.name || '(이름 없음)')}</span>`];
   if(dt) parts.push(`<span class="dist">${esc(dt)}</span>`);
   parts.push(`<span class="stx">${esc(st)}${a.ver === 'gone' ? ', 폐업·없음 표시됨' : ''}</span>`);
+  const who = [a.asgN ? '담당 ' + a.asgN : '', agDueLabel(a)].filter(Boolean).join(', ');
+  if(who) parts.push(`<span class="t3">${esc(who)}</span>`);
   if(rs) parts.push(`<span class="t3">${esc(rs)}</span>`);
   return `<li class="item${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}">${parts.join(srComma)}</button></li>`;
 }
 /* 보기 좋은 화면 목록 항목: 카드 + 오른쪽 전화·지도 아이콘 단추 */
 function agItem_visual(id, a){
   const cfg = cfgLabels(), k = a.st || 'none';
-  const st = agStatusText(a, cfg), phones = a.phones || [];
+  const st = agStatusText(a, cfg), phones = allNums(a);
   const title = agTitle(a);
   const tel = phones.length ? `<a class="ibtn" href="${esc(telHref(phones[0]))}" aria-label="${esc(title)}에 전화">${ico('call', 24)}</a>` : '';
   const ml = mapLinks({ name:a.name, addr:a.addr, geo:geoOf(a) }).naverView;
   const map = ml ? mapAnchor(ml, ico('map', 24), 'ibtn', title + ' 지도에서 보기') : '';
   const extra = [];
   if(a.ver === 'gone') extra.push('폐업·없음 표시됨'); else if(a.ver === 'ok') extra.push('실재 확인됨');
-  if(a.re) extra.push('다시 연락 ' + dateKo(a.re));
-  if(a.asgN) extra.push('담당 ' + a.asgN);
+  const due = agDueLabel(a), isDueNow = agDue(a);
   const d = distOf(a);
-  return `<li class="item card${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}"><span class="t1">${esc(a.name || '(이름 없음)')}</span>${srComma}<span class="t2"><span class="stb s-${esc(k)}">${ico(AG_ICO[k] || 'memo', 16)}<span>${esc(st)}</span></span>${srComma}<span class="where">${ico('center', 16)}<span class="dong">${esc(a.dong || '동 미상')}</span>${d != null ? srComma + `<span class="dist"><span class="sr">센터에서 </span>${esc(fmtDist(d))}</span>` : ''}</span></span>${srComma}<span class="t3">${esc(recentLine(a))}</span>${extra.length ? srComma + `<span class="t4">${esc(extra.join(' · '))}</span>` : ''}</button>${tel || map ? `<span class="side">${tel}${map}</span>` : ''}</li>`;
+  const t4 = `${a.asgN ? `<span class="asgn">${ico('assignee', 16)}<span class="sr">담당 </span><span>${esc(a.asgN)}</span></span>` : ''}${due ? (a.asgN ? srComma : '') + `<span class="duetag${isDueNow ? ' now' : ''}">${ico('date', 16)}<span>${esc(due)}</span></span>` : ''}${mobNums(a).length ? ((a.asgN || due) ? srComma : '') + `<span class="mobtag">${ico('sms', 16)}<span>휴대폰 번호 있음</span></span>` : ''}`;
+  return `<li class="item card${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}"><span class="t1">${esc(a.name || '(이름 없음)')}</span>${srComma}<span class="t2"><span class="stb s-${esc(k)}">${ico(AG_ICO[k] || 'memo', 16)}<span>${esc(st)}</span></span>${srComma}<span class="where">${ico('center', 16)}<span class="dong">${esc(a.dong || '동 미상')}</span>${d != null ? srComma + `<span class="dist"><span class="sr">센터에서 </span>${esc(fmtDist(d))}</span>` : ''}</span></span>${srComma}<span class="t3">${esc(recentLine(a))}</span>${extra.length || t4 ? srComma + `<span class="t4">${esc(extra.join(' · '))}${extra.length && t4 ? srComma : ''}${t4}</span>` : ''}</button>${tel || map ? `<span class="side">${tel}${map}</span>` : ''}</li>`;
 }
 const agItem = (id, a) => isSR() ? agItem_sr(id, a) : agItem_visual(id, a);
 function agMatch(a, toks){
-  const hay = [a.name, a.rep, a.addr, a.dong, a.regno, a.stx, (a.phones || []).join(' '), (a.phones || []).join(' ').replace(/\D/g, '')].join(' ').toLowerCase();
+  const hay = [a.name, a.rep, a.addr, a.dong, a.regno, a.stx, a.asgN, allNums(a).join(' '), allNums(a).join(' ').replace(/\D/g, '')].join(' ').toLowerCase();
   return toks.every(t => hay.includes(t));
 }
 const dongOf = a => a.dong || '동 미상';
@@ -128,28 +147,32 @@ function selectDong(k, focus){
   renderAgency();
   const b = $('#' + dongTabId(k)); if(b){ if(focus) b.focus(); try{ b.scrollIntoView({ inline:'nearest', block:'nearest' }); }catch(e){} }
 }
+/* 담당 거르기 값: all 전체 / me 내 담당 / none 담당 없음 / u:<기기번호> 그 직원 */
+function asgOk(a){ const v = AG.asg; return v === 'all' || (v === 'me' ? a.asg === S.uid : v === 'none' ? !a.asg : v.startsWith('u:') ? a.asg === v.slice(2) : true); }
 function renderAgency(){
   const L = LISTS.agency; L.pend.clear(); L.dirty = false; hidePending('agency');
   const cfg = cfgLabels(), today = ymd();
   const all = Object.entries(S.agencies).map(([id, a]) => ({ id, ...a }));
-  const counts = { all:all.length };
+  // 담당 거르기 처음 값: 담당이 있는 직원이면 내 담당, 없으면 전체 (직접 고르면 기기마다 기억)
+  if(AG.asg == null || (AG.asg.startsWith('u:') && !S.roster[AG.asg.slice(2)])) AG.asg = AG.asg == null && all.some(a => a.asg === S.uid) ? 'me' : 'all';
+  const byAsg = all.filter(asgOk);                                   // 담당 거르기 적용
+  const scope = AG.mob === 'all' ? byAsg : byAsg.filter(a => mobStat(a) === AG.mob);
+  const counts = { all:scope.length };
   AG_ST.forEach(o => counts[o.k] = 0);
-  all.forEach(a => { counts[a.st || 'none'] = (counts[a.st || 'none'] || 0) + 1; });
+  scope.forEach(a => { counts[a.st || 'none'] = (counts[a.st || 'none'] || 0) + 1; });
   const labels = {}; AG_ST.forEach(o => labels[o.k] = agLabel(o.k, cfg));
   paintChips($('#agChips'), AG, counts, labels);
-  // 오늘 연락할 곳
-  const isDue = a => a.re && a.re <= today && a.st !== 'excl' && a.ver !== 'gone';
-  const due = all.filter(isDue).sort((x, y) => x.re < y.re ? -1 : x.re > y.re ? 1 : 0);
+  // 오늘 할 곳 (두 방식 모두 단추 하나: 누르면 그 곳만 거르기)
+  const due = scope.filter(a => agDue(a, today));
   if(!due.length) AG.due = false;
-  // 보기 좋은 화면: 오늘 연락할 곳 카드 묶음 / 화면낭독기: "오늘 연락할 곳 n곳" 단추 하나(누르면 그 곳만 거르기)
-  $('#agToday').innerHTML = !due.length ? '' : isSR()
-    ? `<button type="button" class="btn todaybtn" data-act="todayToggle" aria-pressed="${AG.due}">오늘 연락할 곳 ${due.length}곳</button>`
-    : `<section class="todaybox" aria-labelledby="agTodayH"><h2 id="agTodayH">${ico('date', 20)}오늘 연락할 곳 <span class="cn">${due.length}곳</span></h2><ul class="items">${due.map(a => agItem_visual(a.id, a)).join('')}</ul></section>`;
+  $('#agToday').innerHTML = !due.length ? '' : `<button type="button" class="btn todaybtn" data-act="todayToggle" aria-pressed="${AG.due}">${ico('date', 18)}<span>${isSR() ? '오늘 할 곳 ' : '오늘 '}${due.length}곳</span>${isSR() ? '' : '<span class="sr"> (오늘 할 곳)</span>'}</button>`;
+  paintAsgSelects(all, byAsg);
+  const ab = $('#asgBtn'); if(ab) ab.hidden = !isMaster();
   // 동 탭 순서: 전체 자료의 곳 수 많은 순 (동 미상은 맨 뒤)
   const dc = {}; all.forEach(a => { const k = dongOf(a); dc[k] = (dc[k] || 0) + 1; });
   const order = Object.keys(dc).sort((x, y) => (x === '동 미상') - (y === '동 미상') || dc[y] - dc[x] || x.localeCompare(y, 'ko'));
   // 상태 필터·검색을 적용한 뒤의 동별 곳 수
-  let base = AG.due && isSR() ? all.filter(isDue) : all;
+  let base = AG.due ? due : scope;
   if(AG.st !== 'all') base = base.filter(a => (a.st || 'none') === AG.st);
   const toks = AG.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
   if(toks.length) base = base.filter(a => agMatch(a, toks));
@@ -167,6 +190,18 @@ function renderAgency(){
   paintStatusSelect($('#agStSel'), [{ k:'all', n:'전체' }, ...AG_ST.map(o => ({ k:o.k, n:labels[o.k] }))], counts, AG.st);
   paintAgList();
 }
+/* 담당·휴대폰 번호 거르기 select (보기 좋은 화면은 글자 앞에 "담당:" 같은 이름을 붙이고, 화면낭독기는 라벨이 따로 읽힘) */
+function paintAsgSelects(all, byAsg){
+  const sr = isSR(), mine = all.filter(a => a.asg === S.uid).length, cn = n => sr ? ' ' + n + '곳' : '';
+  const cnt = {}; all.forEach(a => { if(a.asg) cnt[a.asg] = (cnt[a.asg] || 0) + 1; });
+  const items = [['all', '전체' + cn(all.length)], ['me', '내 담당' + cn(mine)], ['none', '담당 없음' + cn(all.length - all.filter(a => a.asg).length)],
+    ...Object.entries(S.roster).filter(([u, r]) => r && r.n && u !== S.uid).map(([u, r]) => ['u:' + u, r.n + cn(cnt[u] || 0)])];
+  const a = $('#agAsg'), html = optHtml(items, AG.asg);
+  if(a.dataset.sig !== html){ a.innerHTML = html; a.dataset.sig = html; } a.value = AG.asg;
+  const mc = { all:byAsg.length }; MOB_ST.forEach(o => mc[o.k] = 0); byAsg.forEach(x => { mc[mobStat(x)]++; });
+  const mhtml = optHtml([['all', '전체' + cn(mc.all)], ...MOB_ST.map(o => [o.k, (o.k === 'none' ? '없음(확인함)' : o.n) + cn(mc[o.k])])], AG.mob), m = $('#agMob');
+  if(m.dataset.sig !== mhtml){ m.innerHTML = mhtml; m.dataset.sig = mhtml; } m.value = AG.mob;
+}
 /* 화면낭독기 방식의 상태 거르기: 칩 대신 select 하나 ("상태: 전체") */
 function paintStatusSelect(sel, items, counts, cur){
   if(!sel) return;
@@ -179,10 +214,11 @@ function paintStatusSelect(sel, items, counts, cur){
 function layoutLists(){
   const sort = $('#agSortF'); if(!sort) return;
   const sr = isSR();
-  const lsF = $('#lsSort').closest('.field');
-  if(sr){ $('#agFilters').appendChild(sort); $('#agPending').before($('#agToday')); $('#lsFilters').appendChild(lsF); }
-  else { $('#agControls').appendChild(sort); $('#agControls').before($('#agToday')); $('#tp-listing .controls').appendChild(lsF); }
-  $('#agSortF label').classList.toggle('sr', !sr);
+  const lsF = $('#lsSort').closest('.field'), row = $('#agAsgRow');
+  if(sr){ $('#agFilters').append(sort, $('#agAsgF'), $('#agMobF')); $('#agFilters').after(row); $('#lsFilters').appendChild(lsF); }
+  else { $('#agControls').appendChild(sort); $('#agAsgRow').append($('#agAsgF'), $('#agMobF'), $('#agToday')); $('#agChips').after(row); $('#tp-listing .controls').appendChild(lsF); }
+  if(sr) row.append($('#agToday'));
+  $('#agSortF label').classList.toggle('sr', !sr); $('#agAsgF label').classList.toggle('sr', !sr); $('#agMobF label').classList.toggle('sr', !sr);
   $('#agFilters').hidden = !sr; $('#agChips').hidden = sr;
   $('#lsFilters').hidden = !sr; $('#lsChips').hidden = sr;
 }
@@ -255,14 +291,17 @@ function paintLogWho(){
 }
 function logItem(e){
   const [kind, id] = String(e.ref || '').split(':');
-  const exists = id && (kind === 'a' ? S.agencies[id] : S.listings[id]);
+  const exists = id && (kind === 'a' ? S.agencies[id] : kind === 'l' ? S.listings[id] : null);
+  const undo = kind === 'g' && isMaster() && !/되돌림/.test(e.t) && (LOGREM[id] || 0) > 0 ? `<button type="button" class="btn sm danger" data-asg-undo-log="${esc(id)}" aria-label="${esc(e.t)} 되돌리기 (아직 ${LOGREM[id]}곳에 남아 있음)">되돌리기</button>` : '';
   // 화면낭독기: 한 줄에 한 항목 "박직원, 상호, 매물, 고침, 3분 전"
   const body = isSR()
     ? esc([e.n, e.rn || '', kind === 'l' ? '매물' : '', e.t, relTime(e.at, DB.now())].filter(Boolean).join(', '))
-    : `${ico(kind === 'l' ? 'listing' : kind === 'a' ? 'agency' : 'settings', 18)}<span><b>${esc(e.n)}</b> · ${esc(e.rn || '')} ${kind === 'l' ? '<span class="tag">매물</span> ' : ''}${esc(e.t)}${srComma}<span class="t3 blk2">${esc(relTime(e.at, DB.now()))}, ${esc(fullTime(e.at))}</span></span>`;
-  return `<li class="item${isSR() ? '' : ' card'}">${exists ? `<button type="button" class="item-main" data-open="${esc(e.ref)}"><span class="t1 logt">${body}</span></button>` : `<div class="item-main plain"><span class="t1 logt">${body}</span></div>`}</li>`;
+    : `${ico(kind === 'l' ? 'listing' : kind === 'a' ? 'agency' : kind === 'g' ? 'assignee' : kind === 'p' ? 'sms' : 'settings', 18)}<span><b>${esc(e.n)}</b> · ${esc(e.rn || '')} ${kind === 'l' ? '<span class="tag">매물</span> ' : ''}${esc(e.t)}${srComma}<span class="t3 blk2">${esc(relTime(e.at, DB.now()))}, ${esc(fullTime(e.at))}</span></span>`;
+  return `<li class="item${isSR() ? '' : ' card'}">${undo ? `<div class="item-main plain"><span class="t1 logt">${body}</span></div>${undo}` : exists ? `<button type="button" class="item-main" data-open="${esc(e.ref)}"><span class="t1 logt">${body}</span></button>` : `<div class="item-main plain"><span class="t1 logt">${body}</span></div>`}</li>`;
 }
+let LOGREM = {};
 function renderLog(){
+  LOGREM = asgRemain();
   const L = LISTS.log; L.pend.clear(); L.dirty = false; hidePending('log');
   let arr = Object.entries(S.log).map(([id, e]) => ({ id, ...e })).sort((a, b) => (b.at || 0) - (a.at || 0));
   if(LG.day === 'today'){ const t0 = new Date(); t0.setHours(0, 0, 0, 0); arr = arr.filter(e => (e.at || 0) >= t0.getTime()); }
@@ -286,6 +325,8 @@ function bindLists(){
   buildChips($('#agChips'), AG_ST.map(o => ({ k:o.k, n:o.n })), AG.st, Object.assign(AG, { onChange:() => renderAgency() }), AG_ICO);
   buildChips($('#lsChips'), LS_ST.map(o => ({ k:o.k, n:o.n })), LSF.st, Object.assign(LSF, { onChange:() => renderListing() }), LS_ICO);
   $('#agStSel').addEventListener('change', e => { AG.st = e.target.value; AG.limit = AG_PAGE; renderAgency(); });
+  $('#agAsg').addEventListener('change', e => { AG.asg = e.target.value; ls.set('agAsg', AG.asg); AG.limit = AG_PAGE; renderAgency(); });
+  $('#agMob').addEventListener('change', e => { AG.mob = e.target.value; AG.limit = AG_PAGE; renderAgency(); });
   $('#lsStSel').addEventListener('change', e => { LSF.st = e.target.value; renderListing(); });
   layoutLists();
   const q = $('#agQ'); let t = null;
