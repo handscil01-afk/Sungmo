@@ -19,7 +19,7 @@ const CHEER_SND = {
   // 한 번 치는 북: 득점·홈런 뒤, 삼진·이닝 끝
   score:['st-score'], out:['st-out'],
   // 관중
-  roar:['roar'], groan:['groan'], clap:['clap'],
+  roar:['roar'], groan:['groan'], clap:['clap'], swell:['swell1', 'swell2'],
   // 공 잡는 소리: 포수 미트 · 야수 글러브 · 땅볼 집기
   mitt:['mitt1', 'mitt2'], glove:['glove1', 'glove2', 'glove3'], scoop:['scoop1', 'scoop2'],
 };
@@ -208,10 +208,10 @@ function crowdPlay(c, plan){
   plan.forEach(p => {
     const dest = p.far ? B.reactFar : B.react, at = now + p.at;
     if(p.k === 'roar' || p.k === 'swell'){
-      const nm = p.k === 'swell' ? 'crowd' : 'roar', buf = RECBUF[nm];
+      const nm = p.k === 'swell' ? chPick('swell') : 'roar', buf = RECBUF[nm];
       if(!buf){ cheerLoad([nm]); if(p.k === 'roar') cheer(c, p.at, p.steps[0][1] > 0.9, p.g); return; }
       const s = c.createBufferSource(), g = c.createGain(), end = now + p.end, rel = p.rel || 0.8; s.buffer = buf; s.connect(g); g.connect(dest); g.gain.setValueAtTime(0.0001, at);
-      if(p.k === 'swell'){ g.gain.linearRampToValueAtTime(p.lv * 1.6 * p.g, Math.max(end, at + 0.2)); g.gain.linearRampToValueAtTime(0, Math.max(end, at + 0.2) + 0.9); s.start(at, Math.random() * 40); s.stop(Math.max(end, at + 0.2) + 1); }
+      if(p.k === 'swell'){ g.gain.linearRampToValueAtTime(p.lv * 1.6 * p.g, Math.max(end, at + 0.2)); g.gain.linearRampToValueAtTime(0, Math.max(end, at + 0.2) + 0.9); s.start(at, Math.random() * Math.max(0, buf.duration - (Math.max(end, at + 0.2) + 1 - at))); s.stop(Math.max(end, at + 0.2) + 1); }
       else {
         // 크기 계단: 단계마다 0.35초에 걸쳐 커지고, 그사이는 그대로 이어짐
         let prev = 0;
@@ -279,4 +279,4 @@ function cheerTick(){
 }
 if(typeof window !== 'undefined' && window.setInterval) setInterval(() => { try{ cheerTick(); }catch(e){} }, 150);
 // 처음 누를 때 관중·글러브 소리를 미리 받음 (첫 공부터 나오게)
-if(typeof document !== 'undefined') ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(SET.snd !== false && SET.sndKind !== 'synth') cheerLoad([...CHEER_SND.roar, ...CHEER_SND.groan, ...CHEER_SND.clap, ...CHEER_SND.score, ...CHEER_SND.out, ...CHEER_SND.mitt, ...CHEER_SND.glove, ...CHEER_SND.scoop, 'crowd']); }, { capture:true, once:true }));
+if(typeof document !== 'undefined') ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(SET.snd !== false && SET.sndKind !== 'synth') cheerLoad([...CHEER_SND.roar, ...CHEER_SND.groan, ...CHEER_SND.clap, ...CHEER_SND.score, ...CHEER_SND.out, ...CHEER_SND.mitt, ...CHEER_SND.glove, ...CHEER_SND.scoop, ...CHEER_SND.swell]); }, { capture:true, once:true }));

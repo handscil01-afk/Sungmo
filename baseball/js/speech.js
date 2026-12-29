@@ -252,19 +252,32 @@ function cheer(c, at, big, sc = 1, dest = c.destination, list = RECNOW){
 }
 // 함성은 처음 누를 때 미리 불러 둠 (첫 홈런에도 바로 나오게)
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { if(SET.snd !== false){ recLoad('cheer1'); recLoad('cheer2'); } }, { capture:true, once:true }));
-// 화면 모드의 배경 관중 소리 (설정에서 켜고 끔)
-const CROWD = { src:null };
+/* 화면 모드의 배경 경기장 소리 (설정에서 켜고 끔)
+   잔잔한 소리 넷(amb1~4, 18초씩)을 무작위로 이어 틂. 앞뒤 2.5초를 서로 겹쳐 이음매가 들리지 않게 하고, 빠르기를 조금씩 달리해 되풀이가 티 나지 않게 함.
+   메모리를 아끼려고 지금 것과 다음 것만 풀어 둠 */
+const AMB = ['amb1', 'amb2', 'amb3', 'amb4'], AMB_VOL = 0.18, AMB_X = 2.5;
+const CROWD = { src:[], next:0, up:null, last:null, timer:0 };
+const ambPick = last => { const L = AMB.filter(n => n !== last); return L[Math.floor(Math.random() * L.length)]; };
 function crowdSync(){
-  const want = SET.snd && SET.sndKind !== 'synth' && VIEW.crowd() && !!(UI.S && UI.S.board) && !document.hidden;
-  if(!want){ if(CROWD.src){ try{ CROWD.src.stop(); }catch(e){} CROWD.src = null; } return; }
-  if(CROWD.src) return;
-  const c = SFX.ctx; if(!c) return;   // 첫 터치 전에는 소리를 만들지 않음
-  if(c.state !== 'running'){ c.resume().then(() => crowdSync()).catch(() => {}); return; }
-  if(!RECBUF.crowd){ recLoad('crowd'); if(RECLOAD.crowd) RECLOAD.crowd.then(() => crowdSync()); return; }
-  const s = c.createBufferSource(), g = c.createGain();
-  // (2026-12-29: 주석이 뒤의 코드까지 먹어서 그동안 배경 관중 소리가 나지 않았음. 줄 끝 주석을 여기에 쓰지 않음)
-  s.buffer = RECBUF.crowd; s.loop = true; g.gain.value = 0.5; s.connect(g); g.connect(c.destination); s.start();
-  CROWD.src = s;
+  const c = SFX.ctx, want = SET.snd && SET.sndKind !== 'synth' && VIEW.crowd() && !!(UI.S && UI.S.board) && !document.hidden;
+  if(!want){
+    CROWD.src.splice(0).forEach(x => { try{ x.g.gain.cancelScheduledValues(c.currentTime); x.g.gain.setTargetAtTime(0, c.currentTime, 0.2); x.s.stop(c.currentTime + 1); }catch(e){} });
+    CROWD.next = 0; clearInterval(CROWD.timer); CROWD.timer = 0; return;
+  }
+  if(!c) return;   // 첫 터치 전에는 소리를 만들지 않음
+  if(c.state !== 'running'){ c.resume().then(() => { if(c.state === 'running') crowdSync(); }).catch(() => {}); return; }
+  if(!CROWD.timer) CROWD.timer = setInterval(() => { try{ crowdSync(); }catch(e){} }, 1000);
+  const now = c.currentTime; if(CROWD.next > now + 2) return;
+  const nm = CROWD.up = CROWD.up || ambPick(CROWD.last), buf = RECBUF[nm];
+  if(!buf){ recLoad(nm); return; }
+  const s = c.createBufferSource(), g = c.createGain(), t = Math.max(now + 0.05, CROWD.next), rate = 0.97 + Math.random() * 0.06, dur = buf.duration / rate, up = new Float32Array(33), dn = new Float32Array(33);
+  for(let i = 0; i < 33; i++){ up[i] = Math.sin(i / 32 * Math.PI / 2) * AMB_VOL; dn[i] = Math.cos(i / 32 * Math.PI / 2) * AMB_VOL; }
+  s.buffer = buf; s.playbackRate.value = rate; s.connect(g); g.connect(c.destination); g.gain.value = 0;
+  g.gain.setValueCurveAtTime(up, t, AMB_X); g.gain.setValueCurveAtTime(dn, t + dur - AMB_X - 0.05, AMB_X); s.start(t); s.stop(t + dur);
+  const x = { s, g, nm }; CROWD.src.push(x); s.onended = () => { const i = CROWD.src.indexOf(x); if(i >= 0) CROWD.src.splice(i, 1); };
+  CROWD.next = t + dur - AMB_X - 0.05; CROWD.last = nm; CROWD.up = ambPick(nm);
+  AMB.forEach(n => { if(n !== CROWD.up && !CROWD.src.some(q => q.nm === n)){ delete RECBUF[n]; delete RECLOAD[n]; } });
+  recLoad(CROWD.up);
 }
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => setTimeout(crowdSync, 50), { capture:true }));
 document.addEventListener('visibilitychange', () => crowdSync());
