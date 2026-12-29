@@ -43,16 +43,38 @@ def to_loud(x, target, peak=-0.9):
 
 # ---------- 배트 ----------
 # loud 들리는 크기. 앱에서 나는 크기는 보통이 공 잡는 소리보다 5~6dB 크고, 정통과 아주 잘 맞음은 그보다 1~2dB 더 큼 (공 잡는 소리 크기는 js/cheer.js CATCH_VOL)
+# 정통(g)과 아주 잘 맞음(h)은 아래 good_bat이 따로 만듦
 BAT = dict(   # bend 휘는 떨림 · crack 통의 떨림 · snap 닿는 순간의 잡음 · dec 떨림 길이 · f 음높이 배율 · tail 울림(dB) · slap 관중석에서 돌아오는 소리(dB)
     f=dict(bend=0.15, crack=0.45, snap=1.30, dec=0.55, f=1.35, tail=-38, slap=-46, sec=0.35, loud=-17, lo=900),
     w=dict(bend=1.15, crack=0.45, snap=0.55, dec=1.10, f=0.84, tail=-37, slap=-44, sec=0.40, loud=-18.8, lo=120),
     n=dict(bend=0.35, crack=0.80, snap=1.10, dec=1.00, f=1.00, tail=-35, slap=-36, sec=0.50, loud=-14.5, lo=200),
-    g=dict(bend=0.18, crack=0.95, snap=1.35, dec=1.10, f=1.08, tail=-33, slap=-31, sec=0.65, loud=-13.2, lo=240),
-    h=dict(bend=0.14, crack=1.05, snap=1.55, dec=1.25, f=1.00, tail=-31, slap=-26, sec=0.90, loud=-12.2, lo=220),
     b=dict(bend=0.90, crack=0.35, snap=0.35, dec=0.75, f=0.78, tail=-39, slap=-48, sec=0.35, loud=-21, lo=140))
 
 
+# 정타의 '딱': 사용자가 좋다고 한 예전 정타 소리의 떨림을 재어 옮긴 값 [높이 Hz, 길이 ms, 세기, 위상]. 1.4~1.7kHz에 몰려 있어 가볍게 튀지 않고 단단하게 들림
+CRACK = [(836, 8.6, .124, 2.95), (894, 30, .031, 2.38), (974, 22, .033, .05), (1050, 7.5, .134, -2.51), (1120, 13.2, .078, 2.72), (1249, 10.1, .151, -1.63), (1311, 14.7, .084, -1.17),
+         (1413, 13.6, .102, -3.04), (1494, 7.2, .337, 1.89), (1553, 5.8, .405, 1.29), (1593, 47, .027, -2.96), (1794, 4.8, .062, -2.65), (2001, 9.9, .127, 3.1), (2078, 11.2, .103, -2.89),
+         (2132, 10.6, .151, -1.88), (2284, 8.2, .104, -2.05), (2474, 4.3, .196, -2.01), (2635, 8.0, .181, -1.39), (2714, 25, .033, .86), (2839, 10.8, .119, -1.27), (2920, 11.9, .131, -1.35),
+         (3071, 3.5, .364, -.64), (3234, 7.7, .162, .68), (3442, 49, .016, -.3), (3570, 12.9, .047, .58)]
+
+
+def good_bat(name):
+    k, i = name[4], int(name[5]); r = rng_of(name); sec = 0.62 if k == 'g' else 0.9; L = n_of(sec); t = np.arange(L) / SR; x = np.zeros(L)
+    q = {'g': (1.035, 1.075, 1.0), 'h': (1.0, 0.965, 1.02)}[k][i - 1]; j = 0.0 if name == 'bat-h1' else 1.0      # h1이 예전 소리에 가장 가까움
+    for f, d, a, ph in CRACK:
+        x += a * (1 + j * r.normal(0, 0.10)) * np.cos(2 * np.pi * f * q * (1 + j * r.normal(0, 0.004)) * t + ph) * np.exp(-t / (min(d, 18) / 1000 * (0.92 if k == 'g' else 1.05)))
+    nz = r.standard_normal(L)
+    x += bp(nz * np.exp(-t / 0.0011), 2500, 8000) * 0.16 + bp(nz * np.exp(-t / 0.012), 900, 3300) * 0.035                 # 닿는 순간
+    dry = x.copy(); far = lp(x, 2300, 2)
+    for d, g in ((0.0752, -17), (0.0950, -20), (0.1085, -23), (0.171, -27), (0.236, -31)):                              # 관중석에 부딪혀 돌아오는 '딱' (예전 소리와 같은 자리)
+        m = n_of(d * (1 + j * r.normal(0, 0.03))); x[m:] += far[:L - m] * db(g - (4 if k == 'h' else 8))
+    tail = lp(hp(r.standard_normal(L), 300, 1), 1700, 2); tail /= rms(tail); x += tail * np.clip((t - 0.01) / 0.03, 0, 1) * np.exp(-t / (0.11 if k == 'h' else 0.08)) * np.abs(dry).max() * db(-41 if k == 'h' else -44)
+    return to_loud(fade(x, 0.0001, sec * 0.4), -12.2 if k == 'h' else -13.0)
+
+
 def bat(name):
+    if name[4] in 'gh':
+        return good_bat(name)
     k = name[4]; p = BAT[k]; r = rng_of(name); L = n_of(p['sec']); t = np.arange(L) / SR; x = np.zeros(L)
     q = p['f'] * r.uniform(0.95, 1.06)
     for f, a, d in ((172, 0.5, 0.030), (565, 0.9, 0.016), (1130, 0.45, 0.009)):                        # 배트가 휘며 떠는 소리
@@ -81,6 +103,23 @@ def whoosh(name, sec, f0, f1, peak_at, q, peak, low=0.25):
         g = 2 * np.sin(np.pi * min(f[i], 9000) / SR); hi = nz[i] - s2 - s1 / q; s1 += g * hi; s2 += g * s1; y[i] = s1
     y = y * env + lp(nz, 500, 1) * env * low * 2 + hp(nz, 4500, 1) * env ** 2 * 0.10
     return level(fade(stadium(y, r, 0.10, 0.7), 0.004, 0.05), peak)
+
+
+def swish(name, sec, peak_at, lo, hi, q, level_db, air):
+    """배트가 바람을 가르는 '휘익'. 배트 뒤에서 말리는 바람은 빠를수록 높은 음으로 욺 → 좁은 띠의 음이 확 올라갔다 떨어지고, 가장 빠른 순간에 숨소리 같은 바람이 얹힘. 왼쪽에서 오른쪽으로 지나감"""
+    r = rng_of(name); L = n_of(sec); t = np.arange(L) / SR; up = np.clip(t / peak_at, 0, 1); dn = np.clip((t - peak_at) / (sec - peak_at), 0, 1)
+    v = np.where(t < peak_at, up ** 1.7, (1 - dn) ** 1.5)                                              # 배트 끝의 빠르기
+    f = lo + (hi - lo) * v; nz = r.standard_normal(L); y = np.zeros(L)
+    for mul, g, qq in ((1.0, 1.0, q), (1.92, 0.42, q * 0.8)):
+        s1 = s2 = 0.0; o = np.zeros(L); fc = 2 * np.sin(np.pi * np.minimum(f * mul, 9000) / SR)
+        for i in range(L):
+            h = nz[i] - s2 - s1 / qq; s1 += fc[i] * h; s2 += fc[i] * s1; o[i] = s1
+        y += o / qq ** 0.5 * g
+    y = y / np.abs(y).max() * v ** 2.2
+    fl = signal.lfilter([0.02], [1, -0.98], r.standard_normal(L)); y *= 1 + 0.35 * fl / (np.abs(fl).max() + 1e-9)          # 바람이 고르지 않게 떨림
+    a = bp(r.standard_normal(L), 2200, 7500); a = a / np.abs(a).max() * v ** 4.5 * air
+    x = y + a; pan = np.clip((t - peak_at) / 0.09, -1, 1) * 0.55; th = (pan + 1) * np.pi / 4; out = np.array([x * np.cos(th), x * np.sin(th)]) * 1.414
+    out = fade(out, 0.006, 0.06); return out * db(level_db - loud(out.mean(0)))
 
 
 # ---------- 관중 ----------
@@ -182,36 +221,37 @@ def atbat():
 
 
 # ---------- 오르간 ----------
+def pipe(f, ln, r, g=1.0):
+    """야구장 오르간 한 음: 막대 여럿을 섞은 둥근 소리에 느린 회전 스피커의 울렁임"""
+    n = n_of(ln + 0.12); t = np.arange(n) / SR; y = np.zeros(n); w = r.uniform(0, 6)
+    for h, a in ((0.5, .24), (1, 1), (1.5, .30), (2, .85), (3, .40), (4, .30), (5, .10), (6, .12), (8, .06)):
+        if f * h < 5200:
+            y += a * np.sin(2 * np.pi * f * h * t + 0.35 * np.sin(2 * np.pi * 0.9 * t + w) * h ** 0.5 + 0.05 * h * np.sin(2 * np.pi * 5.6 * t + w) + r.uniform(0, 6))
+    return y * np.clip(t / 0.018, 0, 1) * np.clip((ln + 0.12 - t) / 0.12, 0, 1) ** 1.2 * (1 + 0.07 * np.sin(2 * np.pi * 5.6 * t + w)) * (0.42 + 0.58 * np.exp(-t / 0.28)) * g
+
+
 def organ():
-    """경기 시작을 알리는 오르간. 가락은 새로 지음 (올림 가락 두 번 → 손뼉을 부르는 끝맺음)"""
-    r = rng_of('organ'); B = 60 / 132; seq = []; t = 0
-    A = [(0, .5), (4, .5), (7, .5), (9, 1), (7, .5), (4, 1)]; C = [(2, .5), (5, .5), (9, .5), (11, 1), (9, .5), (7, 1)]; D = [(12, .5), (12, .5), (11, .5), (9, .5), (7, 1), (12, 2)]
-    for ph, ch in ((A, (-12, -8, -5)), (C, (-10, -7, -3)), (D, (-12, -8, -5))):
-        t0 = t
-        for s, l in ph:
-            seq.append((t, l * B * 0.86, s, 1.0)); t += l * B
-        u = t0
-        while u < t - 0.05:
-            [seq.append((u, B * 0.42, c, 0.42)) for c in ch]; u += B
-    L = n_of(t + 1.6); T = np.arange(L) / SR; x = np.zeros(L)
-    for at, ln, s, g in seq:
-        i = n_of(at); n = n_of(ln + 0.05); tt = np.arange(n) / SR; f = 392 * 2 ** (s / 12) / (1 if g > .5 else 1)
-        y = sum(a * np.sin(2 * np.pi * f * h * tt * (1 + 0.0009 * np.sin(2 * np.pi * 6.4 * (tt + at)))) for h, a in ((0.5, .5), (1, 1), (1.5, .28), (2, .55), (3, .3), (4, .22), (6, .08)))
-        y *= np.clip(tt / 0.008, 0, 1) * np.clip((ln + 0.05 - tt) / 0.045, 0, 1) * (1 + 0.10 * np.sin(2 * np.pi * 6.4 * (tt + at))); x[i:i + n] += y * g * 0.2
-        add(x, bp(r.standard_normal(n_of(0.008)), 1500, 5000) * 0.05, at)
-    pool = stick_pool(r, 60, 'hand')
-    for k in (0, .5, 1, 2):                                                                            # 끝나며 손뼉
-        for p in range(70):
-            add(x, pool[r.integers(60)], t - 2 * B + 2 * B + k * B * 0.5 + r.normal(0.02, 0.02), 0.03)
-    return level(fade(stadium(x, r, 0.42, 1.7), 0.005, 0.6), -4)
+    """경기 시작 오르간: 묵직한 화음을 한 박씩 눌러 가며 느긋하게 (1분에 100박). 원래 소리처럼 F와 반음 위 Gb 화음을 오가서 경기 직전의 긴장감을 냄. 윗가락은 새로 지음. 뒤에 경기장 소리가 깔림"""
+    r = rng_of('organ/2'); B = 0.6; N = lambda m: 440 * 2 ** ((m - 69) / 12); L = n_of(12.6); x = np.zeros(L)
+    # (시작 박, 길이 박, 낮은 음, 화음, 윗가락)
+    F, Gb, Eb = (41, (60, 65, 69)), (42, (61, 66, 70)), (39, (63, 66, 70))
+    S = [(0, .55, F, 72), (1, .55, F, 72), (2, 1.5, F, 77), (4, .55, Gb, 78), (5, .55, Gb, 77), (6, 1.5, Gb, 73), (8, .55, F, 72), (9, .55, F, 69), (10, 1.5, F, 72), (12, .55, Gb, 73), (13, .55, Eb, 75), (14, 1.1, Gb, 78), (15.4, 3.3, F, 77)]
+    for at, ln, (lo, ch), top in S:
+        t0 = at * B + 0.03; d = ln * B
+        for m, g in ((lo, .50), (lo + 12, .42), *((c, .50) for c in ch), (top, .95), (top - 12, .32)):
+            add(x, pipe(N(m), d, r, g), t0 + r.uniform(0, 0.007))
+    x = lp(x, 3200, 1); x = stadium(x, r, 0.22, 1.5); x /= rms(x)
+    b = amb('amb-organ')[:, n_of(2):n_of(2) + L]; b /= rms(b); t = np.arange(L) / SR; e = np.clip((L / SR - t) / 1.6, 0, 1)
+    y = np.array([x + np.roll(lp(x, 2500, 1), n_of(0.013 * c)) * 0.12 + b[c] * 0.15 for c in range(2)]) * e
+    h = np.array([hp(c, 200, 2) for c in y[:, :n_of(9)]]); return fade(np.tanh(y * db(-21.5) / rms(h) * 1.05), 0.01, 0.5)
 
 
 C1 = lambda: [load('cheer1')[n_of(1):n_of(9)]]
 C2 = lambda: [load('cheer2')[n_of(0.6):n_of(7)]]
 ALL = {**{f'bat-{k}{i}': (lambda n=f'bat-{k}{i}': bat(n), 96) for k in 'fwnghb' for i in (1, 2, 3) if not (k == 'b' and i == 3)},
        'pitch': (lambda: whoosh('pitch', 0.34, 500, 2100, 0.62, 1.6, -7), 80),
-       **{f'whiff-{k}{"" if i == 1 else i}': (lambda k=k, i=i, a=a: whoosh(f'whiff-{k}{i}', a[0] * (1 if i == 1 else 0.93), a[1], a[2] * (1 if i == 1 else 1.1), a[3], a[4], a[5], a[6]), 80)
-          for k, a in dict(p=(0.46, 260, 1750, 0.55, 1.5, -6.5, 0.5), n=(0.38, 320, 1900, 0.52, 1.7, -8.5, 0.3), c=(0.28, 420, 2300, 0.48, 1.9, -11, 0.15)).items() for i in (1, 2)},
+       **{f'whiff-{k}{"" if i == 1 else i}': (lambda k=k, i=i, a=a: swish(f'whiff-{k}{i}/2', a[0] * (1 if i == 1 else 0.94), a[1], a[2], a[3] * (1 if i == 1 else 1.09), a[4], a[5], a[6]), 96)
+          for k, a in dict(p=(0.46, 0.17, 260, 1500, 5.0, -17, 0.42), n=(0.40, 0.14, 300, 1650, 5.0, -19, 0.36), c=(0.30, 0.10, 380, 1800, 4.5, -21.5, 0.26)).items() for i in (1, 2)},
        **{f'amb{i}': (lambda i=i: amb(f'amb{i}'), 80) for i in (1, 2, 3, 4)}, **{f'swell{i}': (lambda i=i: swell(f'swell{i}'), 80) for i in (1, 2)},
        'roar': (lambda: cheerful('roar', C1() + C2(), 19, -18), 96), 'cheer1': (lambda: cheerful('cheer1', C1(), 11.4, -18.5), 96), 'cheer2': (lambda: cheerful('cheer2', C2(), 10, -19, 4.5), 96),
        'atbat': (atbat, 80), 'organ': (organ, 96)}

@@ -67,7 +67,7 @@ ffmpeg -i 받은파일.wav -ac 2 -ar 44100 -af "loudnorm=I=-19:TP=-2" -b:a 128k 
 
 ## 지금 있는 소리는 어디서 왔나
 
-- `ch-*`, `st-*`, `groan`, `clap`, `mitt*`, `glove*`, `scoop*`는 `tools/cheer_make.py`가, `bat-*`, `pitch`, `whiff-*`, `amb*`, `swell*`, `roar`, `cheer1`, `cheer2`, `atbat`, `organ`은 `tools/sfx_make.py`가 만듭니다. 실제 구단 응원가나 방송 소리는 쓰지 않았습니다.
+- `ch-*`, `st-*`, `groan`, `clap`, `mitt*`, `glove*`, `scoop*`는 `tools/cheer_make.py`가, `bat-*`, `pitch`, `whiff-*`, `amb*`, `swell*`, `roar`, `cheer1`, `cheer2`, `atbat`, `organ`은 `tools/sfx_make.py`가 만듭니다. 정통과 아주 잘 맞은 소리(`bat-g*`, `bat-h*`)는 사용자가 좋다고 한 예전 정타 소리의 떨림(높이와 길이)을 재어 새로 만든 것이고, 헛스윙은 바람을 가르는 휘익, 오르간은 원래 것처럼 느긋하고 묵직한 화음입니다. 실제 구단 응원가나 방송 소리는 쓰지 않았습니다.
 - 경기장 소리와 함성은 앱에 원래 있던 관중 녹음(`tools/src-sfx/`)을 낱말보다 짧은 조각으로 부수어 겹친 것입니다. 조각의 절반은 거꾸로 이어 말이 남지 않습니다.
 - `strike`, `ball`, `foul`, `out`, `strikeout`, `change`, `hit`, `double`, `triple`, `homer`, `batter`, `pitcher`는 예전 녹음 그대로입니다. 중계를 껐을 때 판정과 결과를 소리로 알려 줍니다.
 - 저장소가 공개라서, 새로 넣는 소리는 직접 만들었거나 이용 조건이 분명한 것만 넣습니다.
