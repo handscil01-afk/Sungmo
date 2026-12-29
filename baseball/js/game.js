@@ -319,7 +319,7 @@ function handoffScreen(ti){
 /* ---------- 수비 (정밀 모드) ---------- */
 /* ---------- 직접 고를 항목 (설정의 '직접 고를 항목') ----------
    pt 구종 · loc 코스(full 9칸 / height 높낮이만 / none) · edge 붙이는 정도 · pow 세기 · bat 치는 방법(full 네 가지 / simple 치기·지켜보기) · guess 노림수 */
-const picks = () => ({ pt:true, loc:'full', edge:true, pow:true, bat:'full', guess:true, dir:false, pow9:false, swing9:false, aim:false, ...(SET.picks || {}) });   // pow9 구속 9단계 · swing9 스윙 세기 9단계 · aim 노려 치기(코스 칸)
+const picks = () => ({ pt:true, loc:'full', edge:true, pow:true, bat:'full', guess:true, line:true, pow9:false, swing9:false, aim:false, ...(SET.picks || {}) });   // pow9 구속 9단계 · swing9 스윙 세기 9단계 · aim 노려 치기(코스 칸) · line 당겨치기·밀어치기와 높이 세 줄
 // 고를 차례인 다음 항목으로 가고, 다 골랐으면 고르지 않은 항목을 컴퓨터가 채워서 던짐
 function pitchNext(v){
   const p = picks(), s = GS.sel || { k:'pitch' };
@@ -495,28 +495,57 @@ function offMain(){
   if(G.mode === 'simple') return simpleOff();
   if(G.mode === 'manager') return mgrOff();
   const ti = batIdx(G), T = G.teams[ti], B = curBatter(G), bs = G.bases;
-  if(GS.guessPA !== G.pa){ GS.guess = null; GS.dir = null; GS.aim = null; GS.guessPA = G.pa; }
-  const g = GS.guess, dr = GS.dir || null;
+  if(GS.guessPA !== G.pa){ GS.guess = null; GS.aim = null; GS.sty = null; GS.guessPA = G.pa; }
+  const g = GS.guess;
   const runner = bs[1] != null && bs[2] == null ? T.bat[bs[1]] : bs[0] != null && bs[1] == null ? T.bat[bs[0]] : null;
   const runners = bs.some(x => x != null);
   // 히트 앤드 런: 1루 주자만 있고(2루가 빔) 뛸 수 있을 때. 이번 공 한 번에만 걸리고, 스윙 종류는 그대로 고름
   const hrAble = bs[0] != null && bs[1] == null && canSteal(G), hrOn = hrAble && GS.hrKey === `${G.pa}:${G.pitchNo}`;
   // tm: 화면 보며 하기의 '타이밍 맞춰 치기'에서 잰 타이밍(-1 빠름 ~ 0 딱 맞음 ~ 1 늦음). 혼자·둘이 하기에서만 (온라인 방장은 손님 선택에서 뺌)
-  const bat = (k, s) => v => submit('off', { k, g, d: dr, hr: hrOn && ['swing', 'power', 'contact'].includes(k), ...(s != null ? { s } : {}), aim: GS.aim || null, ...(GS.tm != null && !NET.on ? { tm: GS.tm } : {}) }, v), p = picks();
+  // k 치는 방법, s 스윙 세기, x 당겨치기·밀어치기와 높이 줄 { d, ln }
+  const bat = (k, s, x) => v => submit('off', { k, g, d: null, ...(x || {}), hr: hrOn && ['swing', 'power', 'contact'].includes(k), ...(s != null ? { s } : {}), aim: GS.aim || null, ...(GS.tm != null && !NET.on ? { tm: GS.tm } : {}) }, v), p = picks();
   GS.batFn = bat;
   return { board:true, kind:'bat', side:'off', q:`${whoLabel(ti)}공격. 타자 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떻게 할까요?`, opts:[
-    { n:1, t:'치기', s:'스트라이크면 치고, 볼은 골라냅니다.', act: bat('swing') },
-    { n:2, t: p.swing9 ? '스윙 세기 고르기 (1~9)' : '강하게 치기', s: p.swing9 ? '1은 가장 짧게 맞히기, 5는 보통, 9는 풀스윙입니다. 세게 칠수록 장타가 늘지만 헛스윙과 속는 공도 늘어납니다.' : '장타를 노립니다. 헛스윙이 늘고 볼에 잘 속습니다.', hide: p.bat === 'simple', act: p.swing9 ? (v => go(swingScreen, v)) : bat('power') },
-    { n:3, t:'맞히기', s:'짧게 맞힙니다. 공을 더 잘 보지만 타구 힘은 약합니다.', hide: p.bat === 'simple' || p.swing9, act: bat('contact') },
+    ...(p.line ? [
+      { n:1, t:'당겨치기', s:'몸쪽 공에 좋습니다. 다음에 높이를 고릅니다.', cls:'pull', act: v => go(() => lineScreen('pull'), v) },
+      { n:2, t:'밀어치기', s:'바깥쪽 공에 좋습니다. 다음에 높이를 고릅니다.', cls:'oppo', act: v => go(() => lineScreen('oppo'), v) },
+      { n:3, t:'그냥 치기', s: p.bat === 'simple' ? '스트라이크면 치고, 볼은 골라냅니다.' : '방향 없이 칩니다. 다음에 치는 방법을 고릅니다.', cls:'free', sw: p.bat === 'simple', act: p.bat === 'simple' ? bat('swing') : v => go(p.swing9 ? swingScreen : freeScreen, v) },
+    ] : swingOpts(bat, p)),
     { n:4, t:'지켜보기', s:'이번 공은 치지 않습니다.', act: bat('take') },
     { n:5, t: runners ? '번트' : '기습 번트', s: runners ? '타자는 아웃되더라도 주자를 한 베이스 보냅니다.' : '발로 1루를 노립니다.', act: bat('bunt') },
     stealOpt(6, '타자는 이번 공을 지켜봅니다.', (from, v) => submit('off', { k:'steal', g, from }, v)),
-    { n:7, t:`히트 앤드 런${hrOn ? ': 걸었음' : ''}`, hide: !hrAble, s: hrOn ? '이번 공에 걸려 있습니다. 치기, 강하게 치기, 맞히기 가운데 하나를 고르세요. 다시 누르면 풉니다.' : '이번 공에 1루 주자가 먼저 뛰고 타자는 웬만하면 방망이를 냅니다. 병살을 피하고 한 베이스 더 갈 수 있지만, 헛스윙이면 주자가 잡힐 수 있습니다.',
+    { n:7, t:`히트 앤드 런${hrOn ? ': 걸었음' : ''}`, hide: !hrAble, s: hrOn ? `이번 공에 걸려 있습니다. ${p.line ? '당겨치기, 밀어치기, 그냥 치기' : '치기, 강하게 치기, 맞히기'} 가운데 하나를 고르세요. 다시 누르면 풉니다.` : '이번 공에 1루 주자가 먼저 뛰고 타자는 웬만하면 방망이를 냅니다. 병살을 피하고 한 베이스 더 갈 수 있지만, 헛스윙이면 주자가 잡힐 수 있습니다.',
       act: v => { GS.hrKey = hrOn ? null : `${G.pa}:${G.pitchNo}`; go(offMain, v, [{ s: hrOn ? '히트 앤드 런을 풀었습니다.' : '히트 앤드 런을 걸었습니다. 스윙을 고르세요.', k:'c' }]); } },
-    { n:8, t:`노림수: ${[g ? GUESS[g].replace(' 노리기', '') : '', dr ? DIRN[dr] : '', GS.aim ? '코스 ' + ZONE_NAME[GS.aim.r][GS.aim.c] : ''].filter(Boolean).join(' · ') || '없음'}`, s:'구종이나 치는 방향을 노립니다. 맞으면 잘 맞고, 틀리면 맞히기 어렵습니다. 이번 타석 동안 유지됩니다.', hide: !p.guess && !p.dir && !p.aim && !g && !dr && !GS.aim, act: v => go(guessScreen, v) },
+    { n:8, t:`${phOK() ? '대타 · ' : ''}노림수: ${[g ? GUESS[g].replace(' 노리기', '') : '', GS.aim ? '코스 ' + ZONE_NAME[GS.aim.r][GS.aim.c] : ''].filter(Boolean).join(' · ') || '없음'}`, s: (phOK() ? `벤치 선수 ${T.bench.length}명 가운데 대타를 낼 수 있습니다. 타석의 첫 공을 고르기 전까지만 됩니다. ` : '') + '노림수는 구종을 노립니다. 맞으면 잘 맞고, 틀리면 맞히기 어렵습니다. 이번 타석 동안 유지됩니다.', hide: !p.guess && !p.aim && !g && !GS.aim && !phOK(), act: v => go(guessScreen, v) },
     { n:9, t:'더 보기', s:'점수판, 선수 정보, 맡기기, 설정', act: v => go(moreScreen, v) },
   ] };
 }
+// 치기 · 강하게 치기(스윙 세기 1~9) · 맞히기: 방향을 쓰지 않는 설정에서는 첫 화면에, 쓰는 설정에서는 3번 안에
+const swingOpts = (bat, p) => [
+  { n:1, t:'치기', s:'스트라이크면 치고, 볼은 골라냅니다.', sw:true, act: bat('swing') },
+  { n:2, t: p.swing9 ? '스윙 세기 고르기 (1~9)' : '강하게 치기', s: p.swing9 ? '1은 가장 짧게 맞히기, 5는 보통, 9는 풀스윙입니다. 세게 칠수록 장타가 늘지만 헛스윙과 속는 공도 늘어납니다.' : '장타를 노립니다. 헛스윙이 늘고 볼에 잘 속습니다.', sw: !p.swing9, hide: p.bat === 'simple', act: p.swing9 ? (v => go(swingScreen, v)) : bat('power') },
+  { n:3, t:'맞히기', s:'짧게 맞힙니다. 공을 더 잘 보지만 타구 힘은 약합니다.', sw:true, hide: p.bat === 'simple' || p.swing9, act: bat('contact') },
+];
+// 방향 없이 치기: 치는 방법만 고름
+function freeScreen(){
+  return { board:true, sub:true, kind:'bat-sub', side:'off', q:'그냥 치기. 어떻게 칠까요?', back: v => go(offMain, v), opts: swingOpts(GS.batFn, picks()) };
+}
+// 당겨치기·밀어치기 다음: 노릴 높이 세 줄. 스윙 세기는 4번에서 바꾸고 이번 타석 동안 유지됨
+const STY = { swing:'보통', power:'강하게', contact:'짧게 맞히기' };
+function lineScreen(d){
+  const p = picks(), sty = GS.sty || { k:'swing' };
+  const hit = ln => v => GS.batFn(sty.k, sty.s, { d, ln })(v);
+  const name = sty.s != null ? `${sty.s}단계` : STY[sty.k];
+  return { board:true, sub:true, kind:'bat-sub', side:'off', lines:true, q:`${DIRN[d]}. 어느 높이로 칠까요?`, back: v => go(offMain, v), opts:[
+    { n:1, t:'윗줄', s:'높은 공을 노립니다.', sw:true, cls:'ln', act: hit(0) },
+    { n:2, t:'가운데 줄', s:'가운데 높이로 오는 공을 노립니다.', sw:true, cls:'ln', act: hit(1) },
+    { n:3, t:'아랫줄', s:'낮은 공을 노립니다.', sw:true, cls:'ln', act: hit(2) },
+    { n:4, t:`스윙 세기: ${name}`, s: p.swing9 ? '1(가장 짧게 맞히기)부터 9(풀스윙)까지 고릅니다. 이번 타석 동안 유지됩니다.' : '보통, 강하게, 짧게 맞히기 순서로 바뀝니다. 이번 타석 동안 유지됩니다.', hide: p.bat === 'simple' && !p.swing9,
+      act: v => { if(p.swing9) return go(() => swingScreen(d), v); GS.sty = { k: cycle(['swing', 'power', 'contact'], sty.k) }; stay(`스윙 세기 ${STY[GS.sty.k]}`); } },
+  ] };
+}
+// 정밀 모드의 대타: 타석의 첫 공을 고르기 전, 벤치가 남았을 때. 육성에서 내 선수 타석은 바꾸지 않음
+const phOK = () => G.mode === 'detail' && G.pitchNo === 0 && !(G.focus != null && G.focusTeam === batIdx(G)) && ((batTeam(G).bench || []).length > 0);
 /* ---------- 송구 선택 ---------- */
 const BASE_NAME = ['1루', '2루', '3루', '홈'];
 const throwMargin = m => m >= 0.3 ? '여유 있게 아웃시킬 수 있습니다' : m >= 0.1 ? '아웃시킬 가능성이 높습니다' : m > -0.1 ? '아슬아슬합니다' : '주자가 먼저 닿을 것 같습니다';
@@ -541,23 +570,23 @@ function throwScreen(){
 function guessScreen(){
   const p = picks();
   const set = (g, v) => { GS.guess = g; GS.guessPA = G.pa; go(offMain, v, [{ s:`노림수: ${g ? GUESS[g] : '없음'}.`, k:'c' }]); };
-  const setD = (d, v) => { GS.dir = d; GS.guessPA = G.pa; go(offMain, v, [{ s:`치는 방향: ${d ? DIRN[d] : '노리지 않음'}.`, k:'c' }]); };
-  return { board:true, sub:true, q:'무엇을 노릴까요?', back: v => go(offMain, v), opts:[
+  const ph = phOK(), hit = p.guess || p.aim;
+  return { board:true, sub:true, q: ph ? (hit ? '대타를 내거나 노림수를 정합니다. 무엇을 할까요?' : '대타를 낼까요?') : '무엇을 노릴까요?', back: v => go(offMain, v), opts:[
     { n:1, t:GUESS.fast, s:'직구·투심·커터', hide: !p.guess, act: v => set('fast', v) },
     { n:2, t:GUESS.break, s:'슬라이더·커브·체인지업·포크', hide: !p.guess, act: v => set('break', v) },
     { n:3, t:'구종 노리지 않기', hide: !p.guess, act: v => set(null, v) },
-    { n:4, t:'당겨치기', s:'몸쪽 공을 크게 당겨 칩니다. 바깥쪽 공은 빗맞기 쉽습니다.', hide: !p.dir, act: v => setD('pull', v) },
-    { n:5, t:'밀어치기', s:'바깥쪽 공을 반대쪽으로 밀어 칩니다. 몸쪽 공은 빗맞기 쉽습니다.', hide: !p.dir, act: v => setD('oppo', v) },
-    { n:6, t:'방향 노리지 않기', hide: !p.dir, act: v => setD(null, v) },
+    { n:4, t:'대타', s:`지금 타자 ${curBatter(G).name} 대신 벤치 선수를 냅니다. 벤치 ${(batTeam(G).bench || []).length}명`, hide: !ph, act: v => go(phScreen, v) },
     { n:7, t: GS.aim ? `노려 치기 칸: ${ZONE_NAME[GS.aim.r][GS.aim.c]}` : '노려 치기: 칸 고르기', s:'공이 올 칸을 하나 노립니다. 공이 그 칸 가까이 오면 잘 맞고, 멀면 빗맞기 쉽습니다. 선구안이 좋으면 빗나가도 덜 손해입니다. 이번 타석 동안 유지됩니다.', hide: !p.aim, act: v => go(aimScreen, v) },
   ] };
 }
 // 스윙 세기 1(가장 짧게 맞히기) ~ 9(풀스윙)
-function swingScreen(){
+// d: 당겨치기·밀어치기의 높이 화면에서 왔으면 그 방향 (세기만 정하고 돌아감)
+function swingScreen(d){
+  const ln = typeof d === 'string' ? () => lineScreen(d) : null;
   const name = s => s <= 2 ? '아주 짧게 맞히기' : s <= 4 ? '맞히기' : s === 5 ? '보통 스윙' : s <= 7 ? '조금 세게' : s === 8 ? '강하게 치기' : '풀스윙';
   const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9].map(s => ({ n:s, t:`${s}단계, ${name(s)}`, s: s === 3 ? '옛 맞히기와 같습니다.' : s === 5 ? '옛 치기와 같습니다.' : s === 8 ? '옛 강하게 치기와 같습니다.' : s < 5 ? '정확하게 맞히는 쪽입니다. 타구 힘은 약해집니다.' : '장타를 노리는 쪽입니다. 헛스윙이 늘어납니다.',
-    act: v => { const k = s <= 4 ? 'contact' : s >= 7 ? 'power' : 'swing'; GS.batFn(k, s)(v); } }));
-  return { board:true, sub:true, q:'스윙을 얼마나 세게 할까요? 번호가 클수록 세게 칩니다.', opts, back: v => go(offMain, v) };
+    act: v => { const k = s <= 4 ? 'contact' : s >= 7 ? 'power' : 'swing'; if(ln){ GS.sty = { k, s }; return go(ln, v, [{ s:`스윙 세기 ${s}단계.`, k:'c' }]); } GS.batFn(k, s)(v); }, sw: !ln }));
+  return { board:true, sub:true, q:'스윙을 얼마나 세게 할까요? 번호가 클수록 세게 칩니다.', opts, back: v => go(ln || offMain, v) };
 }
 // 노려 치기: 공이 올 칸 (공 코스를 고르는 것과 같은 9칸)
 function aimScreen(){

@@ -308,7 +308,7 @@ function playLogHTML(S){
 function deckHTML(S){
   const notes = S.note ? `<div class="dk-note">${S.note.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : '';
   if(S.kind === 'pitch' && !G.over) return deckHead(S, true) + pitchDeck(S);
-  if(S.kind === 'bat' && !G.over) return deckHead(S, true) + batDeck(S);   // 화면 보며 하기는 글 중계 기록을 따로 두지 않음 (결과는 위 한 줄과 그림으로)
+  if((S.kind === 'bat' || S.kind === 'bat-sub') && !G.over) return deckHead(S, true) + batDeck(S);   // 화면 보며 하기는 글 중계 기록을 따로 두지 않음 (결과는 위 한 줄과 그림으로)
   if(S.kind === 'roster') return deckHead(S) + rosterHTML(S.ti) + optsHTML(S, true);
   if(S.kind === 'log') return deckHead(S) + listHTML(S.say || [], 'log') + optsHTML(S, true);
   // 그 밖의 경기 화면: 위에 질문, 가운데 지난 기록(남는 자리), 아래쪽 엄지 닿는 곳에 단추
@@ -499,19 +499,30 @@ function pitchThrow(){
 
 /* ---------- 정밀 모드 공격 ---------- */
 const timingOn = () => !!SET.timing && !(typeof NET !== 'undefined' && NET.on) && G && G.mode === 'detail';
+// 당겨치기·밀어치기는 부채꼴 경기장에 타구가 갈 쪽을(왼손 타자면 반대로), 높이는 스트라이크 존의 줄을 칠해 보여 줌
+function batIcon(o){
+  const svg = s => `<svg class="ico bico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">${s}</svg>`;
+  if(o.cls === 'ln'){ const r = Number(o.n) - 1; return svg([0, 1, 2].map(i => `<rect x="5" y="${3.5 + i * 5.8}" width="14" height="5.2" rx="1"${i === r ? ' fill="currentColor"' : ' opacity=".55"'}/>`).join('')); }
+  if(o.cls === 'pull' || o.cls === 'oppo'){
+    const left = (o.cls === 'pull') === (curBatter(G).hand !== 'L');
+    return svg(`<path d="M12 21 3 9.5C5.5 6 8.5 4.5 12 4.5s6.5 1.5 9 5z" opacity=".55"/><path d="${left ? 'M12 21 3 9.5C4.5 7.4 6.300 6 8.300 5.200z' : 'M12 21 21 9.500C19.500 7.400 17.700 6 15.700 5.200z'}" fill="currentColor"/>`);
+  }
+  return optIcon(o.cls === 'free' ? { t:'치기' } : o);
+}
 function batDeck(S){
   const want = (S.opts || []).filter(o => !o.hide);
-  const main = want.filter(o => [1, 2, 3, 4].includes(Number(o.n)));
-  const mid = want.filter(o => [5, 6, 7, 8].includes(Number(o.n)));
+  const top = S.lines ? 3 : 4;   // 높이 세 줄 화면은 1~3이 큰 단추, 4(스윙 세기)는 작은 단추
+  const main = want.filter(o => Number(o.n) >= 1 && Number(o.n) <= top);
+  const mid = want.filter(o => Number(o.n) > top && Number(o.n) <= 8);
   const util = want.filter(o => [9, 0].includes(Number(o.n)));
   const tmg = timingOn();
   const big = o => {
-    const swing = /^(치기|강하게 치기|맞히기)$/.test(o.t);
-    const cls = o.t === '치기' ? 'swing' : /강하게|스윙 세기/.test(o.t) ? 'power' : /맞히기/.test(o.t) ? 'contact' : /지켜/.test(o.t) ? 'take' : 'swing';
-    return `<button type="button" class="bt bt-${cls}" data-sk="${tmg && swing ? 'bat' : 'opt'}" data-n="${o.n}">${optIcon(o)}<b>${esc(o.t)}</b>${tmg && swing ? '<em class="tmb">타이밍</em>' : ''}<small>${esc(o.s || '')}</small></button>`;
+    const swing = !!o.sw;
+    const cls = o.t === '치기' || /^(당겨치기|밀어치기)$/.test(o.t) || o.cls === 'ln' ? 'swing' : /^그냥 치기/.test(o.t) ? 'contact' : /강하게|스윙 세기/.test(o.t) ? 'power' : /맞히기/.test(o.t) ? 'contact' : /지켜/.test(o.t) ? 'take' : 'swing';
+    return `<button type="button" class="bt bt-${cls}" data-sk="${tmg && swing ? 'bat' : 'opt'}" data-n="${o.n}">${batIcon(o)}<b>${esc(o.t)}</b>${tmg && swing ? '<em class="tmb">타이밍</em>' : ''}<small>${esc(o.s || '')}</small></button>`;
   };
-  return `<div class="bt-grid n${main.length}">${main.map(big).join('')}</div>
-    ${mid.length ? `<div class="bt-mid">${mid.map(o => `<button type="button" class="mid${/걸었음/.test(o.t) ? ' on' : ''}" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace('노림수: ', '노림수 · ').replace('히트 앤드 런: 걸었음', '히트 앤드 런 ✓'))}</span></button>`).join('')}</div>` : ''}
+  return `<div class="bt-grid n${main.length}${S.lines ? ' lines' : ''}">${main.map(big).join('')}</div>
+    ${mid.length ? `<div class="bt-mid">${mid.map(o => `<button type="button" class="mid${/걸었음/.test(o.t) ? ' on' : ''}" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace('노림수: 없음', '노림수').replace('노림수: ', '노림수 · ').replace('히트 앤드 런: 걸었음', '히트 앤드 런 ✓'))}</span></button>`).join('')}</div>` : ''}
     ${util.length ? `<div class="minors">${util.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>` : ''}`;
 }
 /* 타이밍 맞춰 치기: 수비 쪽 공(컴퓨터가 고르거나 둘이 하기에서 먼저 고른 공)의 구속으로 공이 날아오는 시간을 정함.
@@ -531,7 +542,7 @@ function timingStart(n){
   const btn = document.createElement('div'); btn.className = 'tmg-pad'; btn.innerHTML = `<button type="button" class="tmg-btn" data-sk="tswing">${skIco('swing')}<b>스윙!</b><small>공이 동그라미에 들어올 때 누르세요 · 누르지 않으면 지켜봅니다</small></button>`;
   $('#skBody').appendChild(btn);
   document.documentElement.classList.add('sk-timing');
-  SK.tm = { n, o, pad: btn, t0: performance.now(), T, wind, brk: !fast ? (D.t === 'curve' ? 1 : D.t === 'fork' || D.t === 'change' ? 0.6 : 0.8) : 0, side: (D.c ?? 1) - 1, done:false, raf:0 };
+  SK.tm = { n, o, mk: UI.make, pad: btn, t0: performance.now(), T, wind, brk: !fast ? (D.t === 'curve' ? 1 : D.t === 'fork' || D.t === 'change' ? 0.6 : 0.8) : 0, side: (D.c ?? 1) - 1, done:false, raf:0 };
   const ball = ov.querySelector('.tmg-ball'), ring = ov.querySelector('.tmg-ring'), msg = ov.querySelector('.tmg-msg');
   const tick = () => {
     const S2 = SK.tm; if(!S2 || S2.done) return;
@@ -567,8 +578,8 @@ function timingEnd(tm){
   setTimeout(() => {
     SK.tm = null; document.documentElement.classList.remove('sk-timing');
     if(ov) ov.remove(); const pad = $('.tmg-pad'); if(pad) pad.remove();
-    if(!G || UI.make !== offMain) return;
-    if(tm == null){ const take = (UI.S.opts || []).find(o => !o.hide && /^지켜보기/.test(o.t)); GS.tm = null; if(take) choose(take.n, 'click'); return; }
+    if(!G || UI.make !== S2.mk) return;
+    if(tm == null){ GS.tm = null; if(GS.batFn) GS.batFn('take')('click'); return; }
     GS.tm = tm; choose(S2.n, 'click');
   }, 520);
 }

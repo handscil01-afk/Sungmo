@@ -344,7 +344,7 @@ const PORT = +process.env.PORT || 8766;
       if(os.some(o => /^히트 앤드 런/.test(o.t))) seen.hitrun = (seen.hitrun || 0) + 1;
       let pool = os.filter(o => !/더 보기|설정|그만하기|처음 화면|자동 재생|경기 기록|지금 상황/.test(o.t));
       // 새 화면을 자주 거치도록 우선 고름
-      const pref = pool.filter(o => /스윙 세기 고르기|노림수|히트 앤드 런/.test(o.t));
+      const pref = pool.filter(o => /^그냥 치기|스윙 세기|노림수|히트 앤드 런/.test(o.t));
       if(pref.length && Math.random() < 0.6) pool = pref;
       if(qq.includes('명단입니다') || !pool.length){ await page.keyboard.press('.'); continue; }
       await page.keyboard.press(pool[Math.floor(Math.random() * pool.length)].n);

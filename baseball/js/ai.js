@@ -33,7 +33,9 @@ function aiPitch(G, order){
   });
   const t = wpick(G, items);
   // 코스: 낮게·바깥쪽을 많이. 떨어지는 공으로 빼면 낮게
-  let r = wpick(G, [[0, 0.2], [1, 0.3], [2, 0.5]]), c = wpick(G, [[0, 0.35], [1, 0.2], [2, 0.45]]);
+  // 상대가 같은 높이 줄만 노리면(최근 5번 가운데 3번 넘게) 그 줄을 덜 던짐
+  const LH = (cpuSide && batTeam(G).lnHist) || [], lw = (r, w) => w * (1 - 0.18 * Math.max(0, LH.filter(x => x === r).length - 2));
+  let r = wpick(G, [[0, lw(0, 0.2)], [1, lw(1, 0.3)], [2, lw(2, 0.5)]]), c = wpick(G, [[0, 0.35], [1, 0.2], [2, 0.45]]);
   if(e === 'out' && ['FK', 'CU', 'CH', 'SI'].includes(t)) r = 2;
   if(r === 1 && c === 1 && e !== 'in') c = rnd(G) < 0.5 ? 0 : 2;
   // 세기

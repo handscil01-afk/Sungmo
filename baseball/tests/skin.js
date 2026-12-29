@@ -57,9 +57,12 @@ const PORT = +process.env.PORT || 8767;   // 크기별로 나눠 돌리기: ONLY
         const pw = await page.$$('#sk [data-sk="pw"]'); if(pw.length) await pw[Math.floor(Math.random() * pw.length)].click();
         if(!(await page.isVisible('#sk [data-sk="throw"]'))) errors.push(`${tag}: 던지기 단추가 화면에 보이지 않음`);
         await page.click('#sk [data-sk="throw"]'); throws++;
-      } else if(st.kind === 'bat'){
+      } else if(st.kind === 'bat' && Math.random() < 0.8){
+        await clickOpt(page, String(1 + Math.floor(Math.random() * 3)));   // 당겨치기 · 밀어치기 · 그냥 치기 → 다음 화면에서 높이나 치는 방법
+        if((await page.evaluate(() => UI.S.kind)) !== 'bat-sub') errors.push(`${tag}: 치는 방향을 고른 뒤 다음 화면이 나오지 않음`);
+      } else if(st.kind === 'bat' || st.kind === 'bat-sub'){
         const bats = await page.$$('#sk [data-sk="bat"]');
-        if(bats.length && Math.random() < 0.8){
+        if(bats.length){
           const seq0 = await page.evaluate(() => G.seq);
           await bats[Math.floor(Math.random() * bats.length)].click();
           // 컴퓨터가 고의 볼넷을 고르면 타이밍 없이 바로 진행됨

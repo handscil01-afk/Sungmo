@@ -321,6 +321,13 @@ html.skin .bt{ background:var(--btn-bg); border-color:var(--btn-bd); }
 html.skin .bt-swing{ background:var(--btn-main-bg); border-color:var(--btn-main-bd); color:var(--btn-main-fg); text-shadow:none; }   /* 가장 많이 누르는 '치기'만 주요 단추 */
 html.skin .bt-take{ background:var(--btn-q-bg); border-color:var(--btn-q-bd); color:var(--btn-q-fg); text-shadow:none; }
 html.skin .tmb{ position:absolute; top:5px; right:7px; font-style:normal; font-size:.58rem; font-weight:900; background:rgba(0,0,0,.3); padding:1px 6px; border-radius:999px; }
+html.skin .bt-grid.lines{ grid-template-columns:minmax(0, 1fr) !important; grid-auto-rows:minmax(2.9rem, 1fr) !important; }   /* 높이 세 줄: 위에서 아래로 */
+html.skin .sk-body:is(.f1, .f2, .f3) .bt-grid.lines{ grid-template-columns:repeat(3, minmax(0, 1fr)) !important; }   /* 낮은 화면에서는 옆으로 */
+html.skin .sk-body:is(.f1, .f2, .f3) .bt-grid.lines .bt small{ display:none; }
+@media (max-height:720px){ html.skin .bt-grid.lines{ grid-auto-rows:minmax(2.3rem, 1fr) !important; gap:7px !important; } html.skin .bt-grid.lines .bt{ min-height:0; padding-top:3px; padding-bottom:3px; } html.skin .bt-grid.lines .bt small{ display:none; } html.skin .bt-grid.lines .bico{ width:1.8em; height:1.8em; } }
+@media (max-height:720px){ html.skin .sk-body.k-bat-sub .bt-grid:not(.lines) .bt small{ -webkit-line-clamp:2; } }
+@media (max-height:720px) and (orientation:landscape){ html.skin .bt-grid.lines{ grid-template-columns:repeat(3, minmax(0, 1fr)) !important; } html.skin .bt-grid.lines .bt{ column-gap:4px; padding-left:8px; padding-right:4px; } html.skin .bt-grid.lines .bt b{ font-size:1rem; white-space:nowrap; } }
+html.skin .bt .bico{ width:2.6em; height:2.6em; }
 html.skin .bt-mid{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:5px; }
 html.skin .mid{ display:flex; align-items:center; gap:6px; min-height:2.5rem; padding:.3rem .7rem; border-radius:14px; font-size:.84rem; font-weight:900; text-align:left;
   border:2px solid var(--line); background:#fff; color:var(--ink); box-shadow:0 2px 0 var(--line2); }

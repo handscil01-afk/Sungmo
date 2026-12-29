@@ -315,7 +315,7 @@ function onAct(v){
       if(c.k === 'hitrun' && !canSteal(G)) return;
       c = c.k === 'steal' ? { k:'steal', from:c.from } : { k:c.k };
     }
-    else if(G.mode === 'detail'){ if(role === 'def' ? !VALID_PITCH(c) : !VALID_BAT(c)) return; c = role === 'def' ? (c.k === 'ibb' ? { k:'ibb' } : { k:'pitch', t:c.t, r:c.r, c:c.c, e:c.e, w:c.w, ...(validForm(c.f) ? { f:c.f } : {}) }) : { k:c.k, g:c.g ?? null, d: ['pull', 'oppo'].includes(c.d) ? c.d : null, from:c.from, s: c.s ?? null, aim: c.aim ? { r:c.aim.r, c:c.aim.c } : null, hr: !!c.hr && ['swing', 'power', 'contact'].includes(c.k) && G.bases[0] != null && G.bases[1] == null && canSteal(G) }; }
+    else if(G.mode === 'detail'){ if(role === 'def' ? !VALID_PITCH(c) : !VALID_BAT(c)) return; c = role === 'def' ? (c.k === 'ibb' ? { k:'ibb' } : { k:'pitch', t:c.t, r:c.r, c:c.c, e:c.e, w:c.w, ...(validForm(c.f) ? { f:c.f } : {}) }) : { k:c.k, g:c.g ?? null, d: ['pull', 'oppo'].includes(c.d) ? c.d : null, ...([0, 1, 2].includes(c.ln) ? { ln:c.ln } : {}), from:c.from, s: c.s ?? null, aim: c.aim ? { r:c.aim.r, c:c.aim.c } : null, hr: !!c.hr && ['swing', 'power', 'contact'].includes(c.k) && G.bases[0] != null && G.bases[1] == null && canSteal(G) }; }
     else if(role === 'def'){   // 간단 모드 수비: 'attack' 꼴이거나 'attack|구종|폼' 꼴. 던질 수 없는 구종·익히지 않은 폼은 받지 않음
       const sd = parseSD(c);
       if(typeof c !== 'string' || !['attack', 'nibble', 'ibb'].includes(sd.k)) return;
@@ -344,7 +344,7 @@ function onAct(v){
     if(r) gameNext('auto', r);
     return;
   }
-  if(a.k === 'ph' && role === 'off' && G.mode === 'manager' && G.pitchNo === 0 && G.teams[side].bench[a.b]){
+  if(a.k === 'ph' && role === 'off' && detailed(G) && !GS.pend.off && G.pitchNo === 0 && Number.isInteger(a.b) && G.teams[side].bench[a.b]){
     const r = useBench(G, side, G.teams[side].bi, a.b, 'ph'); gameNext('auto', r); return;
   }
   if(a.k === 'pr' && role === 'off' && G.mode === 'manager' && G.bases.includes(a.slot) && G.teams[side].bench[a.b]){

@@ -746,6 +746,14 @@ function aimAdj(a, x, y, eye){
   const d = Math.hypot(x - [-1, 0, 1][a.c] * 0.55, y - [1, 0, -1][a.r] * 0.55), f = clamp(1 - d / 0.9, -1, 1);
   return f > 0 ? f * 7 : f * 10 * (1 - clamp(eye, 0, 100) / 150);
 }
+// 높이 줄 맞추기(당겨치기·밀어치기 다음에 고름): ln 0 윗줄 · 1 가운데 줄 · 2 아랫줄. 공이 그 줄로 오면 1, 멀어질수록 -1까지. 고르지 않으면 null
+const LINE_NAME = ['윗줄', '가운데 줄', '아랫줄'];
+function lineFit(ln, y){
+  if(![0, 1, 2].includes(ln)) return null;
+  const d = ln === 1 ? Math.abs(y) : Math.max(0, 0.6 - (ln === 0 ? y : -y));
+  return clamp(1 - d / LINE_W.w, -1, 1);
+}
+const LINE_W = { w:0.4, bq:[6, 8], q:[0.1, 0.09] };   // bq 맞히는 정확도, q 정타 [맞았을 때, 틀렸을 때]
 function aimXY(sel){
   const cx = [-1, 0, 1][sel.c], cy = [1, 0, -1][sel.r];
   const m = { in:0.55, edge:0.90, out:1.28 }[sel.e || 'in'];
@@ -843,6 +851,7 @@ function playPitch(G, Psel, Bsel){
     forceWalk(G); fx(G, 'ball'); endPA(G); return flush(G);
   }
   F.lastSel = { ...Psel };
+  if([0, 1, 2].includes(Bsel.ln)) T.lnHist = [...(T.lnHist || []), Bsel.ln].slice(-5);   // 노린 높이 줄 (컴퓨터 투수가 같은 줄만 노리는 것을 알아차리게)
   G.pitchNo++; P.n++; P.load += POWER[Psel.w || 5].cost; fx(G, 'pitch');
   (P.ptc ||= {})[Psel.t] = (P.ptc[Psel.t] || 0) + 1;   // 구종별 투구 수 (상대 투수 분석)
   const FX = formFx(P, Psel.f, B);   // 투구폼 (익힌 폼이 있는 투수만)
@@ -942,7 +951,9 @@ function playPitch(G, Psel, Bsel){
   const tmQ = Bsel.tm != null && Number.isFinite(Bsel.tm) ? 1 - Math.min(1, Math.abs(Bsel.tm)) : null;
   const tmAdj = tmQ == null ? 0 : (tmQ - 0.55) * 22;
   if(tmQ != null) emit(G, `판정 타이밍: ${Bsel.tm < -0.12 ? '빠름' : Bsel.tm > 0.12 ? '늦음' : '딱 맞음'}, 보정 ${tmAdj > 0 ? '+' : ''}${Math.round(tmAdj)}.`, 'd');
-  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus + tmAdj + (B.sk ? skillMod(G, B, 'bq', Psel) : 0);
+  const lf = lineFit(Bsel.ln, y), lnQ = lf == null ? 0 : lf > 0 ? lf * LINE_W.q[0] : lf * LINE_W.q[1], lnB = lf == null ? 0 : lf > 0 ? lf * LINE_W.bq[0] : lf * LINE_W.bq[1];
+  if(lf != null) emit(G, `판정 높이: ${LINE_NAME[Bsel.ln]}을 노렸고 공이 ${lf > 0.15 ? '그 줄로 옵니다' : lf < -0.15 ? '다른 줄로 옵니다' : '줄 사이로 옵니다'}, 보정 ${lnB > 0 ? '+' : ''}${Math.round(lnB)}.`, 'd');
+  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus + tmAdj + lnB + (B.sk ? skillMod(G, B, 'bq', Psel) : 0);
   const cen = clamp(1 - zd, 0, 1);
   const pCon = 0.84 + EZ(G, [0, 0.01, 0.04]) + (bq - pq) / 110 - (inZone ? 0.12 * (1 - cen) : 0.14 + (zd - 1) * 1.0);
   const kk = sw <= 4 ? 'contact' : sw >= 7 ? 'power' : 'swing';
@@ -992,7 +1003,7 @@ function playPitch(G, Psel, Bsel){
   // 방향 노리기: 바깥쪽 공을 밀어치거나 몸쪽 공을 당겨치면 잘 맞고, 반대면 빗맞기 쉬움
   const dirFit = !Bsel.d ? 0 : (Bsel.d === 'oppo' ? x : -x) > 0.25 ? 0.08 : (Bsel.d === 'oppo' ? x : -x) < -0.25 ? -0.08 : 0;
   if(dirFit) emit(G, dirFit > 0 ? '노린 방향으로 칠 수 있는 공입니다.' : '노린 방향과 반대쪽 공입니다.', 'd');
-  const q = clamp(rnd(G) * 0.75 + 0.08 + dirFit + (tmQ == null ? 0 : (tmQ - 0.55) * 0.14) + EZ(G, [0, 0.015, 0.05]) + (bq - pq) / 220 + (inZone ? 0.18 * cen : -0.12), 0, 1);
+  const q = clamp(rnd(G) * 0.75 + 0.08 + dirFit + lnQ + (tmQ == null ? 0 : (tmQ - 0.55) * 0.14) + EZ(G, [0, 0.015, 0.05]) + (bq - pq) / 220 + (inZone ? 0.18 * cen : -0.12), 0, 1);
   const ev = clamp(0.45 * q + 0.45 * soft(B.pow + B.cond * 4, 0.5) / 100 + SP.ev + (pt.fast && vel >= 153 ? 0.02 : 0) + (B.sk ? skillMod(G, B, 'ev', Psel) : 0) + (P.sk ? skillMod(G, P, 'evp', Psel) : 0) + gauss(G) * 0.035, 0, 1.08);
   emit(G, `판정 타구: 정확도 ${Math.round(q * 100)}, 힘 ${Math.round(ev * 100)}.`, 'd');
   fx(G, q > 0.75 ? 'batBig' : 'bat'); G.anim.res = 'inplay';
