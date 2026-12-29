@@ -6,6 +6,9 @@ const rkEmpty = (ico, text) => `<div class="ar-empty panel rk-empty">${hubIco(ic
 // 아래 단추 줄: [옵션, 아이콘, 이름]
 const rkBtns = list => { const l = list.filter(x => x[0]); return l.length ? `<div class="rk-act">${hubBtns(l, l.length)}</div>` : ''; };
 
+// 일반·커스텀 바꾸기 탭 (누르면 다른 쪽으로)
+const rkBoardTabs = S => { const o = rkOpt(S, 'board'); if(!o) return ''; return `<div class="ld-tabs rk-tabs rk-bd">${['n', 'c'].map(b => b === RK.board ? `<button type="button" class="on" aria-pressed="true" tabindex="-1">${esc(RK_BNAME[b])}</button>` : `<button type="button" data-sk="opt" data-n="${o.n}" aria-pressed="false">${esc(RK_BNAME[b])}</button>`).join('')}</div>`; };
+
 /* ---------- 내 전적 ---------- */
 function rkMeSkin(S){
   const t = rkTotals(), g = t.w + t.l + t.d, tab = RK.tab === 'vs' ? 'vs' : 'recent';
@@ -25,7 +28,7 @@ function rkMeSkin(S){
       : rkEmpty('chat', '아직 겨뤄 본 상대가 없습니다.');
   }
   const note = !t.server && g && RK.err ? `<p class="rk-err">${esc(RK.err)}</p>` : rkQ().length ? `<p class="rk-err">서버에 올리지 못한 경기 ${rkQ().length}개 · 연결되면 올립니다</p>` : '';
-  return `${sum}${tabs}${body}${note}${rkBtns([[rkOpt(S, 'top'), 'stand', '순위표'], [rkOpt(S, 'reload'), 'again', '새로 고침'], [rkOpt(S, 'back'), 'back', '돌아가기']])}`;
+  return `${rkBoardTabs(S)}${sum}${tabs}${body}${note}${rkBtns([[rkOpt(S, 'top'), 'stand', '순위표'], [rkOpt(S, 'reload'), 'again', '새로 고침'], [rkOpt(S, 'back'), 'back', '돌아가기']])}`;
 }
 
 /* ---------- 순위표 ---------- */
@@ -40,6 +43,6 @@ function rkTopSkin(S){
     const mine = T.list.some(p => p.uid === uid);
     body = `<div class="pg panel rk-board">${T.list.map((p, i) => row(p, i)).join('')}${pgNav()}</div>${!mine && RK.me ? row({ ...RK.me, uid }, 0, true) : ''}`;
   }
-  return `${body}${rkBtns([[rkOpt(S, 'reload'), 'again', '새로 고침'], [rkOpt(S, 'me'), 'me', '내 전적'], [rkOpt(S, 'back'), 'back', '돌아가기']])}`;
+  return `${rkBoardTabs(S)}${body}${rkBtns([[rkOpt(S, 'reload'), 'again', '새로 고침'], [rkOpt(S, 'me'), 'me', '내 전적'], [rkOpt(S, 'back'), 'back', '돌아가기']])}`;
 }
 Object.assign(CAREER_SK, { 'rk-me':rkMeSkin, 'rk-top':rkTopSkin });

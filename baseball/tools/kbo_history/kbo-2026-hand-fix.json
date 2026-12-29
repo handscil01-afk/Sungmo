@@ -1,0 +1,1151 @@
+{
+ "note": "kbo-data.js의 손(7번째 칸)이 틀린 선수. now=지금 값, right=바른 값 (L 왼손, R 오른손). keep은 양손 타자나 확인 못 한 선수라 그대로 둠(S 양손).",
+ "read": "2026-12-23",
+ "fix": [
+  {
+   "id": "k1ad844",
+   "name": "오스틴",
+   "team": "LG",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 오스틴 딘"
+  },
+  {
+   "id": "k4fb34b",
+   "name": "박해민",
+   "team": "LG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 박해민"
+  },
+  {
+   "id": "k5dffab",
+   "name": "홍창기",
+   "team": "LG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 홍창기"
+  },
+  {
+   "id": "kcf6bfd",
+   "name": "오지환",
+   "team": "LG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 오지환"
+  },
+  {
+   "id": "k1d12f5",
+   "name": "박동원",
+   "team": "LG",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박동원"
+  },
+  {
+   "id": "kb5fe7e",
+   "name": "천성호",
+   "team": "LG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 천성호"
+  },
+  {
+   "id": "kc14d9c",
+   "name": "문성주",
+   "team": "LG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 문성주"
+  },
+  {
+   "id": "k561951",
+   "name": "문현빈",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 문현빈"
+  },
+  {
+   "id": "k5da174",
+   "name": "강백호",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 강백호 (야구 선수)"
+  },
+  {
+   "id": "kd56b75",
+   "name": "허인서",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 허인서"
+  },
+  {
+   "id": "k354b55",
+   "name": "심우준",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 심우준"
+  },
+  {
+   "id": "ka1ebd0",
+   "name": "이도윤",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 이도윤 (1996년)"
+  },
+  {
+   "id": "kcae062",
+   "name": "오재원",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 오재원 (2007년)"
+  },
+  {
+   "id": "kecdfc2",
+   "name": "황영묵",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 황영묵"
+  },
+  {
+   "id": "kf566a6",
+   "name": "박정현",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박정현 (2001년)"
+  },
+  {
+   "id": "k9e0e48",
+   "name": "박성한",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 박성한"
+  },
+  {
+   "id": "k876ffc",
+   "name": "최지훈",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 최지훈 (야구 선수)"
+  },
+  {
+   "id": "k63ab4a",
+   "name": "에레디아",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 기예르모 에레디아"
+  },
+  {
+   "id": "kcecc05",
+   "name": "전의산",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 전의산"
+  },
+  {
+   "id": "k612b69",
+   "name": "최정",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 최정 (야구 선수)"
+  },
+  {
+   "id": "kc6d16e",
+   "name": "안상현",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 안상현"
+  },
+  {
+   "id": "k6c4a12",
+   "name": "고명준",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 고명준"
+  },
+  {
+   "id": "k4445b7",
+   "name": "김성욱",
+   "team": "SSG",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 김성욱 (야구 선수)"
+  },
+  {
+   "id": "k9d5fd9",
+   "name": "디아즈",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 르윈 디아즈"
+  },
+  {
+   "id": "k11103a",
+   "name": "최형우",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 최형우 (야구 선수)"
+  },
+  {
+   "id": "k3818a8",
+   "name": "김지찬",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김지찬"
+  },
+  {
+   "id": "k922015",
+   "name": "구자욱",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 구자욱"
+  },
+  {
+   "id": "k221835",
+   "name": "김성윤",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김성윤 (1999년)"
+  },
+  {
+   "id": "kcb8182",
+   "name": "박승규",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박승규"
+  },
+  {
+   "id": "kcd8796",
+   "name": "강민호",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 강민호"
+  },
+  {
+   "id": "k552ea1",
+   "name": "김도환",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 김도환 (야구 선수)"
+  },
+  {
+   "id": "k775bb8",
+   "name": "양우현",
+   "team": "삼성",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 양우현"
+  },
+  {
+   "id": "kcb8dc3",
+   "name": "권희동",
+   "team": "NC",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 권희동"
+  },
+  {
+   "id": "k5f2521",
+   "name": "최정원",
+   "team": "NC",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 최정원 (야구 선수)"
+  },
+  {
+   "id": "k889dfa",
+   "name": "김한별",
+   "team": "NC",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 김한별 (2001년)"
+  },
+  {
+   "id": "kae8eb0",
+   "name": "한석현",
+   "team": "NC",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 한석현"
+  },
+  {
+   "id": "k29ae14",
+   "name": "최원준",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 최원준 (1997년)"
+  },
+  {
+   "id": "k05b577",
+   "name": "김현수",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김현수 (1988년)"
+  },
+  {
+   "id": "k4c187a",
+   "name": "김민혁",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김민혁 (1995년)"
+  },
+  {
+   "id": "k2baeb0",
+   "name": "장성우",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 장성우"
+  },
+  {
+   "id": "ka6be1a",
+   "name": "권동진",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 권동진"
+  },
+  {
+   "id": "k9424f5",
+   "name": "류현인",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 류현인"
+  },
+  {
+   "id": "k0de89a",
+   "name": "이강민",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 이강민 (야구 선수)"
+  },
+  {
+   "id": "k6f925d",
+   "name": "장준원",
+   "team": "KT",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 장준원"
+  },
+  {
+   "id": "k91c7cf",
+   "name": "나성범",
+   "team": "KIA",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 나성범"
+  },
+  {
+   "id": "k2f1eb2",
+   "name": "박재현",
+   "team": "KIA",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 박재현 (2006년)"
+  },
+  {
+   "id": "k827682",
+   "name": "한준수",
+   "team": "KIA",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 한준수"
+  },
+  {
+   "id": "kf3361d",
+   "name": "정현창",
+   "team": "KIA",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 정현창"
+  },
+  {
+   "id": "k7b87d5",
+   "name": "손성빈",
+   "team": "롯데",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 손성빈"
+  },
+  {
+   "id": "k9d1fdd",
+   "name": "전준우",
+   "team": "롯데",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 전준우"
+  },
+  {
+   "id": "k9a99de",
+   "name": "노진혁",
+   "team": "롯데",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 노진혁"
+  },
+  {
+   "id": "k2eedca",
+   "name": "유강남",
+   "team": "롯데",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 유강남"
+  },
+  {
+   "id": "kc94742",
+   "name": "양의지",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 양의지"
+  },
+  {
+   "id": "kd3991f",
+   "name": "정수빈",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 정수빈"
+  },
+  {
+   "id": "k2ef3d9",
+   "name": "김민석",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김민석 (야구 선수)"
+  },
+  {
+   "id": "k3fcf20",
+   "name": "카메론",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "영어 위키백과 Daz Cameron"
+  },
+  {
+   "id": "k8cf6e2",
+   "name": "조수행",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 조수행"
+  },
+  {
+   "id": "k8efb6f",
+   "name": "양석환",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 양석환"
+  },
+  {
+   "id": "k9a3d8d",
+   "name": "손아섭",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 손아섭"
+  },
+  {
+   "id": "k4538ec",
+   "name": "데이비슨",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 맷 데이비슨"
+  },
+  {
+   "id": "kd66748",
+   "name": "김건희",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 김건희 (야구 선수)"
+  },
+  {
+   "id": "k9c015a",
+   "name": "권혁빈",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 권혁빈 (야구 선수)"
+  },
+  {
+   "id": "k146464",
+   "name": "김웅빈",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김웅빈"
+  },
+  {
+   "id": "k5c4c65",
+   "name": "히우라",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 케스턴 히우라"
+  },
+  {
+   "id": "k084392",
+   "name": "최주환",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 최주환"
+  },
+  {
+   "id": "k72c974",
+   "name": "임병욱",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 임병욱"
+  },
+  {
+   "id": "k4ade4b",
+   "name": "어준서",
+   "team": "키움",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 어준서"
+  },
+  {
+   "id": "k300b45",
+   "name": "임찬규",
+   "team": "LG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 임찬규"
+  },
+  {
+   "id": "kcc34e4",
+   "name": "웰스",
+   "team": "LG",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 라클란 웰스"
+  },
+  {
+   "id": "k992e3d",
+   "name": "박시원",
+   "team": "LG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박시원 (2006년)"
+  },
+  {
+   "id": "ka6a15e",
+   "name": "카라스코",
+   "team": "LG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 카를로스 카라스코 (야구 선수)"
+  },
+  {
+   "id": "kc3e9a9",
+   "name": "장현식",
+   "team": "LG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 장현식"
+  },
+  {
+   "id": "kba04e5",
+   "name": "김진성",
+   "team": "LG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 김진성 (야구 선수)"
+  },
+  {
+   "id": "k530d24",
+   "name": "화이트",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 오웬 화이트"
+  },
+  {
+   "id": "ka66424",
+   "name": "류현진",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 류현진"
+  },
+  {
+   "id": "k390df6",
+   "name": "왕옌청",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 왕옌청"
+  },
+  {
+   "id": "k65bbde",
+   "name": "에르난데스",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 윌켈 에르난데스"
+  },
+  {
+   "id": "k24c50d",
+   "name": "박준영",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박준영 (2003년)"
+  },
+  {
+   "id": "k126976",
+   "name": "황준서",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 황준서"
+  },
+  {
+   "id": "k42e7ad",
+   "name": "조동욱",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 조동욱"
+  },
+  {
+   "id": "kff6508",
+   "name": "박상원",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박상원 (야구 선수)"
+  },
+  {
+   "id": "k634973",
+   "name": "박준영",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박준영 (2002년)"
+  },
+  {
+   "id": "k2f5bff",
+   "name": "장유호",
+   "team": "한화",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 장지수 (야구 선수)"
+  },
+  {
+   "id": "k1579a0",
+   "name": "김건우",
+   "team": "SSG",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김건우 (2002년)"
+  },
+  {
+   "id": "k32502b",
+   "name": "베니지아노",
+   "team": "SSG",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 앤서니 베니지아노"
+  },
+  {
+   "id": "kb92e8a",
+   "name": "노경은",
+   "team": "SSG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 노경은"
+  },
+  {
+   "id": "kab0412",
+   "name": "박시후",
+   "team": "SSG",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 박시후 (야구 선수)"
+  },
+  {
+   "id": "k9f755d",
+   "name": "이건욱",
+   "team": "SSG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 이건욱"
+  },
+  {
+   "id": "k46e994",
+   "name": "해치",
+   "team": "SSG",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 토머스 해치"
+  },
+  {
+   "id": "k5c5c24",
+   "name": "최원태",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 최원태"
+  },
+  {
+   "id": "k89157d",
+   "name": "양창섭",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 양창섭"
+  },
+  {
+   "id": "k7b2215",
+   "name": "오러클린",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 잭 오러클린"
+  },
+  {
+   "id": "k4c105f",
+   "name": "페덱",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 크리스 페덱"
+  },
+  {
+   "id": "k3a4d47",
+   "name": "이승민",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 이승민 (2000년)"
+  },
+  {
+   "id": "k39cb87",
+   "name": "이승현",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 이승현 (1991년)"
+  },
+  {
+   "id": "k398842",
+   "name": "배찬승",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 배찬승"
+  },
+  {
+   "id": "kc1c0b5",
+   "name": "김태훈",
+   "team": "삼성",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 김태훈 (1992년생 야구 선수)"
+  },
+  {
+   "id": "kd2b2bb",
+   "name": "전사민",
+   "team": "NC",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 전사민"
+  },
+  {
+   "id": "k488cc7",
+   "name": "임지민",
+   "team": "NC",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 임지민 (야구 선수)"
+  },
+  {
+   "id": "k553f44",
+   "name": "김진호",
+   "team": "NC",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 김진호 (야구 선수)"
+  },
+  {
+   "id": "kc1e3c2",
+   "name": "고영표",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 고영표"
+  },
+  {
+   "id": "kd55351",
+   "name": "사우어",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 맷 사우어"
+  },
+  {
+   "id": "kfcda49",
+   "name": "오원석",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 오원석"
+  },
+  {
+   "id": "ke35085",
+   "name": "스기모토",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 스기모토 코우키"
+  },
+  {
+   "id": "k9e2e36",
+   "name": "손동현",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 손동현"
+  },
+  {
+   "id": "k0299b1",
+   "name": "박영현",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박영현"
+  },
+  {
+   "id": "k04dc1c",
+   "name": "대니엘",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 데이비스 대니엘"
+  },
+  {
+   "id": "k257e97",
+   "name": "전용주",
+   "team": "KT",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 전용주"
+  },
+  {
+   "id": "kf5b5d2",
+   "name": "전상현",
+   "team": "KIA",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 전상현"
+  },
+  {
+   "id": "kd0c5f1",
+   "name": "김범수",
+   "team": "KIA",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 김범수 (야구 선수)"
+  },
+  {
+   "id": "kd18b03",
+   "name": "최지민",
+   "team": "KIA",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 최지민"
+  },
+  {
+   "id": "k6ce1a4",
+   "name": "곽도규",
+   "team": "KIA",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 곽도규"
+  },
+  {
+   "id": "k3f32aa",
+   "name": "나균안",
+   "team": "롯데",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 나균안"
+  },
+  {
+   "id": "k3c6e60",
+   "name": "잭로그",
+   "team": "두산",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 잭 로그"
+  },
+  {
+   "id": "k5c9647",
+   "name": "벤자민",
+   "team": "두산",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 웨스 벤자민"
+  },
+  {
+   "id": "kf00eb6",
+   "name": "최승용",
+   "team": "두산",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 최승용 (야구 선수)"
+  },
+  {
+   "id": "kfa94f4",
+   "name": "타카다",
+   "team": "두산",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 타카다 타쿠토"
+  },
+  {
+   "id": "k4fdcb8",
+   "name": "박치국",
+   "team": "두산",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 박치국"
+  },
+  {
+   "id": "ke1a695",
+   "name": "이병헌",
+   "team": "두산",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 이병헌 (2003년)"
+  },
+  {
+   "id": "k95d22d",
+   "name": "알칸타라",
+   "team": "키움",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 라울 알칸타라"
+  },
+  {
+   "id": "k1f57de",
+   "name": "박정훈",
+   "team": "키움",
+   "kind": "던지는 손",
+   "now": "R",
+   "right": "L",
+   "source": "한국어 위키백과 박정훈 (2006년)"
+  },
+  {
+   "id": "k4a6634",
+   "name": "유토",
+   "team": "키움",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 카나쿠보 유토"
+  },
+  {
+   "id": "k236c09",
+   "name": "조영건",
+   "team": "키움",
+   "kind": "던지는 손",
+   "now": "L",
+   "right": "R",
+   "source": "한국어 위키백과 조영건"
+  }
+ ],
+ "keep": [
+  {
+   "id": "k5f5a74",
+   "name": "페라자",
+   "team": "한화",
+   "kind": "치는 손",
+   "now": "L",
+   "right": "S",
+   "source": "한국어 위키백과 요나단 페라자, 영어 위키백과 Yonathan Perlaza"
+  },
+  {
+   "id": "kd19652",
+   "name": "김주원",
+   "team": "NC",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "S",
+   "source": "한국어 위키백과 김주원 (2002년)"
+  },
+  {
+   "id": "k0e1dc6",
+   "name": "레이예스",
+   "team": "롯데",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "S",
+   "source": "한국어 위키백과 빅터 레이예스, 영어 위키백과 Víctor Reyes"
+  },
+  {
+   "id": "k83f010",
+   "name": "세베리노",
+   "team": "두산",
+   "kind": "치는 손",
+   "now": "R",
+   "right": "S",
+   "source": "영어 위키백과 Yunior Severino(양손), 한국어 위키백과는 우타로 달리 적음"
+  }
+ ]
+}

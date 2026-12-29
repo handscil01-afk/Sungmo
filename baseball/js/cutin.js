@@ -16,6 +16,8 @@ function showPush(item){
 function showClear(){ SHOW.q = []; showClose(); }
 function showReady(it){
   if(performance.now() - it.at > 9000) return true;   // 너무 오래 기다리면 그냥 띄움
+  if(document.querySelector('.pb-flash')) return false;
+  if(it.kind === 'wx' && performance.now() - it.at < 1800) return false;   // '플레이 볼!'이 사라진 뒤에 날씨 안내를 띄움 (겹치지 않게)
   const A = typeof GX !== 'undefined' ? GX.anim : null;
   if(it.after) return A !== it.after;
   if(it.idle) return !showHost() || !A || A.kind === 'card' || A.kind === 'review';   // 그림판이 없는 화면(리그 첫 화면)은 바로
@@ -84,5 +86,9 @@ function cutinCheck(evs, pre, lines, A){
   if(!showOn() || typeof G === 'undefined' || !G) return;
   if(typeof lookLoad === 'function') lookLoad();
   const c = cutinInfo(G, evs || [], lines);
-  if(c) cutinShow(c, A);
+  if(!c) return;
+  // 내 팀(육성은 내 선수의 팀)의 끝내기 승리면 컷인 뒤에 끝내기 영상(cine.js)
+  const ti = G.teams[0].key === c.team ? 0 : 1;
+  const mine = c.kind === 'wo' && typeof cinePlay === 'function' && typeof ownTeam === 'function' && ownTeam(ti) && (G.focusTeam != null || !G.ctrl.every(x => x === 'cpu'));
+  cutinShow(c, A, mine ? () => cinePlay('wo', `${c.p ? c.p.name + ', ' : ''}${c.sub}`) : undefined);
 }

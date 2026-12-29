@@ -139,6 +139,6 @@ function migrateCareer(L){
   if(!c.contract) c.contract = { years:1, salary: c.salary || 3000, bonus:0, until: L.season, team: L.my };
   c.v = CAREER_V;
   const p = myP(L); if(p) ensureGrowth(L, p);
-  if(c.where === 'team' || c.where === 'minor') refreshGear(L);
+  if(c.where === 'team' || c.where === 'minor' || c.where === 'abroad') refreshGear(L);
 }
 if(typeof MIGRATIONS !== 'undefined') MIGRATIONS.league.push({ to:2, run: L => migrateCareer(L) });

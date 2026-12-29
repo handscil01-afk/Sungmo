@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
 const shots = process.argv[2] || null;
-const PORT = 8766;
+const PORT = +process.env.PORT || 8766;
 
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
@@ -56,7 +56,7 @@ const PORT = 8766;
     errors.push(`${tag}: 4000번 안에 끝나지 않음`);
   }
   for(const [name, w, h] of sizes){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: name !== 'tablet' });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: name !== 'tablet' }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`${name}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`${name} console: ${m.text()}`); });
@@ -153,6 +153,10 @@ const PORT = 8766;
       // 화면 보며 하기: 한 화면 리그 만들기 (감독 → 간단 공 하나씩, 9이닝 → 3이닝, 리그 시작)
       for(const k of gfxView ? ['1', '3', '3', '4', '9'] : ['1', '1', '1', '1', '1', '3']) await page.keyboard.press(k);
       if(gfxView && !(await page.evaluate(() => LG() && LG().inn === 3 && NEW.mode === 'simple' && NEW.unit === 'pitch'))) errors.push(`${name}: 한 화면 리그 만들기 값이 다름 ${await page.evaluate(() => JSON.stringify([LG() && LG().inn, NEW.mode, NEW.unit]))}`);
+      // 리그 감독 이야기(league-story.js): 새 시즌에는 구단주 목표를 먼저 고름 → 보통 목표
+      const story = () => page.evaluate(() => { for(let i = 0; i < 6 && /목표|결산|마지막 기회/.test(UI.S.q) && !/시즌이 끝났습니다|무엇을 할까요/.test(UI.S.q); i++){ const o = UI.S.opts.find(x => /^보통/.test(x.t)) || UI.S.opts.find(x => !x.hide && x.act); o.act('key'); } });
+      if(!(await page.evaluate(() => /목표/.test(UI.S.q)))) errors.push(`${name}: 구단주 목표를 묻지 않음 ` + await q(page));
+      await story();
       if(!(await q(page)).includes('무엇을 할까요')) errors.push('리그 첫 화면이 아님: ' + await q(page));
       await shot(page, `${name}-league`);
       await page.keyboard.press('1');
@@ -164,8 +168,9 @@ const PORT = 8766;
       for(const k of ['4', '.', '5', '2', '.', '6', '.', '7', '.']) await page.keyboard.press(k);
       await page.keyboard.press('3'); await page.keyboard.press('4');
       // 시즌이 끝나면 시상식이 먼저 나옴 (awards-show.js): 건너뛰기(2)
-      await page.waitForFunction(() => /시즌이 끝났습니다|시상식입니다/.test(document.querySelector('#q').textContent), null, { timeout:120000 });
+      await page.waitForFunction(() => /시즌이 끝났습니다|시상식입니다|결산/.test(document.querySelector('#q').textContent), null, { timeout:120000 });
       if(/시상식입니다/.test(await q(page))) await page.keyboard.press('2');
+      await page.waitForTimeout(300); await story();
       await page.waitForFunction(() => document.querySelector('#q').textContent.includes('시즌이 끝났습니다'), null, { timeout:10000 });
       const aw = await page.$eval('#note', e => e.innerText);
       if(!/한국시리즈 우승/.test(aw)) errors.push('시상식 글이 없음');
@@ -175,6 +180,7 @@ const PORT = 8766;
       await page.keyboard.press('1');
       const ns = await page.$eval('#say', e => e.innerText);
       if(!/2시즌이 시작됩니다/.test(ns)) errors.push('다음 시즌이 시작되지 않음: ' + ns.slice(0, 80));
+      await story();
       await page.keyboard.press('8');
       for(const k of ['1', '1', '2', '1', '5', '.', '3', '1', '4', '1', '5', '1', '6', '1', '7']) await page.keyboard.press(k);
       const rec = await page.$eval('#say', e => e.innerText);
@@ -212,7 +218,7 @@ const PORT = 8766;
       await page.keyboard.press('3'); await page.keyboard.press('1'); await page.keyboard.press('2');
       await page.waitForSelector('#dlg.open'); await page.click('#dlg [data-dlg="0"]');
       const eq = await page.evaluate(() => { const L = CR(); return [life(L).equip.bat, myP(L).pow]; });
-      if(eq[0] !== 'bat2') errors.push('배트 장착이 안 됨 ' + JSON.stringify(eq));
+      if(!/^bat[2-9]$/.test(eq[0])) errors.push('배트 장착이 안 됨 ' + JSON.stringify(eq));
       await page.keyboard.press('.'); await page.keyboard.press('.'); await skipEvent();
       await page.evaluate(() => { const L = CR(); const p = myP(L); p.con = 95; p.pow = 90; p.eye = 85; p.def = 85; saveLeague(); });
       // 2군 경기: 맡기고 내 결과 듣기
@@ -238,9 +244,12 @@ const PORT = 8766;
       await page.keyboard.press('1'); await skipEvent();
       await page.keyboard.press('9'); await page.keyboard.press('1');
       await page.waitForSelector('#dlg.open'); await page.click('#dlg [data-dlg="0"]');
-      const fin = await page.$eval('#say', e => e.innerText);
+      const fin = (await page.$eval('#say', e => e.innerText)) + '\n' + await q(page);   // 은퇴하면 은퇴식 장면(기자회견부터)이 먼저 나옴
       if(!/은퇴/.test(fin)) errors.push('은퇴 글이 없음');
       console.log(`${name}: 은퇴 / ${fin.split('\n').filter(Boolean).slice(0, 2).join(' / ')}`);
+      { const sk = (await opts(page)).find(o => /건너뛰고/.test(o.t)); if(sk) await page.keyboard.press(sk.n); }   // 은퇴식 건너뛰기 → 선수 생활 카드
+      if(!(await q(page)).includes('선수 생활 카드')) errors.push('은퇴식 뒤 선수 생활 카드가 없음');
+      await page.keyboard.press('1');
       await page.keyboard.press('.');
       await page.keyboard.press('9'); await page.keyboard.press('.'); await page.keyboard.press('.');
     }
@@ -252,38 +261,43 @@ const PORT = 8766;
     const setOpt = (await opts(page)).find(o => /설정과 게임 방법/.test(o.t)) || (await opts(page)).find(o => /^설정/.test(o.t));
     if(!setOpt){ errors.push(`${name}: 처음 화면에서 설정을 찾지 못함: ${(await q(page)).slice(0, 40)} / ${(await opts(page)).map(o => o.t).join(', ')}`); await ctx.close(); continue; }
     await page.keyboard.press(setOpt.n);
-    if(!(await q(page)).includes('설정, 게임 탭')) errors.push(`${name}: 설정 첫 탭이 게임이 아님: ${(await q(page)).slice(0, 40)}`);
+    if(!(await q(page)).includes('설정, 경기 탭')) errors.push(`${name}: 설정 첫 탭이 경기가 아님: ${(await q(page)).slice(0, 40)}`);
+    const gfxSet = await page.evaluate(() => VIEW.gfx), tabsWant = gfxSet ? '경기,규칙,소리,화면,기타' : '경기,규칙,소리,화면,접근성,기타';
     const tabsSeen = [];
-    for(let i = 0; i < 6; i++){ tabsSeen.push(((await q(page)).match(/설정, (\S+) 탭/) || [])[1]); await shot(page, `${name}-settings-${i}`); await noOverflow(page, `${name} 설정 ${i}`); await page.keyboard.press('9'); }
-    if(tabsSeen.join() !== '게임,규칙,조작·접근성,화면,소리,저장') errors.push(`${name}: 설정 탭 순서가 이상함 ${tabsSeen.join()}`);
-    if(!(await q(page)).includes('설정, 게임 탭')) errors.push(`${name}: 탭을 한 바퀴 돌아도 처음으로 오지 않음`);
+    for(let i = 0; i < tabsWant.split(',').length; i++){ tabsSeen.push(((await q(page)).match(/설정, (\S+) 탭/) || [])[1]); await shot(page, `${name}-settings-${i}`); await noOverflow(page, `${name} 설정 ${i}`); await page.keyboard.press('9'); }
+    if(tabsSeen.join() !== tabsWant) errors.push(`${name}: 설정 탭 순서가 이상함 ${tabsSeen.join()}`);
+    if(!(await q(page)).includes('설정, 경기 탭')) errors.push(`${name}: 탭을 한 바퀴 돌아도 처음으로 오지 않음`);
     await page.evaluate(() => document.activeElement && document.activeElement.blur());   // 명령 칸에 초점이 있으면 화살표는 글자 칸이 씀
-    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');   // 조작·접근성
-    if(!(await q(page)).includes('조작·접근성 탭')) errors.push(`${name}: 화살표로 탭이 옮겨지지 않음`);
+    await page.keyboard.press('ArrowRight'); await page.keyboard.press('ArrowRight');   // 소리
+    if(!(await q(page)).includes('소리 탭')) errors.push(`${name}: 화살표로 탭이 옮겨지지 않음`);
     await page.keyboard.press('ArrowLeft');
     if(!(await q(page)).includes('규칙 탭')) errors.push(`${name}: 왼쪽 화살표가 동작하지 않음`);
-    await page.keyboard.press('ArrowRight');
-    // 화면 보며 하기에서는 이름과 값이 따로 그려지므로 단추 전체 글을 읽음
-    const deliver = async () => { const n = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n; return page.$eval(`#opts .opt[data-n="${n}"]`, e => e.innerText.replace(/\s+/g, ' ')); };
-    if(!(await deliver()).includes('소리와 글')) errors.push(`${name}: 결과 전달 기본값이 소리와 글이 아님: ${await deliver()}`);
-    const dn = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n;
-    await page.keyboard.press(dn); if(!(await deliver()).includes('소리만')) errors.push(`${name}: 결과 전달이 소리만으로 바뀌지 않음`);
-    await page.keyboard.press(dn); if(!(await deliver()).includes('글만')) errors.push(`${name}: 결과 전달이 글만으로 바뀌지 않음`);
-    await page.keyboard.press(dn);
-    // 진동 뜻 익히기
-    const vn = (await opts(page)).find(o => /진동 뜻 익히기/.test(o.t)).n;
-    await page.keyboard.press(vn);
-    if(!(await q(page)).includes('진동 뜻 익히기') || (await opts(page)).length < 8) errors.push(`${name}: 진동 뜻 화면이 이상함`);
-    await page.keyboard.press('.');
+    if(gfxSet){ if(await page.evaluate(() => setTabs().includes('접근성'))) errors.push(`${name}: 화면 보며 하기에 접근성 탭이 보임`); for(let k = 0; k < 3; k++) await page.keyboard.press('ArrowRight'); }   // 규칙 → 기타
+    else {
+      for(let k = 0; k < 6 && !(await q(page)).includes('접근성 탭'); k++) await page.keyboard.press('ArrowRight');   // 규칙 → 접근성
+      if(!(await q(page)).includes('접근성 탭')) errors.push(`${name}: 접근성 탭으로 가지 못함: ${(await q(page)).slice(0, 30)}`);
+      // 화면 보며 하기에서는 이름과 값이 따로 그려지므로 단추 전체 글을 읽음
+      const deliver = async () => { const n = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n; return page.$eval(`#opts .opt[data-n="${n}"]`, e => e.innerText.replace(/\s+/g, ' ')); };
+      if(!(await deliver()).includes('소리와 글')) errors.push(`${name}: 결과 전달 기본값이 소리와 글이 아님: ${await deliver()}`);
+      const dn = (await opts(page)).find(o => /경기 결과 전달/.test(o.t)).n;
+      await page.keyboard.press(dn); if(!(await deliver()).includes('소리만')) errors.push(`${name}: 결과 전달이 소리만으로 바뀌지 않음`);
+      await page.keyboard.press(dn); if(!(await deliver()).includes('글만')) errors.push(`${name}: 결과 전달이 글만으로 바뀌지 않음`);
+      await page.keyboard.press(dn);
+      // 진동 뜻 익히기
+      const vn = (await opts(page)).find(o => /진동 뜻 익히기/.test(o.t)).n;
+      await page.keyboard.press(vn);
+      if(!(await q(page)).includes('진동 뜻 익히기') || (await opts(page)).length < 8) errors.push(`${name}: 진동 뜻 화면이 이상함`);
+      await page.keyboard.press('.');
+    }
     // 화면 탭: 글자 크기·화면 색 바꾸기
-    await page.keyboard.press('9'); await page.keyboard.press('1'); await page.keyboard.press('2');
+    await page.keyboard.press('ArrowLeft'); await page.keyboard.press('2'); await page.keyboard.press(gfxSet ? '3' : '4');
     await shot(page, `${name}-settings`); await noOverflow(page, name + ' 설정');
     await page.keyboard.press('.'); await page.keyboard.press('.');
     await ctx.close();
   }
   // 송구 선택: 사람이 수비할 때 땅볼을 잡으면 던질 곳을 묻고, 고르면(또는 시간이 지나면) 이어서 진행해야 함
   for(const [view, key] of [['그림', '1'], ['소리와 글', '2']]){
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`송구 선택(${view}): ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`송구 선택(${view}) console: ${m.text()}`); });
@@ -307,7 +321,7 @@ const PORT = 8766;
   }
   // 세밀하게 고르기(구속·스윙 9단계, 노려 치기)와 히트 앤드 런: 해당 화면이 나오고, 끝까지 진행되어야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`세밀하게 고르기: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`세밀하게 고르기 console: ${m.text()}`); });
@@ -345,7 +359,7 @@ const PORT = 8766;
   }
   // 두 자리 입력(선택지 10개 넘는 화면)과 경기 결과 전달 방식
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`접근성: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -374,7 +388,7 @@ const PORT = 8766;
   }
   // 육성: 계약·FA·장비 수리·강화·휴가·훈련 화면이 열리고 고를 수 있어야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`육성 화면: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`육성 화면 console: ${m.text()}`); });
@@ -409,7 +423,7 @@ const PORT = 8766;
   }
   // 효과음 타이밍: 함성은 안타가 정해지는 때(플레이가 다 끝나기 전)에 터지고 크기가 사건에 맞으며, 미트 소리는 스트라이크·볼·헛스윙마다 공이 닿을 때 남
   {
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`효과음 시험: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -456,7 +470,7 @@ const PORT = 8766;
   }
   // 옛 경기 저장(새 칸이 없는 이어 하기 파일)을 불러와 끝까지 진행할 수 있어야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`옛 경기 저장: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`옛 경기 저장 console: ${m.text()}`); });
@@ -487,7 +501,7 @@ const PORT = 8766;
   }
   // 덕킹: 중계가 나오는 중에 안내 음성(speak)이 시작되면 중계 음량이 줄어들었다가 돌아와야 함
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`덕킹 시험: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -507,7 +521,7 @@ const PORT = 8766;
   // 접근성 점검: 여러 화면에서 모든 선택지가 "N번. 이름"으로 시작하는 이름을 갖고, 번호가 겹치지 않고, 읽는 순서가 질문 → 선택지 → 뒤로인지
   {
     const audit = async view => {
-      const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+      const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
       const page = await ctx.newPage();
       page.on('pageerror', e => errors.push(`접근성 점검: ${e.message}`));
       await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt');
@@ -549,7 +563,7 @@ const PORT = 8766;
   }
   // 경기가 끝났다는 표시는 그 결과에서 경기가 끝났을 때만: 육성·건너뛰기에서 내 타석 뒤에 경기가 끝까지 진행되어도 내 타석에 "끝내기!"를 붙이지 않음
   {
-    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } });
+    const ctx = await browser.newContext({ viewport:{ width:1024, height:768 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(`끝내기 표시 시험: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press('1');

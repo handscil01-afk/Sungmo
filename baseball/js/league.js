@@ -15,11 +15,12 @@ function leaguePlayer(p, role){
   return q;
 }
 // 예전에 만든 리그를 불러올 때 빠진 값 채우기
-function leagueFix(L){ Object.values(L.teams).forEach(T => allPlayers(T).forEach(p => giveAge(L, p))); }
+function leagueFix(L){ Object.values(L.teams).forEach(T => allPlayers(T).forEach(p => giveAge(L, p))); if(L.clubInfo && typeof TEAM_EXTRA !== 'undefined' && !TEAM_EXTRA.club) TEAM_EXTRA.club = L.clubInfo; }   // 내 구단을 지웠어도 리그에서는 그때 이름·색으로
 // 처음 만든 리그의 선수 나이: 21~34세
 function giveAge(L, p){ if(!p.age) p.age = 21 + Math.floor(rnd(L) * 14); }
 function leagueTeam(L, key){
   if(key === 'center' && CENTER) return leagueCenterTeam(L);
+  if(key === 'club' && typeof CLUB !== 'undefined' && CLUB) return leagueClubTeam(L);
   const S = STYLES[teamInfo(key).style];
   const bat = bestOrder([...Array(9)].map((_, i) => leaguePlayer(makeBatter(L, S, i, 0))));
   const bench = BENCH_ROLES.map(b => leaguePlayer(makeBench(L, S, b, 0)));
@@ -45,13 +46,30 @@ function leagueCenterTeam(L){
   allPlayers(T).forEach(p => giveAge(L, p));
   return T;
 }
-// 리그에 드는 팀: 우리 센터 팀으로 하면 손잡다 핸즈 자리에 들어감
-const leagueKeys = my => TEAMS.map(t => t.key === 'star' && my === 'center' ? 'center' : t.key);
+// 내 구단의 리그 명단 (12-23): 편성 화면의 타순 9명·후보·투수 5명(KBO 선수 카드)으로, 모자라는 선발·불펜·벤치는 컴퓨터가 채움
+//   리그를 만들 때의 명단과 능력치로 시즌을 치름 (센터 팀과 같은 방식)
+function leagueClubTeam(L){
+  const r = clubRoster('club').R, S = STYLES.balance;
+  const bat = r.bat.map((c, i) => leaguePlayer({ ...makeBatter(L, S, i, 0), ...c }));
+  const bench = BENCH_ROLES.map((b, i) => leaguePlayer(r.bench[i] ? { ...makeBench(L, S, b, 0), ...r.bench[i], role: b.role || r.bench[i].role } : makeBench(L, S, b, 0)));
+  const ps = r.pit.map((c, i) => ({ c, st: i === 0 || c.starter }));
+  const sp = ps.filter(x => x.st).map(x => leaguePlayer({ ...makePitcher(L, S, true, 0), ...x.c, starter:true }, '선발'));
+  while(sp.length < 5) sp.push(leaguePlayer(makePitcher(L, S, true, 0), '선발'));
+  const rp = ps.filter(x => !x.st).map((x, i) => leaguePlayer({ ...makePitcher(L, S, false, 0), ...x.c, starter:false }, i === 0 ? '마무리' : '불펜'));
+  while(rp.length < 6) rp.push(leaguePlayer(makePitcher(L, S, false, 0), '불펜'));
+  if(!rp.some(p => p.role === '마무리')) rp[0].role = '마무리';
+  const T = { key:'club', bat, bench, sp: sp.slice(0, 5), rp: rp.slice(0, 6), rot:0, w:0, l:0, d:0, rs:0, ra:0, last:[] };
+  allPlayers(T).forEach(p => giveAge(L, p));
+  return T;
+}
+// 리그에 드는 팀: 우리 센터 팀이나 내 구단으로 하면 손잡다 핸즈 자리에 들어감
+const leagueKeys = my => TEAMS.map(t => t.key === 'star' && (my === 'center' || my === 'club') ? my : t.key);
 // o: { my:내 팀, len:팀당 경기 수, mode, unit, inn:이닝, seed }
 function leagueNew(o){
   const L = { v:1, rng: (o.seed >>> 0) || 1, names:[], season:1, my:o.my, len:o.len, mode:o.mode, unit:o.unit || 'pitch', inn:o.inn || 9,
     day:0, phase:'season', teams:{}, sched:[], post:null, awards:null, champ:null, news:[] };
   leagueKeys(o.my).forEach(k => { L.teams[k] = leagueTeam(L, k); });
+  if(o.my === 'club' && typeof clubInfo === 'function' && typeof CLUB !== 'undefined' && CLUB) L.clubInfo = clubInfo();
   L.sched = makeSchedule(L);
   return L;
 }
@@ -90,6 +108,15 @@ function streakText(T){
 function recentText(T){ const r = T.last.slice(-10); return `최근 ${r.length}경기 ${r.filter(x => x === 'W').length}승 ${r.filter(x => x === 'L').length}패${r.includes('D') ? ` ${r.filter(x => x === 'D').length}무` : ''}`; }
 const gbText = gb => gb === 0 ? '선두' : `${gb}경기 차`;
 
+// 불펜 투수가 던진 뒤 다음 경기를 쉬어야 하는지(1) 아닌지(0). 30구 이상이거나 이틀 연속이면 쉼. 특수 능력 「연투 체질」은 50구, 나흘 연속까지 괜찮음
+function relieverRest(P, n){
+  const rb = (P.sk || []).includes('rubber');
+  P.streak = (P.streak || 0) + 1;
+  const rest = n >= (rb ? 50 : 30) || P.streak >= (rb ? 4 : 2) ? 1 : 0;
+  if(rest) P.streak = 0;
+  return rest;
+}
+
 /* ---------- 경기 만들기 ---------- */
 // 오늘 선발(로테이션)과 쉬지 않아도 되는 불펜으로 경기 명단을 만듦
 function gameRoster(L, key){
@@ -98,8 +125,9 @@ function gameRoster(L, key){
   if(rp.length < 3) rp = T.rp.slice();   // 불펜이 너무 모자라면 쉬어야 할 투수도 대기
   return { key, bat: T.bat, bench: T.bench, pit: [st, ...rp] };
 }
+const rosterFx = (L, key, R) => typeof lgRoster === 'function' ? lgRoster(L, key, R) : R;   // 팀 사기·컨디션 (league-story.js, 감독 모드만)
 function leagueGameOpts(L, a, h, ctrl, mode, unit){
-  return { mode, unit, innings: L.inn, teams:[a, h], ctrl, rosters:[gameRoster(L, a), gameRoster(L, h)], seed: (rnd(L) * 4294967296) >>> 0 };
+  return { mode, unit, innings: L.inn, teams:[a, h], ctrl, rosters:[rosterFx(L, a, gameRoster(L, a)), rosterFx(L, h, gameRoster(L, h))], seed: (rnd(L) * 4294967296) >>> 0 };
 }
 // 컴퓨터끼리 한 경기 (감독 모드 계산: 대타·투수 교체·판독까지 컴퓨터가 함)
 function leagueSim(L, a, h){
@@ -140,7 +168,7 @@ function leagueApply(L, G, post){
     GT.pit.forEach(p => {
       const f = findPlayer(L, p.id); if(!f) return;
       const P = f.p;
-      if(!used.has(p.id)){ if(P.role !== '선발'){ P.streak = 0; P.rest = 0; } return; }
+      if(!used.has(p.id)){ if(P.role !== '선발'){ P.streak = 0; P.rest = 0; P.idle = (P.idle || 0) + 1; } return; }
       const s = P[key] ||= {};
       addTo(s, 'g', 1); if(p.gs) addTo(s, 'gs', 1);
       ['out', 'h', 'r', 'ur', 'bb', 'k', 'hr'].forEach(k => addTo(s, k, p.st[k]));
@@ -149,11 +177,11 @@ function leagueApply(L, G, post){
       if(dec.l === p.id) addTo(s, 'l', 1);
       if(dec.s === p.id) addTo(s, 'sv', 1);
       if((dec.h || []).includes(p.id)) addTo(s, 'hd', 1);
-      if(P.role !== '선발'){ P.streak = (P.streak || 0) + 1; P.rest = p.n >= 30 || P.streak >= 2 ? 1 : 0; if(P.rest) P.streak = 0; }
+      if(P.role !== '선발'){ P.rest = relieverRest(P, p.n); P.idle = 0; }   // idle: 등판하지 않고 지난 경기 수 (마무리 감 잡기 등판)
     });
     // 오늘 명단에 없던(쉰) 불펜은 회복
     const inGame = new Set(GT.pit.map(p => p.id));
-    T.rp.forEach(P => { if(!inGame.has(P.id)){ P.rest = 0; P.streak = 0; } });
+    T.rp.forEach(P => { if(!inGame.has(P.id)){ P.rest = 0; P.streak = 0; P.idle = (P.idle || 0) + 1; } });
     // 내 팀은 경기를 시작할 때의 타순을 다음 경기에도 씀 (감독 모드의 경기 전 준비)
     if(GT.key === L.my && GT.startIds && GT.startIds.length === 9){
       const pool = [...T.bat, ...T.bench], byId = id => pool.find(p => p.id === id);
@@ -208,6 +236,7 @@ function leagueAdvance(L, myG){
   if(!post && typeof cpuTradeDay === 'function') cpuTradeDay(L);   // 컴퓨터 구단끼리 트레이드 (office.js)
   if(!post){ L.day++; if(typeof paperDay === 'function') paperDay(L); if(L.day >= L.sched.length) startPost(L); }   // 7일마다 주간 리그 신문 (paper.js)
   if(typeof badgeCheck === 'function') badgeCheck(L);   // 업적 배지 (badges.js)
+  if(typeof lgDay === 'function') lgDay(L);   // 감독 이야기 (league-story.js, 육성은 안 함)
   return out;
 }
 
@@ -228,6 +257,38 @@ function startPost(L){
   L.post = { seeds: L.final.slice(0, 5), done:false, log:[] };
   L.post.cur = newSeries('wc', L.final[3], L.final[4], 1);
   L.news.push(`정규 시즌 끝! 1위 ${teamName(L.final[0])}. 포스트시즌에는 ${L.post.seeds.map((k, i) => `${i + 1}위 ${teamName(k)}`).join(', ')}, 다섯 팀이 나갑니다.`);
+}
+// 우리 팀 남은 정규 시즌 경기 수 (L.sched는 날마다 경기 목록)
+const myLeft = L => (L.sched || []).slice(L.day).reduce((n, day) => n + (day || []).filter(g => g.a === L.my || g.h === L.my).length, 0);
+// 정규 시즌 최종 순위 (포스트시즌·시즌 끝에만)
+const finalRank = L => L.final ? L.final.indexOf(L.my) + 1 : 0;
+/* 포스트시즌 대진: 단계마다 맞붙는 두 팀, 시리즈 승수, 이긴 팀, 상태(done 끝 · now 진행 중 · wait 기다림) */
+const ROUND_ORDER = ['wc', 'semi', 'po', 'ks'];
+const ROUND_TBD = { semi:'와일드카드 승자', po:'준플레이오프 승자', ks:'플레이오프 승자' };
+function postBracket(L){
+  if(!L.post || !L.final) return [];
+  const s = L.final, P = L.post, res = P.res || {}, cur = P.cur, over = L.phase === 'done' || P.done;
+  const ci = cur ? ROUND_ORDER.indexOf(cur.round) : -1, fixed = { wc:s[3], semi:s[2], po:s[1], ks:s[0] };
+  let prev = s[4];
+  return ROUND_ORDER.map((r, i) => {
+    const R = ROUND[r], nx = ROUND_ORDER[i + 1];
+    let b;
+    if(res[r]) b = { hi:res[r].hi, lo:res[r].lo, w:res[r].w, win:res[r].win };
+    else if(!over && i === ci) b = { hi:cur.hi, lo:cur.lo, w:cur.w, win:null };
+    else {   // 예전 저장(결과를 따로 두지 않음): 시리즈 기록 글에서 이긴 팀을 찾음
+      const line = (over || i < ci) && (P.log || []).find(x => x.startsWith(`${R.name}: `));
+      const win = !line ? (!nx && over ? L.champ : null) : s.find(k => line.startsWith(`${R.name}: ${teamName(k)}`)) || null;
+      b = { hi:fixed[r], lo:prev, w:null, win };
+    }
+    prev = b.win || null;
+    const state = b.win ? 'done' : !over && i === ci ? 'now' : 'wait';
+    const lab = k => `${s.indexOf(k) + 1}위 ${teamName(k)}`;
+    const vs = `${lab(b.hi)} 대 ${b.lo ? lab(b.lo) : ROUND_TBD[r]}`;
+    const text = state === 'done' ? `${R.name}: ${vs}. ${josa(teamName(b.win), '이', '가')} 이겼습니다${b.w ? `, ${b.w[b.win]}승 ${b.w[b.win === b.hi ? b.lo : b.hi]}패` : ''}.`
+      : state === 'now' ? `${R.name}(지금 진행 중, 먼저 ${R.need}승): ${vs}. ${teamName(b.hi)} ${b.w[b.hi]}승, ${teamName(b.lo)} ${b.w[b.lo]}승.`
+      : `${R.name}(먼저 ${R.need}승): ${vs}.`;
+    return { round:r, name:R.name, need:R.need, hi:b.hi, lo:b.lo, w:b.w, win:b.win, tbd:ROUND_TBD[r], state, text };
+  });
 }
 const newSeries = (round, hi, lo, hiStart) => ({ round, hi, lo, w:{ [hi]: hiStart || 0, [lo]: 0 }, n:0, mvp:{} });
 function seriesGame(S){
@@ -250,6 +311,7 @@ function seriesResult(L, g, G){
   const done = [S.hi, S.lo].find(k => S.w[k] >= R.need);
   if(!done) return;
   const lose = done === S.hi ? S.lo : S.hi;
+  (L.post.res = L.post.res || {})[S.round] = { hi:S.hi, lo:S.lo, w:{ ...S.w }, win:done };   // 대진표용
   L.post.log.push(`${R.name}: ${josa(teamName(done), '이', '가')} ${S.w[done]}승 ${S.w[lose]}패로 이겼습니다.`);
   L.news.push(`${R.name} 끝! ${teamName(done)} 승리, ${S.w[done]}승 ${S.w[lose]}패.`);
   if(!R.next){ endSeason(L, done, S); return; }
@@ -413,6 +475,7 @@ function leagueNextSeason(L){
   L.season++; L.day = 0; L.phase = 'season'; L.post = null; L.awards = null; L.champ = null; L.final = null;
   L.sched = makeSchedule(L);
   L.news.push(`${L.season}시즌이 시작됩니다. 은퇴한 선수 ${nRet}명 자리에 신인이 들어왔습니다.`, ...news);
+  if(typeof lgNext === 'function') lgNext(L);   // 감독 이야기 새 시즌 (league-story.js)
 }
 // 통산 순위: 지금 뛰는 선수(통산 + 이번 시즌)와 은퇴 선수
 function careerLeaders(L, stat, n = 10){

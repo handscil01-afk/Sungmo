@@ -2,7 +2,7 @@
 /* ===================== 화면 보며 하기: 미니게임 그림 (mini.js의 kind mg-*) =====================
    화면 정의(mini.js)는 그대로 두고 그림만 그림. 누르면 data-sk="opt"로 choose(번호)를 불러 소리와 글로 하기와 같은 길로 진행.
    - 타이밍을 재는 동안(MG.run)은 큰 단추(data-mg="tap")나 그림판을 누르는 순간(pointerdown)을 잼. 공·투수 움직임은 requestAnimationFrame으로 MG.run의 시각을 따라 그림
-   - 타격 연습장: img/cr-cage.png 위에 피칭 머신 공 → 동그라미, 타자 그림(batter.png). 번트·도루: img/bg-field.png 내야를 잘라 위에서 본 모습
+   - 타격 연습장: img/cs-cage.jpg(피칭 머신이 그려진 배경) 위에 머신 투구구에서 나오는 공 → 동그라미, 타자 그림(batter.png). 번트·도루: img/bg-field.png 내야를 잘라 위에서 본 모습
    - 결과는 CSS 애니메이션(공이 날아감, 주자가 달림)과 결과 글씨(banners.png) */
 const SKM = { raf:0 };
 const mgCol = () => { try{ if(MG.from === 'career' && typeof crL === 'function' && crL()) return crColor(crL()); }catch(e){} return '#2f74e0'; };
@@ -17,7 +17,9 @@ function mgSpr(name, f, n, rows = 1, row = 0, cls = '', pos = '', id = ''){
 const MGF = { home:[50, 87], b1:[78.8, 48.1], b2:[50, 22.6], b3:[21, 48.1], mound:[50, 51.9] };
 const mgAt = (p, extra = '') => `left:${p[0]}%;top:${p[1]}%;${extra}`;
 // 머리줄 제목: 질문 대신 게임 이름 (질문은 소리와 글로 하기에서 읽는 글)
-const mgTitle = t => { const el = document.querySelector('#skTop .ttl'); if(el) el.textContent = t; };
+const mgTitle = t => { const el = document.querySelector('#skTop .ttl'); if(!el) return; el.textContent = t;   // 제목이 바뀌면 길이에 맞춰 글자 크기 단계도 다시 정함 (skin.js 제목과 같은 기준)
+  const n = t.length, big = document.documentElement.dataset.fs === '3';
+  el.classList.toggle('long', big ? n > 8 : n > 14); el.classList.toggle('vlong', big ? n > 10 : n > 17); el.classList.toggle('xlong', big && n > 13); };
 const mgLerp = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
 // 결과 글씨(img/banners.png 13줄): 헛스윙 2 · 파울 3 · 안타 4 · 2루타 5 · 3루타 6 · 홈런 7 · 아웃 8 · 세이프 11
 const mgBan = (row, cls = '') => `<span class="mg-ban ${cls}" style="--r:${row}" aria-hidden="true"></span>`;
@@ -49,7 +51,7 @@ function mgStartSkin(S){
   return `<div class="mg-intro">${mgThumb(S.g, 'big')}<div class="mg-it"><b>${esc(g.name)}</b><small>${esc(g.short)}</small><span class="mg-rc">${mgRecChip(S.g)}</span></div></div>
     ${heard}${listHTML(g.rules, 'mg-rules')}
     ${tm ? `<button type="button" class="crplay" data-sk="opt" data-n="${tm.n}"><span class="pp">▶</span><span><b>${esc(tm.t)}</b><small>${esc(tm.s)}</small></span></button>` : ''}
-    <div class="minors">${[pk, hr, ls2].filter(Boolean).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}"><span>${esc(o.t)}</span></button>`).join('')}</div>`;
+    <div class="minors">${[pk, hr, ls2].filter(Boolean).map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t)}</span></button>`).join('')}</div>`;
 }
 
 /* ---------- 놀이 화면 ---------- */
@@ -94,7 +96,7 @@ function mgCtl(S, st){
 }
 
 /* 타격 연습장: 공이 피칭 머신(가운데 위)에서 동그라미(타자 앞)로 */
-const MGC = { mach:[50, 46], hit:[52, 73] };
+const MGC = { mach:[50, 25], hit:[52, 73] };   // mach: 배경(cs-cage.jpg)의 피칭 머신 투구구 자리
 function mgCage(st){
   const L = st.last, live = st.phase === 'live';
   let fx = '', f = 0;
@@ -108,7 +110,6 @@ function mgCage(st){
   const aim = st.aim || MGC.hit;
   return `<div class="mg-st cage" id="mgSt"><span class="mg-ring${live ? ' on' : ''}" id="mgRing" style="${mgAt(aim)}"></span>
     ${mgSpr('batter', live ? 0 : f, 4, 1, 0, 'bat-me' + (L && !live && f ? ' swung' : ''), '', 'mgBat')}
-    ${mgSpr('mg-machine', live ? 1 : 0, 4, 1, 0, 'mach', mgAt([MGC.mach[0], MGC.mach[1] + 6]), 'mgMach')}
     <span class="mg-ball" id="mgBall" style="${mgAt(MGC.mach)}"></span>${fx}${tag}</div>`;
 }
 // 내야 그림 위 수비수(서 있는 그림)
@@ -209,7 +210,7 @@ function mgResSkin(S){
   const again = op('again'), list = op('list'), out = op('out');
   const newRec = r.isNew && !r.first;
   const conf = newRec ? `<span class="mg-conf" aria-hidden="true">${Array.from({ length:16 }, (_, i) => `<i style="--cx:${(i * 37) % 100}%;--cd:${(i % 5) * 0.18}s;--cc:${['#ffd84d', '#ff6b8a', '#5bd7ff', '#7be39a'][i % 4]}"></i>`).join('')}</span>` : '';
-  const lines = mgSummary(r).filter(Boolean);
+  const lines = [...mgSummary(r), r.coin || ''].filter(Boolean);
   return `<div class="mg-res panel${newRec ? ' new' : ''}">${conf}${newRec ? ban3('record', 'mg-rb') : ''}
       <div class="mg-rh">${mgThumb(r.g, 'sm')}<span><small>${esc(g.name)}${r.mode === 'pick' ? ' · 고르기' : ''}</small><b class="mg-big">${r.score}<i>점</i></b></span></div>
       <p class="mg-rp">${esc(newRec ? `이전 최고 ${r.prev}점` : r.first ? '첫 기록!' : `최고 기록 ${r.best}점`)}</p>
@@ -231,3 +232,4 @@ document.addEventListener('pointerdown', e => {
 if(typeof UI_GLYPHS !== 'undefined') UI_GLYPHS.unshift([/^미니게임/, 'o', '<path d="M4 20 14.5 9.5a2.2 2.2 0 0 1 3.1 3.1L7 23"/><circle cx="18.5" cy="5" r="2.5"/><path d="M3 4.5h4M5 2.5v4"/>']);
 if(typeof SK_ICON !== 'undefined') Object.assign(SK_ICON, { bunt: SK_ICON.bunt || '<path d="M3 15h18M8 15v4M16 15v4"/><circle cx="12" cy="9" r="3"/>' });
 Object.assign(CAREER_SK, { 'mg-home':mgHomeSkin, 'mg-start':mgStartSkin, 'mg-play':mgPlaySkin, 'mg-res':mgResSkin });
+if(typeof mg2SkinInit === 'function') mg2SkinInit();   // 새 미니게임(과녁·뜬공·퀴즈) 그림 (mini2.js)

@@ -24,6 +24,7 @@ const EMU = new URLSearchParams(location.search).has('emu') && /^(localhost|127\
 
 let FB = null, fbLoading = null;
 function fbInit(){
+  if(typeof TEST !== 'undefined' && TEST) return Promise.reject(new Error('시험 모드에서는 온라인을 쓸 수 없습니다. 주소 끝을 ?test=0 으로 바꿔 열면 나갑니다.'));
   if(FB) return Promise.resolve(FB);
   if(fbLoading) return fbLoading;
   fbLoading = (async () => {
@@ -41,7 +42,8 @@ function fbInit(){
     if(EMU) R.connectDatabaseEmulator(db, '127.0.0.1', 9000);
     const st = { offset:0, connected:false };
     R.onValue(R.ref(db, '.info/serverTimeOffset'), s => { st.offset = s.val() || 0; });
-    FB = { R, db, uid: user.uid, st, ref: p => R.ref(db, NET_ROOT + p), now: () => Date.now() + st.offset, TS: R.serverTimestamp() };
+    if(typeof accSync === 'function') accSync(user);   // 계정(아이디·비밀번호)으로 들어와 있는지 이 기기에 적어 둠 (account.js)
+    FB = { R, db, AU, auth, uid: user.uid, st, ref: p => R.ref(db, NET_ROOT + p), now: () => Date.now() + st.offset, TS: R.serverTimestamp() };
     return FB;
   })().catch(e => { fbLoading = null; throw e; });
   return fbLoading;
@@ -130,7 +132,7 @@ function netListen(){
     NET.subs.push(R.onValue(F.ref(NET.code + '/state'), s => { const v = s.val(); if(v) onState(v); }, () => {}));
     NET.subs.push(R.onValue(F.ref(NET.code + '/host'), s => { const v = s.val(); if(!v) onRoomClosed(); else NET.peer = v; }, () => {}));
     NET.subs.push(R.onValue(F.ref(NET.code + '/guest'), s => { const v = s.val(); if(NET.on && (!v || v.uid !== F.uid)) onKicked(); }, () => {}));
-    NET.subs.push(R.onValue(F.ref(NET.code + '/cfg'), s => { const v = s.val(); if(v){ NET.cfg = v; NET.side = 1 - v.hostSide; if(typeof onCfg === 'function') onCfg(); } }, () => {}));
+    NET.subs.push(R.onValue(F.ref(NET.code + '/cfg'), s => { const v = s.val(); if(v){ const prev = NET.cfg; NET.cfg = v; NET.side = 1 - v.hostSide; if(typeof onCfg === 'function') onCfg(prev); } }, () => {}));
   }
 }
 async function netLeave(){
@@ -184,7 +186,7 @@ function netSig(t, d){
   const F = FB, { R } = F;
   R.push(F.ref(NET.code + '/sig/' + peerRole()), d === undefined ? { t, at:F.TS } : { t, d: JSON.stringify(d), at:F.TS }).catch(() => {});
 }
-async function netSetCfg(cfg){ const F = FB; cfg = { ...cfg, ver: RULES_VER }; NET.cfg = cfg; await F.R.set(F.ref(NET.code + '/cfg'), cfg); }
+async function netSetCfg(cfg){ const F = FB; cfg = { ...cfg, ver: RULES_VER }; NET.cfg = cfg; if(NET.role === 'host'){ NET.side = cfg.hostSide; netSave(); } await F.R.set(F.ref(NET.code + '/cfg'), cfg); }   // 방장은 대기실에서 공격 순서를 바꿀 수 있어 내 쪽(side)도 함께 바꿈
 async function netKick(){ const F = FB; await F.R.remove(F.ref(NET.code + '/guest')).catch(() => {}); }
 
 /* ---------- 받기 ---------- */

@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const path = require('path');
 const root = path.join(__dirname, '..', '..');
-const PORT = 8767;
+const PORT = +process.env.PORT || 8767;   // 크기별로 나눠 돌리기: ONLY=가로 PORT=8772 node baseball/tests/skin.js
 
 (async () => {
   const srv = spawn('python3', ['-m', 'http.server', String(PORT), '--directory', root], { stdio:'ignore' });
@@ -40,8 +40,8 @@ const PORT = 8767;
     if(sk && (sk[0] > sk[1] + 1 || sk[2] > sk[3] + 1)) errors.push(`${where}: 화면 보며 하기 화면이 한 화면을 넘침 ${sk.join('/')}`);
   };
   // 화면 보며 하기 새 화면: 정밀 수비는 한 화면에서 구종·코스·세기를 누르고 던지기, 공격은 타이밍 맞춰 치기로 끝까지
-  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]].filter(x => !process.env.ONLY || x[0] === process.env.ONLY)){
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; window.LGSTORY_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `새 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error') errors.push(`${tag} console: ${m.text()}`); });
@@ -90,8 +90,8 @@ const PORT = 8767;
     await ctx.close();
   }
   // 만들기 화면(화면 보며 하기): 누르면 고르기만 하고 "다음"·"시작"으로 정함. 리그 만들기 한 화면, 선수 만들기 세 단계, 팀 고르기, 온라인 방 설정
-  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]].filter(x => !process.env.ONLY || x[0] === process.env.ONLY)){
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; window.LGSTORY_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `만들기 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error' || m.type() === 'warning') errors.push(`${tag} console: ${m.text()}`); });
@@ -153,8 +153,8 @@ const PORT = 8767;
     await ctx.close();
   }
   // 선수 육성 화면: 라커룸 → 마을 지도(장소 누르기) → 용품점에서 사기 → 가방에서 장착 → 훈련 → 선수 카드, 화면마다 한 화면에 들어가는지
-  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]]){
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true });
+  for(const [name, w, h] of [['휴대폰', 390, 844], ['작은 휴대폰', 375, 667], ['가로', 844, 390], ['태블릿', 820, 1180]].filter(x => !process.env.ONLY || x[0] === process.env.ONLY)){
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; window.LGSTORY_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `육성 화면(${name})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     page.on('console', m => { if(m.type() === 'error' || m.type() === 'warning') errors.push(`${tag} console: ${m.text()}`); });
@@ -163,7 +163,7 @@ const PORT = 8767;
     const fit = async where => { await page.waitForTimeout(250); const o = await page.evaluate(() => { const b = document.querySelector('#skBody'); return [b.className, b.scrollHeight > b.clientHeight + 1, document.documentElement.scrollWidth > innerWidth + 1]; }); if(o[1] || o[2] || /scroll/.test(o[0])) errors.push(`${tag} ${where}: 한 화면을 넘침 ${o[0]}`); };
     const need = async (sel, where) => { if(!(await page.$(sel))) errors.push(`${tag} ${where}: ${sel} 없음 (${await page.evaluate(() => UI.S.q)})`); };
     await need('.lock .pcard', '라커룸'); await need('.crplay', '라커룸'); await fit('라커룸');
-    await page.click('.crtiles .ct:nth-child(2)'); await need('.town .spot', '마을'); await fit('마을');
+    await page.click('.crnav .nv:nth-child(3)'); await need('.town .spot', '마을'); await fit('마을');
     // 한 화면 용품점: 물건을 누르면 고르기만, 사기 단추로 삼. 소모품도 같은 화면
     await page.click('[data-spot="shop"]'); await page.waitForSelector('#skSheet .card'); await page.click('#skSheet .card'); await need('.ig .ic', '용품점'); await fit('용품점');
     await page.click('.ig .ic:nth-child(2)'); if(await page.evaluate(() => CR().career.owned.length)) errors.push(`${tag}: 물건을 누르자마자 샀음`);
@@ -174,23 +174,27 @@ const PORT = 8767;
     await page.click('.ig [data-v="drink"]'); await page.click('.hb.act .hb-b:nth-child(1)');
     if(await page.evaluate(() => CR().career.goods.drink || 0) !== drink0 + 1) errors.push(`${tag}: 소모품을 사지 못함`);
     // 인벤토리 가방: 장비와 소모품이 한 칸에, 고른 뒤 장착·쓰기
-    await page.evaluate(() => go(careerHome, 'click')); await page.click('.crtiles .ct:nth-child(3)'); await need('.ig.bagi', '가방'); await fit('가방');
+    await page.evaluate(() => go(careerHome, 'click')); await page.click('.hb.sm .hb-b:nth-child(1)'); await need('.ig.bagi', '가방'); await fit('가방');
     await page.click('.ig.bagi .ic:nth-child(1)'); await page.click('.hb.act .hb-b:nth-child(1)'); const eq = await page.evaluate(() => Object.values(CR().career.equip));
     if(!eq.length) errors.push(`${tag}: 가방에서 장착이 안 됨`);
     await page.evaluate(() => { const L = CR(); myP(L).cond = 0; saveLeague(); go(bagScreen, 'click'); }); await page.click('.ig.bagi [data-v="drink"]'); await page.click('.hb.act .hb-b:nth-child(1)');
     if(await page.evaluate(() => myP(CR()).cond) !== 1) errors.push(`${tag}: 가방에서 소모품을 쓰지 못함`);
-    await page.evaluate(() => go(careerHome, 'click')); await page.click('.crtiles .ct:nth-child(1)'); await need('.trt', '훈련'); await fit('훈련');
+    await page.evaluate(() => go(careerHome, 'click')); await page.click('.crnav .nv:nth-child(2)'); await need('.trt', '훈련'); await fit('훈련');
     await page.click('.trt'); if(!(await page.evaluate(() => /훈련/.test(UI.S.q)))) errors.push(`${tag}: 훈련 장면으로 가지 않음`);
     await page.evaluate(() => go(visitScreen, 'click')); await page.click('[data-spot="house"]'); await page.waitForSelector('#skSheet .card'); await page.click('#skSheet .card');
     if(!(await page.evaluate(() => UI.S.kind === 'cr-bag2'))) errors.push(`${tag}: 내 집에서 가방으로 가지 않음`);
     await page.evaluate(() => go(careerInfoScreen, 'click')); await need('.lock.info', '선수 카드'); await fit('선수 카드');
     await page.evaluate(() => go(() => careerFaceScreen(careerInfoScreen), 'click')); await page.click('.facec:nth-child(5)');
     if(await page.evaluate(() => CR().career.face) !== 4) errors.push(`${tag}: 얼굴 바꾸기가 안 됨`);
-    // 이벤트 대화 창 → 고르면 첫 화면으로, 경기 대진 카드, 업적 연표
+    // 이벤트 대화 창 → 고르면 결과 → 첫 화면으로, 경기 대진 카드, 업적 연표
     await page.evaluate(() => { const L = CR(); L.career.event = 'fan'; saveLeague(); go(careerHome, 'click'); });
-    await need('.talk .tk-bub', '이벤트 대화 창'); await fit('이벤트 대화 창');
-    const fame0 = await page.evaluate(() => CR().career.fame); await page.click('.tk-o');
+    await need('.vn .vn-box', '이벤트 대화 창'); await fit('이벤트 대화 창');
+    const fame0 = await page.evaluate(() => CR().career.fame); await page.click('.vn-opts .vn-o');
     if(await page.evaluate(() => CR().career.fame) <= fame0) errors.push(`${tag}: 이벤트 고르기 결과가 반영되지 않음`);
+    // 고른 뒤에는 같은 대화 창에서 결과를 보여 주고, "계속"을 누르면 첫 화면으로
+    await need('.vn .vn-box', '이벤트 결과'); await fit('이벤트 결과');
+    if(!(await page.evaluate(() => UI.S.after))) errors.push(`${tag}: 이벤트 결과 화면이 나오지 않음`);
+    await page.click('.vn-opts .vn-o'); if(!(await page.evaluate(() => UI.S.kind === 'cr-home'))) errors.push(`${tag}: 결과 뒤 첫 화면으로 돌아가지 않음`);
     await page.evaluate(() => go(() => careerGameChoice(true), 'click')); await need('.vs .vs-row', '대진 카드'); await fit('대진 카드');
     await page.evaluate(() => go(careerLogScreen, 'click')); await need('.tl .tl-h', '업적 연표'); await fit('업적 연표');
     // 스프링캠프: 타일을 누르면 하루가 지나고, 사흘 뒤 라커룸으로
@@ -207,7 +211,7 @@ const PORT = 8767;
   }
   // 구단 사무실: 화면 보며 하기에서 트레이드를 눌러서 하고, 시즌 끝에 드래프트
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch:true });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch:true }); await ctx.addInitScript(() => { window.SAGA_OFF = true; window.LGSTORY_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = '구단 사무실';
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press('1');
@@ -229,7 +233,7 @@ const PORT = 8767;
   }
   // 올스타 휴식기: 시즌 절반에 나오고, 홈런 더비를 끝까지 보고, 올스타전 결과를 보고, 휴식기를 끝냄 (소리와 글로 하기는 번호 키로)
   for(const view of ['1', '2']){
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch: view === '1' });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 }, hasTouch: view === '1' }); await ctx.addInitScript(() => { window.SAGA_OFF = true; window.LGSTORY_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = `올스타(${view === '1' ? '화면' : '소리와 글'})`;
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press(view);
@@ -248,7 +252,7 @@ const PORT = 8767;
   }
   // 우리 센터 팀: 소리와 글로 하기에서 번호 키와 명령 칸만으로 팀 이름·선수 이름을 정해 저장하고, 팀 고르기에서 골라 경기를 끝까지
   {
-    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } });
+    const ctx = await browser.newContext({ viewport:{ width:390, height:844 } }); await ctx.addInitScript(() => { window.SAGA_OFF = true; window.LGSTORY_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     const page = await ctx.newPage(), tag = '우리 센터 팀(소리와 글)';
     page.on('pageerror', e => errors.push(`${tag}: ${e.message}`));
     await page.goto(`http://localhost:${PORT}/baseball/`); await page.waitForSelector('#opts .opt'); await page.keyboard.press('2');

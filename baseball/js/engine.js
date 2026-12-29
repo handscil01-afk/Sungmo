@@ -183,13 +183,14 @@ function makeCenterTeam(G){
 // 리그 명단으로 경기용 팀 만들기: R = { key, bat:[9], bench:[], pit:[오늘 선발, 쉬는 날이 아닌 불펜…] }
 const freshBat = () => ({ pa:0, ab:0, h:0, hr:0, rbi:0, bb:0, k:0, r:0, sb:0 });
 function rosterTeam(G, R){
-  const info = teamInfo(R.key), copy = p => JSON.parse(JSON.stringify(p));
+  const info = R.info || teamInfo(R.key), copy = p => JSON.parse(JSON.stringify(p));
   const bat = R.bat.map(p => ({ ...copy(p), seen:false, st: freshBat() }));
   const bench = R.bench.map(p => ({ ...copy(p), seen:false, st: freshBat() }));
   const pit = R.pit.map((p, i) => ({ ...copy(p), starter: i === 0 ? true : p.starter, n:0, load:0, used: i === 0, warned:0, st:{ out:0, h:0, r:0, bb:0, k:0, hr:0 } }));
   pit.forEach(p => { delete p.ss; delete p.cs; }); bat.concat(bench).forEach(p => { delete p.ss; delete p.cs; });
   const T = { key: R.key, name: info.name, short: info.short, style: info.style, color: info.color,
     bat, bench, pit, pi:0, bi:0, align:{ inf:1, of:1 }, R:[], H:0, E:0, BB:0, guess:null, lastSel:null, gone:[], rev:2 };
+  if(R.grown) T.grown = R.grown;   // 온라인 대전의 키운 팀 (net-team.js)
   T.def = teamDef(T);
   return T;
 }
@@ -212,8 +213,10 @@ function newGame(o){
   // 컴퓨터 난이도: 쉬움이면 컴퓨터 팀 능력치를 조금 낮추고, 어려움이면 조금 높임
   const cpuBias = [-6, 0, 5][G.diff] || 0;
   // 리그 경기는 리그의 선수 명단(rosters)을 그대로 씀
-  G.teams = [0, 1].map(i => o.rosters ? rosterTeam(G, o.rosters[i]) : makeTeam(G, o.teams[i], G.ctrl[i] === 'cpu' && G.ctrl[1 - i] !== 'cpu' ? cpuBias : 0));
+  G.teams = [0, 1].map(i => o.rosters && o.rosters[i] ? rosterTeam(G, o.rosters[i]) : makeTeam(G, o.teams[i], G.ctrl[i] === 'cpu' && G.ctrl[1 - i] !== 'cpu' ? cpuBias : 0));   // 온라인 키운 팀은 한쪽만 명단일 수 있음
   G.leader = -1;
+  // 도전의 탑: 지고 시작하는 층은 1회 점수를 미리 넣어 둠 (o.head = [원정 팀, 홈 팀] 미리 얻은 점수)
+  if(o.head) o.head.forEach((n, i) => { if(n > 0){ G.teams[i].R[0] = n; emit(G, `${ga(G.teams[i].short)} 1회에 미리 ${n}점을 얻고 시작합니다.`, 'i'); } });
   if(o.rev != null) G.teams.forEach(T => { T.rev = o.rev; });   // 비디오 판독 기회 (설정)
   // 홈 팀 구장: 담장·잔디·바람이 결과를 바꿈
   G.park = parkInfo(o.teams[1]);
@@ -256,7 +259,18 @@ const curPitcher = G => { const T = fieldTeam(G); return T.pit[T.pi]; };
 const runsOf = T => T.R.reduce((a, b) => a + (b || 0), 0);
 const fatigue = P => Math.max(0, (P.load - P.sta) / 25);
 const gradeOf = (P, t) => (P.pitches.find(x => x.t === t) || { g:40 }).g;
-const expVel = (P, t, w) => Math.round(P.vel * PITCH[t].spd + POWER[w || 5].dv + P.cond * 0.8 - fatigue(P) * 4);
+// 투구폼: 익힌 폼 목록이 없는 투수(컴퓨터 선수)는 오버핸드 하나이고 효과가 없음. 목록의 첫째가 주 투구폼
+const formsOf = P => P.forms && P.forms.length ? P.forms : [{ f:'over', g: FORM_BASE }];
+const formOf = (P, f) => formsOf(P).find(x => x.f === f) || formsOf(P)[0];
+const mainForm = P => formsOf(P)[0].f;
+// 폼 효과 (숙련도가 FORM_BASE보다 낮으면 제구가 흔들리고 구위가 떨어짐). B를 주면 같은 손 타자 보정까지
+function formFx(P, f, B){
+  if(!P.forms || !P.forms.length) return { f:'over', dv:0, err:1, q:0, gb:0, main:true };
+  // 구속과 제구는 주 투구폼에 견줌 (주 폼으로 던질 때의 구속이 그 선수의 구속). 공의 성질(q·gb·same)은 폼 그대로
+  const x = formOf(P, f), F = FORM[x.f] || FORM.over, M = FORM[formsOf(P)[0].f] || FORM.over, lack = Math.max(0, FORM_BASE - x.g);
+  return { f: x.f, dv: F.dv - M.dv, err: F.err / M.err * (1 + lack / 70), q: F.q - lack * 0.15 + (B && B.hand === P.hand ? F.same : 0), gb: F.gb, main: x.f === formsOf(P)[0].f };
+}
+const expVel = (P, t, w, f) => Math.round(P.vel * PITCH[t].spd + POWER[w || 5].dv + (P.forms ? formFx(P, f).dv : 0) + P.cond * 0.8 - fatigue(P) * 4);
 const halfName = G => `${G.inning}회${G.top ? '초' : '말'}`;
 function basesText(b){
   const on = [0, 1, 2].filter(i => b[i] != null);
@@ -750,7 +764,7 @@ function locText(x, y){
   return `${where} ${far ? '크게 ' : ''}빠지는`;
 }
 const selText = s => s.k === 'ibb' ? '고의 볼넷' :
-  `${PITCH[s.t].name}, ${ZONE_NAME[s.r][s.c]}${s.r === 1 && s.c === 1 ? '' : ', ' + EDGE[s.e || 'in'].name}, ${POWER[s.w || 5].name}`;
+  `${s.f && FORM[s.f] ? FORM[s.f].name + ', ' : ''}${PITCH[s.t].name}, ${ZONE_NAME[s.r][s.c]}${s.r === 1 && s.c === 1 ? '' : ', ' + EDGE[s.e || 'in'].name}, ${POWER[s.w || 5].name}`;
 
 /* ---------- 해설 문장 ----------
    문장 앞부분(투구 동작·구종·구속·움직임)만 들어서는 결과를 알 수 없게 하고, 결과는 타격 방법에 따라 여러 문장 가운데 하나를 고름.
@@ -831,19 +845,21 @@ function playPitch(G, Psel, Bsel){
   F.lastSel = { ...Psel };
   G.pitchNo++; P.n++; P.load += POWER[Psel.w || 5].cost; fx(G, 'pitch');
   (P.ptc ||= {})[Psel.t] = (P.ptc[Psel.t] || 0) + 1;   // 구종별 투구 수 (상대 투수 분석)
-  const pt = PITCH[Psel.t], vel = expVel(P, Psel.t, Psel.w) + Math.round(gauss(G) * 0.8);
-  const pq = 0.45 * P.stf + 0.35 * gradeOf(P, Psel.t) + (pt.fast ? (vel - 147) * 0.7 : 4) + POWER[Psel.w || 5].q + P.cond * 4 - fatigue(P) * 14;
+  const FX = formFx(P, Psel.f, B);   // 투구폼 (익힌 폼이 있는 투수만)
+  if(P.forms) (P.ftc ||= {})[FX.f] = (P.ftc[FX.f] || 0) + 1;
+  const pt = FX.gb ? { ...PITCH[Psel.t], gb: PITCH[Psel.t].gb + FX.gb } : PITCH[Psel.t], vel = expVel(P, Psel.t, Psel.w, FX.f) + Math.round(gauss(G) * 0.8);
+  const pq = 0.45 * P.stf + 0.35 * gradeOf(P, Psel.t) + (pt.fast ? (vel - 147) * 0.7 : 4) + POWER[Psel.w || 5].q + P.cond * 4 - fatigue(P) * 14 + FX.q + (P.sk ? skillMod(G, P, 'pq', Psel) : 0);
   // 제구: 겨냥한 곳에서 얼마나 벗어나는지
   const aim = aimXY(Psel);
-  const sig = 0.25 * (1.45 - P.ctl / 100) * POWER[Psel.w || 5].err * pt.err * (1 + fatigue(P) * 0.8) * (1 - P.cond * 0.06);
+  const sig = 0.25 * (1.45 - P.ctl / 100) * POWER[Psel.w || 5].err * pt.err * FX.err * (1 + fatigue(P) * 0.8) * (1 - P.cond * 0.06) * (P.sk ? 1 + skillMod(G, P, 'sig', Psel) : 1);
   const x = aim.x + gauss(G) * sig, y = aim.y + gauss(G) * sig;
   const zd = Math.max(Math.abs(x), Math.abs(y)), inZone = zd <= 1;
   G.lastLoc = { x, y };
   // 그래픽 화면용: 방금 던진 공 (구종·코스·결과·타구)
-  G.anim = { n: ((G.anim && G.anim.n) || 0) + 1, t: Psel.t, x, y, res:'take', hand: B.hand, swing:false, bb:null, vel };
+  G.anim = { n: ((G.anim && G.anim.n) || 0) + 1, t: Psel.t, x, y, res:'take', hand: B.hand, swing:false, bb:null, vel, ...(P.forms ? { f: FX.f } : {}) };
   emit(G, `판정 제구: 오차 ${Math.round(Math.hypot(x - aim.x, y - aim.y) * 100)}, ${inZone ? '스트라이크 존 안' : '존 밖'}.`, 'd');
   // 앞부분: 투구 동작·구종·구속·움직임 (결과를 알 수 없게) / 뒷부분: 어디로 들어간 공이었는지
-  const head = `제${G.pitchNo}구, ${pickSay(G, SAY.windup)} ${pt.name} ${vel}킬로, ${pickSay(G, SAY.move[Psel.t])}…`;
+  const head = `제${G.pitchNo}구, ${pickSay(G, SAY.windup)} ${FX.main ? '' : josa(FORM[FX.f].name, '으로', '로') + ' '}${pt.name} ${vel}킬로, ${pickSay(G, SAY.move[Psel.t])}…`;
   const miss = Psel.e !== 'in' && zd < 0.42 ? ' 가운데로 몰린 실투였습니다.' : zd > 1.45 && Psel.e !== 'out' ? ' 제구가 크게 흔들렸습니다.' : '';
   const tail = ` ${locText(x, y)} 공이었습니다.${miss}`;
   // 타이밍: 직전 공과 구속 차이가 크면 타자가 속음
@@ -852,7 +868,9 @@ function playPitch(G, Psel, Bsel){
     if(G.prev.fast && !pt.fast && G.prev.vel - vel >= 12) timing = -6;
     else if(G.prev.t === Psel.t) timing = 4;
   }
-  G.prev = { t: Psel.t, vel, fast: pt.fast };
+  const fsw = !!(G.prev && G.prev.f && P.forms && G.prev.f !== FX.f);   // 팔 각도가 바뀌면 타자가 공을 늦게 봄
+  if(fsw) timing -= 4;
+  G.prev = { t: Psel.t, vel, fast: pt.fast, f: P.forms ? FX.f : null };
   // 히트 앤드 런: 1루 주자가 미리 뛰고, 타자는 웬만하면 방망이를 내서 맞히기에 집중함
   // 히트 앤드 런: 감독 모드의 작전(hitrun)이거나, 정밀 모드에서 스윙에 함께 건 표시(Bsel.hr). 둘 다 1루 주자가 있어야 함
   const hr = G.bases[0] != null && (Bsel.k === 'hitrun' || (Bsel.hr && G.bases[1] == null && ['swing', 'power', 'contact'].includes(Bsel.k)));
@@ -899,7 +917,7 @@ function playPitch(G, Psel, Bsel){
   else if(swingIntent){
     if(inZone) swing = true;
     else {
-      const eye = B.eye + B.cond * 4 + SP.eye;
+      const eye = B.eye + B.cond * 4 + SP.eye + (B.sk ? skillMod(G, B, 'eye', Psel) : 0);
       const lure = pt.chase * ((y < 0 || x > 0) ? 1 : 0.5);
       swing = !check(G, '선구안', (eye / 100) * (0.6 + (zd - 1) * 2.0) - lure, '참음', '방망이가 나감');
     }
@@ -924,12 +942,12 @@ function playPitch(G, Psel, Bsel){
   const tmQ = Bsel.tm != null && Number.isFinite(Bsel.tm) ? 1 - Math.min(1, Math.abs(Bsel.tm)) : null;
   const tmAdj = tmQ == null ? 0 : (tmQ - 0.55) * 22;
   if(tmQ != null) emit(G, `판정 타이밍: ${Bsel.tm < -0.12 ? '빠름' : Bsel.tm > 0.12 ? '늦음' : '딱 맞음'}, 보정 ${tmAdj > 0 ? '+' : ''}${Math.round(tmAdj)}.`, 'd');
-  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus + tmAdj;
+  const bq = soft(B.con, 0.7) + B.cond * 4 + SP.bq + guess + timing + aimBonus + tmAdj + (B.sk ? skillMod(G, B, 'bq', Psel) : 0);
   const cen = clamp(1 - zd, 0, 1);
   const pCon = 0.84 + EZ(G, [0, 0.01, 0.04]) + (bq - pq) / 110 - (inZone ? 0.12 * (1 - cen) : 0.14 + (zd - 1) * 1.0);
   const kk = sw <= 4 ? 'contact' : sw >= 7 ? 'power' : 'swing';
   if(guess > 0) emit(G, '노리던 공이 들어옵니다.', 'd');
-  if(timing < 0) emit(G, '느린 공에 타이밍을 빼앗깁니다.', 'd');
+  if(timing < 0) emit(G, fsw && timing > -6 ? '바뀐 팔 각도에 타이밍을 빼앗깁니다.' : '느린 공에 타이밍을 빼앗깁니다.', 'd');
   if(!check(G, '맞히기', pCon, '맞힘', '헛스윙')){
     G.strikes++; fx(G, 'whiff-' + kk[0]); G.anim.res = 'whiff';
     if(G.strikes >= 3){
@@ -975,7 +993,7 @@ function playPitch(G, Psel, Bsel){
   const dirFit = !Bsel.d ? 0 : (Bsel.d === 'oppo' ? x : -x) > 0.25 ? 0.08 : (Bsel.d === 'oppo' ? x : -x) < -0.25 ? -0.08 : 0;
   if(dirFit) emit(G, dirFit > 0 ? '노린 방향으로 칠 수 있는 공입니다.' : '노린 방향과 반대쪽 공입니다.', 'd');
   const q = clamp(rnd(G) * 0.75 + 0.08 + dirFit + (tmQ == null ? 0 : (tmQ - 0.55) * 0.14) + EZ(G, [0, 0.015, 0.05]) + (bq - pq) / 220 + (inZone ? 0.18 * cen : -0.12), 0, 1);
-  const ev = clamp(0.45 * q + 0.45 * soft(B.pow + B.cond * 4, 0.5) / 100 + SP.ev + (pt.fast && vel >= 153 ? 0.02 : 0) + gauss(G) * 0.035, 0, 1.08);
+  const ev = clamp(0.45 * q + 0.45 * soft(B.pow + B.cond * 4, 0.5) / 100 + SP.ev + (pt.fast && vel >= 153 ? 0.02 : 0) + (B.sk ? skillMod(G, B, 'ev', Psel) : 0) + (P.sk ? skillMod(G, P, 'evp', Psel) : 0) + gauss(G) * 0.035, 0, 1.08);
   emit(G, `판정 타구: 정확도 ${Math.round(q * 100)}, 힘 ${Math.round(ev * 100)}.`, 'd');
   fx(G, q > 0.75 ? 'batBig' : 'bat'); G.anim.res = 'inplay';
   G.hrun = hr;
@@ -1075,7 +1093,7 @@ function inPlay(G, o){
   if(dir) pull = clamp(pull + (dir === 'pull' ? 0.3 : -0.3), 0.08, 0.62);
   const side = wpick(G, [['pull', pull], ['cen', 0.33], ['oppo', 1 - pull - 0.33]]);
   const fi = side === 'cen' ? 1 : (side === 'pull') === (B.hand === 'R') ? 0 : 2;   // 0 왼쪽 · 1 가운데 · 2 오른쪽
-  const pGB = 0.42 - y * 0.10 + pt.gb - (B.pow - 50) / 500 + SP.gb;
+  const pGB = 0.42 - y * 0.10 + pt.gb - (B.pow - 50) / 500 + SP.gb + (P.sk ? skillMod(G, P, 'gb') : 0);
   const pPU = 0.05 + (q < 0.25 ? 0.10 : 0), pLD = 0.16 + q * 0.12;
   const type = wpick(G, [['gb', pGB], ['pu', pPU], ['ld', pLD], ['fb', 1 - pGB - pPU - pLD]]);
   if(G.anim) G.anim.bb = { type, fi, d: type === 'gb' ? 30 + ev * 30 : type === 'pu' ? 25 : type === 'ld' ? 50 + ev * 40 : 0 };
@@ -1108,7 +1126,10 @@ function inPlay(G, o){
     const who = fielder(F, r.pos);
     // auto: 컴퓨터가 고르는 곳. 태그업(뜬공)은 주자마다 따로 판단해서 하나로 정해지지 않으므로 null (고르지 않으면 지금까지처럼 컴퓨터가 알아서)
     const pk = r.kind === 'hit' ? 'hit' : r.kind === 'fo' || r.kind === 'lo' ? 'tag' : 'gb';
-    G.pendingThrow = { kind: pk, opts: r.throwOpts, pos: r.pos, who, auto: pk === 'tag' ? null : (r.tgt ?? -1), bb, opt, fi, info, hrun: !!G.hrun, fx: G.fx.splice(0), evs: (G.evs || []).splice(0), n: G.anim ? G.anim.n : 0 };
+    // 안타 때 고를 곳마다 미리 계산해 봄: 그 베이스로 던지면 주자가 송구를 보고 멈추는 경우(hold)가 있어, '아웃시킬 수 있습니다'라고 안내했는데 아무도 안 잡히고 만루가 되는 일이 있었음 (2026-12-28)
+    const opts = pk !== 'hit' ? r.throwOpts : r.throwOpts.map(o => { if(o.base < 0) return o; G.rng = rng0; const q = simPlay(G, bb, { ...opt, throwTo: o.base }); return { ...o, hold: !q.err && !(q.call || []).some(c => c.base === o.base) }; });
+    G.rng = rng0;
+    G.pendingThrow = { kind: pk, opts, pos: r.pos, who, auto: pk === 'tag' ? null : (r.tgt ?? -1), bb, opt, fi, info, hrun: !!G.hrun, fx: G.fx.splice(0), evs: (G.evs || []).splice(0), n: G.anim ? G.anim.n : 0 };
     if(G.anim) G.anim.n--;   // 이 공의 그림·소리·중계는 고른 뒤에 한꺼번에 (그림이 먼저 끝까지 가 버리지 않게)
     (G.evs ||= []).push({ k:'throwq', pos: r.pos, who, opts: r.throwOpts.map(o => o.base) });   // (이 함수 안에서 ev는 타구 힘이라 ev()를 못 씀)
     emit(G, pk === 'tag' ? `${head} ${ga(who)} 공을 잡았습니다! 주자들이 태그업해서 더 가려고 합니다. 어디로 던질까요?` : r.kind === 'hit' ? `${head} ${ga(who)} 공을 잡았습니다! 주자들이 더 가려고 합니다. 어디로 던질까요?` : `${head} 땅볼 타구가 ${who}에게 갑니다! 잡았습니다. 어디로 던질까요?`, 'r');
@@ -1162,7 +1183,7 @@ function flipPlay(r0, c){
 function setAnimPlay(G, bb, r, fi){
   if(!G.anim) return;
   const T = batTeam(G);
-  const rm = r.runners.map(x => ({ from: x.from, to: x.to, t0: x.t0 || 0, t: x.t || 0, at: x.at, back: !!x.back }));
+  const rm = r.runners.map(x => ({ from: x.from, to: x.to, t0: x.t0 || 0, t: x.t || 0, tn: x.tn || 0, at: x.at, back: !!x.back }));
   const ps = { ev: r.ev, fm: r.fmove, call: r.call, result: r.result, runT: r.runT || 0, kind: r.kind, bat: r.bat, batTried: r.batTried || r.bat, batOut: r.batOut || null, rm, cover: r.cover || null, bunt: !!bb.bunt };
   G.anim.bb = { type: bb.type, fi, d: bb.d || Math.round((bb.v || 20) * (bb.v || 20) / (2 * (bb.dec || 7))), hit: r.kind === 'hr' ? 4 : r.kind === 'hit' ? (r.hitBases || r.batTried || r.bat) : 0,
     ps: JSON.parse(JSON.stringify(ps, (k, v) => typeof v === 'number' ? Math.round(v * 100) / 100 : v)) };
@@ -1256,13 +1277,44 @@ function applyPlay(G, r, head, info = {}){
   scoreRuns(G, scored, !(r.kind === 'dp' || r.kind === 'err'));
   G.curErr = false;
 }
+/* ---------- 간단 모드의 구종 · 투구폼 ----------
+   수비 선택은 'attack' · 'nibble' · 'ibb' 그대로이거나, 구종과 폼을 붙인 'attack|SL|side' 꼴.
+   구종이 없으면(옛 저장·옛 손님 기기) 예전처럼 구종 효과 없이 계산함 */
+function parseSD(D){
+  const [k, t, f] = String(D == null ? '' : D).split('|');
+  return { k, t: t && PITCH[t] ? t : null, f: f && FORM[f] ? f : null };
+}
+const sdText = (k, t, f) => k === 'ibb' || !t ? k : `${k}|${t}${f ? '|' + f : ''}`;
+// 구종·폼에 따른 보정: zone 스트라이크 존에 들어갈 확률 더하기(%p) · whiff 헛스윙 배율 · chase 존 밖 공 참기 빼기(%p) · hr 홈런 배율 · gb 땅볼 더하기
+// 같은 공을 세 번째 이어 던지면 눈에 익고, 빠른 공 다음 느린 공이나 바뀐 팔 각도는 타이밍을 빼앗음
+function spMods(G, P, B, t, f){
+  const g = gradeOf(P, t), pt = PITCH[t], FX = formFx(P, f, B), pv = G.prev, notes = [];
+  let zone = 2.5 - (pt.err - 1) * 50 - (FX.err - 1) * 50 + (P.ctl - 55) * 0.12;
+  let whiff = 0.92 + (g - 55) / 110 + (pt.fast ? 0 : 0.06) + FX.q / 40 + (P.stf - 55) / 220;
+  let hr = 1.08 - (g - 55) / 160 - FX.q / 60;
+  const rep = pv && pv.t === t ? (pv.rep || 1) + 1 : 1;
+  if(rep >= 3){ whiff -= 0.12; hr *= 1.2; notes.push('같은 공을 이어 던져 타자 눈에 익었습니다.'); }
+  if(pv && pv.fast && !pt.fast){ whiff += 0.12; notes.push('빠른 공 다음 느린 공에 타이밍을 빼앗깁니다.'); }
+  if(pv && pv.f && P.forms && pv.f !== FX.f){ whiff += 0.08; notes.push('바뀐 팔 각도에 타자가 공을 늦게 봅니다.'); }
+  return { zone, whiff: Math.max(0.6, whiff), chase: pt.chase * 45, hr: clamp(hr, 0.5, 1.6), gb: pt.gb + FX.gb, FX, pt, rep, notes };
+}
+const spZoneN = (D, m) => clamp(Math.round((SP_ZONE[D] || 55) + (m ? m.zone : 0)), 20, 85);
+
 /* ---------- 타석 한 번 (간단 모드) ----------
    D(수비): 'attack' 정면 승부 · 'nibble' 유인구 승부 · 'ibb' 고의 볼넷
    O(공격): 'power' 강하게 · 'normal' 보통 · 'contact' 맞히기 · 'bunt' 번트 · 'steal' 도루 */
 const SIMPLE_BASE = { K:20, BB:8, S1:15, S2:4.5, S3:0.5, HR:3, GO:25, FO:24 };
-const EZ = (G, a) => a[(G && G.easy) || 0];   // 타격 난이도에 따른 값 [현실, 보통, 쉬움]
+// 쉬운 난이도 보정은 사람이 치는 타석에만 (육성 모드는 내 선수 타석에만). 컴퓨터끼리 치는 타석까지 쉬워지면 두 팀 모두 점수가 10점을 넘김
+function ezOn(G){
+  if(!G || !G.easy) return 0;
+  if(G.ezAll) return G.easy;   // 균형 시험(tests/sim.js 상황별 표)용: 모든 타석에 보정
+  const bi = batIdx(G);
+  if(G.focus) return bi === G.focusTeam && curBatter(G).id === G.focus ? G.easy : 0;
+  return G.ctrl && G.ctrl[bi] === 'human' ? G.easy : 0;
+}
+const EZ = (G, a) => a[ezOn(G)];   // 타격 난이도에 따른 값 [현실, 보통, 쉬움]
 const SIMPLE_NAME = { K:'삼진', BB:'볼넷', S1:'안타', S2:'2루타', S3:'3루타', HR:'홈런', GO:'땅볼', FO:'뜬공' };
-function simpleTable(D, O, hrMul = 1, easy = 0){
+function simpleTable(D, O, hrMul = 1, easy = 0, m = null){
   const w = { ...SIMPLE_BASE };
   if(easy){ const m = [1, 1.3, 1.6][easy]; w.S1 *= m; w.S2 *= m; w.S3 *= m; w.HR *= [1, 1.2, 1.45][easy]; w.BB *= [1, 1.2, 1.35][easy]; w.K *= [1, 0.82, 0.68][easy]; }
   w.HR *= hrMul;
@@ -1271,6 +1323,7 @@ function simpleTable(D, O, hrMul = 1, easy = 0){
   if(O === 'contact'){ mul('HR', 0.4); mul('K', 0.6); mul('S1', 1.25); mul('S2', 0.8); mul('GO', 1.1); }
   if(D === 'nibble'){ mul('BB', 1.8); mul('K', 1.25); mul('S1', 0.85); mul('HR', 0.7); mul('GO', 0.95); }
   if(D === 'attack'){ mul('BB', 0.7); mul('S1', 1.05); mul('HR', 1.1); }
+  if(m){ mul('K', m.whiff * 1.08); mul('BB', clamp(1 - m.zone / 30, 0.5, 1.6)); mul('HR', m.hr); mul('GO', 1 + m.gb * 3); mul('FO', Math.max(0.5, 1 - m.gb * 1.5)); }
   const tot = Object.values(w).reduce((a, b) => a + b, 0);
   let acc = 0; const rows = [];
   Object.keys(w).forEach(k => { const from = Math.round(acc / tot * 100) + 1; acc += w[k]; const to = Math.round(acc / tot * 100); if(to >= from) rows.push({ k, from, to }); });
@@ -1280,6 +1333,9 @@ function simpleTable(D, O, hrMul = 1, easy = 0){
 function playSimple(G, D, O, from){
   if(G.over) return flush(G);
   const T = batTeam(G), F = fieldTeam(G), B = curBatter(G), P = curPitcher(G);
+  const sd = parseSD(D); D = sd.k;
+  const m = sd.t ? spMods(G, P, B, sd.t, sd.f) : null;
+  if(m && O !== 'steal'){ (P.ptc ||= {})[sd.t] = (P.ptc[sd.t] || 0) + 1; if(P.forms) (P.ftc ||= {})[m.FX.f] = (P.ftc[m.FX.f] || 0) + 1; G.prev = null; }
   if(D === 'ibb'){
     emit(G, describeLine({ w:'ibb', who: B.name }), 'r');
     B.st.bb++; T.BB++; P.st.bb++; forceWalk(G); fx(G, 'ball'); endPA(G); return flush(G);
@@ -1290,12 +1346,12 @@ function playSimple(G, D, O, from){
   }
   if(O === 'bunt'){ P.n++; buntResult(G, `${B.name}, 번트!`, true); if(!G.review) endPA(G); return flush(G); }
   P.n += rint(G, 3, 6);
-  const rows = simpleTable(D, O, parkOf(G).hr, G.easy || 0), d = rint(G, 1, 100), row = rows.find(r => d >= r.from && d <= r.to);
+  const rows = simpleTable(D, O, parkOf(G).hr, ezOn(G), m), d = rint(G, 1, 100), row = rows.find(r => d >= r.from && d <= r.to);
   emit(G, '주사위 표: ' + rows.map(r => `${SIMPLE_NAME[r.k]} ${r.from}~${r.to}`).join(', ') + '.', 'd');
   // 화면 모드 그림용: 타석 한 번에 방식도 마지막 공 하나를 보여 줌 (경기 결과와는 상관없는 꾸밈이라 Math.random)
-  G.anim = { n: ((G.anim && G.anim.n) || 0) + 1, t:'FB', x: row.k === 'BB' ? 1.4 : (Math.random() - 0.5) * 1.4, y: row.k === 'BB' ? -0.6 : (Math.random() - 0.5) * 1.4,
-    res: row.k === 'K' ? 'whiff' : row.k === 'BB' ? 'take' : 'inplay', hand: B.hand, bb:null };
-  simpleOutcome(G, row.k, `주사위 ${d}.`);
+  G.anim = { n: ((G.anim && G.anim.n) || 0) + 1, t: sd.t || 'FB', x: row.k === 'BB' ? 1.4 : (Math.random() - 0.5) * 1.4, y: row.k === 'BB' ? -0.6 : (Math.random() - 0.5) * 1.4,
+    res: row.k === 'K' ? 'whiff' : row.k === 'BB' ? 'take' : 'inplay', hand: B.hand, bb:null, ...(m && P.forms ? { f: m.FX.f } : {}) };
+  simpleOutcome(G, row.k, m ? `${m.FX.main ? '' : josa(FORM[m.FX.f].name, '으로', '로') + ' '}${m.pt.name} 승부. 주사위 ${d}.` : `주사위 ${d}.`);
   if(!G.review) endPA(G);
   return flush(G);
 }
@@ -1385,15 +1441,23 @@ const SP_SWING = {
 };
 function playSimplePitch(G, D, O){
   if(G.over) return flush(G);
-  if(D === 'ibb' || O === 'steal') return playSimple(G, D, O);
+  const sd = parseSD(D);
+  if(sd.k === 'ibb' || O === 'steal') return playSimple(G, sd.k, O);
+  D = sd.k;
   const T = batTeam(G), B = curBatter(G), P = curPitcher(G);
   G.pitchNo++; P.n++; fx(G, 'pitch');
-  const zoneN = SP_ZONE[D] || 55, d1 = rint(G, 1, 100), inZone = d1 <= zoneN;
-  { const a = rnd(G) * 6.28, m = inZone ? rnd(G) * 0.9 : 1.15 + rnd(G) * 0.4; G.anim = { n: ((G.anim && G.anim.n) || 0) + 1, t:'FB', x: Math.cos(a) * m, y: Math.sin(a) * m, res:'take', hand: B.hand, bb:null }; }
+  const m = sd.t ? spMods(G, P, B, sd.t, sd.f) : null;
+  if(m){ (P.ptc ||= {})[sd.t] = (P.ptc[sd.t] || 0) + 1; if(P.forms) (P.ftc ||= {})[m.FX.f] = (P.ftc[m.FX.f] || 0) + 1;
+    G.prev = { t: sd.t, f: P.forms ? m.FX.f : null, fast: m.pt.fast, rep: m.rep }; }
+  const zoneN = spZoneN(D, m), d1 = rint(G, 1, 100), inZone = d1 <= zoneN;
+  const vel = m ? expVel(P, sd.t, 5, m.FX.f) + Math.round(gauss(G) * 0.8) : null;
+  { const a = rnd(G) * 6.28, r = inZone ? rnd(G) * 0.9 : 1.15 + rnd(G) * 0.4; G.anim = { n: ((G.anim && G.anim.n) || 0) + 1, t: sd.t || 'FB', x: Math.cos(a) * r, y: Math.sin(a) * r, res:'take', hand: B.hand, bb:null, ...(vel ? { vel } : {}), ...(m && P.forms ? { f: m.FX.f } : {}) }; }
+  if(m) m.notes.forEach(t => emit(G, t, 'd'));
   emit(G, `판정 공 위치: 1~${zoneN} 스트라이크, 주사위 ${d1}.`, 'd');
   // 앞부분만 들어서는 결과를 모르게: 공이 어디로 갔는지와 주사위 숫자는 결과 뒤에 붙임
   const where = inZone ? pickOne(G, ['스트라이크 존으로 들어온 공', '존 구석을 찌른 공', '가운데로 몰린 공']) : pickOne(G, ['존을 벗어난 공', '낮게 떨어진 공', '바깥쪽으로 빠진 공']);
-  const head = `제${G.pitchNo}구, ${pickSay(G, SAY.windup)} ${pickSay(G, ['힘껏 던집니다…', '빠른 공을 뿌립니다…', '변화구를 던집니다…', '공을 던집니다…'])}`;
+  const head = m ? `제${G.pitchNo}구, ${pickSay(G, SAY.windup)} ${m.FX.main ? '' : josa(FORM[m.FX.f].name, '으로', '로') + ' '}${m.pt.name} ${vel}킬로, ${pickSay(G, SAY.move[sd.t])}…`
+    : `제${G.pitchNo}구, ${pickSay(G, SAY.windup)} ${pickSay(G, ['힘껏 던집니다…', '빠른 공을 뿌립니다…', '변화구를 던집니다…', '공을 던집니다…'])}`;
   const tail = ` ${where}이었습니다. (공 위치 주사위 ${d1})`;
   const kk = ({ power:'power', contact:'contact' })[O] || 'swing';
   const strike = text => {
@@ -1417,12 +1481,12 @@ function playSimplePitch(G, D, O){
   }
   // 존 밖 공은 휘두르려다가도 참아 낼 수 있음 (맞히기일수록 잘 참음)
   if(!inZone){
-    const hold = { power:32, normal:50, contact:62 }[O] || 50, dh = rint(G, 1, 100);
+    const hold = Math.round(({ power:32, normal:50, contact:62 }[O] || 50) - (m ? m.chase : 0)), dh = rint(G, 1, 100);
     emit(G, `판정 참기: 1~${hold} 참음, 주사위 ${dh}.`, 'd');
     if(dh <= hold) return ball(`${pickSay(G, SAY.held)} ${pickSay(G, SAY.ball)}`);
   }
   let [wh, fo] = SP_SWING[inZone ? 'in' : 'out'][O] || SP_SWING.in.normal;
-  wh = Math.round(wh * EZ(G, [1, 0.8, 0.62]));
+  wh = Math.min(85 - fo, Math.round(wh * EZ(G, [1, 0.8, 0.62]) * (m ? m.whiff : 1)));
   const d2 = rint(G, 1, 100);
   emit(G, `판정 스윙: 1~${wh} 헛스윙, ${wh + 1}~${wh + fo} 파울, ${wh + fo + 1}~100 인플레이, 주사위 ${d2}.`, 'd');
   if(d2 <= wh){ fx(G, 'whiff-' + kk[0]); G.anim.res = 'whiff'; return strike(pickSay(G, SAY.whiff[kk])); }
@@ -1437,6 +1501,7 @@ function playSimplePitch(G, D, O){
   { const m = EZ(G, [1, 1.35, 1.7]); w.S1 *= m; w.S2 *= m; w.S3 *= m; w.HR *= EZ(G, [1, 1.2, 1.45]); }
   w.HR *= parkOf(G).hr;
   if(!inZone){ w.HR *= 0.4; w.S2 *= 0.6; w.S1 *= 0.85; w.GO *= 1.3; w.FO *= 1.15; }
+  if(m){ w.HR *= m.hr; w.GO *= 1 + m.gb * 3; w.FO *= Math.max(0.5, 1 - m.gb * 1.5); }
   const tot = Object.values(w).reduce((a, b) => a + b, 0), d3 = rint(G, 1, 100);
   let acc = 0, k = 'GO';
   for(const key of Object.keys(w)){ acc += w[key] / tot * 100; if(d3 <= Math.round(acc)){ k = key; break; } }
@@ -1578,4 +1643,43 @@ function mgrImportant(G, ti){
   if(batIdx(G) === ti) return risp || (b[0] != null && G.outs === 0) || (late && close && on);
   const P = curPitcher(G);
   return risp || fatigue(P) > 0.2 || P.st.r >= 4 || (late && close && on);
+}
+
+/* ---------- 특수 능력(스킬): 육성 선수가 배우는 능력 (career-saga.js에서 배우고 p.sk에 이름표로 저장) ----------
+   경기 계산의 몇 군데(타격 질 bq, 선구안 eye, 타구 속도 ev, 구위 pq, 제구 오차 sig, 상대 타구 속도 evp)에 상황에 따라 더함 */
+const SKILL_FX = {
+  clutch:   { bq: G => G.bases[1] != null || G.bases[2] != null ? 6 : 0 },                       // 찬스에 강함: 득점권
+  late:     { bq: G => skLate(G) ? 5 : 0, ev: G => skLate(G) ? 0.02 : 0 },                         // 승부사: 7회 뒤 접전
+  first:    { bq: G => !G.balls && !G.strikes ? 7 : 0 },                                          // 초구 공략
+  cut:      { bq: G => G.strikes >= 2 ? 6 : 0 },                                                  // 끈질긴 커트
+  power:    { ev: () => 0.03 },                                                                   // 파워 히터
+  eagle:    { eye: () => 8 },                                                                     // 매의 눈
+  lead:     { bq: G => !G.outs && G.bases.every(x => x == null) ? 5 : 0, eye: G => !G.outs ? 4 : 0 },   // 공격 첨병
+  fastk:    { bq: (G, s) => PITCH[s.t] && PITCH[s.t].fast ? 6 : 0 },                              // 빠른 공 킬러
+  breakk:   { bq: (G, s) => PITCH[s.t] && !PITCH[s.t].fast ? 6 : 0 },                             // 변화구 공략
+  heart:    { bq: G => G.bases.every(x => x != null) ? 8 : 0, pq: G => G.bases.every(x => x != null) ? 8 : 0 },   // 강심장: 만루
+  ace:      { pq: G => G.bases[1] != null || G.bases[2] != null ? 6 : 0 },                       // 위기 관리
+  doctork:  { pq: G => G.strikes >= 2 ? 6 : 0 },                                                  // 닥터 K
+  iron:     { pq: (G, s, p) => (p.n || 0) > 70 ? 5 : 0 },                                         // 강철 어깨: 투구 수가 많아도
+  pinpoint: { sig: () => -0.15 },                                                                 // 정밀 제구
+  strike1:  { sig: G => !G.balls && !G.strikes ? -0.25 : 0 },                                     // 초구 스트라이크
+  closer:   { pq: G => G.inning >= G.innings ? 6 : 0 },                                           // 마무리 본능
+  heavy:    { evp: () => -0.025 },                                                                // 묵직한 공
+  cheer:    { bq: G => skLate(G) ? 4 : 0, pq: G => skLate(G) ? 4 : 0 },                           // 응원의 힘 (연인)
+  nation:   { bq: G => G.inning >= G.innings - 1 ? 3 : 0, pq: G => G.inning >= G.innings - 1 ? 3 : 0 },   // 큰 경기 체질 (국가대표)
+  abroad:   { bq: (G, s) => PITCH[s.t] && PITCH[s.t].fast ? 3 : 0, pq: () => 2 },                 // 넓은 세계 (해외 경험)
+  steal:    { jump: () => 0.09, lead: () => 0.45 },                                               // 도루 장인: 스타트가 빠르고 리드가 큼 (playsim.js stealSim)
+  lefty:    { bq: G => curPitcher(G).hand === 'L' ? 10 : 0 },                                      // 좌투수 킬러: 왼손 투수를 만나면
+  twoout:   { bq: G => G.outs >= 2 ? 9 : 0 },                                                     // 투아웃 집중
+  comeback: { bq: G => skBehind(G, batIdx(G)) ? 8 : 0, pq: G => skBehind(G, 1 - batIdx(G)) ? 8 : 0 },   // 역전의 명수: 7회 뒤 지고 있을 때 (타자·투수 모두)
+  grounder: { gb: () => 0.12 },                                                                   // 땅볼 유도: 타구 발사각이 낮아짐 (inPlay의 땅볼 비율)
+  rubber:   {},                                                                                   // 연투 체질: 불펜 연투 피로가 덜 쌓임 (league.js의 rest 판정)
+};
+// 7회 뒤(마지막 3이닝) ti 쪽이 지고 있는가
+function skBehind(G, ti){ return G.inning >= Math.max(1, G.innings - 2) && runsOf(G.teams[ti]) < runsOf(G.teams[1 - ti]); }
+function skLate(G){ const a = runsOf(G.teams[0]), h = runsOf(G.teams[1]); return G.inning >= Math.max(1, G.innings - 2) && Math.abs(a - h) <= 2; }
+function skillMod(G, p, key, sel){
+  let n = 0;
+  for(const id of p.sk){ const f = SKILL_FX[id] && SKILL_FX[id][key]; if(f) n += f(G, sel || {}, p) || 0; }
+  return n;
 }

@@ -37,6 +37,8 @@ function suspend(lines){
   return { lines: out, ms, tail: [sp.tail, ...lines.slice(i + 1).map(l => l.s || l)] };
 }
 function go(make, via = 'init', lines = []){
+  // 화면이 넘어가면 앞 화면에서 읽던 안내는 멈춤 (녹음 안내 목소리·기기 음성). 새 화면의 안내는 아래에서 다시 읽음
+  if(selfVoice()) shutUp();
   if(UI.holdT){ clearTimeout(UI.holdT); UI.holdT = 0; document.documentElement.classList.remove('hold'); }
   // 중계 음성이 끝날 때까지 다음 선택을 받지 않음 (자동 시험은 window.__susp를 켠 때만)
   const lock = UI.castLock && !(navigator.webdriver && !window.__susp) ? UI.castLock : 0; UI.castLock = 0;
@@ -44,37 +46,40 @@ function go(make, via = 'init', lines = []){
   const sus = suspend(lines || []);
   UI.make = make; UI.say = sus ? sus.lines : lines || []; UI.note = null;
   UI.S = make(); if(UI.say.length || !UI.S.say) UI.S.say = UI.say;
+  if(typeof SWU !== 'undefined' && SWU.pending) setTimeout(swAsk, 600);   // 경기가 끝난 뒤 새 판 알림 (shell.js)
   if(typeof badgeFlush === 'function') badgeFlush(UI.S);   // 새 배지 알림 (awards-show.js)
   addStatusOpt(UI.S);
   if(sus) document.documentElement.classList.add('hold');
   render();
   const castNow = UI.castNow; UI.castNow = false;   // 중계 음성이 결과를 말하면 화면 낭독기는 질문만
-  const say = castNow ? [] : UI.S.say.filter(l => !l.after).map(l => l.s || l);
+  const sayAll = UI.S.say.filter(l => !l.after).map(l => l.s || l), say = castNow ? [] : sayAll;
+  // 녹음한 안내 목소리(rec)로 쓸 때는 중계 음성이 끝난 뒤 문자 중계(결과 글)도 이어서 읽음 (결과 전달이 '소리만'이면 빼고)
+  const relay = castNow && SET.voice === 'rec' && SET.deliver !== 'sound' && typeof relayExtra === 'function' ? relayExtra(sayAll) : [];
   if(lock){
     document.documentElement.classList.add('castwait'); UI.castEnd = performance.now() + lock;
     UI.castT = setTimeout(() => {
       UI.castT = 0; document.documentElement.classList.remove('castwait');
       if(typeof castIdleArm === 'function' && UI.S && UI.S.board) castIdleArm();
-      if(castNow && !sus) speak(UI.S.q || '');
+      if(castNow && (!sus || sus.ms < lock)) speakGame(relay, qText());
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, Math.max(lock, sus ? sus.ms : 0) + 50);
   }
   if(sus){
     // 앞부분만 먼저 읽고, 시간이 지나면 결과와 질문
-    speak(say.join(' '));
+    speakGame(say, '');
     UI.holdT = setTimeout(() => {
       UI.holdT = 0; document.documentElement.classList.remove('hold');
       if(typeof skinHudRefresh === 'function') skinHudRefresh();
-      speak([...(castNow ? [] : sus.tail), lock && sus.ms < lock ? '' : UI.S.q].filter(Boolean).join(' '));
+      speakGame(castNow ? (lock && sus.ms < lock ? [] : relay) : sus.tail, lock && sus.ms < lock ? '' : qText());
       if(via === 'click' && !$('#opts').contains(document.activeElement)) $('#q').focus({ preventScroll:true });
     }, sus.ms);
     return;
   }
-  const msg = [...say, lock && castNow ? '' : UI.S.q].filter(Boolean).join(' ');
+  const q2 = lock && castNow ? '' : qText(), msg = [...say, q2].filter(Boolean).join(' ');
   if(via === 'click'){
     setTimeout(() => { const el = UI.S.focusCmd ? $('#cmd') : say.length ? $('#say') : $('#q'); if(el) el.focus({ preventScroll:false }); }, 40);
-    if(SET.voice === 'tts') ttsSay(msg);
-  } else if(via === 'key' || via === 'auto') speak(msg);
+    if(SET.voice === 'rec') speakGame(say, q2); else if(selfVoice()) selfSay(msg);
+  } else if(via === 'key' || via === 'auto') speakGame(say, q2);
 }
 // 같은 화면을 다시 그림 (설정을 바꿨을 때, 설치 단추가 생겼을 때). 초점은 그대로
 function rerender(){ if(!UI.make) return; UI.S = UI.make(); if(UI.say.length || !UI.S.say) UI.S.say = UI.say; if(typeof badgeFlush === 'function') badgeFlush(UI.S, true); addStatusOpt(UI.S); render(); }
@@ -88,6 +93,7 @@ function stay(msg){ rerender(); speak(msg); }
 function render(){
   const S = UI.S, hadFocus = $('#opts').contains(document.activeElement);
   applySet();
+  { const ci = $('#cmd'); if(ci) ci.type = S.secret ? 'password' : 'text'; }   // 비밀번호를 적는 화면(계정)은 글자를 점으로 가림
   // 화면 보며 하기: 같은 화면 정의(S)를 새 게임 화면(js/skin.js)으로 그림. 고르는 길(choose)은 두 방식이 같음
   const skin = VIEW.gfx && typeof skinRender === 'function';
   document.documentElement.classList.toggle('skin', skin);
@@ -236,11 +242,20 @@ function back(via){
 // kind: 화면 보며 하기에서 정보를 그림으로 보여 줄 때 쓰는 종류 (score 점수판 · who 타자와 투수 · status 지금 상황 · recent 최근 기록)
 function note(lines, via, kind){
   UI.note = lines;
-  if(VIEW.gfx && typeof skinNote === 'function'){ skinNote(lines, null, null, kind); if(via !== 'click') speak(lines.join(' ')); else if(SET.voice === 'tts') ttsSay(lines.join(' ')); return; }
+  if(VIEW.gfx && typeof skinNote === 'function'){ skinNote(lines, null, null, kind); if(via !== 'click') speak(lines.join(' ')); else if(selfVoice()) selfSay(lines.join(' ')); return; }
   const nt = $('#note');
   nt.innerHTML = lines.map(l => `<p>${esc(l)}</p>`).join(''); nt.hidden = false;
-  if(via === 'click'){ setTimeout(() => nt.focus(), 40); if(SET.voice === 'tts') ttsSay(lines.join(' ')); }
+  if(via === 'click'){ setTimeout(() => nt.focus(), 40); if(selfVoice()) selfSay(lines.join(' ')); }
   else speak(lines.join(' '));
+}
+// 질문. 녹음한 안내 목소리로만 쓸 때(rec)는 화면을 읽어 줄 낭독기가 없으므로 선택지까지 이어서 읽음
+// 녹음 안내 목소리(rec)는 질문 뒤에 선택지도 읽음. '바뀔 때만'(기본)이면 바로 앞에 읽은 선택지와 같을 때(공마다 같은 화면) 질문만 읽음 (# 키로 다시 듣기)
+function qText(force){
+  const q = (UI.S && UI.S.q) || '';
+  if(SET.voice !== 'rec' || !UI.S || !UI.S.opts || !UI.S.opts.length) return q;
+  const o = optionsText();
+  if(!force && SET.optRead !== 'always' && UI.optSaid === o) return q;
+  UI.optSaid = o; return `${q} ${o}.`;
 }
 function optionsText(){
   return (UI.S.opts || []).filter(o => !o.hide).map(o => `${o.n}번 ${o.t}`).join(', ');
@@ -255,6 +270,7 @@ const KEY_HELP = [
   '빼기(-): 지금 타자와 투수 정보 듣기.',
   '곱하기(*): 이 키 안내.',
   '나누기(/): 최근 기록 듣기.',
+  '우물 정(#): 질문과 선택지 다시 듣기.',
   '명령 칸에는 숫자나 낱말(상황, 점수, 선수, 기록, 도움, 뒤로, 또는 선택지 이름)을 적고 입력합니다.',
 ];
 // 두 자리 입력: 선택지가 10개를 넘는 화면에서는 숫자를 연달아(약 0.8초 안에) 누르면 두 자리 번호가 됨 (1, 0 → 10). 한 자리만 누르고 기다리면 그 번호를 고름
@@ -280,16 +296,17 @@ function keyCmd(k, via){
   if(k === '.') return back(via);
   if(k === '0') return typeof gameStatus === 'function' && G && UI.S.board ? note(gameStatus(), via, 'status') : note([`${UI.S.q || ''}`, optionsText() + '.'], via);
   if(k === '*') return note(KEY_HELP, via);
+  if(k === '#') return note([qText(true)], via);
   if(G && UI.S.board){
     if(k === '+') return note(scoreboard(G), via, 'score');
     if(k === '-') return note(whoInfo(), via, 'who');
     if(k === '/') return note(recentLines(8), via, 'recent');
   } else if('+-/'.includes(k)) return note(['경기 중에만 쓰는 키입니다.'], via);
 }
-const WORDS = { '상황':'0', '점수':'+', '점수판':'+', '선수':'-', '정보':'-', '도움':'*', '도움말':'*', '키':'*', '?':'*', '기록':'/', '뒤로':'.', '취소':'.' };
+const WORDS = { '상황':'0', '점수':'+', '점수판':'+', '선수':'-', '정보':'-', '도움':'*', '도움말':'*', '키':'*', '?':'*', '기록':'/', '뒤로':'.', '취소':'.', '다시':'#', '선택지':'#' };
 function textCmd(v){
   v = v.trim(); if(!v) return;
-  if(/^[0-9.+\-*/]$/.test(v)) return keyCmd(v, 'key');
+  if(/^[0-9.+\-*/#]$/.test(v)) return keyCmd(v, 'key');
   if(/^[0-9]{2}$/.test(v) && (UI.S.opts || []).some(o => !o.hide && String(o.n) === v)) return choose(v, 'key');   // 두 자리 번호를 한꺼번에 적은 경우
   if(UI.S.onText) return UI.S.onText(v, 'key');   // 이름·방 코드·채팅처럼 글을 받는 화면
   if(WORDS[v]) return keyCmd(WORDS[v], 'key');
@@ -324,6 +341,7 @@ function keyName(e){
   if(e.key === '-' || e.code === 'NumpadSubtract') return '-';
   if(e.key === '*' || e.code === 'NumpadMultiply') return '*';
   if(e.key === '/' || e.code === 'NumpadDivide') return '/';
+  if(e.key === '#') return '#';
   return null;
 }
 document.addEventListener('keydown', e => {
@@ -358,6 +376,8 @@ const UI_GLYPHS = [
   [/^감독 모드/, 'o', '<rect x="5.5" y="4.5" width="13" height="16" rx="2"/><path d="M9 4.5V3h6v1.5M8.5 10h7M8.5 13.5h7M8.5 17h4"/>'],
   [/^공 하나씩|^지금 경기 이어|^새 경기/, 'b', '<circle cx="12" cy="12" r="8.5"/><path d="M7 5.5c2 2 2.8 4 2.8 6.5S9 16.5 7 18.5M17 5.5c-2 2-2.8 4-2.8 6.5s.8 4.5 2.8 6.5"/>'],
   [/^타석 한 번/, 'p', '<path d="M5 19 16.5 7.5a2.3 2.3 0 0 1 3.2 3.2L8.2 22.2"/><circle cx="6.5" cy="7" r="2.2"/>'],
+  [/팀 바꾸기|센터 팀/, 'o', '<path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/><path d="M9 12l2 2 4-4"/>'],
+  [/지난번 설정/, 'g', '<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/><path d="M10.5 9v6l4.5-3z"/>'],
   [/혼자|이어 하기/, 'b', '<circle cx="12" cy="7" r="3.5"/><path d="M5 20c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/>'],
   [/둘이/, 'b', '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="8" r="3"/><path d="M2.5 19c0-3.3 2.4-5.4 5.5-5.4s5.5 2.1 5.5 5.4M11.5 19c.3-3 2.3-5.4 5-5.4 3 0 5 2.1 5 5.4"/>'],
   [/온라인/, 'g', '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.6 2.5 3.8 5.3 3.8 8.5s-1.2 6-3.8 8.5c-2.6-2.5-3.8-5.3-3.8-8.5s1.2-6 3.8-8.5z"/>'],

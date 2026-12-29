@@ -36,7 +36,7 @@ const LOOK_PART_NAMES = {
 const LK = { img:null, ok:false, cache:{} };
 function lookLoad(){
   if(LK.img || typeof Image === 'undefined') return;
-  LK.img = new Image();
+  LK.img = new Image(); LK.img.crossOrigin = 'anonymous';
   LK.img.onload = () => { LK.ok = true; if(typeof UI !== 'undefined' && UI.S && /^(cr-|wz-)/.test(UI.S.kind || '') && !(document.activeElement && document.activeElement.id === 'wzName') && typeof skinBody === 'function') skinBody(); };
   LK.img.src = 'img/cr-parts.png';
 }
@@ -52,7 +52,11 @@ function lookRandom(){
 }
 const lookName = (k, v) => k === 'skin' ? `피부 ${v + 1}` : k === 'hc' ? HAIR_NAMES[v] : v < 0 ? (k === 'hair' ? '민머리' : '없음') : (LOOK_PART_NAMES[k] || [])[v] || String(v + 1);
 // 겹쳐 그린 얼굴 그림 주소 (그림을 아직 못 불러왔으면 빈 글자)
+// 그림을 그리다 막히면(다른 주소에서 받은 그림이라 캔버스를 못 읽는 경우 등) 빈 얼굴로 넘어가 화면 전체가 깨지지 않게 함
 function lookURL(look, color, letter = ''){
+  try { return lookURL0(look, color, letter); } catch(e){ console.warn('얼굴 그림 만들기 실패', e); return ''; }
+}
+function lookURL0(look, color, letter = ''){
   lookLoad(); if(!LK.ok) return '';
   const l = lookFix(look), key = [l.skin, l.hair, l.hc, l.eyes, l.mouth, l.acc, l.hat, color, letter].join(',');
   if(LK.cache[key]) return LK.cache[key];

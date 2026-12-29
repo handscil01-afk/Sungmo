@@ -163,7 +163,7 @@ function cell(sit, swing, easy, ci){
       const keys = TEAMS.map(t => t.key), K = keys.length, n = ci * 1000 + (c.pa >> 5);
       if(G){ G.teams.forEach(T => T.bat.concat(T.gone).forEach(B => { c.ab += B.st.ab; c.h += B.st.h; c.hr += B.st.hr; c.k += B.st.k; c.bb += B.st.bb; c.xbh += (B.st.b2 || 0) + (B.st.b3 || 0) + B.st.hr; })); }
       const a = n % K, h = (a + 1 + (n >> 3) % (K - 1)) % K;
-      G = newGame({ mode:'detail', innings:99, teams:[keys[a], keys[h]], ctrl:['cpu', 'cpu'], easy, seed: 77000 + n }); flush(G); left = 32;
+      G = newGame({ mode:'detail', innings:99, teams:[keys[a], keys[h]], ctrl:['cpu', 'cpu'], easy, seed: 77000 + n }); G.ezAll = true; flush(G); left = 32;
     }
     // 이번 타석의 상황으로 되돌림
     G.outs = 1; G.bases = sit[1].map(x => x == null ? null : (batTeam(G).bi + 1 + x) % 9); G.balls = 0; G.strikes = 0;

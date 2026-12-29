@@ -42,19 +42,24 @@ function aiPitch(G, order){
   const w = s === 2 && rnd(G) < 0.45 ? wpick(G, [[7, 0.25], [8, 0.55], [9, 0.2]]) : f > 0.5 && rnd(G) < 0.35 ? wpick(G, [[2, 0.2], [3, 0.5], [4, 0.3]])
     : wpick(G, [[1, 0.02], [2, 0.03], [3, 0.08], [4, 0.1], [5, 0.45], [6, 0.1], [7, 0.07], [8, 0.12], [9, 0.03]]);
   G.prevTypes = [t, ...(G.prevTypes || [])].slice(0, 2);
-  return { k:'pitch', t, r, c, e, w };
+  const fm = aiSimpleForm(G);
+  return fm ? { k:'pitch', t, r, c, e, w, f: fm } : { k:'pitch', t, r, c, e, w };
 }
 
 /* ---------- 정밀 모드: 타격 ---------- */
 // order: 감독 모드의 공격 작전 (aggr 적극적으로 · patient 신중하게 · 그 밖은 맡기기). 작전이 있으면 도루·번트는 감독이 정함
+// 선수 육성: 내 선수가 주자로 나가 있으면 컴퓨터가 도루를 시키지 않음 (뛸지는 내가 정함, 12-23)
+const aiCanSteal = G => canSteal(G) && !(G.focus && G.focusTeam === batIdx(G) && G.bases.some(i => i != null && (batTeam(G).bat[i] || {}).id === G.focus));
+const isStealer = R => !!(R && R.sk && R.sk.includes('steal'));   // 도루 장인
 function aiBat(G, order){
   const B = curBatter(G), T = batTeam(G), S = STYLES[T.style], b = G.balls, s = G.strikes, bs = G.bases;
   if(order) return aiSwing(G, B, T, b, s, order);
   // 도루
-  if(canSteal(G) && b < 3 && s < 2){
+  if(aiCanSteal(G) && b < 3 && s < 2){
     const r = bs[1] != null && bs[2] == null ? bs[1] : bs[0];
     const R = T.bat[r];
-    if(R && R.spd >= 66 && rnd(G) < 0.06 * S.steal * (R.spd - 58) / 20) return { k:'steal', g:null };
+    // 도루 장인(특수 능력)을 가진 주자는 컴퓨터가 대신 할 때도 자주 뜀
+    if(R && (R.spd >= 66 || isStealer(R)) && rnd(G) < (isStealer(R) ? Math.max(0.2, 0.12 * S.steal) : 0.06 * S.steal * (R.spd - 58) / 20)) return { k:'steal', g:null };
   }
   // 희생 번트: 무사, 1·2루 주자, 3루 빔, 힘이 약한 타자, 접전
   if(s < 2 && G.outs === 0 && (bs[0] != null || bs[1] != null) && bs[2] == null && B.pow < 55 && closeGame(G) && rnd(G) < 0.10 * S.bunt) return { k:'bunt', g:null };
@@ -89,15 +94,32 @@ function aiSwing(G, B, T, b, s, order){
 /* ---------- 간단 모드 ---------- */
 function aiSimpleOff(G){
   const bs = G.bases;
-  if(bs[0] != null && bs[1] == null && rnd(G) < 0.08) return 'steal';
+  if(bs[0] != null && bs[1] == null && aiCanSteal(G) && rnd(G) < 0.08) return 'steal';
   if(G.outs === 0 && (bs[0] != null || bs[1] != null) && bs[2] == null && lateGame(G) && closeGame(G) && rnd(G) < 0.2) return 'bunt';
   return wpick(G, [['power', 0.3], ['normal', 0.45], ['contact', 0.25]]);
 }
-function aiSimpleDef(G){
+function aiSimpleDefK(G){
   const bs = G.bases;
   if(bs[0] == null && (bs[1] != null || bs[2] != null) && G.outs < 2 && lateGame(G) && closeGame(G) && rnd(G) < 0.12) return 'ibb';
   return rnd(G) < 0.4 ? 'nibble' : 'attack';
 }
+const aiSimpleDef = G => aiSimpleWith(G, aiSimpleDefK(G));
+// 간단 모드에서 컴퓨터가 구종(과 익힌 폼)을 붙임: 직구가 기본, 2스트라이크면 변화구, 같은 공 세 번은 피함
+function aiSimpleType(G){
+  const P = curPitcher(G), b = G.balls, s = G.strikes, pv = G.prev;
+  const fbW = b >= 2 && s < 2 ? 0.6 : s === 2 ? 0.35 : 0.5, others = P.pitches.filter(y => y.t !== 'FB').reduce((a, y) => a + y.g, 0) || 1;
+  return wpick(G, P.pitches.map(x => {
+    let w = x.t === 'FB' ? fbW : (1 - fbW) * x.g / others;
+    if(pv && pv.t === x.t && (pv.rep || 1) >= 2) w *= 0.2;
+    return [x.t, w];
+  }));
+}
+function aiSimpleForm(G){
+  const P = curPitcher(G), fs = (P.forms || []).filter(x => x.g >= 45);
+  if(fs.length < 2) return null;
+  return rnd(G) < 0.7 ? fs[0].f : pickOne(G, fs.slice(1)).f;
+}
+const aiSimpleWith = (G, k) => k === 'ibb' ? k : sdText(k, aiSimpleType(G), aiSimpleForm(G));
 
 /* ---------- 육성: 내가 불펜 투수면 감독이 나를 씀 ----------
    2군: 6회 시작(늦어도 7회)에 반드시 등판 · 1군: 7회부터 이닝 시작마다 접전(4점 차 이내)이면 30%, 선발이 지치면 35% (1군 경기의 60%쯤 등판).
@@ -125,8 +147,14 @@ function aiManage(G){
   const lead = leadFor(G, ti), closer = bench.find(x => x.p.role === '마무리'), others = bench.filter(x => x.p.role !== '마무리');
   const best = list => list.sort((a, b) => (b.p.ctl + b.p.stf) - (a.p.ctl + a.p.stf))[0];
   const inningStart = G.outs === 0 && !G.bases.some(x => x != null);
-  // 마무리: 마지막 이닝(또는 연장)에 3점 차 이내로 앞서면
-  if(closer && inningStart && G.inning >= G.innings && lead >= 1 && lead <= 3 && P.role !== '마무리'){ swapPitcher(G, ti, closer.i); }
+  // 마무리 (실제 야구처럼):
+  //  1) 세이브 상황: 마지막 이닝(또는 연장)에 3점 차 이내로 앞서면
+  //  2) 동점: 홈 팀은 마지막 이닝부터, 원정 팀은 연장부터 동점이면 마무리로 막음
+  //  3) 감 잡기: 4경기 넘게 못 던졌으면 세이브 상황이 아니어도 마지막 이닝에 한 이닝 (크게 앞서거나 3점 차 안으로 질 때)
+  const last = G.inning >= G.innings, cl = closer && closer.p;
+  const closerGo = cl && inningStart && P.role !== '마무리' && last && (
+    (lead >= 1 && lead <= 3) || (lead === 0 && (ti === 1 || G.inning > G.innings)) || ((cl.idle || 0) >= 4 && (lead >= 4 || (lead < 0 && lead >= -3))));
+  if(closerGo){ swapPitcher(G, ti, closer.i); }
   // 필승조: 마지막 이닝 앞에서 3점 차 이내로 앞서고 선발이 지쳐 가면
   else if(others.length && inningStart && G.innings >= 5 && G.inning === G.innings - 1 && lead >= 1 && lead <= 3 && P.starter && P.load > P.sta * 0.7){ swapPitcher(G, ti, best(others).i); }
   else if(bench.length && (f > 0.55 || shelled)){
@@ -156,9 +184,9 @@ function aiOrderDef(G){
 }
 function aiOrderOff(G){
   const B = curBatter(G), T = batTeam(G), S = STYLES[T.style], bs = G.bases;
-  if(canSteal(G)){
+  if(aiCanSteal(G)){
     const r = bs[1] != null && bs[2] == null ? bs[1] : bs[0], R = T.bat[r];
-    if(R && R.spd >= 68 && rnd(G) < Math.min(0.22, 0.08 * S.steal * (R.spd - 60) / 20)) return { k:'steal' };
+    if(R && (R.spd >= 68 || isStealer(R)) && rnd(G) < (isStealer(R) ? Math.max(0.25, 0.14 * S.steal) : Math.min(0.22, 0.08 * S.steal * (R.spd - 60) / 20))) return { k:'steal' };
     if(bs[0] != null && bs[2] == null && G.outs < 2 && B.con >= 60 && rnd(G) < 0.08 * S.steal) return { k:'hitrun' };
   }
   if(G.outs === 0 && (bs[0] != null || bs[1] != null) && bs[2] == null && B.pow < 55 && closeGame(G) && rnd(G) < 0.3 * S.bunt) return { k:'bunt' };
@@ -197,9 +225,10 @@ const aiOffChoice = G => G.mode === 'manager' ? aiOrderOff(G) : spUnit(G) ? aiSP
 const playStep = (G, D, O) => G.mode === 'manager' ? playManager(G, D, O) : spUnit(G) ? playSimplePitch(G, D, O) : G.mode === 'simple' ? playSimple(G, D, O) : playPitch(G, D, O);
 
 /* ---------- 간단 모드 '공 하나씩' ---------- */
-function aiSPDef(G){
+function aiSPDef(G){ return aiSimpleWith(G, aiSPDefK(G)); }
+function aiSPDefK(G){
   const b = G.balls, s = G.strikes;
-  if(b === 0 && s === 0 && aiSimpleDef(G) === 'ibb') return 'ibb';
+  if(b === 0 && s === 0 && aiSimpleDefK(G) === 'ibb') return 'ibb';
   if(b === 3) return rnd(G) < 0.85 ? 'attack' : 'nibble';
   if(s === 2 && b < 2) return rnd(G) < 0.6 ? 'nibble' : 'attack';
   return rnd(G) < 0.55 ? 'attack' : 'nibble';
@@ -207,7 +236,7 @@ function aiSPDef(G){
 function aiSPOff(G){
   const b = G.balls, s = G.strikes, bs = G.bases;
   if(s < 2 && G.outs === 0 && (bs[0] != null || bs[1] != null) && bs[2] == null && lateGame(G) && closeGame(G) && rnd(G) < 0.15) return 'bunt';
-  if(canSteal(G) && s < 2 && b < 3 && rnd(G) < 0.025) return 'steal';
+  if(aiCanSteal(G) && s < 2 && b < 3 && rnd(G) < 0.025) return 'steal';
   const pTake = b === 3 && s === 0 ? 0.85 : s === 2 ? 0.1 : b === 0 && s === 0 ? 0.45 : 0.3;
   if(rnd(G) < pTake) return 'take';
   if(s === 2) return rnd(G) < 0.5 ? 'contact' : 'normal';

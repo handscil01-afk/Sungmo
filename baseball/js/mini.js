@@ -425,6 +425,7 @@ function mgFinish(via){
   const st = MG.st; if(!st || mgGuard()) return;
   const extra = st.g === 'bat' ? { hr: st.cnt.hr || 0, far: Math.max(0, ...st.log.filter(r => r.k === 'hr').map(r => r.dist)) } : st.g === 'bunt' ? { perfect: st.cnt.perfect || 0 } : { safe: st.cnt.safe || 0 };
   MG.res = { g: st.g, mode: st.mode, score: st.score, log: st.log.slice(), cnt: { ...st.cnt }, n: st.n, ...mgSave(st.g, st.mode, st.score, extra), extra };
+  MG.res.coin = typeof coinMini === 'function' ? coinMini() : '';   // 미니게임 코인 (club.js, 하루 5번까지)
   if(MG.res.isNew && !MG.res.first) mgSnd('rec');
   else if(SET.snd){ const c = audio(); if(c) try{ SOUNDS.end(c, c.currentTime + 0.05); }catch(e){} }
   go(mgResult, via);
@@ -443,7 +444,7 @@ function mgResult(){
   const r = MG.res; if(!r) return mgHome();
   const g = MG_GAMES[r.g];
   const head = r.isNew && !r.first ? `신기록! ${r.score}점. 이전 최고 ${r.prev}점.` : r.first ? `${r.score}점. 첫 기록입니다.` : `${r.score}점. 최고 기록 ${r.best}점.`;
-  return { kind:'mg-res', g: r.g, q:`${g.name}${r.mode === 'pick' ? '(고르기)' : ''} 결과입니다. 다시 할까요?`, say:[head, ...mgSummary(r)].filter(Boolean), back: v => go(mgHome, v), opts:[
+  return { kind:'mg-res', g: r.g, q:`${g.name}${r.mode === 'pick' ? '(고르기)' : ''} 결과입니다. 다시 할까요?`, say:[head, ...mgSummary(r), r.coin || ''].filter(Boolean), back: v => go(mgHome, v), opts:[
     { n:1, key:'again', t:'다시 하기', act: v => { MG.g = r.g; mgBegin(r.mode, v); } },
     { n:2, key:'list', t:'다른 미니게임', act: v => go(mgHome, v) },
     { n:3, key:'out', t: mgBackName(), act: v => mgBack(v) },

@@ -15,7 +15,7 @@ const PORT = 8772;
   const browser = await chromium.launch();
   const errors = [];
   const open = async (view, w, h, tag) => {
-    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: view === 'gfx' });
+    const ctx = await browser.newContext({ viewport:{ width:w, height:h }, hasTouch: view === 'gfx' }); await ctx.addInitScript(() => { window.SAGA_OFF = true; });   // 육성 이야기 장면 끔 (tests/saga.js에서 따로 시험)
     await ctx.addInitScript(v => {
       try{ if(!sessionStorage.getItem('mgInit')){ sessionStorage.setItem('mgInit', '1'); localStorage.clear(); localStorage.setItem('bb_set', JSON.stringify({ view:v, installDismissed:true })); } }catch(e){}
       // #skBody가 한 번이라도 scroll(넘쳐서 스크롤)이 되면 기록

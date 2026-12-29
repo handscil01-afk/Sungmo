@@ -1,0 +1,789 @@
+/* ===== 화면 다듬기 (12-23): 감독 화면(라이벌·기록과 칭호·구단주 목표), 처음 화면 남는 칸, 감독실 칸 수, 도감 보상 줄 간격, 연도별 기록 ===== */
+html.skin .pl-wrap{ display:flex; flex-direction:column; gap:8px; color:var(--ink, #151b28); }
+html.skin .pl-wrap .panel{ background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); border-radius:16px; box-shadow:0 2px 6px rgba(20,30,60,.08); }
+html.skin .pl-bar{ display:block; height:8px; border-radius:6px; background:#dde6f3; overflow:hidden; }
+html.skin .pl-bar > i{ display:block; height:100%; border-radius:6px; background:linear-gradient(90deg, #2f7de0, #4fb3ff); }
+html.skin .pl-ci{ width:1.05em; height:1.05em; vertical-align:-.15em; margin-right:3px; }
+
+/* 라이벌: 두 팀 마주 보기 */
+html.skin .pl-vs{ display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:6px; padding:14px 8px; background:linear-gradient(135deg, #eaf2ff, #fff 45%, #fff 55%, #ffecec) !important; }
+html.skin .pl-side{ display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+html.skin .pl-side > small{ font-size:.74rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-tm{ display:flex; flex-direction:column; align-items:center; gap:4px; min-width:0; }
+html.skin .pl-tm b{ font-size:1rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .pl-tm .emb{ width:3.6rem; height:3.6rem; font-size:1.5rem; }
+html.skin .pl-mid{ display:flex; flex-direction:column; align-items:center; gap:2px; }
+html.skin .pl-mid em{ font-style:normal; font-weight:900; font-size:.82rem; letter-spacing:.12em; color:#fff; background:#e0414f; border-radius:8px; padding:1px 8px; }
+html.skin .pl-mid b{ display:flex; align-items:baseline; gap:4px; font-size:2rem; font-weight:900; line-height:1.05; font-variant-numeric:tabular-nums; }
+html.skin .pl-mid b .w{ color:#1f63c9; } html.skin .pl-mid b .l{ color:#c9303d; } html.skin .pl-mid b i{ font-style:normal; color:var(--ink2, #4a5568); font-size:1.4rem; }
+html.skin .pl-mid small{ font-size:.7rem; font-weight:800; color:var(--ink2, #4a5568); white-space:nowrap; }
+html.skin .pl-cap{ margin:-2px 0 0; text-align:center; font-size:.8rem; font-weight:700; color:var(--ink2, #4a5568); }
+html.skin .pl-rew{ display:flex; flex-direction:column; gap:6px; padding:10px 12px; }
+html.skin .pl-rew > small{ font-size:.76rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-chips{ display:flex; flex-wrap:wrap; gap:6px; }
+html.skin .pl-chips span{ display:inline-flex; align-items:center; padding:5px 10px; border-radius:999px; background:#fff4d0; border:1px solid #f5c443; font-size:.84rem; font-weight:900; color:#6b4500; white-space:nowrap; }
+html.skin .pl-best, html.skin .pl-empty{ margin:0; padding:10px 12px; font-size:.88rem; font-weight:800; display:flex; flex-direction:column; gap:2px; }
+html.skin .pl-best small{ font-size:.72rem; color:var(--ink2, #4a5568); }
+
+/* 감독 기록과 칭호 */
+html.skin .pl-title{ display:flex; align-items:center; gap:12px; padding:12px; }
+html.skin .pl-lv{ flex:none; width:3.6rem; height:3.6rem; border-radius:50%; display:flex; flex-direction:column; align-items:center; justify-content:center; background:radial-gradient(circle at 35% 30%, #ffe58a, #f0a500); color:#5a3500; font-size:1.5rem; font-weight:900; line-height:1; box-shadow:inset 0 -3px 0 rgba(0,0,0,.15); }
+html.skin .pl-lv small{ font-size:.6rem; font-weight:800; }
+html.skin .pl-tt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+html.skin .pl-tt > small{ font-size:.72rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-tt > b{ font-size:1.3rem; font-weight:900; line-height:1.1; }
+html.skin .pl-stats{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; }
+html.skin .pl-stats span{ display:flex; flex-direction:column; align-items:center; gap:1px; padding:7px 4px; border-radius:12px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); min-width:0; }
+html.skin .pl-stats small{ font-size:.68rem; font-weight:800; color:var(--ink2, #4a5568); white-space:nowrap; }
+html.skin .pl-stats b{ font-size:.98rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .pl-lad{ list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:4px; }
+html.skin .pl-lad li{ display:flex; flex-direction:column; align-items:center; padding:5px 2px; border-radius:10px; background:rgba(255,255,255,.6); border:1px dashed var(--line, #cfd9ea); color:var(--ink2, #4a5568); min-width:0; }
+html.skin .pl-lad b{ font-size:.74rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .pl-lad small{ font-size:.62rem; font-weight:700; }
+html.skin .pl-lad li.past{ background:#e3f4e8; border:1px solid #6cc18a; color:#1d5e33; }
+html.skin .pl-lad li.now{ background:#fff4d0; border:2px solid #f0a500; color:#5a3500; }
+html.skin .pl-rule{ margin:0; font-size:.68rem; font-weight:700; color:var(--ink2, #4a5568); text-align:center; line-height:1.35; }
+html.skin .pl-hist{ list-style:none; margin:0; padding:0; display:grid; gap:4px; }
+html.skin .pl-hist li{ display:grid; grid-template-columns:3.2rem 2.6rem 1fr auto; align-items:center; gap:6px; padding:5px 10px; border-radius:10px; background:var(--card, #fff); border:1px solid var(--line, #cfd9ea); font-size:.78rem; font-weight:800; }
+html.skin .pl-hist li > *{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .pl-hist .ok{ color:#1d7a3e; } html.skin .pl-hist .no{ color:#b3261e; }
+
+/* 구단주 목표 */
+html.skin .pl-goal{ display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-color:#f0a500 !important; background:linear-gradient(180deg, #fff8e1, #fff) !important; }
+html.skin .pl-goal em{ align-self:flex-start; font-style:normal; font-size:.76rem; font-weight:900; color:#fff; background:#d97706; border-radius:8px; padding:2px 8px; }
+html.skin .pl-goal b{ font-size:1.15rem; font-weight:900; line-height:1.3; }
+html.skin .pl-goal small{ font-size:.78rem; font-weight:800; color:var(--ink2, #4a5568); }
+html.skin .pl-small{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+html.skin .pl-small li{ display:flex; flex-direction:column; gap:1px; padding:8px 12px; border-radius:12px; background:var(--card, #fff); border:2px solid var(--line, #cfd9ea); border-left:6px solid #2f7de0; }
+html.skin .pl-small b{ font-size:.9rem; font-weight:900; } html.skin .pl-small small{ font-size:.74rem; font-weight:700; color:var(--ink2, #4a5568); }
+
+html.skin .sk-body.f3 .pl-stats b, html.skin[data-fs="3"] .pl-stats b{ font-size:.86rem; }
+html[data-fs="3"].skin .pl-lad b{ font-size:.66rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .pl-mid b{ font-size:1.7rem; }
+html[data-fs="3"].skin .pl-hist li{ grid-template-columns:2.9rem 2.3rem 1fr auto; font-size:.72rem; }
+
+/* 감독실 단추: 4개면 2×2, 5개면 3+2 (한 칸만 남지 않게) */
+html.skin .hb.lgbtns.n4{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+html.skin .hb.lgbtns.n5{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+html.skin .hb.lgbtns.n5 > *{ grid-column:span 2; }
+html.skin .hb.lgbtns.n5 > :nth-child(n+4){ grid-column:span 3; }
+
+/* 처음 화면: 마지막 줄에 칸이 하나나 둘만 남으면 그 줄을 꽉 채움 (세로 화면) */
+@media (orientation:portrait){
+  html.skin.sk-menu .cards.home{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont){ grid-column:span 2; }
+  html.skin.sk-menu .cards.home .card.hero-c.duo{ grid-column:span 3; }
+  html.skin.sk-menu .cards.home .card.hero-c.solo{ grid-column:1 / -1; flex-direction:row; gap:12px; padding:.55rem .9rem; }
+  html.skin.sk-menu .cards.home .card.hero-c.solo .tx{ width:auto; flex:0 1 auto; }
+  html.skin.sk-menu .cards.home .card.hero-c.solo .mico, html.skin.sk-menu .cards.home .card.hero-c.solo .gico{ width:3rem; height:3rem; }
+}
+
+/* 도감 보상: 줄이 적을 때 사이가 벌어지지 않게 */
+html.skin .dx-rws{ grid-auto-rows:minmax(0, 4rem); }
+
+/* 연도별 기록: 구단 배경, 기록이 없을 때 안내 카드 */
+html.skin.sk-menu[data-skind="cl-years"] body{ background:#0d1436 url(../img/bg-club.webp) center top / cover no-repeat fixed; }
+html.skin .yr-none{ display:flex; flex-direction:column; align-items:center; gap:8px; padding:22px 16px; text-align:center; }
+html.skin .yr-none b{ font-size:1.05rem; font-weight:900; } html.skin .yr-none small{ font-size:.8rem; font-weight:700; color:var(--ink2, #4a5568); }
+
+/* 큰 글씨: 감독실 수치 이름, 연도별 기록 표가 잘리거나 줄바꿈되지 않게 */
+html[data-fs="3"].skin .lgm small{ font-size:.56rem; letter-spacing:-.04em; }
+html[data-fs="3"].skin .yr-tb{ font-size:.64rem; }
+html[data-fs="3"].skin .yr-tb th{ font-size:.54rem; }
+html[data-fs="3"].skin .yr-tb td{ padding:5px 1px; }
+html.skin .yr-b{ white-space:nowrap; }
+html[data-fs="3"].skin .yr-t{ display:none; }
+
+/* 도전의 탑 큰 글씨: 쪽 단추 숫자가 두 줄로 갈리지 않게, 우두머리 표가 팀 이름을 가리지 않게 */
+html[data-fs="3"].skin .tw-pc{ font-size:.58rem; letter-spacing:-.05em; white-space:nowrap; }
+html[data-fs="3"].skin .tw-bs{ left:auto; right:42px; top:-10px; font-size:.56rem; padding:0 6px; }
+
+/* 구단 키우기 큰 글씨: 별이 두 줄로 갈리거나 올리는 값이 잘리지 않게 (값 줄을 칸 너비 전체로) */
+html[data-fs="3"].skin .tw-tile{ grid-template-columns:auto minmax(0, 1fr); padding:5px 8px; }
+html[data-fs="3"].skin .tw-tile .gico{ grid-row:1 / 3; width:1.8rem; height:1.8rem; }
+html[data-fs="3"].skin .tw-tile b{ font-size:.8rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .tw-tile .tw-st{ font-size:.62rem; letter-spacing:0; white-space:nowrap; }
+html[data-fs="3"].skin .tw-tile small{ grid-column:1 / -1; font-size:.6rem; }
+html[data-fs="3"].skin .tw-nx{ font-size:.62rem; }
+/* 카드 도감 큰 글씨: 긴 묶음 이름 */
+html[data-fs="3"].skin .dx-tile b{ font-size:.74rem; letter-spacing:-.04em; }
+/* 상황 도전 큰 글씨: 도전 칸을 가로로 눕혀 열 칸이 한 화면에 들어가게 */
+html[data-fs="3"].skin .sc-grid{ gap:5px; }
+html[data-fs="3"].skin .sc-tile{ display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; column-gap:6px; row-gap:0; min-height:0; padding:4px 6px 4px 18px; text-align:left; }
+html[data-fs="3"].skin .sc-tile .sc-pic{ grid-row:1 / 3; width:24px; height:24px; }
+html[data-fs="3"].skin .sc-tile b{ text-align:left; font-size:.7rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .sc-tile .sc-st{ font-size:.66rem; }
+html[data-fs="3"].skin .sc-tile .sc-no{ left:5px; top:50%; translate:0 -50%; font-size:.62rem; }
+
+/* 미니게임 목록 큰 글씨: 설명을 끝까지 보여 줌 (그림을 줄이고 줄 수 제한을 풂) */
+html[data-fs="3"].skin .mg-cards{ max-height:none; gap:6px; }
+html[data-fs="3"].skin .mg-card{ gap:2px; padding:.35rem .4rem; }
+html[data-fs="3"].skin .mg-card .mg-thumb{ width:2rem; }
+html[data-fs="3"].skin .mg-card b{ font-size:.84rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .mg-card small{ -webkit-line-clamp:unset; display:block; overflow:visible; font-size:.58rem; line-height:1.18; letter-spacing:-.03em; }
+
+/* 만남 장면: 그림이 아직 없는 사람은 그 사람 색 실루엣 + 이름 첫 글자 배지 */
+html.skin .vn-ini.bust{ position:relative; display:block; width:min(10rem, 56%); aspect-ratio:100 / 130; border-radius:0; background:none; border:0; box-shadow:none; filter:drop-shadow(0 6px 10px rgba(0,0,0,.35)); }
+html.skin .vn-ini.bust svg{ display:block; width:100%; height:100%; }
+html.skin .vn-ini.bust .bd{ fill:var(--ic); stroke:#fff; stroke-width:3; }
+html.skin .vn-ini.bust .hd{ fill:color-mix(in srgb, var(--ic) 45%, #fff); stroke:#fff; stroke-width:3; }
+html.skin .vn-ini.bust .cl{ fill:none; stroke:#fff; stroke-width:4; stroke-linejoin:round; }
+html.skin .vn-ini.bust b{ position:absolute; left:50%; bottom:9%; translate:-50% 0; display:grid; place-items:center; width:2.7rem; height:2.7rem; border-radius:50%; background:#fff; color:var(--ic); font-size:1.35rem; font-weight:900; border:3px solid var(--ic); }
+/* 미니게임 시작 화면 큰 글씨: 큰 단추 설명은 두 줄까지, 아래 단추 셋은 2칸 + 넓은 1칸 */
+html[data-fs="3"].skin .sk-body.k-mg-start .crplay small{ white-space:normal; overflow:visible; text-overflow:clip; font-size:.62rem; line-height:1.2; }
+html[data-fs="3"].skin .sk-body.k-mg-start .minors{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); }
+html[data-fs="3"].skin .sk-body.k-mg-start .minors > .mn:nth-child(3):last-child{ grid-column:1 / -1; }
+html[data-fs="3"].skin .sk-body.k-mg-start .minors .mn span{ white-space:nowrap; }
+/* 큰 글씨: 긴 제목은 한 줄에 들어가게 더 작게 */
+html[data-fs="3"].skin .bar .ttl.xlong{ font-size:.74rem !important; letter-spacing:-.04em; }
+
+/* ===================== 새 카드: 시즌 카드(옛 연도)와 레전드 카드(명예·전설·불멸) =====================
+   한눈에 일반 카드와 다르게: 아래쪽 연도 띠(시즌은 크림색 옛 종이, 레전드는 등급 색 금속), 레전드는 바탕 무늬·빛줄기·반짝임.
+   등급이 높을수록 효과가 더함: 명예(무늬) < 전설(+빛이 스쳐 지나감) < 불멸(+뒤에서 도는 빛줄기·반짝이). 움직임 줄이기 설정이면 멈춤 */
+html.skin .clc-rib{ position:absolute; left:6%; right:6%; bottom:3%; z-index:3; display:flex; align-items:center; justify-content:center; gap:5px; padding:2px 8px; font-style:normal; white-space:nowrap; border-radius:4px; }
+html.skin .clc-rib b{ font:900 .78rem/1.15 'Arial Black', Arial, sans-serif; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
+html.skin .clc-rib span{ font-size:.62rem; font-weight:900; }
+html.skin .clc.yr .clc-yrm, html.skin .clc.leg .clc-yrm, html.skin .clc.leg .clc-legm{ display:none; }
+/* 시즌 카드: 크림색 옛 종이 띠 + 갈색 글자, 선수 그림은 살짝 바랜 색, 안쪽 크림 선 */
+html.skin .clc.yr:not(.leg) .clc-rib{ background:linear-gradient(180deg, #fff6dc, #ead8a8); color:#5a3a12; border:1.5px solid #8a6a32; box-shadow:0 2px 0 rgba(0,0,0,.4); clip-path:polygon(0 0, 100% 0, 96% 50%, 100% 100%, 0 100%, 4% 50%); padding:2px 12px; }
+html.skin .clc.yr:not(.leg) .clc-fig{ filter:sepia(.38) saturate(.85) drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(0 0 6px color-mix(in srgb, var(--gc) 60%, transparent)); }
+html.skin .clc.yr:not(.leg) .clc-in{ box-shadow:inset 0 0 0 2px rgba(255,240,200,.55), inset 0 0 0 5px rgba(0,0,0,.25), 0 0 10px 0 color-mix(in srgb, var(--gc) 55%, transparent), 0 3px 0 rgba(0,0,0,.35); }
+html.skin .clc.yr:not(.leg) .clc-stage::before{ content:''; position:absolute; inset:3% 8% 6%; z-index:1; border-radius:6px; pointer-events:none; background:radial-gradient(rgba(255,235,190,.16) 1px, transparent 1.5px) 0 0 / 6px 6px; mix-blend-mode:screen; }
+/* 레전드 카드: 등급 색(--gc) 금속 띠, 어두운 바탕에 사선 무늬, 이중 금속 테두리, 등급 판 뒤 월계관 */
+html.skin .clc.leg .clc-in{ border:4px double color-mix(in srgb, var(--gc) 70%, #fff); background:
+    repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9px),
+    radial-gradient(90% 65% at 50% 32%, color-mix(in srgb, var(--gc) 55%, #000), #07060a 85%);
+  box-shadow:0 0 0 2px #120d04, 0 0 0 4px color-mix(in srgb, var(--gc) 85%, #fff), 0 0 16px 4px color-mix(in srgb, var(--gc) 65%, transparent); }
+html.skin .clc.leg .clc-rib{ background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 45%, #fff), var(--gc) 55%, color-mix(in srgb, var(--gc) 60%, #000)); color:#fff; border:1.5px solid #fff8dc; text-shadow:0 1px 0 rgba(0,0,0,.55); box-shadow:0 2px 0 rgba(0,0,0,.45), 0 0 10px color-mix(in srgb, var(--gc) 80%, transparent);
+  clip-path:polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); padding:2px 13px; }
+/* 12-24: 띠에는 등급 이름만 (전설 옆에 '레전드'를 또 쓰지 않음) */
+html.skin .clc.leg .clc-plate{ background:radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--gc) 50%, transparent), transparent 70%); border:2px solid color-mix(in srgb, var(--gc) 55%, #fff); }
+html.skin .clc.leg .clc-plate::before{ content:''; position:absolute; inset:6% 6% 14%; z-index:0; background:var(--gc); opacity:.75;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='black'%3E%3Cpath d='M50 92c-20-4-36-22-38-44-1-9 1-18 5-26l3 2c-4 7-5 15-4 23 2 19 16 36 34 41z'/%3E%3Cpath d='M50 92c20-4 36-22 38-44 1-9-1-18-5-26l-3 2c4 7 5 15 4 23-2 19-16 36-34 41z'/%3E%3Cellipse cx='16' cy='30' rx='4' ry='9' transform='rotate(-25 16 30)'/%3E%3Cellipse cx='14' cy='48' rx='4' ry='9' transform='rotate(-5 14 48)'/%3E%3Cellipse cx='19' cy='65' rx='4' ry='9' transform='rotate(20 19 65)'/%3E%3Cellipse cx='30' cy='79' rx='4' ry='9' transform='rotate(45 30 79)'/%3E%3Cellipse cx='84' cy='30' rx='4' ry='9' transform='rotate(25 84 30)'/%3E%3Cellipse cx='86' cy='48' rx='4' ry='9' transform='rotate(5 86 48)'/%3E%3Cellipse cx='81' cy='65' rx='4' ry='9' transform='rotate(-20 81 65)'/%3E%3Cellipse cx='70' cy='79' rx='4' ry='9' transform='rotate(-45 70 79)'/%3E%3Cpath d='M50 4l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat;
+          mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cg fill='black'%3E%3Cpath d='M50 92c-20-4-36-22-38-44-1-9 1-18 5-26l3 2c-4 7-5 15-4 23 2 19 16 36 34 41z'/%3E%3Cpath d='M50 92c20-4 36-22 38-44 1-9-1-18-5-26l-3 2c4 7 5 15 4 23-2 19-16 36-34 41z'/%3E%3Cellipse cx='16' cy='30' rx='4' ry='9' transform='rotate(-25 16 30)'/%3E%3Cellipse cx='14' cy='48' rx='4' ry='9' transform='rotate(-5 14 48)'/%3E%3Cellipse cx='19' cy='65' rx='4' ry='9' transform='rotate(20 19 65)'/%3E%3Cellipse cx='30' cy='79' rx='4' ry='9' transform='rotate(45 30 79)'/%3E%3Cellipse cx='84' cy='30' rx='4' ry='9' transform='rotate(25 84 30)'/%3E%3Cellipse cx='86' cy='48' rx='4' ry='9' transform='rotate(5 86 48)'/%3E%3Cellipse cx='81' cy='65' rx='4' ry='9' transform='rotate(-20 81 65)'/%3E%3Cellipse cx='70' cy='79' rx='4' ry='9' transform='rotate(-45 70 79)'/%3E%3Cpath d='M50 4l4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z'/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+html.skin .clc.leg .clc-ltr.lg{ position:relative; z-index:1; color:#fff; -webkit-text-stroke:3px var(--gc); text-shadow:0 0 12px var(--gc), 0 3px 0 rgba(0,0,0,.4); }
+html.skin .clc.leg .clc-fig{ filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)) drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px var(--gc)); }
+html.skin .clc.leg .clc-id{ background:linear-gradient(90deg, color-mix(in srgb, var(--gc) 70%, #000), color-mix(in srgb, var(--gc) 25%, transparent)); border-top:1px solid color-mix(in srgb, var(--gc) 60%, #fff); }
+/* 빛이 스쳐 지나감 (전설·불멸), 명예는 은은한 고정 광택 */
+html.skin .clc-shine{ position:absolute; inset:0; z-index:4; pointer-events:none; border-radius:inherit; background:linear-gradient(115deg, transparent 35%, rgba(255,255,255,.22) 47%, rgba(255,255,255,.04) 55%, transparent 62%) -40% 0 / 250% 100% no-repeat; }
+html.skin .clc.lt2 .clc-shine, html.skin .clc.lt3 .clc-shine{ animation:clShine 3.6s ease-in-out infinite; }
+html.skin .clc.lt3 .clc-shine{ animation-duration:2.6s; background-image:linear-gradient(115deg, transparent 33%, rgba(255,250,220,.38) 46%, rgba(255,255,255,.08) 55%, transparent 62%); }
+@keyframes clShine{ 0%{ background-position:140% 0; } 55%, 100%{ background-position:-140% 0; } }
+/* 불멸: 등급 판 뒤에서 천천히 도는 빛줄기 + 반짝이 */
+html.skin .clc.lt3 .clc-stage::before{ content:''; position:absolute; left:50%; top:42%; width:150%; aspect-ratio:1; translate:-50% -50%; z-index:0; pointer-events:none; border-radius:50%;
+  background:repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--gc) 55%, transparent) 0 6deg, transparent 6deg 18deg); -webkit-mask:radial-gradient(circle, #000 20%, transparent 68%); mask:radial-gradient(circle, #000 20%, transparent 68%); animation:clRays 14s linear infinite; }
+html.skin .clc.lt3 .clc-stage::after{ content:''; position:absolute; inset:2% 4% 10%; z-index:2; pointer-events:none;
+  background:radial-gradient(2px 2px at 14% 22%, #fff, transparent 70%), radial-gradient(2px 2px at 82% 18%, #fff6c8, transparent 70%), radial-gradient(1.5px 1.5px at 72% 52%, #fff, transparent 70%), radial-gradient(2px 2px at 24% 64%, #fff6c8, transparent 70%), radial-gradient(1.5px 1.5px at 50% 10%, #fff, transparent 70%), radial-gradient(1.5px 1.5px at 90% 70%, #fff, transparent 70%);
+  animation:clTwinkle 1.8s ease-in-out infinite alternate; }
+@keyframes clRays{ to{ rotate:360deg; } }
+@keyframes clTwinkle{ from{ opacity:.25; } to{ opacity:1; } }
+html.skin .clc.lt3 .clc-in{ box-shadow:0 0 0 2px #120d04, 0 0 0 4px #ffe9a0, 0 0 22px 6px color-mix(in srgb, var(--gc) 80%, transparent); }
+/* 작은 카드(편성·대표선수·모음)에서도 연도와 등급이 읽히게 */
+html.skin .clc.mini .clc-rib{ left:3%; right:3%; bottom:2%; padding:1px 6px; gap:3px; }
+html.skin .clc.mini .clc-rib b{ font-size:.6rem; } html.skin .clc.mini .clc-rib span{ font-size:.5rem; }
+html.skin .clc.mini.leg .clc-rib span::before{ content:''; }
+html.skin .clc.big .clc-rib{ left:14%; right:14%; padding:4px 16px; } html.skin .clc.big .clc-rib b{ font-size:1.05rem; } html.skin .clc.big .clc-rib span{ font-size:.8rem; }
+@media (prefers-reduced-motion: reduce){ html.skin .clc-shine, html.skin .clc.lt3 .clc-stage::before, html.skin .clc.lt3 .clc-stage::after{ animation:none; } }
+/* 편성 칸의 레전드 표시 */
+html.skin .cl-tok .lt-g.lg{ width:auto; height:auto; right:-8px; top:-8px; padding:1px 5px; border-radius:6px; background:var(--gc); border:1.5px solid #fff; box-shadow:0 0 6px var(--gc); }
+html.skin .cl-tok .lt-g.lg .lt-l{ display:block !important; font:900 .58rem/1.1 sans-serif; color:#fff; -webkit-text-stroke:0; }
+/* 뽑기 등장 장면: 레전드는 등급 색 글자와 띠, 시즌 카드는 크림색 띠 */
+html.skin .rv-rib{ display:inline-flex; align-items:center; gap:6px; margin:0 auto 6px; padding:3px 16px; font-style:normal; white-space:nowrap; clip-path:polygon(0 0, 100% 0, 95% 50%, 100% 100%, 0 100%, 5% 50%); }
+html.skin .rv-rib b{ font:900 1.05rem/1.2 'Arial Black', Arial, sans-serif; } html.skin .rv-rib span{ font-size:.82rem; font-weight:900; }
+html.skin .rv-card.yr .rv-rib{ background:linear-gradient(180deg, #fff6dc, #ead8a8); color:#5a3a12; }
+html.skin .rv-card.leg .rv-rib{ background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 45%, #fff), var(--gc) 55%, color-mix(in srgb, var(--gc) 60%, #000)); color:#fff; text-shadow:0 1px 0 rgba(0,0,0,.5); }
+html.skin .rv-card.leg .rv-ltr{ font-size:min(26vw, 8rem); color:#fff; -webkit-text-stroke:5px var(--gc); }
+html.skin .rv-card.leg .rv-cen{ display:flex; flex-direction:column; align-items:center; }
+/* 레전드는 등급 글자 그림이 없으므로 글자(불멸·전설·명예)를 그대로 보여 줌 */
+html.skin.gl-img .clc.leg .clc-ltr.lg{ display:inline-grid !important; }
+html.skin.gl-img .rv-card.leg .rv-ltr{ display:inline-grid !important; }
+html.skin .rv-rib{ opacity:0; transform:translateY(12px); transition:opacity .35s, transform .35s; }
+html.skin .rv-card.p-name .rv-rib{ opacity:1; transform:none; }
+/* 도감: 레전드별은 어두운 금빛 칸, 시즌별은 크림색 옛 종이 칸 (카드와 같은 느낌) */
+html.skin .dx-grid.by-leg .dx-tile{ background:radial-gradient(120% 90% at 30% 20%, #3a2a08, #0d0904 80%); color:#fff3c4; border:2px solid #c9a227; border-left:6px solid var(--tc); box-shadow:0 0 0 1px #3d2c06, 0 0 10px rgba(201,162,39,.35); }
+html.skin .dx-grid.by-leg .dx-tile .dx-n{ color:#e9d9a6; } html.skin .dx-grid.by-leg .dx-tile .dx-n em{ color:#fff; }
+html.skin .dx-grid.by-season .dx-tile{ background:linear-gradient(180deg, #fff8e4, #efe0b8); color:#4a3010; border-color:#b08a4a; }
+html.skin .dx-grid.by-season .dx-tile .dx-n, html.skin .dx-grid.by-season .dx-tile .dx-n em{ color:#5a3a12; }
+/* 새 카드팩 단추: 시즌 팩은 크림색 옛 종이, 레전드 팩은 검정·금색 (새 팩 그림이 오기 전까지 기존 그림에 색만 입힘) */
+html.skin .cl-xpk.p-season, html.skin .cl-xpk.p-seasonyr{ background:linear-gradient(180deg, #fff8e4, #ecdcb2); border-color:#a8813f; color:#4a3010; }
+html.skin .cl-xpk.p-season small, html.skin .cl-xpk.p-seasonyr small{ color:#7a5a2a; }
+html.skin .cl-xpk.p-season img, html.skin .cl-xpk.p-seasonyr img{ filter:sepia(.7) saturate(.9) drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+html.skin .cl-xpk.p-legend{ background:radial-gradient(120% 100% at 50% 0%, #4a3608, #0e0a04 75%); border:2px solid #e0b84a; color:#fff3c4; box-shadow:0 0 12px rgba(224,184,74,.45); }
+html.skin .cl-xpk.p-legend small{ color:#e9d9a6; } html.skin .cl-xpk.p-legend strong{ color:#ffd76a; }
+html.skin .cl-xpk.p-legend img{ filter:drop-shadow(0 0 6px rgba(255,215,106,.8)); }
+/* 선수 뽑기 큰 글씨: 팩이 여섯 개로 늘어 화면이 넘치지 않게 (그림·여백을 줄이고 확률 글을 작게) */
+html[data-fs="3"].skin .cl-packs{ gap:5px; }
+html[data-fs="3"].skin .cl-pack{ padding:5px 10px; gap:8px; }
+html[data-fs="3"].skin .cl-pack .cl-pk-img{ width:2.4rem; margin:-4px 0; }
+html[data-fs="3"].skin .cl-pack .tx b{ font-size:.86rem; } html[data-fs="3"].skin .cl-pack .tx small{ font-size:.58rem; line-height:1.2; }
+html[data-fs="3"].skin .cl-pack strong{ font-size:.9rem; }
+html[data-fs="3"].skin .cl-xp{ gap:5px; } html[data-fs="3"].skin .cl-xpk{ padding:4px 3px; } html[data-fs="3"].skin .cl-xpk img{ height:1.8rem; }
+html[data-fs="3"].skin .cl-xpk b{ font-size:.72rem; } html[data-fs="3"].skin .cl-xpk small{ font-size:.54rem; } html[data-fs="3"].skin .cl-xpk strong{ font-size:.74rem; }
+html[data-fs="3"].skin p.cl-xodds{ font-size:.54rem; line-height:1.3; padding:4px 8px; }
+html[data-fs="3"].skin .cl-odds{ height:1.8rem; } html[data-fs="3"].skin .cl-odds b{ font-size:.5rem; } html[data-fs="3"].skin .cl-odds i{ font-size:.58rem; }
+/* 뽑기 확률 막대: 1%·7% 칸이 너무 좁아 글자가 잘리지 않게 최소 너비 */
+html.skin .cl-odds span{ min-width:2.3rem; flex-shrink:0; } html.skin .cl-odds span:last-child{ flex-shrink:1; }
+/* ===== 카드 구분 강화 (12-23): 작은 카드에서도 불멸·시즌·일반 S/SS가 한눈에 갈리게 =====
+   시즌 카드: 바탕 전체를 누런 옛 종이(크림·갈색 테두리)로. 일반 카드(어두운 바탕)와 확 다름.
+   불멸: 검은 흑요석 바탕 + 무지개빛(홀로그램) 테두리. 금색만 쓰는 일반 S/SS와 겹치지 않음. */
+html.skin .clc.yr:not(.leg) .clc-in{ color:#3a2410; border:3px solid #6b4a1e;
+  background:radial-gradient(rgba(110,70,20,.12) 1px, transparent 1.5px) 0 0 / 5px 5px, radial-gradient(120% 80% at 50% 30%, #fbf1d6, #e6cf9b 62%, #c7a668);
+  box-shadow:inset 0 0 0 2px #fff6dc, inset 0 0 0 4px color-mix(in srgb, var(--gc) 75%, #6b4a1e), 0 3px 0 rgba(0,0,0,.4); }
+html.skin .clc.yr:not(.leg) .clc-plate{ background:linear-gradient(180deg, color-mix(in srgb, var(--gc) 30%, transparent), transparent); border:2px dashed color-mix(in srgb, var(--gc) 60%, #6b4a1e); box-shadow:none; }
+html.skin .clc.yr:not(.leg) .clc-plate small{ color:#5a3a12; text-shadow:0 1px 0 #fff6dc; }
+html.skin .clc.yr:not(.leg) .clc-ltr{ color:var(--gc); -webkit-text-stroke:3px #fff6dc; background:none; filter:none; text-shadow:0 2px 0 rgba(90,58,18,.45); opacity:.85; }
+html.skin .clc.yr:not(.leg) .clc-stage::after{ display:none; }
+html.skin .clc.yr:not(.leg) .clc-fig{ filter:sepia(.55) saturate(.8) drop-shadow(0 3px 3px rgba(60,35,10,.55)); }
+html.skin .clc.yr:not(.leg) .clc-id{ background:linear-gradient(90deg, #5a3a12, #8a6a32 70%, transparent); color:#fff8e6; }
+html.skin .clc.yr:not(.leg) .clc-bars{ background:#5a3a12; border-color:#c9a86a; color:#fff8e6; }
+html.skin .clc.yr:not(.leg) .clc-ovr{ background:#5a3a12; border-color:#c9a86a; color:#fff8e6; }
+html.skin .clc.yr:not(.leg) .clc-rib{ background:linear-gradient(180deg, #7a4f1c, #4e3010); color:#fff3d0; border-color:#e8cf98; }
+/* 불멸: 흑요석 바탕 + 무지개빛 테두리(천천히 돎) + 은백색 등급 글자 */
+html.skin .clc.lt3 .clc-in{ border:4px solid transparent;
+  background:repeating-linear-gradient(135deg, rgba(255,255,255,.05) 0 2px, transparent 2px 9px) padding-box,
+    radial-gradient(90% 65% at 50% 32%, #2a2410, #050406 85%) padding-box,
+    conic-gradient(from var(--holo, 0deg), #ffe27a, #ff8ad8, #8fd3ff, #9dffb0, #fff3a0, #ffb36b, #ffe27a) border-box;
+  box-shadow:0 0 0 1.5px #fff8e0, 0 0 18px 5px rgba(255,226,140,.75), 0 0 30px 8px rgba(160,200,255,.35); animation:clHolo 6s linear infinite; }
+@property --holo{ syntax:'<angle>'; inherits:false; initial-value:0deg; }
+@keyframes clHolo{ to{ --holo:360deg; } }
+html.skin .clc.lt3 .clc-ltr.lg{ color:#fffdf2; -webkit-text-stroke:3px #b8891a; text-shadow:0 0 10px #ffe9a0, 0 0 22px #9fd8ff; }
+html.skin .clc.lt3 .clc-rib{ background:linear-gradient(90deg, #fff1b0, #ffd0f0 30%, #c8ecff 60%, #fff1b0); color:#3a2600; text-shadow:0 1px 0 rgba(255,255,255,.7); border-color:#fff; }
+html.skin .clc.mini.lt3 .clc-in{ border-width:3px; }
+@media (prefers-reduced-motion: reduce){ html.skin .clc.lt3 .clc-in{ animation:none; } }
+/* 크게 보기·뽑기 장면의 같은 카드도 같은 구분 */
+html.skin .rv-card.lt3 .rv-rib{ background:linear-gradient(90deg, #fff1b0, #ffd0f0 30%, #c8ecff 60%, #fff1b0); color:#3a2600; text-shadow:none; }
+/* 가장 큰 글씨: 육성 위쪽 상태 줄(돈·인기·컨디션·피로)이 오른쪽에서 잘리지 않게 간격·아이콘·글자를 줄이고 피로 막대가 남은 너비를 씀 */
+html[data-fs="3"].skin .crres{ gap:3px; padding:4px 6px; overflow:hidden; }
+html[data-fs="3"].skin .crres .rs{ font-size:.66rem; gap:2px; padding:1px 6px 1px 2px; }
+html[data-fs="3"].skin .crres .lico{ width:1.15rem; height:1.15rem; }
+html[data-fs="3"].skin .crres .fat{ flex:1 1 2rem; min-width:2rem; max-width:5rem; }
+html[data-fs="3"].skin .crres .fat small{ font-size:.5rem; }
+/* 불멸 안쪽도 검정·은빛으로: 금색 판과 금색 빛줄기를 걷어 내 일반 S/SS 금색과 겹치지 않게 */
+html.skin .clc.lt3 .clc-plate{ background:radial-gradient(circle at 50% 45%, rgba(255,255,255,.10), rgba(0,0,0,.55) 75%); border:2px solid rgba(255,255,255,.75); box-shadow:0 0 12px rgba(180,220,255,.5), inset 0 0 14px rgba(255,255,255,.18); }
+html.skin .clc.lt3 .clc-plate::before{ background:linear-gradient(160deg, #ffffff, #cfe8ff 45%, #ffd7f2); opacity:.55; }
+html.skin .clc.lt3 .clc-plate::after{ display:none; }
+html.skin .clc.lt3 .clc-stage::before{ background:repeating-conic-gradient(from 0deg, rgba(255,255,255,.28) 0 5deg, transparent 5deg 15deg); }
+html.skin .clc.lt3 .clc-fig{ filter:drop-shadow(0 4px 6px rgba(0,0,0,.7)) drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px rgba(170,215,255,.9)); }
+html.skin .clc.lt3 .clc-id{ background:linear-gradient(90deg, #000, #1d1a24 70%, transparent); border-top:1px solid rgba(255,255,255,.6); }
+html.skin .clc.lt3 .clc-bars{ background:#0c0b10; border-color:rgba(255,255,255,.55); }
+html.skin .clc.lt3 .clc-ovr{ background:#000; border-color:#fff; }
+/* 연도 띠가 있는 카드(시즌·레전드): 작은 카드와 가장 큰 글씨에서는 이름 줄의 연도를 감춰 이름이 끝까지 보이게 (연도는 바로 위 띠에 있음, 소리 읽기는 단추 이름이 따로 읽음) */
+html.skin .clc-ny{ font-style:normal; }
+html.skin .clc.mini .clc-ny, html[data-fs="3"].skin .clc:not(.big) .clc-ny{ display:none; }
+/* 도감 카드 줄(가장 큰 글씨): 연도를 이름 위 작은 줄로 올리고 '보유·없음' 글자는 감춰(줄 색과 단추 이름으로 알 수 있음) 이름이 끝까지 보이게 */
+html.skin .dx-ny{ font-style:normal; }
+html[data-fs="3"].skin .dx-nm b{ display:grid; line-height:1.1; white-space:normal; }
+html[data-fs="3"].skin .dx-ny{ font-size:.56rem; font-weight:800; opacity:.75; }
+html[data-fs="3"].skin .dx-row .dx-st{ display:none; }
+html[data-fs="3"].skin .dx-row{ gap:5px; padding:4px 6px; }
+html[data-fs="3"].skin .dx-gr{ width:1.7rem; height:1.7rem; font-size:.66rem; }
+html[data-fs="3"].skin .dx-nm small{ font-size:.56rem; }
+/* 보통 글씨에서도 도감 줄은 연도를 이름 위 작은 줄로 (이름이 "1995 …"처럼 잘리지 않게) */
+html.skin .dx-nm b:has(.dx-ny){ display:grid; line-height:1.1; white-space:normal; }
+html.skin .dx-nm b .dx-ny{ font-size:.6rem; font-weight:800; opacity:.75; }
+/* 도전의 탑 30개 팀 그림 엠블럼 (사용자 그림, 6칸 × 5줄) */
+html.skin .emb.tw{ background-image:url(../img/tower-emb.webp), radial-gradient(circle at 50% 45%, #fff 0 52%, color-mix(in srgb, var(--tc) 35%, #fff) 53% 100%); background-size:600% 500%, 100% 100%; background-repeat:no-repeat; border:2px solid var(--tc); border-radius:50%; color:transparent; box-shadow:0 1px 0 rgba(0,0,0,.35); width:2rem; height:2rem; }
+html.skin .emb.tw.sm{ width:1.9rem; height:1.9rem; border-width:1.5px; }
+html.skin .emb.tw.big{ width:3.4rem; height:3.4rem; border-width:3px; }
+html[data-fs="3"].skin .emb.tw.sm{ width:1.7rem; height:1.7rem; }
+html.skin .tw-tm .emb.tw{ width:2.6rem; height:2.6rem; }
+html.skin .tw-ch .emb.tw{ width:4rem; height:4rem; }
+html[data-fs="3"].skin .tw-tm .emb.tw{ width:2.2rem; height:2.2rem; }
+html[data-fs="3"].skin .tw-ch .emb.tw{ width:3.2rem; height:3.2rem; }
+/* 시즌·연도·레전드 팩 새 그림: 칸 안에서 더 크게 */
+html.skin .cl-xpk img{ height:3.6rem; filter:drop-shadow(0 2px 2px rgba(0,0,0,.35)); }
+html[data-fs="3"].skin .cl-xpk img{ height:2.8rem; }
+/* 편성 야구장: 자리 카드 크기를 글씨 크기와 상관없이 야구장 너비에 맞춤 (큰 글씨에서 잘리거나 서로 가리지 않게) */
+html.skin .cl-field .cl-tok{ min-height:0; height:min(3.3rem, 15.5cqw); min-width:min(20cqw, 5.2rem); max-width:min(27cqw, 7rem); padding:3px 3px 3px; gap:1px; }
+html.skin .cl-field .cl-tok .lt-no{ width:min(1.05rem, 5.2cqw); height:min(1.05rem, 5.2cqw); left:-5px; top:-5px; font-size:min(.62rem, 3.2cqw); }
+html.skin .cl-field .cl-tok .lt-g{ width:min(1.2rem, 5.6cqw); height:min(1.2rem, 5.6cqw); right:-5px; top:-5px; }
+html.skin .cl-field .cl-tok .lt-g.lg{ right:-6px; top:-6px; }
+html.skin .cl-field .cl-tok .lt-g.lg .lt-l{ font-size:min(.58rem, 2.8cqw); }
+/* 도감 목록 줄: 칸을 꽉 채우고 간격을 고르게 */
+html.skin .dx-rows{ gap:8px; }
+html.skin .dx-rows .dx-row{ height:100%; max-height:5.6rem; gap:10px; padding:6px 10px; }
+html.skin .dx-rows .dx-gr{ width:2.5rem; height:2.5rem; font-size:.95rem; border-radius:12px; }
+html.skin .dx-rows .dx-nm{ gap:2px; }
+html.skin .dx-rows .dx-nm b{ font-size:1rem; }
+html[data-fs="3"].skin .dx-rows .dx-row{ gap:6px; padding:5px 7px; }
+html[data-fs="3"].skin .dx-rows .dx-gr{ width:2rem; height:2rem; font-size:.72rem; }
+html[data-fs="3"].skin .dx-rows .dx-nm b{ font-size:.86rem; }
+html.skin .dx-rows .dx-nm b, html.skin .dx-rows .dx-nm small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@media (max-width:360px){ html.skin .dx-rows .dx-row .dx-st{ display:none; } html.skin .dx-rows .dx-gr{ width:2.1rem; height:2.1rem; font-size:.8rem; } html.skin .dx-rows .dx-row{ gap:7px; padding:5px 8px; } }
+/* 도감 카드 목록: 카드 모음과 같은 카드 그림 (3칸 × 3줄, 칸 높이에 맞춰 카드 크기). 없는 카드는 흑백·흐리게, 보낸 카드는 반쯤 흐리게 */
+html.skin .dx-gal{ flex:1; min-height:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:repeat(3, minmax(0, 1fr)); gap:6px; }
+html.skin .dx-gal .dx-card{ container-type:size; min-height:0; display:flex; align-items:center; justify-content:center; }
+html.skin .dx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 2.3rem) / 1.08)); }
+html.skin .dx-card{ position:relative; }
+html.skin .dx-card.st-none .clc{ filter:grayscale(1) brightness(1.08) contrast(.8); opacity:.5; }
+html.skin .dx-card.st-past .clc{ filter:grayscale(.65); opacity:.75; }
+html.skin .dx-tag{ position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); padding:2px 9px; border-radius:999px; font-style:normal; font-weight:800; font-size:.78rem; white-space:nowrap; color:#fff; background:rgba(30,38,54,.82); box-shadow:0 2px 6px rgba(0,0,0,.25); pointer-events:none; }
+html.skin .dx-card.st-past .dx-tag{ background:#b7791f; }
+html[data-fs="3"].skin .dx-tag{ font-size:.7rem; padding:2px 7px; }
+/* 갖고 싶은 레전드 선수: 뽑기 화면 한 줄(3칸)과 고르는 화면 */
+html.skin .cl-want{ display:flex; align-items:center; gap:8px; width:100%; padding:6px 10px; border-radius:16px; border:2px solid #e0b84a; background:radial-gradient(120% 100% at 50% 0%, #3d2c08, #0e0a04 80%); color:#fff3c4; font:inherit; text-align:left; cursor:pointer; }
+html.skin .cl-wtx{ display:flex; flex-direction:column; min-width:0; flex:1; }
+html.skin .cl-wtx b{ font-size:.95rem; white-space:nowrap; } html.skin .cl-wtx small{ font-size:.68rem; opacity:.85; white-space:nowrap; } html.skin .cl-wtx em{ font-style:normal; font-weight:800; color:#ffd76a; font-size:.8rem; }
+html.skin .cl-wslots{ display:flex; gap:5px; flex:none; }
+html.skin .cl-wslot{ width:2.9rem; display:flex; align-items:center; justify-content:center; aspect-ratio:1 / 1.38; border-radius:9px; border:2px dashed rgba(255,215,106,.55); }
+html.skin .cl-wslot i{ font-style:normal; font-weight:800; font-size:1.3rem; color:rgba(255,215,106,.8); }
+html.skin .cl-wslot.on{ border:0; aspect-ratio:auto; } html.skin .cl-wslot .clc{ width:100%; } html.skin .cl-wslot .clc-id small, html.skin .cl-wslot .clc-team{ display:none; }
+html.skin .cl-wtop{ flex:none; display:flex; align-items:center; gap:8px; padding:8px 10px; }
+html.skin .cl-wtop .cl-wtx b{ color:inherit; } html.skin .cl-wtop .cl-wslot{ border-color:rgba(120,90,20,.45); } html.skin .cl-wtop .cl-wslot i{ color:#b7891f; }
+html.skin .wt-find{ flex:none; display:flex; gap:6px; }
+html.skin .wt-find input{ flex:1; min-width:0; padding:8px 12px; border-radius:999px; border:2px solid rgba(255,255,255,.7); font:inherit; font-size:.95rem; background:#fff; color:#13295a; }
+html.skin .wt-find button{ flex:none; padding:0 14px; border-radius:999px; border:0; background:#ffd76a; color:#3a2a05; font:inherit; font-weight:800; cursor:pointer; }
+html.skin .wt-chips{ overflow-x:auto; overflow-y:hidden; flex-wrap:nowrap; scrollbar-width:none; } html.skin .wt-chips::-webkit-scrollbar{ display:none; }
+html.skin .wt-chips .cl-chip{ flex:none; white-space:nowrap; }
+html.skin .wt-card .clc{ transition:filter .15s; }
+html.skin .wt-card.on .clc{ filter:drop-shadow(0 0 8px #ffd76a) drop-shadow(0 0 2px #fff); }
+html.skin .wt-tag{ position:absolute; left:50%; top:4%; transform:translateX(-50%); padding:2px 9px; border-radius:999px; font-style:normal; font-weight:800; font-size:.74rem; color:#3a2a05; background:#ffd76a; box-shadow:0 2px 6px rgba(0,0,0,.3); pointer-events:none; white-space:nowrap; }
+html.skin .wt-n{ position:absolute; right:4%; bottom:4%; padding:1px 6px; border-radius:999px; font-style:normal; font-weight:800; font-size:.62rem; color:#fff; background:rgba(20,26,40,.8); pointer-events:none; }
+html[data-fs="3"].skin .cl-wslot{ width:2.4rem; } html[data-fs="3"].skin .cl-wtx b{ font-size:.82rem; } html[data-fs="3"].skin .cl-wtx small{ font-size:.58rem; }
+html.skin.sk-menu[data-skind="cl-want"] body{ background:#0b1440 url(../img/bg-draw.webp) center top / cover no-repeat fixed; }
+html.skin .cl-want{ flex:none; padding:4px 10px; }
+html.skin .cl-want .cl-wslot{ width:2.3rem; }
+html.skin .cl-want .cl-wtx{ flex-direction:row; flex-wrap:wrap; align-items:baseline; column-gap:6px; }
+html.skin .cl-want .cl-wtx small{ order:3; width:100%; }
+html.skin .dx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.08)); }
+html[data-fs="3"].skin .cl-wtop{ padding:5px 8px; } html[data-fs="3"].skin .cl-wtop .cl-wtx small{ display:none; }
+html[data-fs="3"].skin .cl-wtop .cl-wslot{ width:2rem; } html[data-fs="3"].skin .cl-want .cl-wslot{ width:1.9rem; }
+html[data-fs="3"].skin .wt-find input{ padding:5px 10px; font-size:.8rem; } html[data-fs="3"].skin .wt-find button{ font-size:.8rem; padding:0 10px; }
+html[data-fs="3"].skin .cl-want .cl-wtx small{ display:none; }
+html.skin .cl-want .cl-wtx small{ display:none; }
+html.skin .cl-want .cl-wtx b::after{ content:' (두 배)'; font-weight:700; font-size:.72em; opacity:.8; }
+html.skin .cl-want .cl-wslot{ width:1.9rem; }
+html.skin .cl-want .cl-wslot:not(.on){ aspect-ratio:1 / 1.15; }
+html.skin .cl-want .cl-wslot .clc-nm{ font-size:.5rem; } html.skin .cl-want .cl-wslot .clc-ovr, html.skin .cl-want .cl-wslot .clc-tr, html.skin .cl-want .cl-wslot .clc-rib, html.skin .cl-want .cl-wslot .clc-legm{ display:none; }
+/* 뽑기 화면: 갖고 싶은 선수 줄이 들어갈 자리 (보통 글씨 360 폭에서 넘치지 않게) */
+html.skin .cl-packs{ gap:6px; } html.skin .cl-pack{ padding:6px 12px; } html.skin .cl-pack .cl-pk-img{ width:3rem; margin:-8px 0; }
+html.skin .cl-xpk img{ height:3.1rem; }
+/* 도감 첫 화면 (12-23): 묶음마다 구단(등급) 색 바탕에 대표 카드를 카드 뭉치 모양으로 */
+html.skin .dx-grid .dx-tile.dx-deck{ display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:4px 5px 5px; text-align:center; color:#fff; border:2px solid rgba(255,255,255,.55); border-radius:14px;
+  background:linear-gradient(165deg, color-mix(in srgb, var(--tc) 88%, #fff 12%), color-mix(in srgb, var(--tc) 62%, #000 38%)); box-shadow:0 3px 8px rgba(0,0,0,.3); overflow:hidden; }
+html.skin .dx-stack{ position:relative; flex:1 1 auto; min-height:0; container-type:size; }
+html.skin .dx-stack .bk{ position:absolute; left:50%; top:52%; height:80%; aspect-ratio:1 / 1.38; border-radius:6px; background:#1b2a55 url(../img/card-back.webp) center / cover no-repeat; box-shadow:0 2px 5px rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.5); }
+html.skin .dx-stack .b1{ transform:translate(-100%, -50%) rotate(-12deg); opacity:.9; }
+html.skin .dx-stack .b2{ transform:translate(0%, -50%) rotate(11deg); opacity:.9; }
+html.skin .dx-stack .b0{ transform:translate(-50%, -50%); filter:grayscale(.6) brightness(.85); }
+html.skin .dx-stack > .clc{ position:absolute; left:50%; top:50%; transform:translate(-50%, -50%); width:min(52cqw, calc(88cqh / 1.08)); filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+html.skin .dx-stack > .clc .clc-id, html.skin .dx-stack > .clc .clc-tr, html.skin .dx-stack > .clc .clc-rib, html.skin .dx-stack > .clc .clc-legm{ display:none; }
+html.skin .dx-stack > .clc .clc-in{ padding:3px; border-width:2px; }
+html.skin .dx-deck.empty .dx-stack .b1, html.skin .dx-deck.empty .dx-stack .b2{ opacity:.45; }
+html.skin .dx-lab{ flex:none; display:flex; flex-wrap:wrap; align-items:baseline; justify-content:center; column-gap:5px; row-gap:0; min-width:0; line-height:1.15; }
+html.skin .dx-grid .dx-deck .dx-lab b{ font-size:.82rem; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.6); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+html.skin .dx-grid .dx-deck .dx-n{ flex:none; font-size:.68rem; color:rgba(255,255,255,.85); } html.skin .dx-grid .dx-deck .dx-n em{ color:#fff; font-size:.8rem; }
+html.skin .dx-grid .dx-deck .dx-bar{ flex:none; height:5px; background:rgba(0,0,0,.35); }
+html.skin .dx-grid .dx-deck .dx-ok{ top:4px; right:4px; }
+html[data-fs="3"].skin .dx-grid .dx-deck .dx-lab{ gap:3px; } html[data-fs="3"].skin .dx-grid .dx-deck .dx-lab b{ font-size:.66rem; } html[data-fs="3"].skin .dx-grid .dx-deck .dx-n{ font-size:.56rem; } html[data-fs="3"].skin .dx-grid .dx-deck .dx-n em{ font-size:.64rem; }
+/* 없는 카드: 바탕은 불투명하게 두고 색만 빼서 어둡게, 이름은 또렷하게 */
+html.skin .dx-card.st-none .clc, html.skin .dx-card.st-past .clc{ opacity:1; filter:none; }
+html.skin .dx-card.st-none .clc-stage{ filter:grayscale(1) brightness(.62); }
+html.skin .dx-card.st-none .clc-in{ background:#3a3f4b; border-color:#7a808c; }
+html.skin .dx-card.st-none .clc-id{ filter:grayscale(1); }
+html.skin .dx-card.st-none .clc-nm, html.skin .dx-card.st-none .clc-tm{ color:#fff !important; opacity:1; }
+html.skin .dx-card.st-past .clc-stage{ filter:grayscale(.7) brightness(.85); }
+/* 도감 첫 화면은 한 쪽에 3×3, 묶음이 적어도 칸 크기는 같게 */
+html.skin .dx-grid.c3:has(.dx-deck){ flex:1; min-height:0; grid-template-rows:repeat(3, minmax(0, 1fr)); grid-auto-rows:minmax(0, 1fr); align-content:stretch; }
+html.skin .dx-grid .dx-deck .dx-lab b{ white-space:normal; overflow-wrap:anywhere; }
+html.skin .dx-grid.by-season .dx-deck .dx-lab{ flex-direction:column; align-items:center; flex-wrap:nowrap; }
+/* 안 쓰는 카드로 강화 · 카드 합성 (12-23) */
+html.skin.sk-menu[data-skind="cl-mat"] body{ background:#0b1440 url(../img/bg-draw.webp) center top / cover no-repeat fixed; }
+html.skin .mx-top{ flex:none; display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:16px; }
+html.skin .mx-top.up .mx-tc{ flex:none; width:3.6rem; } html.skin .mx-top .mx-tc .clc{ width:100%; }
+html.skin .mx-sum{ flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+html.skin .mx-sum b{ font-size:.92rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } html.skin .mx-sum b span{ font-size:.74rem; color:#b7791f; }
+html.skin .mx-sum p{ margin:0; font-size:.74rem; font-weight:800; color:#475569; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } html.skin .mx-sum p em{ font-style:normal; color:#0f766e; font-size:.86rem; }
+html.skin .mx-coin{ display:flex; align-items:center; gap:3px; } html.skin .mx-coin .gico{ width:18px; height:18px; }
+html.skin .mx-bar{ height:9px; border-radius:99px; background:#e2e8f0; overflow:hidden; } html.skin .mx-bar i{ display:block; height:100%; border-radius:99px; background:linear-gradient(90deg, #22c55e, #84cc16); transition:width .25s; }
+html.skin .mx-bar.over i{ background:linear-gradient(90deg, #22c55e, #f59e0b); }
+html.skin .mx-top.syn{ flex-direction:column; align-items:stretch; gap:6px; }
+html.skin .mx-chips{ margin:0 auto; } html.skin .mx-chips .cl-chip{ min-width:3.2rem; }
+html.skin .mx-rate{ display:flex; align-items:center; justify-content:center; gap:8px; font-weight:900; }
+html.skin .mx-rate .mx-from{ font-size:.9rem; color:#334155; } html.skin .mx-rate i{ font-style:normal; font-size:1.2rem; color:#94a3b8; }
+html.skin .mx-rate .mx-to{ font-size:1.05rem; padding:2px 12px; border-radius:999px; color:#fff; background:linear-gradient(180deg, #f59e0b, #b45309); box-shadow:0 2px 6px rgba(0,0,0,.25); }
+html.skin .mx-rate .mx-to.leg{ background:linear-gradient(180deg, #7c3aed, #3b0764); }
+html.skin .mx-rate em{ font-style:normal; font-size:.86rem; color:#0f766e; }
+html.skin .mx-slots{ flex:none; display:flex; justify-content:center; align-items:center; gap:6px; min-height:4.4rem; padding:4px 0; }
+html.skin .mx-slot{ position:relative; width:3rem; aspect-ratio:1 / 1.38; display:flex; align-items:center; justify-content:center; border-radius:9px; border:2px dashed rgba(255,215,106,.7); background:rgba(10,16,40,.45); padding:0; }
+html.skin .mx-slot i{ font-style:normal; font-size:1.3rem; font-weight:900; color:#ffd76a; }
+html.skin .mx-slot.on{ border:0; background:none; aspect-ratio:auto; cursor:pointer; } html.skin .mx-slot .clc{ width:100%; }
+html.skin .mx-slot .clc-id small, html.skin .mx-slot .clc-team, html.skin .mx-slot .clc-rib, html.skin .mx-slot .clc-legm{ display:none; }
+html.skin .mx-k{ position:absolute; right:-4px; top:-4px; padding:0 5px; border-radius:99px; font-style:normal; font-size:.62rem; font-weight:900; color:#3a2a05; background:#ffd76a; }
+html.skin .mx-more{ font-weight:900; color:#ffd76a; font-size:.86rem; }
+html.skin .mx-hint{ font-size:.78rem; font-weight:800; color:#fff; text-shadow:0 1px 2px rgba(0,0,0,.7); }
+html.skin .mx-gal{ grid-template-columns:repeat(4, minmax(0, 1fr)); grid-template-rows:repeat(2, minmax(0, 1fr)); }
+html.skin .mx-card.on .clc{ filter:drop-shadow(0 0 8px #ffd76a) drop-shadow(0 0 2px #fff); }
+html.skin .mx-tools{ flex:none; gap:6px; } html.skin .mx-tools .cl-tb{ padding:5px 10px 5px 6px; }
+html.skin .mx-run{ background:linear-gradient(180deg, #ffd76a, #f59e0b); color:#3a2a05; } html.skin .mx-run.off{ opacity:.55; filter:grayscale(.6); }
+html[data-fs="3"].skin .mx-top.up .mx-tc{ width:3rem; } html[data-fs="3"].skin .mx-sum b{ font-size:.78rem; } html[data-fs="3"].skin .mx-sum p{ font-size:.62rem; }
+html[data-fs="3"].skin .mx-slot{ width:2.5rem; } html[data-fs="3"].skin .mx-slots{ min-height:3.7rem; }
+html[data-fs="3"].skin .mx-tools .cl-tb b{ font-size:.7rem; } html[data-fs="3"].skin .mx-tools .cl-tb small{ font-size:.54rem; } html[data-fs="3"].skin .mx-tools .cl-tb .gico{ width:24px; height:24px; }
+html.skin .mx-gal{ align-content:center; gap:6px 6px; }
+html.skin .mx-slots{ min-height:5rem; } html.skin .mx-slot{ width:3.5rem; }
+html[data-fs="3"].skin .mx-slots{ min-height:4.2rem; } html[data-fs="3"].skin .mx-slot{ width:2.9rem; }
+html.skin .mx-clr{ flex:none; display:flex; flex-direction:column; align-items:center; gap:1px; padding:3px 6px; border:0; border-radius:12px; background:rgba(10,16,40,.6); color:#fff; font:inherit; cursor:pointer; }
+html.skin .mx-clr .gico{ width:26px; height:26px; } html.skin .mx-clr small{ font-size:.58rem; font-weight:800; white-space:nowrap; }
+/* 카드 모음: 한 화면에 12장이 스크롤 없이 들어가게 (칸 높이에 맞춰 카드 크기) */
+html.skin[data-skind="cl-cards"] .cl-gal{ flex:1; min-height:0; grid-template-columns:repeat(3, minmax(0, 1fr)); grid-template-rows:repeat(3, minmax(0, 1fr)); align-content:stretch; }
+html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell{ container-type:size; min-height:0; display:flex; align-items:center; justify-content:center; }
+html.skin[data-skind="cl-cards"] .cl-gal .cl-gcell > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.08)); }
+html.skin .mx-slot .clc-nm{ font-size:.5rem; } html.skin .mx-slot .clc-tm{ display:none; }
+html.skin .mx-more{ white-space:nowrap; }
+/* 한 장 결과(레전드 팩·합성): 가장 큰 글씨에서도 스크롤 없이 */
+html[data-fs="3"].skin .cl-rev.one .clc.big{ width:min(240px, 62vw, 40vh); }
+html[data-fs="3"].skin .cl-rev.one{ padding:2px 0; }
+/* 12-23: 가장 큰 글씨 카드 모음은 3×2 (이름이 잘리지 않게) */
+html[data-fs="3"].skin[data-skind="cl-cards"] .cl-gal{ grid-template-rows:repeat(2,1fr); }
+/* 합성·재료 칸의 작은 카드 이름: 칸 너비에 맞는 글씨 */
+html.skin .mx-slot .clc.mini .clc-nm, html.skin .mx-slot .clc .clc-nm{ font-size:.6rem; text-overflow:clip; }
+html.skin .mx-slot .clc.mini .clc-id, html.skin .mx-slot .clc .clc-id{ padding:1px 2px; }
+html.skin .mx-more{ flex:none; white-space:nowrap; }
+html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.48rem; letter-spacing:-.02em; }
+html.skin .mx-slot .clc.mini .clc-nm, html.skin .mx-slot .clc .clc-nm{ font-size:.55rem; letter-spacing:-.03em; }
+html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.46rem; }
+/* 12-23: 카드 강화 화면, 휴대폰 폭에서는 카드 위·능력표 아래 (가장 큰 글씨에서 표가 밖으로 나가지 않게) */
+@media (max-width:520px){
+  html.skin .cl-upw{ grid-template-columns:1fr; gap:8px; justify-items:center; }
+  html.skin .cl-upc{ width:min(170px, 48vw, calc((100dvh - 440px) / 1.48)); }
+  html.skin .cl-upd{ width:100%; }
+  html.skin .cl-cmp{ grid-template-columns:1fr 1fr; column-gap:14px; }
+  html.skin .cl-cmp-r{ grid-template-columns:auto 1fr auto 1fr; column-gap:4px; }
+  html.skin .cl-cmp-r.hd{ grid-column:1 / -1; justify-self:center; min-width:60%; }
+}
+html.skin .cl-upc .clc.big .clc-nm{ font-size:1.1rem; }
+html[data-fs="3"].skin .cl-upc .clc.big .clc-nm{ font-size:.9rem; }
+/* 가장 큰 글씨 재료 칸: 종합 숫자는 빼고 이름만, 위 카드 이름도 맞춤 */
+html[data-fs="3"].skin .mx-slot .clc-ovr{ display:none; }
+html[data-fs="3"].skin .mx-slots{ gap:3px; } html[data-fs="3"].skin .mx-more{ font-size:.7rem; }
+html[data-fs="3"].skin .mx-slot .clc.mini .clc-nm, html[data-fs="3"].skin .mx-slot .clc .clc-nm{ font-size:.44rem; letter-spacing:-.04em; }
+html[data-fs="3"].skin .mx-top .clc.mini .clc-nm{ font-size:.55rem; }
+@media (max-width:520px){
+  html[data-fs="3"].skin .cl-upc{ width:min(150px, 44vw, calc((100dvh - 480px) / 1.48)); }
+  html[data-fs="3"].skin .cl-upw{ gap:5px; } html[data-fs="3"].skin .cl-upd{ gap:5px; }
+  html[data-fs="3"].skin .cl-lv i{ height:7px; }
+  html[data-fs="3"].skin .cl-cmp{ padding:6px 8px; }
+  html[data-fs="3"].skin .cl-cmp-r.hd{ grid-column:auto; justify-self:stretch; min-width:0; padding:0; margin:0; border-bottom:0; }
+  html[data-fs="3"].skin .cl-cmp-r.hd b, html[data-fs="3"].skin .cl-cmp-r.hd em{ font-size:.92rem; }
+}
+@media (max-width:520px){
+  html.skin .cl-upc .clc.leg .clc-rib span::before{ content:none; }
+  html.skin .cl-upc .clc-rib{ left:4%; right:4%; padding:2px 4px; }
+}
+html[data-fs="3"].skin .mx-top .clc-tr{ display:none; }
+/* 12-23 v227: 재료 강화 위 카드를 키우고 구단 표시를 빼 종합 숫자가 가려지지 않게 */
+html.skin .mx-top.up .mx-tc{ width:4.3rem; } html[data-fs="3"].skin .mx-top.up .mx-tc{ width:3.7rem; }
+html.skin .mx-top .clc-tr{ display:none; }
+html.skin .mx-top .clc-rib{ left:2%; right:2%; padding:1px 2px; gap:2px; } html.skin .mx-top .clc-rib b{ font-size:.56rem; } html.skin .mx-top .clc-rib span{ font-size:.46rem; }
+/* 고른 카드 '넣음' 표시는 카드 위 빈자리에 (카드는 칸 아래쪽에 붙여 종합 숫자를 덮지 않게) */
+html.skin .mx-gal .dx-card{ align-items:flex-end; padding-top:1.25rem; }
+html.skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 1.9rem) / 1.08)); }
+html.skin .mx-gal .dx-card .wt-tag{ top:0; padding:1px 8px; font-size:.66rem; }
+/* 카드 강화 화면: 선수 머리까지 보이게 */
+html.skin .cl-upc .clc-fig{ height:84%; }
+html.skin .mx-gal .dx-card{ flex-direction:column; justify-content:flex-end; align-items:center; gap:2px; padding-top:0; }
+html.skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 3.1rem) / 1.08)); }
+html.skin .mx-gal .dx-card .wt-tag{ position:static; transform:none; order:-1; flex:none; }
+/* v227: 재료 화면 아래 단추 한 줄, 좁은 화면(320)에서 카드 크게 */
+html.skin .mx-tools{ flex-wrap:nowrap; } html.skin .mx-tools .cl-tb{ flex:0 1 auto; min-width:0; } html.skin .mx-tools .cl-tb b, html.skin .mx-tools .cl-tb small{ white-space:nowrap; }
+@media (max-width:340px){
+  html.skin .mx-tools{ gap:4px; } html.skin .mx-tools .cl-tb{ padding:4px 7px 4px 4px; }
+  html.skin .mx-tools .cl-tb .gico{ width:22px; height:22px; }
+  html[data-fs="3"].skin .mx-tools .cl-tb b{ font-size:.62rem; } html[data-fs="3"].skin .mx-tools .cl-tb small{ font-size:.48rem; } html[data-fs="3"].skin .mx-tools .cl-tb .gico{ width:20px; height:20px; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-tm{ display:none; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-nm{ font-size:.58rem; letter-spacing:-.03em; text-overflow:clip; }
+  html[data-fs="3"].skin .mx-gal .dx-card > .clc{ width:min(100cqw, calc((100cqh - 2.2rem) / 1.08)); }
+  html[data-fs="3"].skin .mx-gal .dx-card .wt-tag{ font-size:.56rem; padding:0 6px; }
+}
+@media (max-width:340px){
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-ovr{ padding:0 3px; } html[data-fs="3"].skin .mx-gal .clc.mini .clc-ovr b{ font-size:.6rem; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-team{ padding:0 3px; font-size:.4rem; }
+  html[data-fs="3"].skin .mx-gal .clc.mini .clc-rib{ left:2%; right:2%; padding:0 2px; gap:2px; } html[data-fs="3"].skin .mx-gal .clc.mini .clc-rib b{ font-size:.46rem; } html[data-fs="3"].skin .mx-gal .clc.mini .clc-rib span{ font-size:.36rem; }
+}
+/* v227: 카드 강화 화면 좁은 폭: 카드 안 능력 막대는 아래 비교표와 같으므로 숨기고 카드 크게, 단추 한 줄 */
+@media (max-width:520px){
+  html.skin .cl-upc .clc-bars{ display:none; }
+  html.skin .cl-upc{ width:min(170px, 46vw, calc((100dvh - 430px) / 1.3)); }
+  html[data-fs="3"].skin .cl-upc{ width:min(160px, 46vw, calc((100dvh - 500px) / 1.35)); }
+  html.skin .cl-upw + .cl-tools{ flex-wrap:nowrap; gap:6px; }
+  html.skin .cl-upw + .cl-tools .cl-tb{ flex:1 1 0; min-width:0; justify-content:center; }
+  html.skin .cl-upw + .cl-tools .cl-tb b, html.skin .cl-upw + .cl-tools .cl-tb small{ white-space:nowrap; }
+  html.skin .cl-upw + .cl-tools .cl-tb[data-n="0"]{ display:none; }
+}
+@media (max-width:340px){ html[data-fs="3"].skin .cl-upw + .cl-tools .cl-tb .gico{ display:none; } html[data-fs="3"].skin .cl-upw + .cl-tools .cl-tb{ padding:5px 4px; } }
+/* v227: 뽑기 화면: 남는 세로 자리를 팩 칸이 나눠 채움 (칸은 글보다 작아지지 않음). 화면이 길면 그림과 글씨도 키움 */
+html.skin .sk-body.k-cl-draw .cl-packs{ flex:3 1 auto; grid-auto-rows:auto; align-content:stretch; }
+html.skin .sk-body.k-cl-draw .cl-xp{ flex:2 1 auto; align-content:stretch; }
+html.skin .sk-body.k-cl-draw .cl-xpk{ align-content:center; gap:2px; }
+html.skin .sk-body.k-cl-draw .cl-want{ flex:0 0 auto; }
+@media (min-height:800px){
+  html.skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(3rem, 7vh, 4.6rem); margin:-6px 0; }
+  html.skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(3.1rem, 9vh, 5.6rem); }
+  html[data-fs="1"].skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:1.15rem; } html[data-fs="1"].skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.8rem; } html[data-fs="1"].skin .sk-body.k-cl-draw .cl-pack strong{ font-size:1.25rem; }
+  html[data-fs="1"].skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.96rem; } html[data-fs="1"].skin .sk-body.k-cl-draw .cl-xpk small{ font-size:.7rem; } html[data-fs="1"].skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:1.05rem; }
+  html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(2.6rem, 6vh, 4rem); }
+  html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(2.8rem, 8vh, 4.8rem); }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(2.4rem, 5.5vh, 3.6rem); }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(2.8rem, 7vh, 4.4rem); }
+}
+html[data-fs="2"].skin .cl-packs{ gap:5px; } html[data-fs="2"].skin .cl-pack{ padding:5px 10px; gap:8px; }
+html[data-fs="2"].skin .cl-pack .cl-pk-img{ width:2.6rem; margin:-4px 0; }
+html[data-fs="2"].skin .cl-pack .tx b{ font-size:.9rem; } html[data-fs="2"].skin .cl-pack .tx small{ font-size:.6rem; line-height:1.2; } html[data-fs="2"].skin .cl-pack strong{ font-size:.95rem; }
+html[data-fs="2"].skin .cl-xp{ gap:5px; } html[data-fs="2"].skin .cl-xpk{ padding:4px 3px; } html[data-fs="2"].skin .cl-xpk img{ height:2.9rem; }
+html[data-fs="2"].skin .cl-xpk b{ font-size:.76rem; } html[data-fs="2"].skin .cl-xpk small{ font-size:.56rem; } html[data-fs="2"].skin .cl-xpk strong{ font-size:.8rem; }
+html[data-fs="2"].skin p.cl-xodds{ font-size:.58rem; line-height:1.3; padding:4px 8px; }
+@media (min-height:800px){ html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:clamp(2.6rem, 6vh, 4rem); } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk img{ height:clamp(2.9rem, 8vh, 4.8rem); } }
+@media (min-height:800px){
+  html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:1.02rem; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.7rem; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-pack strong{ font-size:1.08rem; }
+  html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.88rem; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk small{ font-size:.62rem; } html[data-fs="2"].skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:.92rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:.95rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.64rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack strong{ font-size:1rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.8rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk small{ font-size:.58rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:.84rem; }
+}
+@media (max-width:520px){
+  html.skin .cl-upc{ width:min(270px, 72vw, calc((100dvh - 380px) / 1.25)); }
+  html[data-fs="3"].skin .cl-upc{ width:min(250px, 72vw, calc((100dvh - 420px) / 1.3)); }
+  html.skin .sk-body.k-cl-up .cl-upw{ flex:1 1 auto; align-content:center; }
+}
+/* v227: 좁은 화면 재료 고르기 칸은 3×2 (한 쪽 6장)로 카드를 크게 */
+@media (max-width:520px){ html.skin .mx-gal{ grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+/* v228: 키가 작은 화면(높이 720px 이하)에서 뽑기 화면 칸이 겹치지 않게 줄이고, 카드 자세히 화면이 넘치지 않게 카드 크기를 높이에 맞춤 */
+html.skin .sk-body.k-cl-draw .cl-packs, html.skin .sk-body.k-cl-draw .cl-xp{ min-height:min-content; }
+@media (max-height:720px){
+  html.skin .sk-body.k-cl-draw .cl-packs, html.skin .sk-body.k-cl-draw .cl-xp{ gap:4px; }
+  html.skin .sk-body.k-cl-draw .cl-pack{ padding:3px 10px; gap:8px; }
+  html.skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:2.3rem; margin:-2px 0; }
+  html.skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:.9rem; } html.skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.6rem; line-height:1.15; }
+  html.skin .sk-body.k-cl-draw .cl-pack strong{ font-size:.92rem; }
+  html.skin .sk-body.k-cl-draw .cl-xpk{ padding:3px; gap:0; } html.skin .sk-body.k-cl-draw .cl-xpk img{ height:2.1rem; }
+  html.skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.74rem; } html.skin .sk-body.k-cl-draw .cl-xpk small{ font-size:.54rem; } html.skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:.76rem; }
+  html.skin .sk-body.k-cl-draw p.cl-xodds{ font-size:.54rem; padding:3px 8px; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:1.9rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx b{ font-size:.78rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack .tx small{ font-size:.52rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-pack strong{ font-size:.8rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk img{ height:1.7rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk b{ font-size:.64rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk small{ font-size:.48rem; } html[data-fs="3"].skin .sk-body.k-cl-draw .cl-xpk strong{ font-size:.66rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-draw p.cl-xodds{ font-size:.48rem; }
+}
+html.skin .cl-flipbox{ width:min(280px, 68vw, calc((100dvh - 270px) / 1.9)); }
+html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, calc((100dvh - 340px) / 1.95)); }
+html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, max(190px, calc((100dvh - 270px) / 1.9))); }
+@media (max-width:520px){
+  html.skin .sk-body.k-cl-card .cl-tools{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px; }
+  html.skin .sk-body.k-cl-card .cl-tools .cl-tb{ min-width:0; justify-content:center; }
+  html.skin .sk-body.k-cl-card .cl-tools .cl-tb b, html.skin .sk-body.k-cl-card .cl-tools .cl-tb small{ white-space:nowrap; }
+}
+@media (max-width:360px){ html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .gico{ display:none; } html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .cl-tb{ padding:5px 4px; } }
+html[data-fs="2"].skin .cl-flipbox{ width:min(280px, 68vw, max(190px, calc((100dvh - 290px) / 1.9))); }
+@media (max-height:700px){ html.skin .sk-body.k-cl-card .cl-hint{ display:none; } }
+@media (max-width:360px){
+  html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib{ left:5%; right:5%; padding:3px 8px; }
+  html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib b, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib b{ font-size:.8rem; }
+  html[data-fs="2"].skin .cl-flipbox .clc.big .clc-rib span, html[data-fs="3"].skin .cl-flipbox .clc.big .clc-rib span{ font-size:.58rem; }
+}
+@media (max-height:700px){
+  html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, max(182px, calc((100dvh - 290px) / 1.9))); }
+  html[data-fs="3"].skin .sk-body.k-cl-card .cl-tools .cl-tb{ padding-top:3px; padding-bottom:3px; min-height:0; }
+}
+@media (max-width:360px){
+  html[data-fs="2"].skin .cl-flipbox .clc.big .clc-nm{ font-size:1.12rem; }
+  html[data-fs="3"].skin .cl-flipbox .clc.big .clc-nm{ font-size:.98rem; }
+}
+@media (max-height:700px){ html[data-fs="3"].skin .cl-flipbox{ width:min(280px, 68vw, max(172px, calc((100dvh - 300px) / 1.9))); } }
+/* 자세히 보기 글이 숨어 있을 때도 화면을 늘려 스크롤이 생기던 것 막기 */
+html.skin .cl-flipbox:not(.on) .cl-ov{ display:none; }
+@media (max-width:360px){
+  html[data-fs="3"].skin .cl-ov{ gap:3px; padding:8px 8px; }
+  html[data-fs="3"].skin .cl-ov .cl-info div{ padding:1px 0; }
+  html[data-fs="3"].skin .cl-ov .cl-info dt, html[data-fs="3"].skin .cl-ov .cl-info dd{ font-size:.56rem; }
+  html[data-fs="3"].skin .cl-ov p{ font-size:.56rem; line-height:1.3; margin:0; }
+  html[data-fs="3"].skin .cl-ov h4{ font-size:.58rem; }
+  html[data-fs="3"].skin .cl-ov .cl-rec span{ padding:2px 1px; } html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.66rem; } html[data-fs="3"].skin .cl-ov .cl-rec small{ font-size:.48rem; }
+}
+/* 좁은 화면 큰 글씨: 카드 뒷면(자세히) 글이 카드 밖으로 넘치지 않게 두 칸으로 */
+@media (max-width:360px){
+  html[data-fs="2"].skin .cl-ov .cl-info, html[data-fs="3"].skin .cl-ov .cl-info{ grid-template-columns:repeat(2, minmax(0, 1fr)); column-gap:6px; }
+  html[data-fs="2"].skin .cl-ov .cl-info div, html[data-fs="3"].skin .cl-ov .cl-info div{ grid-template-columns:minmax(0, 1fr); gap:0; padding:1px 0; }
+  html[data-fs="2"].skin .cl-ov .cl-rec, html[data-fs="3"].skin .cl-ov .cl-rec{ grid-template-columns:repeat(4, minmax(0, 1fr)); gap:3px; }
+  html[data-fs="2"].skin .cl-ov, html[data-fs="3"].skin .cl-ov{ gap:3px; padding:8px; }
+  html[data-fs="2"].skin .cl-ov .cl-info dt, html[data-fs="2"].skin .cl-ov .cl-info dd, html[data-fs="2"].skin .cl-ov p{ font-size:.6rem; line-height:1.25; }
+  html[data-fs="3"].skin .cl-ov .cl-info dt, html[data-fs="3"].skin .cl-ov .cl-info dd, html[data-fs="3"].skin .cl-ov p{ font-size:.52rem; line-height:1.22; }
+  html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.6rem; } html[data-fs="3"].skin .cl-ov .cl-rec small, html[data-fs="3"].skin .cl-ov .cl-rec i{ font-size:.44rem; }
+}
+@media (max-width:360px){
+  html[data-fs="2"].skin .cl-ov .cl-rec b, html[data-fs="3"].skin .cl-ov .cl-rec b{ white-space:nowrap; letter-spacing:-.02em; }
+  html[data-fs="2"].skin .cl-ov .cl-rec b{ font-size:.66rem; } html[data-fs="3"].skin .cl-ov .cl-rec b{ font-size:.54rem; }
+  html[data-fs="2"].skin .cl-ov .cl-rec span{ padding:3px 1px; }
+}
+/* v230: 레전드 등급 와펜은 사용자가 만든 그림 한 장(img/leg-wappen.webp, 2칸 × 2줄: 불멸 전설 / 명예 영웅). 글자는 화면 읽기용으로만 두고 숨김 */
+html.skin .clc.leg .clc-ltr.lg{ display:inline-block; position:relative; z-index:2; font-size:1.75rem; width:4.2em; height:2.16em; padding:0; line-height:1;
+  color:transparent; -webkit-text-stroke:0; text-shadow:none; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none; border-radius:0; transform:none;
+  background:url(../img/leg-wappen.webp) no-repeat 0 0 / 200% 200%; filter:drop-shadow(0 .08em .1em rgba(0,0,0,.55)); overflow:hidden; }
+html.skin .clc.lt3 .clc-ltr.lg{ background-position:0 0; } html.skin .clc.lt2 .clc-ltr.lg{ background-position:100% 0; }
+html.skin .clc.lt1 .clc-ltr.lg{ background-position:0 100%; } html.skin .clc.lt0 .clc-ltr.lg{ background-position:100% 100%; }
+html.skin .clc.mini.leg .clc-ltr.lg{ font-size:.92rem; }
+html.skin .clc.big.leg .clc-ltr.lg{ font-size:2.7rem; }
+html.skin .clc.leg .clc-plate::before{ opacity:.35; }
+/* 카드의 타자·투수 글씨: 그림 위에서도 읽히게 작은 띠로 */
+html.skin .clc-plate small, html.skin .clc.yr:not(.leg) .clc-plate small{ z-index:3; left:5%; bottom:24%; padding:.12em .55em; border-radius:999px; color:#fff; background:rgba(12,18,36,.82); border:1px solid rgba(255,255,255,.55); text-shadow:none; letter-spacing:.02em; }
+html.skin .clc.big .clc-plate small{ font-size:.78rem; }
+/* 뽑기 화면 갖고 싶은 선수: 한 줄에 카드 3장, 남는 자리만큼 크게 */
+html.skin .sk-body.k-cl-draw .cl-want{ flex:4 1 auto; min-height:8.2rem; display:flex; flex-direction:column; align-items:stretch; gap:4px; padding:6px 10px 8px; }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wtx{ flex:none; flex-direction:row; align-items:baseline; justify-content:space-between; }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wslots{ flex:1 1 0; min-height:0; display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:10px; }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wslot, html[data-fs="3"].skin .sk-body.k-cl-draw .cl-want .cl-wslot{ width:auto; height:100%; min-height:0; aspect-ratio:auto; border:0; container-type:size; display:grid; place-items:center; }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wslot > .clc{ width:min(100cqw, calc(100cqh / 1.42)); }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wslot:not(.on) i{ width:min(100cqw, calc(100cqh / 1.42)); aspect-ratio:1 / 1.42; display:grid; place-content:center; justify-items:center; gap:2px; border:2px dashed rgba(255,215,106,.6); border-radius:10px; font-size:1.5rem; }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wslot:not(.on) i small{ font-size:.58rem; font-weight:800; color:rgba(255,231,160,.85); white-space:nowrap; }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wslot .clc-nm{ font-size:.72rem; } html.skin .sk-body.k-cl-draw .cl-want .cl-wslot .clc-ovr, html.skin .sk-body.k-cl-draw .cl-want .cl-wslot .clc-rib{ display:flex; }
+html.skin .sk-body.k-cl-draw .cl-want .cl-wslot .clc-tr{ display:block; } html.skin .sk-body.k-cl-draw .cl-want .cl-wslot .clc-id small{ display:block; font-size:.5rem; }
+html[data-fs="3"].skin .sk-body.k-cl-draw .cl-want .cl-wslot .clc-nm{ font-size:.62rem; }
+/* 갖고 싶은 선수 고르기 화면 위 3칸도 이름이 보이게 */
+html.skin .cl-wtop .cl-wslot{ width:3.4rem; } html[data-fs="3"].skin .cl-wtop .cl-wslot{ width:2.9rem; }
+html.skin .cl-wtop .cl-wslot .clc-nm{ font-size:.6rem; white-space:nowrap; overflow:visible; text-overflow:clip; }
+/* 키가 작은 화면: 팩 칸을 줄여 갖고 싶은 선수 카드 자리를 만듦 */
+@media (max-height:820px){
+  html.skin .sk-body.k-cl-draw .cl-head{ padding-top:4px; padding-bottom:4px; }
+  html.skin .sk-body.k-cl-draw .cl-pack{ padding:3px 10px; } html.skin .sk-body.k-cl-draw .cl-pack .cl-pk-img{ width:2.3rem; margin:-3px 0; }
+  html.skin .sk-body.k-cl-draw .cl-pack .tx small{ line-height:1.15; }
+  html.skin .sk-body.k-cl-draw .cl-xpk{ padding:3px; } html.skin .sk-body.k-cl-draw .cl-xpk img{ height:2rem; }
+  html.skin .sk-body.k-cl-draw .cl-packs, html.skin .sk-body.k-cl-draw .cl-xp{ gap:4px; }
+}
+html.skin .clc.leg .clc-ltr.lg{ white-space:nowrap; }
+html.skin .sk-body.k-cl-draw .cl-want{ min-height:118px; }
+html[data-fs="3"].skin .sk-body.k-cl-draw .cl-want{ min-height:104px; padding:4px 8px 6px; }
+
+/* v230: 뽑기 등장 장면의 레전드 등급도 같은 와펜 그림 */
+html.skin .rv-card.leg .rv-ltr{ display:inline-block; font-size:min(15vw, 4.6rem); width:4.2em; height:2.16em; padding:0; line-height:1; white-space:nowrap; overflow:hidden;
+  color:transparent; -webkit-text-stroke:0; text-shadow:none; border:0; outline:0; box-shadow:none; clip-path:none; border-image:none; border-radius:0; transform:none;
+  background:url(../img/leg-wappen.webp) no-repeat 0 0 / 200% 200%; filter:drop-shadow(0 .08em .2em rgba(0,0,0,.6)) drop-shadow(0 0 .3em var(--gc)); }
+html.skin .rv-card.leg.lt3 .rv-ltr{ background-position:0 0; } html.skin .rv-card.leg.lt2 .rv-ltr{ background-position:100% 0; }
+html.skin .rv-card.leg.lt1 .rv-ltr{ background-position:0 100%; } html.skin .rv-card.leg.lt0 .rv-ltr{ background-position:100% 100%; }
+
+/* v228: 기본·묶음·포지션 팩도 시즌·레전드 팩처럼 한 줄에 세 칸으로 (12-24: 갖고 싶은 선수 카드 3장이 크게 들어갈 자리를 만듦) */
+html.skin .cl-xpk.p-one, html.skin .cl-xpk.p-ten, html.skin .cl-xpk.p-pos{ background:linear-gradient(180deg, #f2f7ff, #d9e7ff); border:2px solid #2a62c9; color:#10254f; }
+html.skin .cl-xpk.p-ten{ background:linear-gradient(180deg, #f6f0ff, #e2d4ff); border-color:#6b3fd1; color:#2a1258; }
+html.skin .cl-xpk.p-pos{ background:linear-gradient(180deg, #fff4ea, #ffdcc0); border-color:#d0661c; color:#4a2008; }
+html.skin .cl-xpk.p-one small, html.skin .cl-xpk.p-ten small, html.skin .cl-xpk.p-pos small{ color:inherit; opacity:.85; white-space:nowrap; }
+html.skin .cl-xpk.p-one strong, html.skin .cl-xpk.p-ten strong, html.skin .cl-xpk.p-pos strong{ color:#b54a00; }
+html.skin .sk-body.k-cl-draw .cl-xpm{ flex:1.6 1 auto; }
+html.skin .sk-body.k-cl-draw .cl-want{ flex:5 1 auto; }
+html.skin .sk-body.k-cl-draw .cl-xp, html.skin .sk-body.k-cl-draw .cl-xpm{ flex:0 0 auto; }
+html.skin .sk-body.k-cl-draw .cl-want{ flex:1 1 auto; }
+
+/* v228: 뽑기·합성 결과가 2~6장이면 화면을 채우게 크게 (12-24: 자리 남는데 작게 넣지 말 것) */
+html.skin .cl-rev.few{ grid-template-columns:repeat(2, minmax(0, 1fr)) !important; gap:10px; justify-items:center; align-content:start; }
+html.skin .cl-rev.few.n5, html.skin .cl-rev.few.n6{ grid-template-columns:repeat(3, minmax(0, 1fr)) !important; }
+html.skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 250px) / 2 / 1.42)); }
+html[data-fs="3"].skin .cl-rev.few .clc{ width:min(100%, calc((100dvh - 290px) / 2 / 1.5)); }
+html.skin .cl-rev.few .clc-bars{ display:none; }   /* 능력치 막대는 카드 자세히 보기에서 */
+html.skin .cl-rev.few .clc-nm{ font-size:1rem; } html.skin .cl-rev.few .clc-tm{ font-size:.72rem; }
+
+/* v228: 갖고 싶은 선수 고르기 화면, 낮은 화면은 한 쪽에 3×2로 카드를 크게 */
+html.skin .dx-gal.g6{ grid-template-rows:repeat(2, minmax(0, 1fr)); }
+html.skin .dx-gal.g6 .clc-nm{ font-size:.82rem; } html.skin .dx-gal.g6 .clc-tm{ font-size:.62rem; }
+/* v228: 레전드 카드 수(2장 등)가 팀 이름 위에 겹치지 않게 그림 오른쪽으로, 위쪽 고른 선수 칸은 종합 숫자를 빼서 와펜이 보이게 */
+html.skin .k-cl-want .dx-gal .wt-n{ bottom:auto; top:36%; right:6%; }
+html.skin .cl-wtop .cl-wslot .clc-ovr{ display:none; }
+
+/* v228: 카드 폭에 맞춰 와펜·연도 띠 글자를 줄임 (큰 글씨·좁은 화면에서 잘리지 않게) */
+html.skin .clc-stage{ container-type:inline-size; }
+html.skin .clc.leg .clc-ltr.lg{ font-size:min(1.75rem, 22cqi); }
+html.skin .clc.mini.leg .clc-ltr.lg{ font-size:min(.92rem, 22cqi); }
+html.skin .clc.big.leg .clc-ltr.lg{ font-size:min(2.7rem, 22cqi); }
+html.skin .clc-rib b{ font-size:min(.78rem, 10cqi); } html.skin .clc-rib span{ font-size:min(.62rem, 8cqi); }
+html.skin .clc.mini .clc-rib b{ font-size:min(.6rem, 10cqi); } html.skin .clc.mini .clc-rib span{ font-size:min(.5rem, 8cqi); }
+html.skin .clc.big .clc-rib b{ font-size:min(1.05rem, 10cqi); } html.skin .clc.big .clc-rib span{ font-size:min(.8rem, 8cqi); }
+html.skin .clc-rib{ white-space:nowrap; }
+/* 아주 낮은 화면의 고르기 화면: 한 줄에 3명 */
+html.skin .dx-gal.g3{ grid-template-rows:minmax(0, 1fr); }
+/* 좁은 화면에서 긴 제목이 두 줄로 꺾이지 않게 */
+@media (max-width:360px){ html.skin .bar .ttl.vlong{ font-size:.8rem !important; letter-spacing:-.04em; white-space:nowrap; } html[data-fs="3"].skin .bar .ttl.vlong{ font-size:.72rem !important; } }
+/* 낮은 화면의 뽑기 화면: 팩 그림을 줄여 갖고 싶은 선수 카드 자리를 늘림 */
+@media (max-height:700px){ html.skin .sk-body.k-cl-draw .cl-xpk img{ height:1.7rem !important; } html.skin .sk-body.k-cl-draw .cl-xpk{ padding:2px 3px; gap:0; } }
+/* v228: 작은 카드에서 종합 숫자 상자·팀 띠·타자 띠도 카드 폭에 맞춰 줄여 와펜과 겹치지 않게 */
+html.skin .clc-ovr b{ font-size:min(1.05rem, 13cqi); } html.skin .clc-ovr i{ font-size:min(.5rem, 6cqi); }
+html.skin .clc.big .clc-ovr b{ font-size:min(1.5rem, 13cqi); }
+html.skin .clc-plate small, html.skin .clc.yr:not(.leg) .clc-plate small{ font-size:min(.6rem, 9cqi); }
+html.skin .clc.big .clc-plate small{ font-size:min(.78rem, 9cqi); }
+html.skin .clc-team{ font-size:min(.66rem, 8cqi); } html.skin .clc.mini .clc-team{ font-size:min(.5rem, 8cqi); } html.skin .clc.big .clc-team{ font-size:min(.85rem, 8cqi); }
+/* v229: 갖고 싶은 선수 고르기 화면 위 칸: 글이 카드에 가리지 않게 글을 두 줄까지 접고 고른 카드 칸을 조금 줄임 */
+html.skin .cl-wtop .cl-wtx{ flex:1 1 auto; min-width:0; }
+html.skin .cl-wtop .cl-wtx b, html.skin .cl-wtop .cl-wtx small{ white-space:normal; word-break:keep-all; overflow-wrap:anywhere; line-height:1.2; }
+html.skin .cl-wtop .cl-wslots{ flex:none; }
+@media (max-width:380px){ html.skin .cl-wtop .cl-wslot{ width:3rem; } html[data-fs="3"].skin .cl-wtop .cl-wslot{ width:2.5rem; } html.skin .cl-wtop{ gap:6px; } }
+/* v229: 낮거나 좁은 화면의 편성: 경기장과 아래 카드 줄을 화면 높이에 맞춰 줄여 아래 카드가 잘리지 않게 */
+html.skin .cl-tray .cl-tcard{ width:min(max(76px, 4.6rem), 14dvh); }
+@media (max-height:760px){
+  html.skin .cl-field{ min-height:140px; }
+  html.skin .cl-srow .cl-tok{ min-height:2.9rem; }
+  html.skin .cl-lw{ gap:4px; }
+  html.skin .cl-tray{ padding:2px 2px 4px; }
+}
+/* v229: 좁은 화면에서 제목이 두 줄로 꺾이지 않게 화면 폭에 맞춰 줄임 */
+@media (max-width:360px){ html.skin .bar .ttl:not(.long){ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:min(1.08rem, 5.2vw); } }
+/* v229: 낮은 화면(휴대폰 640~720)의 큰 글씨: 내 구단 첫 화면이 넘쳐 아래 단추가 잘리지 않게 줄임 */
+@media (max-height:740px){
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-note p, html[data-fs="2"].skin .sk-body.k-cl-home .cl-note p{ font-size:.62rem; line-height:1.25; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-tile, html[data-fs="2"].skin .sk-body.k-cl-home .cl-tile{ min-height:0; padding:4px 6px; gap:5px; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-tile .gico, html[data-fs="2"].skin .sk-body.k-cl-home .cl-tile .gico{ width:28px; height:28px; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-tile small{ -webkit-line-clamp:1; font-size:.5rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-add{ margin:4px 0; gap:5px; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-star{ max-width:5.2rem; }
+  html[data-fs="3"].skin .sk-body.k-cl-home .cl-act .hb{ min-height:0; padding-top:4px; padding-bottom:4px; }
+}
+/* 좁은 화면 큰 글씨의 탭(도감 등): 글자가 칸 밖으로 잘리지 않게 */
+@media (max-width:360px){ html[data-fs="3"].skin .ld-tabs button{ font-size:.66rem !important; padding-left:2px; padding-right:2px; white-space:nowrap; letter-spacing:-.03em; } }
+
+/* v231: 레전드 카드는 와펜이 넓어 '타자·투수' 띠가 와펜에 겹침 → 아래 연도 띠 안으로 옮김 (작은 카드는 전처럼 안 보임) */
+html.skin .clc.leg .clc-plate small{ display:none; }
+html.skin .clc-rr{ display:none; }
+html.skin .clc.leg:not(.mini) .clc-rr{ display:inline-block; font-style:normal; font-weight:900; font-size:.62rem; line-height:1.25; padding:0 .45em; border-radius:999px; color:#fff; background:rgba(12,18,36,.82); border:1px solid rgba(255,255,255,.6); text-shadow:none; letter-spacing:.02em; }
+html.skin .clc.big.leg .clc-rr{ font-size:.8rem; }
+/* v231: 갖고 싶은 선수 고르기: '고름'은 카드 위 테두리에, 'N장'은 카드 아래 오른쪽 모서리에 걸쳐 두어 와펜과 종합 숫자를 가리지 않게 */
+html.skin .k-cl-want .dx-gal .wt-card{ position:relative; overflow:visible; }
+html.skin .k-cl-want .dx-gal .wt-tag{ top:0; transform:translate(-50%, -55%); z-index:5; padding:0 8px; font-size:.66rem; line-height:1.35; border:1.5px solid #fff; }
+html.skin .k-cl-want .dx-gal .wt-n{ top:auto; bottom:0; right:0; transform:translateY(45%); z-index:5; padding:0 6px; font-size:.62rem; line-height:1.35; border:1.5px solid rgba(255,255,255,.8); background:#1b2540; }
+html[data-fs="3"].skin .k-cl-want .dx-gal .wt-tag{ font-size:.56rem; padding:0 6px; } html[data-fs="3"].skin .k-cl-want .dx-gal .wt-n{ font-size:.54rem; padding:0 5px; }
+/* v231: 도감 '레전드별' 묶음 칸의 작은 카드는 종합 숫자가 가운데 와펜을 덮음 → 레전드 카드는 숫자를 숨기고 와펜이 보이게 */
+html.skin .dx-stack > .clc.leg .clc-ovr{ display:none; }
+/* v231: 도감 카드의 '없음·보냄' 표시가 가운데 등급 글자와 와펜을 덮음 → 카드 위 테두리에 걸쳐 둠 (갖고 싶은 선수의 '고름'과 같은 자리) */
+html.skin .dx-gal .dx-card{ position:relative; overflow:visible; }
+html.skin .dx-gal .dx-card .dx-tag{ top:0; transform:translate(-50%, -55%); z-index:5; padding:0 8px; font-size:.66rem; line-height:1.35; border:1.5px solid rgba(255,255,255,.85); }
+html[data-fs="3"].skin .dx-gal .dx-card .dx-tag{ font-size:.56rem; padding:0 6px; }
+/* v232 (12-24 사용자: "와펜을 중앙 위쪽에 올려. 지금 너무 다 가리잖아. 소속팀이랑 비슷한 크기면 되겠다"):
+   레전드 카드의 와펜을 카드 위쪽 가운데(종합 숫자와 소속팀 사이)에 소속팀 표시만 한 크기로. 크기는 카드 폭(cqi)에 맞춰 모든 카드 크기에 같은 비율 */
+html.skin .clc.leg .clc-ltr.lg, html.skin .clc.mini.leg .clc-ltr.lg, html.skin .clc.big.leg .clc-ltr.lg{ position:absolute; left:50%; top:1.2cqi; transform:translateX(-50%); width:27cqi; height:14cqi; font-size:10cqi; z-index:3; }
+html.skin.gl-img .clc.leg .clc-ltr.lg{ display:block !important; }
+/* 작은 카드: 종합 숫자와 소속팀 사이에 들어가게 조금 더 작게 */
+html.skin .clc.mini.leg .clc-ltr.lg{ width:27cqi; height:14cqi; }
+/* 와펜이 선수 머리를 가리지 않게: 와펜은 카드 맨 위에 붙이고, 레전드 카드의 선수 그림은 조금 낮게 */
+html.skin .clc.leg .clc-ltr.lg, html.skin .clc.mini.leg .clc-ltr.lg, html.skin .clc.big.leg .clc-ltr.lg{ top:-2.6cqi; }
+html.skin .clc.leg .clc-fig{ height:86%; }
+html.skin .cl-upc .clc.leg .clc-fig{ height:80%; }
+/* 아주 작은 레전드 카드(도감 목록, 큰 글씨): 종합 숫자와 소속팀 표시도 카드 폭에 맞춰 줄여 와펜과 겹치지 않게 */
+html.skin .clc.mini.leg .clc-ovr b{ font-size:min(.75rem, 11cqi); } html.skin .clc.mini.leg .clc-ovr{ padding:0 min(4px, 3cqi); }
+html.skin .clc.mini.leg .clc-team{ font-size:min(.5rem, 6.5cqi); padding:0 min(4px, 2.5cqi); }
+/* 도감 카드 목록: 카드를 칸 위쪽에 붙여 '없음·보냄' 표시가 그 카드 위에 바로 붙게 */
+html.skin .dx-gal .dx-card{ align-items:flex-start; padding-top:9px; }
+html.skin .dx-gal .dx-card .dx-tag{ top:9px; transform:translate(-50%, -40%); }
+/* 편성 화면 레전드 등급: 글자 칸 대신 사용자가 만든 와펜 그림(한 줄로 꺾이지 않게) */
+html.skin .cl-tok .lt-g.lg, html.skin .cl-field .cl-tok .lt-g.lg{ width:2.5rem; height:1.3rem; padding:0; border:0; border-radius:0; box-shadow:none; right:-12px; top:-9px;
+  background:url(../img/leg-wappen.webp) no-repeat 0 0 / 200% 200%; filter:drop-shadow(0 1px 1px rgba(0,0,0,.6)); }
+html.skin .cl-field .cl-tok .lt-g.lg{ width:min(2.5rem, 11.5cqw); height:min(1.3rem, 6cqw); }
+html.skin .cl-tok .lt-g.lg .lt-l, html.skin .cl-field .cl-tok .lt-g.lg .lt-l{ display:block !important; position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+html.skin .cl-tok .lt-g.lg.lt3{ background-position:0 0; } html.skin .cl-tok .lt-g.lg.lt2{ background-position:100% 0; }
+html.skin .cl-tok .lt-g.lg.lt1{ background-position:0 100%; } html.skin .cl-tok .lt-g.lg.lt0{ background-position:100% 100%; }
+/* 편성 경기장 칸: 레전드 와펜이 자리 이름을 가리지 않게. 자리 이름을 왼쪽(타순 번호 옆)으로 붙이고 와펜은 오른쪽 위 모서리에 */
+html.skin .cl-field .cl-tok.lgt .lt-top{ text-align:left; padding:0 0 0 min(.75rem, 3.6cqw); }
+html.skin .cl-field .cl-tok .lt-g.lg{ right:-10px; top:-11px; width:min(2.3rem, 10.5cqw); height:min(1.2rem, 5.5cqw); }
+/* 후보·불펜 칸: 자리 이름 오른쪽 한 줄에 들어가는 크기 */
+html.skin .cl-srow .cl-tok .lt-g.lg{ position:static; flex:none; width:1.9rem; height:1rem; }
+/* v240: 레전드 카드 위쪽 줄 와펜 왼쪽에 두 자리 연도(94’), 화면 읽기는 카드 이름표의 네 자리 연도 그대로 */
+html.skin .clc.leg .clc-yrm, html.skin .clc.big.leg .clc-yrm{ display:block; left:auto; bottom:auto; right:calc(50% + 11.6cqi); top:3.4cqi; z-index:3; font-size:6cqi; line-height:1.15; padding:.2cqi .8cqi; border-radius:1.6cqi; border-width:1px; background:rgba(8,12,24,.8); letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
+html.skin .clc.mini.leg .clc-yrm{ font-size:6.6cqi; right:calc(50% + 12.6cqi); top:5.4cqi; padding:0 .5cqi; border-radius:1.6cqi; letter-spacing:-.04em; }
+/* v240: 카드 그림 폭이 80px보다 좁은 아주 작은 카드(편성 아래 줄, 고른 선수 칸 등)는 두 자리 연도도 5px 아래로 작아져 빼 둠 */
+@container (max-width: 80px){ html.skin .clc.mini.leg .clc-yrm{ display:none; } }
+/* v241: 이름 위 띠 연도 두 자리(94’) — 따옴표는 숫자에 붙게 */
+/* v241: 레전드 카드 종합 숫자를 등급 색으로 (위쪽 흰 연도와 한눈에 구별, 어두운 종합 칸 위 명암 대비 7:1 넘게) */
+html.skin .clc.lt3 .clc-ovr b{ color:#ffe27a; } html.skin .clc.lt2 .clc-ovr b{ color:#d9c2ff; }
+html.skin .clc.lt1 .clc-ovr b{ color:#8fe8c6; } html.skin .clc.lt0 .clc-ovr b{ color:#9cc8ff; }

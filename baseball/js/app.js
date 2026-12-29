@@ -5,19 +5,25 @@
 function homeScreen(){
   NEW.quick = false;
   const sv = loadSaved();
+  // 화면 보며 하기: 저장된 경기가 없어도 하던 육성·리그가 있으면 바로 이어 하기 (화면낭독기 방식은 그대로)
+  const cont = (() => { if(sv || !VIEW.gfx) return null; const c = peekL('career'), l = peekL('league');
+    if(c && c.career && !c.career.retired) return { fn:() => { LSRC = 'career'; return careerHome(); }, s:`선수 육성, ${(c.career.p || findPlayer(c, c.career.id)?.p || {}).name || ''} ${c.season}시즌` };
+    if(l) return { fn:() => { LSRC = 'league'; return leagueHome(); }, s:`리그, ${teamInfo(l.my).name} ${l.season}시즌` }; return null; })();
   return { top: installBanner(), hero:true, q:'무엇을 할까요?',
     note:['공 하나하나를 고르며 진행하는 확률 야구입니다.', '번호 키, 화면 단추, 명령 칸 가운데 편한 방법으로 고릅니다.', '0은 지금 상황, 점(.)은 뒤로, 곱하기(*)는 키 안내입니다. 게임 방법은 8번 설정에 있습니다.'],
     opts:[
       { n:1, t:'혼자 하기', s:'컴퓨터 팀과 대결합니다.', act: v => { NEW.kind = '1p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
       { n:2, t:'둘이 하기', s:'한 기기를 번갈아 쓰며 대결합니다.', act: v => { NEW.kind = '2p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
-      { n:3, t:'온라인 대전', s:'각자 휴대폰으로 만나 대결하고, 채팅과 음성 대화를 합니다.', act: v => go(onlineHome, v) },
+      { n:3, t:'온라인 대전', s:'각자 휴대폰으로 만나 대결합니다. 채팅, 음성 대화, 순위표가 있습니다.', act: v => go(onlineHome, v) },
       { n:4, t:'리그', s: peekL('league') ? `${teamInfo(peekL('league').my).name}, ${peekL('league').season}시즌` : '10개 팀 정규 시즌과 포스트시즌, 기록과 시상식', act: v => go(leagueHome, v) },
       { n:5, t:'선수 육성', s: (() => { const L = peekL('career'); return L && L.career && !L.career.retired ? `${(L.career.p || findPlayer(L, L.career.id)?.p || {}).name}, ${L.season}시즌` : '내 선수 한 명을 키워 명예의 전당까지'; })(), act: v => go(careerHome, v) },
       { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
-      { n:7, t:'이어하기', hide: !sv, s: sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : '', act: v => resumeGame(v) },
+      { n:7, t:'이어하기', hide: !sv && !cont, s: sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : cont ? cont.s : '', act: v => sv ? resumeGame(v) : go(cont.fn, v) },
       { n:8, t:'설정과 게임 방법', s:'화면 방식, 글자 크기, 화면 색, 읽어 주기, 효과음, 관중 소리, 게임 방법과 키 안내', act: v => go(() => settingsScreen(() => go(homeScreen, 'click')), v) },
       { n:9, t:'홈 화면에 설치하기', hide: !canInstall(), s:'아이콘으로 바로 열고 화면을 넓게 씁니다.', act: () => doInstall() },
       { n:10, t:'미니게임', s:'타격 연습장, 번트 챌린지, 도루 챌린지', act: v => mgOpen('home', v) },
+      { n:11, t:'내 구단', s: typeof CLUB !== 'undefined' && CLUB ? `${CLUB.name}, 코인 ${coins()}개. 선수 뽑기와 이적시장` : '2026 KBO 선수 카드를 뽑아 내 구단을 꾸립니다.', act: v => clubOpen(v) },
+      { n:12, t:'상황 도전', hide: typeof scnHomeScreen !== 'function', s: typeof sceneSub === 'function' ? sceneSub() : '', act: v => go(scnHomeScreen, v) },
     ] };
 }
 
@@ -25,12 +31,19 @@ function homeScreen(){
 const MODE_NAME = { simple:'간단 모드', detail:'정밀 모드', manager:'감독 모드' };
 const NEW = { kind:'1p', mode:'simple', unit:'pitch', a:null, b:null, first:1, innings:3, diff:1 };
 const teamLabel = k => { const t = teamInfo(k); return `${t.name} (${STYLES[t.style].name})`; };
+// 지난번 설정으로 바로 시작: 혼자·둘이 하기·관전마다 마지막으로 시작한 경기 설정을 기기에 저장 (차례로 묻는 화면을 건너뜀)
+const LAST_KEYS = ['mode', 'unit', 'a', 'b', 'first', 'innings', 'diff'];
+function saveLastNew(){ if(!['1p', '2p', 'watch'].includes(NEW.kind)) return; const all = ls.get('bb_lastnew', {}); all[NEW.kind] = Object.fromEntries(LAST_KEYS.map(k => [k, NEW[k]])); ls.set('bb_lastnew', all); }
+function lastNew(){ const x = (ls.get('bb_lastnew', {}) || {})[NEW.kind]; if(!x || !MODE_NAME[x.mode]) return null; if([x.a, x.b].some(k => !k || (k === 'center' && typeof CENTER !== 'undefined' && !CENTER) || (k === 'club' && (typeof CLUB === 'undefined' || !CLUB)))) return null; return x; }   // 지운 우리 센터 팀이면 쓰지 않음
+function lastNewText(x){ return `${MODE_NAME[x.mode]}${x.mode === 'simple' ? (x.unit === 'pa' ? ' 타석 한 번에' : ' 공 하나씩') : ''}, ${x.innings}이닝, ${teamInfo(x.a).name} 대 ${teamInfo(x.b).name}`; }
 function modeScreen(){
+  const last = NEW.kind === 'league' || NEW.kind === 'online' ? null : lastNew();
   return { q: NEW.kind === 'league' ? '내 팀 경기를 어떤 방식으로 할까요? 나중에 리그 설정에서 바꿀 수 있습니다.' : '어떤 방식으로 할까요?', back: v => go(NEW.kind === 'online' ? onlineHome : NEW.kind === 'league' ? leagueHome : homeScreen, v), opts:[
     { n:1, t:'간단 모드', s:'주사위로 결과를 정하는 쉬운 야구입니다. 처음 해 보는 분께 알맞습니다.', act: v => { NEW.mode = 'simple'; go(unitScreen, v); } },
     { n:2, t:'정밀 모드 (직접 고르기)', s:`공 하나마다 무엇을 직접 고를지 정합니다 (지금: ${pickName()}). 선수 능력치, 컨디션, 바람, 수비 위치가 결과를 바꿉니다.`,
       act: v => { NEW.mode = 'detail'; if(NEW.kind === 'watch') go(() => teamScreen(0), v); else go(() => picksScreen(w => go(() => teamScreen(0), w), v2 => go(modeScreen, v2)), v); } },
     { n:3, t:'감독 모드', s:'선수들이 알아서 던지고 치고, 감독은 타순, 선발 투수, 작전, 대타, 투수 교체만 지시합니다. 중요한 순간에만 묻습니다.', act: v => { NEW.mode = 'manager'; go(() => teamScreen(0), v); } },
+    { n:4, t:'지난번 설정으로 바로 시작', hide: !last, s: last ? lastNewText(last) : '', act: v => { Object.assign(NEW, last); startGame(newOpts(), v); } },
   ] };
 }
 function unitScreen(){
@@ -46,14 +59,15 @@ function teamScreen(which, page = 0){
           : (which ? '홈 팀을 고르세요.' : '원정 팀을 고르세요.');
   const taken = which ? NEW.a : null;
   // 우리 센터 팀(만들었으면)은 맨 앞에. 온라인 대전은 상대 기기에 팀 자료가 없어서 빼고, 리그·육성에서는 손잡다 핸즈 자리에 들어감
-  const list = [...(CENTER && NEW.kind !== 'online' ? [centerInfo()] : []), ...TEAMS].filter(t => t.key !== taken);
+  const clubOk = NEW.kind === 'league' && !which && typeof CLUB !== 'undefined' && CLUB && typeof clubReady === 'function' && clubReady();   // 리그: 내 구단(KBO 선수 카드)으로도 뜀
+  const list = [...(clubOk ? [clubInfo()] : []), ...(CENTER && NEW.kind !== 'online' ? [centerInfo()] : []), ...TEAMS].filter(t => t.key !== taken);
   let set = (k, v) => {
     if(NEW.quick){ if(which) NEW.b = k; else { NEW.a = k; if(NEW.b === k) NEW.b = null; } go(matchSetupScreen, v); return; }   // 한 화면 경기 설정에서 팀만 바꿈
     if(which){ NEW.b = k; go(NEW.kind === 'watch' ? inningsScreen : sideScreen, v); }
     else { NEW.a = k; go(NEW.kind === 'league' ? leagueLenScreen : NEW.kind === 'career' ? careerLenScreen : () => teamScreen(1), v); }
   };
   // 10팀이라 한 쪽에 8팀씩: 9번은 다음 쪽 / 앞 쪽
-  const desc = t => `${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}: ${parkInfo(t.key).desc}`;
+  const desc = t => t.key === 'club' ? '내 구단 (KBO 선수 카드). 리그를 만들 때의 편성으로 시즌을 치릅니다.' : `${STYLES[t.style].name}. 홈구장 ${parkInfo(t.key).name}: ${parkInfo(t.key).desc}`;
   // 화면 보며 하기: 한 화면에 모든 팀 (번호 키는 1~9, 그 뒤는 눌러서)
   if(VIEW.gfx){
     // 화면 보며 하기: 팀을 눌러 고른 뒤(TSEL) 아래의 "이 팀으로"를 눌러야 정해짐. 번호 키는 바로 정함
@@ -118,7 +132,7 @@ function readyScreen(){
   if(NEW.kind === '1p') say.push(`컴퓨터 수준: ${['쉬움', '보통', '어려움'][NEW.diff]}.`);
   if(NEW.kind === '2p') say.push('수비하는 사람이 먼저 공을 고르고, 기기를 넘겨 공격하는 사람이 고릅니다.');
   return { q:'이대로 시작할까요?', say, back: v => go(NEW.kind === '1p' ? diffScreen : inningsScreen, v), opts:[
-    { n:1, t:'경기 시작', act: v => startGame(newOpts(), v) },
+    { n:1, t:'경기 시작', act: v => { saveLastNew(); startGame(newOpts(), v); } },
     { n:2, t:'처음부터 다시 고르기', act: v => go(modeScreen, v) },
   ] };
 }
@@ -148,14 +162,14 @@ function matchSetupScreen(){
     { n:5, key:'inn', t:`이닝: ${NEW.innings}이닝`, act: () => { const L = [1, 3, 5, 7, 9]; NEW.innings = L[(L.indexOf(NEW.innings) + 1) % L.length]; stay(`${NEW.innings}이닝`); } },
     { n:6, key:'diff', hide: k !== '1p', t:`컴퓨터 수준: ${['쉬움', '보통', '어려움'][NEW.diff]}`, act: () => { NEW.diff = (NEW.diff + 1) % 3; stay(`컴퓨터 수준 ${['쉬움', '보통', '어려움'][NEW.diff]}`); } },
     { n:7, key:'picks', hide: NEW.mode !== 'detail' || k === 'watch', t:`직접 고를 것: ${pickName()}`, act: v => go(() => picksScreen(w => go(matchSetupScreen, w), w => go(matchSetupScreen, w)), v) },
-    { n:9, key:'start', t: k === 'online' ? '방 만들기' : '경기 시작', act: v => { NEW.quick = false; if(k === 'watch') NEW.first = 1; if(k === 'online') createRoomFlow(v); else startGame(newOpts(), v); } },
+    { n:9, key:'start', t: k === 'online' ? '방 만들기' : '경기 시작', act: v => { NEW.quick = false; if(k === 'watch') NEW.first = 1; if(k === 'online') createRoomFlow(v); else { saveLastNew(); startGame(newOpts(), v); } } },
   ] };
 }
 
 /* ---------- 설정 ---------- */
 const FS_NAMES = ['보통', '크게', '아주 크게', '가장 크게'];
 const THEMES = { dark:'어두운 화면 (고대비)', light:'밝은 화면', yellow:'노랑 바탕에 검정 글씨' };
-const VOICES = { sr:'화면 낭독기 (보이스오버·톡백·점자)', tts:'기기 음성으로 읽기', off:'읽지 않기' };
+const VOICES = { sr:'화면 낭독기 (보이스오버·톡백·점자)', tts:'기기 음성으로 읽기', rec:'녹음한 안내 목소리로 읽기', off:'읽지 않기' };
 const onOff = b => b ? '켬' : '끔';
 const sndName = () => !SET.snd ? '끔' : SET.sndKind === 'synth' ? '간단한 소리' : '야구장 소리';
 function cycle(list, cur){ const i = list.indexOf(cur); return list[(i + 1) % list.length]; }
@@ -175,84 +189,80 @@ function viewScreen(after){
     { n:2, t: VIEWS.a11y, s:'보이스오버·톡백, 점자 단말기, 숫자판 키보드로 합니다. 모든 상황을 말과 글로 알려 줍니다.', act: v => { setView('a11y'); after(v); } },
   ] };
 }
-/* 설정: 탭 여섯 개를 한 화면 틀로. 번호 1~8은 그 탭의 항목, 9번은 다음 탭. 좌우 화살표·탭 단추로도 탭을 옮김.
-   탭: 게임 · 규칙 · 조작·접근성 · 화면 · 소리 · 저장. 설정 값 이름(SET.*)은 그대로 */
-const SET_TABS = ['게임', '규칙', '조작·접근성', '화면', '소리', '저장'];
+/* 설정: 탭마다 번호 1~8은 그 탭의 항목, 9번은 다음 탭. 좌우 화살표·탭 단추로도 탭을 옮김.
+   탭: 경기(내가 고르는 방법) · 규칙(경기 규칙) · 소리 · 화면 · 접근성(소리와 글로 하기만) · 기타(팀·온라인·저장·도움말)
+   화면 보며 하기에서는 낭독기·키보드용 항목(접근성 탭)을 보이지 않음. 한 탭에 보이는 항목은 8개까지. 설정 값 이름(SET.*)은 그대로 */
+const setTabs = () => VIEW.gfx ? ['경기', '규칙', '소리', '화면', '기타'] : ['경기', '규칙', '소리', '화면', '접근성', '기타'];
 const DELIVER = { both:'소리와 글', sound:'소리만', text:'글만' };
 let SET_TAB = 0;
 function settingsScreen(backTo, tab){
+  const TABS = setTabs(), n = TABS.length;
   if(tab != null) SET_TAB = tab;
-  const T = SET_TAB, n = SET_TABS.length;
+  if(SET_TAB >= n) SET_TAB = 0;
+  const T = SET_TAB;
   const ch = (fn, label) => () => { fn(); saveSet(); stay(label()); };
   const here = () => go(() => settingsScreen(backTo), 'click');
   const goTab = (idx, v) => go(() => settingsScreen(backTo, idx), v);
-  const tabs = [
-    // 게임
-    [
-      { t:`화면 방식: ${VIEWS[SET.view] || VIEWS.a11y}`, s:'고르면 화면 방식 고르기로 갑니다. 읽어 주기와 관중 소리도 그 방식에 맞게 바뀝니다.', act: v => go(() => viewScreen(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`타격 난이도: ${EASY_NAME[SET.easy ?? 1]}`, s:'쉬움일수록 잘 맞히고 안타·볼넷·진루가 많아집니다. 다음 경기부터 적용합니다. (리그의 다른 팀 경기는 늘 현실)', act: ch(() => { SET.easy = cycle([1, 2, 0], SET.easy ?? 1); }, () => `타격 난이도 ${EASY_NAME[SET.easy]}`) },
-      { t:`정밀 모드에서 직접 고를 것: ${pickName()}`, s:'구종만 · 구종과 코스 · 전부 · 내 맘대로', act: v => go(() => picksScreen(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`세밀하게 고르기: 구속 ${onOff(picks().pow9)} · 스윙 ${onOff(picks().swing9)} · 노려 치기 ${onOff(picks().aim)}`, s:'구속 9단계, 스윙 세기 9단계, 노려 치기를 켜고 끕니다.', act: v => go(() => picksFine(w => go(() => settingsScreen(backTo), w), null, true), v) },
-      { t:`타이밍 맞춰 치기: ${onOff(!!SET.timing)}`, hide: !VIEW.gfx, s:'정밀 모드에서 치기를 고르면 공이 들어오는 순간에 맞춰 한 번 더 누릅니다. 타이밍이 좋으면 잘 맞고, 빠르거나 늦으면 빗맞습니다. 끝까지 누르지 않으면 지켜봅니다. 온라인 대전에서는 쓰지 않습니다.', act: ch(() => { SET.timing = !SET.timing; }, () => `타이밍 맞춰 치기 ${onOff(!!SET.timing)}`) },
-      { t:`송구 고르기: ${SET.pickThrow === false ? '끔' : '켬'}`, s:'정밀 모드에서 내가 수비할 때, 땅볼을 잡은 뒤 던질 베이스를 직접 고릅니다. 끄면 컴퓨터가 정합니다.', act: ch(() => { SET.pickThrow = SET.pickThrow === false; }, () => `송구 고르기 ${SET.pickThrow === false ? '끔' : '켬'}`) },
-      { t: CENTER ? `우리 센터 팀 고치기 (${CENTER.name})` : '우리 센터 팀 만들기', s:'이용자 이름과 별명으로 팀과 선수를 만들고 능력치를 정합니다. 혼자·둘이 하기, 관전, 리그, 선수 육성에서 고를 수 있습니다.', act: v => go(() => centerEdit(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`관전 자동 재생 간격: ${SET.watch}초`, act: ch(() => { SET.watch = cycle([2, 4, 6, 8, 12], SET.watch); }, () => `자동 재생 ${SET.watch}초`) },
-    ],
-    // 규칙
-    [
-      { t:`판정 과정 보기: ${onOff(SET.dice)}`, s:'주사위와 확률을 기록에 함께 보여 줍니다. 테이블 게임처럼 판정을 확인할 수 있습니다.', act: ch(() => { SET.dice = !SET.dice; }, () => `판정 과정 보기 ${onOff(SET.dice)}`) },
-      { t:`송구 선택 시간: ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`, hide: SET.pickThrow === false, s:'시간 안에 고르지 않으면 컴퓨터가 정합니다. 6초, 10초, 제한 없음 순서로 바뀝니다.', act: ch(() => { SET.throwSec = SET.throwSec === 6 ? 10 : SET.throwSec === 10 ? 0 : 6; }, () => `송구 선택 시간 ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`) },
-      { t:`비디오 판독 기회: 팀마다 ${SET.rev ?? 2}번`, s:'새로 시작하는 경기부터 적용합니다. 0번이면 판독이 없습니다. (리그와 육성은 늘 2번)', act: ch(() => { SET.rev = ((SET.rev ?? 2) + 1) % 4; }, () => `비디오 판독 기회 ${SET.rev}번`) },
-      { t:`콜드게임: ${onOff(!!SET.mercy)}`, s:'켜면 9이닝 경기에서 7회가 끝난 뒤 10점 이상 차이가 나면 그대로 경기를 끝냅니다. 내가 하는 경기에만 적용하고, 리그의 다른 팀 경기는 끝까지 합니다. 새로 시작하는 경기부터 적용합니다.', act: ch(() => { SET.mercy = !SET.mercy; }, () => `콜드게임 ${onOff(!!SET.mercy)}`) },
-      { t:`날씨와 비: ${onOff(SET.weather !== false)}`, s:'켜면 리그와 선수 육성에서 가끔 비 때문에 경기가 취소(시즌 끝에 다시 함)되거나, 경기 중에 잠시 멈춥니다. 5회를 마친 뒤에 비가 그치지 않으면 강우 콜드게임으로 끝납니다. 돔구장은 비가 오지 않습니다.', act: ch(() => { SET.weather = SET.weather === false; }, () => `날씨와 비 ${onOff(SET.weather !== false)}`) },
-      { t:`온라인에서 상대가 없을 때: ${SET.awaySec === 0 ? '기다리기만' : (SET.awaySec ?? 60) + '초 뒤 컴퓨터가 대신 고르기'}`, s:'방장일 때, 상대 기기의 연결이 끊긴 채 이 시간이 지나면 컴퓨터가 상대 차례를 대신 고릅니다. 상대가 돌아오면 바로 다시 상대가 고릅니다.', act: ch(() => { SET.awaySec = cycle([60, 120, 30, 0], SET.awaySec ?? 60); }, () => `상대가 없을 때 ${SET.awaySec === 0 ? '기다리기만' : SET.awaySec + '초 뒤 대신 고르기'}`) },
-    ],
-    // 조작·접근성
-    [
-      { t:`읽어 주기: ${VOICES[SET.voice]}`, s:'화면 낭독기를 쓰지 않는다면 기기 음성으로 바꾸세요. 화면 낭독기와 기기 음성을 함께 켜면 두 번 읽습니다.', act: ch(() => { SET.voice = cycle(Object.keys(VOICES), SET.voice); }, () => `읽어 주기 ${VOICES[SET.voice]}`) },
-      { t:`경기 결과 전달: ${DELIVER[SET.deliver || 'both']}`, s:'소리와 글: 중계 음성으로 듣고, 결과 글도 화면과 점자 단말기에 남깁니다(낭독기는 중계와 겹치지 않게 질문부터 읽습니다). 소리만: 결과 글을 숨깁니다. 글만: 중계 음성으로 결과를 말하지 않고 낭독기가 글을 읽습니다.',
+  const I = {
+    view: { t:`화면 방식: ${VIEWS[SET.view] || VIEWS.a11y}`, s:'고르면 화면 방식 고르기로 갑니다. 읽어 주기와 관중 소리도 그 방식에 맞게 바뀝니다.', act: v => go(() => viewScreen(w => go(() => settingsScreen(backTo), w)), v) },
+    easy: { t:`타격 난이도: ${EASY_NAME[SET.easy ?? 1]}`, s:'쉬움일수록 잘 맞히고 안타·볼넷·진루가 많아집니다. 다음 경기부터 적용합니다. (리그의 다른 팀 경기는 늘 현실)', act: ch(() => { SET.easy = cycle([1, 2, 0], SET.easy ?? 1); }, () => `타격 난이도 ${EASY_NAME[SET.easy]}`) },
+    picks: { t:`정밀 모드에서 직접 고를 것: ${pickName()}`, s:'구종만 · 구종과 코스 · 전부 · 내 맘대로', act: v => go(() => picksScreen(w => go(() => settingsScreen(backTo), w)), v) },
+    fine: { t:`세밀하게 고르기: 구속 ${onOff(picks().pow9)} · 스윙 ${onOff(picks().swing9)} · 노려 치기 ${onOff(picks().aim)}`, s:'구속 9단계, 스윙 세기 9단계, 노려 치기를 켜고 끕니다.', act: v => go(() => picksFine(w => go(() => settingsScreen(backTo), w), null, true), v) },
+    timing: { t:`타이밍 맞춰 치기: ${onOff(!!SET.timing)}`, hide: !VIEW.gfx, s:'정밀 모드에서 치기를 고르면 공이 들어오는 순간에 맞춰 한 번 더 누릅니다. 타이밍이 좋으면 잘 맞고, 빠르거나 늦으면 빗맞습니다. 끝까지 누르지 않으면 지켜봅니다. 온라인 대전에서는 쓰지 않습니다.', act: ch(() => { SET.timing = !SET.timing; }, () => `타이밍 맞춰 치기 ${onOff(!!SET.timing)}`) },
+    pickThrow: { t:`송구 고르기: ${SET.pickThrow === false ? '끔' : '켬'}`, s:'정밀 모드에서 내가 수비할 때, 땅볼을 잡은 뒤 던질 베이스를 직접 고릅니다. 끄면 컴퓨터가 정합니다.', act: ch(() => { SET.pickThrow = SET.pickThrow === false; }, () => `송구 고르기 ${SET.pickThrow === false ? '끔' : '켬'}`) },
+    center: { t: CENTER ? `우리 센터 팀 고치기 (${CENTER.name})` : '우리 센터 팀 만들기', s:'이용자 이름과 별명으로 팀과 선수를 만들고 능력치를 정합니다. 혼자·둘이 하기, 관전, 리그, 선수 육성에서 고를 수 있습니다.', act: v => go(() => centerEdit(w => go(() => settingsScreen(backTo), w)), v) },
+    watch: { t:`관전 자동 재생 간격: ${SET.watch}초`, act: ch(() => { SET.watch = cycle([2, 4, 6, 8, 12], SET.watch); }, () => `자동 재생 ${SET.watch}초`) },
+    dice: { t:`판정 과정 보기: ${onOff(SET.dice)}`, s:'주사위와 확률을 기록에 함께 보여 줍니다. 테이블 게임처럼 판정을 확인할 수 있습니다.', act: ch(() => { SET.dice = !SET.dice; }, () => `판정 과정 보기 ${onOff(SET.dice)}`) },
+    throwSec: { t:`송구 선택 시간: ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`, hide: SET.pickThrow === false, s:'시간을 정하면 그 안에 고르지 않을 때 컴퓨터가 정합니다. 제한 없음(기본), 6초, 10초 순서로 바뀝니다.', act: ch(() => { SET.throwSec = SET.throwSec === 0 ? 6 : SET.throwSec === 6 ? 10 : 0; }, () => `송구 선택 시간 ${SET.throwSec ? SET.throwSec + '초' : '제한 없음'}`) },
+    rev: { t:`비디오 판독 기회: 팀마다 ${SET.rev ?? 2}번`, s:'새로 시작하는 경기부터 적용합니다. 0번이면 판독이 없습니다. (리그와 육성은 늘 2번)', act: ch(() => { SET.rev = ((SET.rev ?? 2) + 1) % 4; }, () => `비디오 판독 기회 ${SET.rev}번`) },
+    mercy: { t:`콜드게임: ${onOff(!!SET.mercy)}`, s:'켜면 9이닝 경기에서 7회가 끝난 뒤 10점 이상 차이가 나면 그대로 경기를 끝냅니다. 내가 하는 경기에만 적용하고, 리그의 다른 팀 경기는 끝까지 합니다. 새로 시작하는 경기부터 적용합니다.', act: ch(() => { SET.mercy = !SET.mercy; }, () => `콜드게임 ${onOff(!!SET.mercy)}`) },
+    weather: { t:`날씨와 비: ${onOff(SET.weather !== false)}`, s:'켜면 리그와 선수 육성에서 가끔 비 때문에 경기가 취소(시즌 끝에 다시 함)되거나, 경기 중에 잠시 멈춥니다. 5회를 마친 뒤에 비가 그치지 않으면 강우 콜드게임으로 끝납니다. 돔구장은 비가 오지 않습니다.', act: ch(() => { SET.weather = SET.weather === false; }, () => `날씨와 비 ${onOff(SET.weather !== false)}`) },
+    away: { t:`온라인에서 상대가 없을 때: ${SET.awaySec === 0 ? '기다리기만' : (SET.awaySec ?? 60) + '초 뒤 컴퓨터가 대신 고르기'}`, s:'방장일 때, 상대 기기의 연결이 끊긴 채 이 시간이 지나면 컴퓨터가 상대 차례를 대신 고릅니다. 상대가 돌아오면 바로 다시 상대가 고릅니다.', act: ch(() => { SET.awaySec = cycle([60, 120, 30, 0], SET.awaySec ?? 60); }, () => `상대가 없을 때 ${SET.awaySec === 0 ? '기다리기만' : SET.awaySec + '초 뒤 대신 고르기'}`) },
+    voice: { t:`읽어 주기: ${VOICES[SET.voice]}`, s:'화면 낭독기를 쓰지 않는다면 기기 음성으로 바꾸세요. 화면 낭독기와 기기 음성을 함께 켜면 두 번 읽습니다.', act: ch(() => { SET.voice = cycle(Object.keys(VOICES), SET.voice); }, () => `읽어 주기 ${VOICES[SET.voice]}`) },
+    optRead: { t:`선택지 읽기: ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`, hide: SET.voice !== 'rec', s:'녹음한 안내 목소리로 읽을 때, 공마다 같은 선택지를 다시 읽을지 정합니다. 바뀔 때만(기본)이면 질문만 읽고, 우물 정(#) 키로 선택지를 다시 듣습니다.', act: ch(() => { SET.optRead = SET.optRead === 'always' ? 'change' : 'always'; }, () => `선택지 읽기 ${SET.optRead === 'always' ? '매번' : '바뀔 때만'}`) },
+    deliver: { t:`경기 결과 전달: ${DELIVER[SET.deliver || 'both']}`, s:'소리와 글: 중계 음성으로 듣고, 결과 글도 화면과 점자 단말기에 남깁니다(낭독기는 중계와 겹치지 않게 질문부터 읽습니다). 소리만: 결과 글을 숨깁니다. 글만: 중계 음성으로 결과를 말하지 않고 낭독기가 글을 읽습니다.',
         act: ch(() => { SET.deliver = cycle(['both', 'sound', 'text'], SET.deliver || 'both'); }, () => `경기 결과 전달 ${DELIVER[SET.deliver]}`) },
-      { t:`코스 번호 배열: ${SET.pad === 'pc' ? '컴퓨터 숫자판식 (7 8 9가 위)' : '전화기식 (1 2 3이 위)'}`, s:'코스를 고를 때 숫자와 스트라이크 존 칸을 맞추는 방법입니다. 쓰는 키보드의 숫자 배열에 맞추세요.', act: ch(() => { SET.pad = SET.pad === 'pc' ? 'phone' : 'pc'; }, () => `코스 번호 ${SET.pad === 'pc' ? '7 8 9가 높은 공' : '1 2 3이 높은 공'}`) },
-      { t:`숫자판 방향 배치: ${onOff(!!SET.padDir)}`, hide: VIEW.gfx, s:'켜면 코스·높이·붙이기를 숫자판 방향대로 놓습니다. 왼손 타자는 좌우가 뒤집힙니다.', act: ch(() => { SET.padDir = !SET.padDir; }, () => `숫자판 방향 배치 ${onOff(!!SET.padDir)}`) },
-      { t:`명령 칸 숫자 바로 고르기: ${onOff(SET.quick)}`, s:'켜면 명령 칸에 숫자 하나만 적어도 바로 고릅니다. 끄면 입력 키를 눌러야 고릅니다. 선택지가 열 개를 넘는 화면에서는 두 자리를 연달아 누르세요.', act: ch(() => { SET.quick = !SET.quick; }, () => `숫자 바로 고르기 ${onOff(SET.quick)}`) },
-      { t:`진동: ${onOff(SET.vib)}`, s:'안드로이드 휴대폰에서 스트라이크, 볼, 안타, 홈런, 아웃, 득점 등을 진동 모양으로 알립니다.', act: ch(() => { SET.vib = !SET.vib; }, () => `진동 ${onOff(SET.vib)}`) },
-      { t:'진동 뜻 익히기', s:'진동 모양을 하나씩 느껴 보고 뜻을 듣습니다.', act: v => go(() => vibScreen(w => go(() => settingsScreen(backTo), w)), v) },
-      { t:`저시력 크게 보기: ${onOff(!!SET.lowvis)}`, hide: VIEW.gfx, s:'켜면 단추와 글자를 크게 보여 줍니다. 끄면 한 화면에 더 많이 보이게 작게 보여 줍니다.', act: ch(() => { SET.lowvis = !SET.lowvis; applySet(); }, () => `저시력 크게 보기 ${onOff(!!SET.lowvis)}`) },
-    ],
-    // 화면
-    [
-      { t:`글자 크기: ${FS_NAMES[SET.fs]}`, act: ch(() => { SET.fs = (SET.fs + 1) % FS_NAMES.length; }, () => `글자 크기 ${FS_NAMES[SET.fs]}`) },
-      { t:`야구장 시간: ${({ auto:'자동 (저녁 6시부터 밤)', day:'낮', night:'밤' })[SET.night || 'auto']}`, hide: !VIEW.gfx, s:'밤에는 조명탑이 켜진 밤 야구장 그림으로 경기합니다. 다음 경기부터 바뀝니다.', act: ch(() => { SET.night = cycle(['auto', 'day', 'night'], SET.night || 'auto'); }, () => `야구장 시간 ${({ auto:'자동', day:'낮', night:'밤' })[SET.night]}`) },
-      { t:`화면 색: ${THEMES[SET.theme]}`, hide: VIEW.gfx, act: ch(() => { SET.theme = cycle(Object.keys(THEMES), SET.theme); }, () => `화면 색 ${THEMES[SET.theme]}`) },
-      { t: FS.on() ? '전체화면 끄기' : '전체화면 켜기', hide: isStandalone(), s: FS.supported() ? '' : '이 기기에서는 홈 화면에 설치하면 넓게 쓸 수 있습니다.', act: () => FS.toggle() },
-      { t:`자동 전체화면: ${onOff(SET.autoFS)}`, hide: isStandalone(), s:'켜면 화면을 처음 누를 때 전체화면으로 바뀝니다.', act: ch(() => { SET.autoFS = !SET.autoFS; FS.userExit = false; }, () => `자동 전체화면 ${onOff(SET.autoFS)}`) },
-      { t:'홈 화면에 설치하기', hide: !canInstall(), act: () => doInstall() },
-    ],
-    // 소리
-    [
-      { t:`효과음: ${sndName()}`, s:'야구장 소리(피칭, 타격, 스트라이크, 안타, 홈런, 공수교대 등) · 간단한 소리 · 끄기 순서로 바뀝니다.', act: ch(() => { if(!SET.snd){ SET.snd = true; SET.sndKind = 'rec'; } else if(SET.sndKind !== 'synth') SET.sndKind = 'synth'; else SET.snd = false; crowdSync(); }, () => `효과음 ${sndName()}`) },
-      { t:`중계 음성: ${castName()}${SET.deliver === 'text' ? ' (결과 전달이 글만이라 쉬는 중)' : ''}`, s:'캐스터 목소리로 경기를 중계하고, 해설위원이 맞장구와 한마디를 합니다. 끔 → 캐스터만 → 해설 가끔 → 해설 자주 순서로 바뀝니다.',
+    pad: { t:`코스 번호 배열: ${SET.pad === 'pc' ? '컴퓨터 숫자판식 (7 8 9가 위)' : '전화기식 (1 2 3이 위)'}`, s:'코스를 고를 때 숫자와 스트라이크 존 칸을 맞추는 방법입니다. 쓰는 키보드의 숫자 배열에 맞추세요.', act: ch(() => { SET.pad = SET.pad === 'pc' ? 'phone' : 'pc'; }, () => `코스 번호 ${SET.pad === 'pc' ? '7 8 9가 높은 공' : '1 2 3이 높은 공'}`) },
+    padDir: { t:`숫자판 방향 배치: ${onOff(!!SET.padDir)}`, hide: VIEW.gfx, s:'켜면 코스·높이·붙이기를 숫자판 방향대로 놓습니다. 왼손 타자는 좌우가 뒤집힙니다.', act: ch(() => { SET.padDir = !SET.padDir; }, () => `숫자판 방향 배치 ${onOff(!!SET.padDir)}`) },
+    quick: { t:`명령 칸 숫자 바로 고르기: ${onOff(SET.quick)}`, s:'켜면 명령 칸에 숫자 하나만 적어도 바로 고릅니다. 끄면 입력 키를 눌러야 고릅니다. 선택지가 열 개를 넘는 화면에서는 두 자리를 연달아 누르세요.', act: ch(() => { SET.quick = !SET.quick; }, () => `숫자 바로 고르기 ${onOff(SET.quick)}`) },
+    vib: { t:`진동: ${onOff(SET.vib)}`, s:'안드로이드 휴대폰에서 스트라이크, 볼, 안타, 홈런, 아웃, 득점 등을 진동 모양으로 알립니다.', act: ch(() => { SET.vib = !SET.vib; }, () => `진동 ${onOff(SET.vib)}`) },
+    vibInfo: { t:'진동 뜻 익히기', s:'진동 모양을 하나씩 느껴 보고 뜻을 듣습니다.', act: v => go(() => vibScreen(w => go(() => settingsScreen(backTo), w)), v) },
+    lowvis: { t:`저시력 크게 보기: ${onOff(!!SET.lowvis)}`, hide: VIEW.gfx, s:'켜면 단추와 글자를 크게 보여 줍니다. 끄면 한 화면에 더 많이 보이게 작게 보여 줍니다.', act: ch(() => { SET.lowvis = !SET.lowvis; applySet(); }, () => `저시력 크게 보기 ${onOff(!!SET.lowvis)}`) },
+    fs: { t:`글자 크기: ${FS_NAMES[SET.fs]}`, act: ch(() => { SET.fs = (SET.fs + 1) % FS_NAMES.length; }, () => `글자 크기 ${FS_NAMES[SET.fs]}`) },
+    night: { t:`야구장 시간: ${({ auto:'자동 (저녁 6시부터 밤)', day:'낮', night:'밤' })[SET.night || 'auto']}`, hide: !VIEW.gfx, s:'밤에는 조명탑이 켜진 밤 야구장 그림으로 경기합니다. 다음 경기부터 바뀝니다.', act: ch(() => { SET.night = cycle(['auto', 'day', 'night'], SET.night || 'auto'); }, () => `야구장 시간 ${({ auto:'자동', day:'낮', night:'밤' })[SET.night]}`) },
+    theme: { t:`화면 색: ${THEMES[SET.theme]}`, hide: VIEW.gfx, act: ch(() => { SET.theme = cycle(Object.keys(THEMES), SET.theme); }, () => `화면 색 ${THEMES[SET.theme]}`) },
+    fsBtn: { t: FS.on() ? '전체화면 끄기' : '전체화면 켜기', hide: isStandalone(), s: FS.supported() ? '' : '이 기기에서는 홈 화면에 설치하면 넓게 쓸 수 있습니다.', act: () => FS.toggle() },
+    autoFS: { t:`자동 전체화면: ${onOff(SET.autoFS)}`, hide: isStandalone(), s:'켜면 화면을 처음 누를 때 전체화면으로 바뀝니다.', act: ch(() => { SET.autoFS = !SET.autoFS; FS.userExit = false; }, () => `자동 전체화면 ${onOff(SET.autoFS)}`) },
+    cine: { t:`큰 장면 영상: ${onOff(SET.cine !== false)}`, hide: !VIEW.gfx, s:'우승, 처음 1군 승격, 끝내기, 은퇴식 때 3초 영상을 보여 줍니다. 기기의 동작 줄이기가 켜져 있으면 멈춘 그림만 보여 줍니다.', act: ch(() => { SET.cine = SET.cine === false; }, () => `큰 장면 영상 ${onOff(SET.cine !== false)}`) },
+    install: { t:'홈 화면에 설치하기', hide: !canInstall(), act: () => doInstall() },
+    snd: { t:`효과음: ${sndName()}`, s:'야구장 소리(피칭, 타격, 스트라이크, 안타, 홈런, 공수교대 등) · 간단한 소리 · 끄기 순서로 바뀝니다.', act: ch(() => { if(!SET.snd){ SET.snd = true; SET.sndKind = 'rec'; } else if(SET.sndKind !== 'synth') SET.sndKind = 'synth'; else SET.snd = false; crowdSync(); }, () => `효과음 ${sndName()}`) },
+    cast: { t:`중계 음성: ${castName()}${SET.deliver === 'text' ? ' (결과 전달이 글만이라 쉬는 중)' : ''}`, s:'캐스터 목소리로 경기를 중계하고, 해설위원이 맞장구와 한마디를 합니다. 끔 → 캐스터만 → 해설 가끔 → 해설 자주 순서로 바뀝니다.',
         act: ch(() => { const k = ['off', 'c', 'some', 'often'], i = (k.indexOf(castKey()) + 1) % k.length; SET.cast = k[i] !== 'off'; SET.analyst = k[i] === 'c' ? 'off' : k[i] === 'off' ? (SET.analyst || 'some') : k[i]; if(SET.cast){ SET.snd = true; castSample(); } }, () => `중계 음성 ${castName()}`) },
-      { t:`해설 스타일: ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`, hide: !Object.keys((typeof CAST !== 'undefined' && CAST.styles) || {}).length, s:'녹음이 준비된 해설 스타일을 고릅니다. 스타일에 없는 말은 차분한 녹음으로 나옵니다.', act: ch(() => { SET.castStyle = SET.castStyle === 'hype' ? 'calm' : 'hype'; if(typeof castPreload === 'function') castPreload(); }, () => `해설 스타일 ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`) },
-      { t:`안내 때 중계 줄이기: ${onOff(SET.duck !== false)}`, hide: SET.voice === 'off', s:'질문과 선택지를 읽어 주는 동안 중계 음성을 작게 줄였다가, 읽기가 끝나면 부드럽게 되돌립니다.', act: ch(() => { SET.duck = SET.duck === false; }, () => `안내 때 중계 줄이기 ${onOff(SET.duck !== false)}`) },
-      { t:`중계 볼카운트: ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount || 'idle']}`, s:'중계 음성이 공마다 볼카운트를 말할지 정합니다. "오래 고를 때만"이면 고르는 데 6초 넘게 걸릴 때 한 번 말합니다.',
+    castStyle: { t:`해설 스타일: ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`, hide: !Object.keys((typeof CAST !== 'undefined' && CAST.styles) || {}).length, s:'녹음이 준비된 해설 스타일을 고릅니다. 스타일에 없는 말은 차분한 녹음으로 나옵니다.', act: ch(() => { SET.castStyle = SET.castStyle === 'hype' ? 'calm' : 'hype'; if(typeof castPreload === 'function') castPreload(); }, () => `해설 스타일 ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`) },
+    duck: { t:`안내 때 중계 줄이기: ${onOff(SET.duck !== false)}`, hide: VIEW.gfx || SET.voice === 'off' || SET.voice === 'rec', s:'질문과 선택지를 읽어 주는 동안 중계 음성을 작게 줄였다가, 읽기가 끝나면 부드럽게 되돌립니다.', act: ch(() => { SET.duck = SET.duck === false; }, () => `안내 때 중계 줄이기 ${onOff(SET.duck !== false)}`) },
+    castCount: { t:`중계 볼카운트: ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount || 'idle']}`, s:'중계 음성이 공마다 볼카운트를 말할지 정합니다. "오래 고를 때만"이면 고르는 데 6초 넘게 걸릴 때 한 번 말합니다.',
         act: ch(() => { SET.castCount = cycle(['idle', 'always', 'off'], SET.castCount || 'idle'); }, () => `중계 볼카운트 ${({ always:'매번', idle:'오래 고를 때만', off:'읽지 않음' })[SET.castCount]}`) },
-      { t:`관중 소리: ${onOff(SET.crowd)}`, s:'화면 보며 하기에서 경기 내내 야구장 관중 소리를 작게 깔아 줍니다. 효과음이 꺼져 있으면 나지 않습니다.', act: ch(() => { SET.crowd = !SET.crowd; crowdSync(); }, () => `관중 소리 ${onOff(SET.crowd)}`) },
-      { t:`기기 음성 빠르기: ${SET.rate}배`, s:'읽어 주기가 기기 음성일 때만 씁니다.', act: ch(() => { SET.rate = cycle([0.8, 1, 1.2, 1.5, 2], SET.rate); }, () => `음성 빠르기 ${SET.rate}배`) },
-      { t:'소리 시험', s:'읽어 주기, 효과음, 중계 음성, 진동을 시험합니다.', act: v => { playFx(['pitch', 'bat', 'hit']); if(castOn()) castSample(); speak('소리 시험입니다. 딱! 잘 맞은 타구, 안타!'); if(v === 'click' && SET.voice === 'sr') note(['소리 시험입니다. 딱! 잘 맞은 타구, 안타!'], v); } },
-    ],
-    // 저장
-    [
-      { t:'저장된 경기 지우기', hide: !loadSaved(), act: () => openDlg('저장된 경기 지우기', ['이어 하던 경기를 지울까요? 되돌릴 수 없습니다.'], [
+    crowd: { t:`관중 소리: ${onOff(SET.crowd)}`, hide: !VIEW.gfx, s:'화면 보며 하기에서 경기 내내 야구장 관중 소리를 작게 깔아 줍니다. 효과음이 꺼져 있으면 나지 않습니다.', act: ch(() => { SET.crowd = !SET.crowd; crowdSync(); }, () => `관중 소리 ${onOff(SET.crowd)}`) },
+    rate: { t:`기기 음성 빠르기: ${SET.rate}배`, hide: VIEW.gfx || (SET.voice !== 'tts' && SET.voice !== 'rec'), s:'읽어 주기가 기기 음성일 때만 씁니다.', act: ch(() => { SET.rate = cycle([0.8, 1, 1.2, 1.5, 2], SET.rate); }, () => `음성 빠르기 ${SET.rate}배`) },
+    test: { t:'소리 시험', s:'읽어 주기, 효과음, 중계 음성, 진동을 시험합니다.', act: v => { playFx(['pitch', 'bat', 'hit']); if(castOn()) castSample(); speak('소리 시험입니다. 딱! 잘 맞은 타구, 안타!'); if(v === 'click' && SET.voice === 'sr') note(['소리 시험입니다. 딱! 잘 맞은 타구, 안타!'], v); } },
+    del: { t:'저장된 경기 지우기', hide: !loadSaved(), act: () => openDlg('저장된 경기 지우기', ['이어 하던 경기를 지울까요? 되돌릴 수 없습니다.'], [
         { label:'지우기', act: () => { ls.del('bb_game'); stay('저장된 경기를 지웠습니다.'); } }, { label:'그만두기' }]) },
-      { t:`받은 채팅 읽어 주기: ${onOff(SET.chatRead)}`, s:'온라인 대전에서 상대가 보낸 채팅을 바로 읽어 줍니다. 채팅 목록은 늘 화면에 남습니다.', act: ch(() => { SET.chatRead = !SET.chatRead; }, () => `채팅 읽어 주기 ${onOff(SET.chatRead)}`) },
-      { t:'게임 방법과 키 안내', act: v => go(() => helpScreen(() => go(() => settingsScreen(backTo), 'click')), v) },
-    ],
-  ];
+    chat: { t:`받은 채팅 읽어 주기: ${onOff(SET.chatRead)}`, s:'온라인 대전에서 상대가 보낸 채팅을 바로 읽어 줍니다. 채팅 목록은 늘 화면에 남습니다.', act: ch(() => { SET.chatRead = !SET.chatRead; }, () => `채팅 읽어 주기 ${onOff(SET.chatRead)}`) },
+    help: { t: VIEW.gfx ? '게임 방법' : '게임 방법과 키 안내', act: v => go(() => helpScreen(() => go(() => settingsScreen(backTo), 'click')), v) },
+  };
+  const ORDER = {
+    '경기':[I.easy, I.picks, I.fine, I.timing, I.pickThrow, I.throwSec, I.watch],
+    '규칙':[I.rev, I.mercy, I.weather, I.dice],
+    '소리':[I.snd, I.crowd, I.cast, I.castStyle, I.castCount, I.duck, I.rate, I.vib, I.test],
+    '화면':[I.view, I.fs, I.lowvis, I.night, I.cine, I.theme, I.fsBtn, I.autoFS, I.install],
+    '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.vibInfo],
+    '기타':[I.center, I.chat, I.away, I.del, I.help],
+  };
+  const tabs = TABS.map(t => ORDER[t]);
   const opts = tabs[T].filter(o => !o.hide).map((o, i) => ({ ...o, n: i + 1 }));
-  opts.push({ n:9, t:`다음 탭: ${SET_TABS[(T + 1) % n]}`, s:'왼쪽·오른쪽 화살표로도 탭을 옮깁니다.', act: v => goTab((T + 1) % n, v) });
-  const strip = `<div class="tabs" role="tablist" aria-label="설정 탭">${SET_TABS.map((t, i) => `<button type="button" role="tab" class="tab${i === T ? ' on' : ''}" data-tab="${i}" aria-selected="${i === T}" tabindex="${i === T ? 0 : -1}">${esc(t)}</button>`).join('')}</div>`;
-  return { top: strip, q:`설정, ${SET_TABS[T]} 탭, ${T + 1}번째 탭 ${n}개 중. 고를 때마다 값이 바뀝니다. 9번은 다음 탭입니다.`, back: v => backTo(v), opts,
+  opts.push({ n:9, t:`다음 탭: ${TABS[(T + 1) % n]}`, s:'왼쪽·오른쪽 화살표로도 탭을 옮깁니다.', act: v => goTab((T + 1) % n, v) });
+  const strip = `<div class="tabs" role="tablist" aria-label="설정 탭">${TABS.map((t, i) => `<button type="button" role="tab" class="tab${i === T ? ' on' : ''}" data-tab="${i}" aria-selected="${i === T}" tabindex="${i === T ? 0 : -1}">${esc(t)}</button>`).join('')}</div>`;
+  return { top: strip, q:`설정, ${TABS[T]} 탭, ${T + 1}번째 탭 ${n}개 중. 고를 때마다 값이 바뀝니다. 9번은 다음 탭입니다.`, back: v => backTo(v), opts,
     onTab: (x, via, rel) => goTab(rel ? (T + x + n) % n : x, via) };
 }
 // 진동 뜻 익히기: 번호를 누르면 그 진동을 울리고 뜻을 말해 줌
@@ -334,6 +344,12 @@ const HELP = {
     '경기는 공 하나마다 이 기기에 저장됩니다. 그만두었다가 처음 화면의 이어하기로 다시 할 수 있습니다.',
     '고르기 귀찮을 때는 맡기기를 쓰세요. 이번 공, 이번 타석, 이번 이닝을 컴퓨터가 대신 고릅니다.',
   ],
+  '선수 자료 출처': [
+    '2026 시즌 선수 기록: 스탯티즈 내맘대로 프로야구 기록실(mykbo.statiz.co.kr).',
+    '지난 시즌 카드와 레전드 카드의 기록과 소개: 한국어 위키백과(ko.wikipedia.org)의 선수별 문서, 일부 시즌은 일본어 위키백과(ja.wikipedia.org). 저작자 표시-동일조건변경허락 4.0 국제 라이선스(CC BY-SA 4.0)로 쓰였습니다. 게임용으로 계산한 능력치와 등급은 실제와 다릅니다.',
+    '레전드 카드는 불멸·전설·명예·영웅으로 나뉘며 일반 카드의 등급(SS~D)과 별개입니다. 능력이 세서 명단에 3명까지, 그 가운데 불멸은 1명까지 넣을 수 있습니다.',
+    '출루율·OPS처럼 표에 없는 칸은 희생타를 뺀 계산값이라 "약"을 붙였고, 확인하지 못한 기록은 "기록 확인 안 됨"으로 적었습니다. 선수 사진과 구단 로고는 쓰지 않았습니다.',
+  ],
   '키 안내': [
     ...KEY_HELP,
     '코스를 고를 때는 숫자 1부터 9가 스트라이크 존 아홉 칸입니다.',
@@ -347,6 +363,8 @@ const HELP = {
     '셋째, 붙이는 정도. 존 안쪽으로 던지면 스트라이크가 되기 쉽지만 맞기도 쉽습니다. 구석에 걸치면 치기 어렵지만 볼이 될 수 있습니다. 존 밖으로 빼면 유인구가 되어, 타자가 속으면 헛스윙이고 참으면 볼입니다.',
     '넷째, 세기. 전력 투구는 구속과 구위가 오르지만 제구가 흔들리고 체력이 빨리 떨어집니다. 힘 빼고 던지면 제구가 좋아지지만 공이 가벼워집니다.',
     '제구 능력이 낮거나 지친 투수는 겨냥한 곳에서 벗어나기 쉽습니다. 가운데로 몰리면 실투가 됩니다.',
+    '간단 모드에서도 구종(5번)과 투구폼(6번, 폼을 둘 이상 익힌 투수만)을 고릅니다. 고른 구종은 바꾸기 전까지 그대로 던집니다. 같은 공을 세 번 이어 던지면 타자 눈에 익고, 빠른 공 다음 느린 공이나 바뀐 팔 각도는 타이밍을 빼앗습니다.',
+    '투구폼: 오버핸드는 가장 빠르고, 스리쿼터는 제구가 조금 좋으며, 사이드암과 언더핸드는 느리지만 공이 휘고 땅볼과 헛스윙을 잘 끌어냅니다. 육성 모드의 투수는 훈련에서 새 투구폼과 새 구종을 배울 수 있고, 덜 익은 폼은 제구가 흔들립니다.',
     '수비 위치(7번). 내야 전진 수비는 3루 주자의 득점을 막지만 땅볼이 잘 빠져나가고, 후진 수비는 병살에 강합니다. 외야 전진 수비는 짧은 안타를 막지만 큰 타구에 약하고, 후진 수비는 그 반대입니다.',
     '작전(8번). 견제, 고의 볼넷, 투수 교체를 할 수 있습니다. 견제는 공 하나를 쓰지 않고, 주자가 여럿이면 누구를 견제할지 고릅니다. 가끔 주자를 잡거나, 드물게 악송구로 주자가 나아갑니다. 견제를 받은 주자는 도루하기 어려워집니다. 투구 수가 늘면 투수가 지칩니다.',
   ],
@@ -388,6 +406,26 @@ const HELP = {
     '통화 방식은 마이크가 계속 켜져 있고, 위쪽의 마이크 끄기 단추로 잠시 끌 수 있습니다. 무전기 방식은 위쪽 말하기 단추를 누르고 있는 동안 말합니다. 화면 낭독기에서는 두 번 탭으로 말하기를 켜고, 다시 두 번 탭해서 끕니다. 말을 시작하면 삑 소리가 납니다.',
     '음성이 연결되지 않으면(일부 휴대폰 데이터망) 와이파이로 바꾸거나 채팅을 써 주세요.',
     '연결이 끊기면 같은 기기에서 다시 열고 온라인 대전의 방 다시 들어가기를 누르면 이어 합니다. 경기는 방장 기기가 계산하므로, 방장이 나가면 경기가 멈춥니다.',
+  ],
+  '온라인 대전 팀 고르기와 순위표': [
+    '방을 만들면 바로 대기실로 갑니다. 방장과 손님은 대기실에서 각자 내 팀을 고릅니다. 상대가 먼저 고른 팀은 고를 수 없습니다.',
+    '방장은 대기실의 경기 설정 바꾸기에서 경기 방식, 이닝, 공격 순서를 경기 시작 전까지 언제든 바꿀 수 있습니다. 바꾼 설정은 상대 기기에도 바로 보입니다. 경기가 끝나면 대기실로를 골라 팀과 설정을 바꾼 뒤 다시 할 수 있습니다.',
+    '순위표: 온라인 대전을 끝까지 하면 점수가 오르내립니다. 처음 점수는 1000점이고, 점수가 높은 20명이 순위표에 나옵니다. 순위표는 온라인 대전 화면, 대기실, 경기 끝 화면에서 열 수 있습니다.',
+    '순위표는 두 가지입니다. 일반 순위표는 일반 대전(보통 팀끼리), 커스텀 순위표는 커스텀 대전(키운 팀을 쓸 수 있음) 결과로 매깁니다. 순위표 화면의 3번으로 바꿔 봅니다.',
+    '내 전적: 통산 성적, 최근 경기, 만난 사람마다 몇 승 몇 패인지를 봅니다. 온라인 대전 화면이나 순위표에서 엽니다.',
+    '키운 팀: 방장이 경기 설정에서 대전 종류를 커스텀으로 바꾸면, 팀 고르기 아래에 리그에서 키운 팀과 선수 육성 팀, 내 구단이 나옵니다. 키운 선수 능력치 그대로 나가고, 결과는 커스텀 순위표에 들어갑니다.',
+  ],
+  '내 구단과 선수 뽑기': [
+    '처음 화면의 내 구단에서 2026 KBO 선수 카드를 코인으로 뽑아 구단을 꾸립니다. 선수 사진과 구단 로고는 넣지 않습니다. 처음에는 구단 이름을 정하고, 선물 카드팩 3개(카드 30장)를 직접 열어 첫 명단을 만듭니다.',
+    '카드에는 D부터 SS까지 글자 등급이 붙고, 같은 글자 안에서 능력이 높으면 +, 낮으면 -가 붙습니다. 색은 SS 번쩍이는 금색, S 금색, A 짙은 빨강, B 청록, C 주황, D 회색입니다. A 이상이 나오면 짧은 등장 장면이 나오고, S와 SS는 더 길고 화려합니다.',
+    '내 카드에서는 카드가 한 쪽에 12장씩 깔립니다. 전체, 타자, 투수로 나눠 보고, 등급 순, 종합 순, 포지션 순, 새로 받은 순으로 바꿀 수 있습니다. 카드를 고르면 크게 보이고, 화면 보며 하기에서는 카드를 한 번 더 누르면 카드가 흐려지며 능력치, 2026 기록, 구종, 계약이 그 위에 나옵니다. 강화는 따로 화면에서 오르는 능력치를 보고 합니다.',
+    '코인은 게임을 해서만 얻습니다. 내 구단 경기는 이기면 400, 지거나 비기면 150, 혼자 하기는 이기면 150, 지거나 비기면 50(둘을 합쳐 하루 10번까지), 온라인 대전은 이기면 500, 지거나 비기면 200, 미니게임을 끝까지 하면 40(하루 10번까지), 하루 처음 들어오면 300코인입니다. 진짜 돈으로 사거나 팔 수 없습니다.',
+    '선수 육성과 리그에서도 코인을 받습니다. 육성은 1군 경기마다 30코인에 안타, 홈런, 도루, 승리, 세이브, 홀드마다 더 주고, 퓨처스리그 경기도 받습니다. MVP, 신인왕, 골든글러브 같은 수상과 우승, 업적 배지도 코인을 줍니다. 리그는 우리 팀 승리, 정규 시즌 1위, 우승마다 받습니다. 처음 한 번은 이 기기에 남은 지금까지의 기록(육성, 리그, 온라인 대전, 미니게임)으로 한꺼번에 계산해 주고, 그 뒤로는 늘어난 만큼만 줍니다.',
+    '팩: 기본 팩 200코인(1장), 묶음 팩 1800코인(10장, A등급 이상 1장 보장), 포지션 팩 400코인(고른 포지션 1장). 확률은 B·C·D등급 70%, A등급 22%, S등급 7%, SS등급 1%이고, 카드 50장 동안 SS등급이 없으면 50번째는 SS등급입니다.',
+    '등급은 2026 성적으로 정했습니다. 타자는 규정 타석의 절반 이상인 선수의 OPS, 투수는 평균자책점과 WHIP 순위로 상위 3%가 SS, 다음 12%가 S, 다음 35%가 A, 나머지가 B·C·D입니다. 타석 방향(좌우)과 구종은 기록에 없어 게임이 정한 값입니다.',
+    '같은 카드가 나오면 강화 재료로 두거나 코인으로 바꿉니다. 강화는 5단계까지이고, 등급 최고값을 넘지 않습니다.',
+    '경기를 10번 할 때마다 이적시장이 열립니다. 그사이 부상, 슬럼프, 깜짝 활약, 이적 요청, 계약 만료, 트레이드 제안이 생깁니다. 음주운전 같은 사건과 징계는 실제 선수가 아닌 가상 유망주에게만 생깁니다.',
+    '내 구단은 이 기기에만 저장됩니다. 기기를 바꿀 때는 코인 기록과 백업에서 백업 파일을 내려받아 새 기기에서 불러옵니다. 온라인 커스텀 대전에서 내 구단으로 나갈 수 있습니다.',
   ],
   '감독 모드': [
     '감독 모드에서는 선수들이 공 하나하나를 알아서 던지고 칩니다. 감독은 경기 전 준비와 작전만 맡습니다.',
@@ -450,7 +488,178 @@ voiceUI();
 // 초대 링크(?room=1234)로 열면 바로 그 방에 들어감
 (function(){
   const room = new URLSearchParams(location.search).get('room');
-  if(room && /^[0-9]{4}$/.test(room)) go(() => nameScreen(() => startJoin(room, 'click')), 'init', [`방 ${spaced(room)}에 초대받았습니다.`]);
+  // 처음 쓰는 기기는 화면 방식부터 고름 (고르지 않으면 소리와 글로 하기로 시작해 버림)
+  const join = via => go(() => nameScreen(() => startJoin(room, 'click')), via, [`방 ${spaced(room)}에 초대받았습니다.`]);
+  if(room && /^[0-9]{4}$/.test(room)){ if(SET.view) join('init'); else go(() => viewScreen(v => join(v)), 'init', [`방 ${spaced(room)}에 초대받았습니다. 먼저 화면 방식을 골라 주세요.`]); }
   else if(!SET.view) go(() => viewScreen(v => go(homeScreen, v)), 'init');
   else go(homeScreen, 'init');
+})();
+
+/* ---------- 시험용 (주소에 dbg=1이 있을 때만): dark=1 어두운 화면 강제, cscan=1 안 보이는 글씨 찾기 ---------- */
+(function devCheck(){
+  if(typeof location === 'undefined' || !/[?&]dbg=1/.test(location.search)) return;
+  const q = location.search;
+  if(/[?&]dark=1/.test(q)) window.addEventListener('load', () => {
+    let css = '';
+    for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; }
+      for(const r of rs) if(r.media && /prefers-color-scheme:\s*dark/.test(r.conditionText || r.media.mediaText)) for(const x of r.cssRules) css += x.cssText + '\n'; }
+    const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+  });
+  // ff=post: 정규 시즌을 끝까지 넘김(우리 팀 경기 없는 연기 경기 날 하나를 붙임), ff=done: 포스트시즌까지 끝냄. 넘긴 뒤 ff를 뺀 주소로 다시 엶
+  const ff = (q.match(/[?&]ff=(\w+)/) || [])[1];
+  if(ff) window.addEventListener('load', () => setTimeout(() => { try {
+    LSRC = 'career'; const L = typeof LG === 'function' && LG(); if(!L) return;
+    if(ff === 'post' || ff === 'mk'){ while(L.phase === 'season' && L.sched.length - L.day > 1) leagueAdvance(L, null); if(ff === 'mk'){ const o = Object.keys(L.teams).filter(k => k !== L.my); L.sched.push([{ a:o[0], h:o[1], mk:1 }]); leagueAdvance(L, null); } else while(L.phase === 'season') leagueAdvance(L, null); }
+    if(ff === 'done') while(L.phase !== 'done') leagueAdvance(L, null);
+    if(ff === 'sp' && typeof spGive === 'function') spGive(L, 1, '시험용으로 받은 포인트');
+    try { localStorage.removeItem('bb_game'); } catch(e){}
+    saveLeague(); location.replace(location.href.replace(/[?&]ff=\w+/, ''));
+  } catch(e){ console.error(e); } }, 300));
+  // scr=line: 화면 보며 하기로 바꾸고(fs=0~3 글자 크기), 구단이 없으면 시험 구단을 만들어 편성 화면을 바로 띄움
+  if(/[?&]scr=(line|home)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 4; i++) openPack('ten'); clubFinishSetup(); }
+    if(/[?&]long=1/.test(q)){   // 이름이 긴 선수(4~5글자)를 자리마다 넣어 봄
+      const L = Object.values(CARD).filter(c => c.name.length >= 4).sort((a, b) => b.name.length - a.name.length);
+      L.forEach(c => clubGive(c.id)); let bi = 0, pi = 0;
+      L.forEach(c => { if(c.kind === 'p'){ if(pi < 5) clubPut({ k:'p', i:pi++ }, c.id); } else if(bi < 9) clubPut({ k:'b', i:bi++ }, c.id); else if(bi < 13) clubPut({ k:'k', i:(bi++) - 9 }, c.id); });
+      clubSave();
+    }
+    if(/[?&]empty=1/.test(q)){ CLUB.bat[1].id = null; CLUB.bench[0] = null; CLUB.pit[2] = null; clubSave(); }   // 빈 자리 모양 보기
+    go(/[?&]scr=home/.test(q) ? clubHomeScreen : lineupScreen, 'click');
+    // ts=1.3: 휴대폰의 글꼴 크기 설정처럼 화면 글자를 모두 그 배율로 키워 봄
+    const ts = +((q.match(/[?&]ts=([\d.]+)/) || [])[1] || 0);
+    if(ts) setTimeout(() => { const els = [...document.querySelectorAll('body *')], fz = els.map(e => parseFloat(getComputedStyle(e).fontSize)); els.forEach((e, i) => { e.style.fontSize = (fz[i] * ts) + 'px'; }); }, 300);
+  } catch(e){ console.error(e); } }, 600));
+  // dk=1: 기기의 어두운 화면 설정을 흉내(어두운 화면 규칙을 늘 켜 둠). ck=1: 화면에 보이는 글씨의 명암 대비를 재어 3:1 아래인 것을 왼쪽 위에 적음 (시험)
+  if(/[?&]dk=1/.test(q)) window.addEventListener('load', () => { for(const sh of document.styleSheets){ let rs; try { rs = sh.cssRules; } catch(e){ continue; }
+    for(let i = rs.length - 1; i >= 0; i--){ const r = rs[i]; if(r.media && /prefers-color-scheme:\s*dark/.test(r.media.mediaText)){ const t = [...r.cssRules].map(x => x.cssText); sh.deleteRule(i); t.reverse().forEach(x => { try { sh.insertRule(x, i); } catch(e){} }); } } } });
+  if(/[?&]ck=1/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const lum = c => { const v = c.slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : Math.pow((x + .055) / 1.055, 2.4); }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+    const rgb = t => (t.match(/rgba?\([^)]+\)/g) || []).map(x => x.replace(/rgba?\(|\)/g, '').split(/[ ,\/]+/).filter(Boolean).map(Number)).map(a => a.length < 4 ? [...a, 1] : a);
+    const out = [];
+    document.querySelectorAll('body *').forEach(el => {
+      if(el.id === 'ckOut' || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+      const r = el.getBoundingClientRect(), cs = getComputedStyle(el); if(r.width < 2 || r.height < 2 || cs.visibility === 'hidden' || +cs.opacity < .2) return;
+      const fg = rgb(cs.color)[0]; if(!fg || fg[3] < .3) return;
+      let bg = null, img = false, bgEl = null;
+      for(let e = el; e && e !== document.documentElement; e = e.parentElement){ const s = getComputedStyle(e);
+        if(/url\(/.test(s.backgroundImage)){ img = true; break; }
+        const gr = /gradient/.test(s.backgroundImage) ? rgb(s.backgroundImage).filter(a => a[3] >= .5) : []; if(gr.length){ bg = gr; bgEl = e; break; }
+        const bc = rgb(s.backgroundColor)[0]; if(bc && bc[3] >= .5){ bg = [bc]; bgEl = e; break; } }
+      if(img || !bg) return;
+      const L = lum(fg), cr = Math.min(...bg.map(b => { const l = lum(b); return (Math.max(L, l) + .05) / (Math.min(L, l) + .05); }));
+      const nm = e => e ? ((typeof e.className === 'string' && e.className.trim() ? e.className.trim().split(/\s+/)[0] : e.tagName.toLowerCase())) : '';
+      if(cr < 3){ const k = nm(el) + '<' + nm(bgEl); const o = out.find(x => x.k === k); if(!o) out.push({ k, cr, t: el.textContent.trim().slice(0, 10) }); else o.cr = Math.min(o.cr, cr); }
+    });
+    const bad = out.filter(x => x.cr < 2), weak = out.filter(x => x.cr >= 2);
+    const d = document.createElement('div'); d.id = 'ckOut'; d.setAttribute('style', 'position:fixed;left:0;top:0;z-index:99999;max-width:100%;background:#000;color:#ff0;font:11px/1.3 sans-serif;padding:2px 4px;white-space:normal');
+    d.textContent = `CK 나쁨 ${bad.length}: ` + bad.map(x => `${x.k} ${x.cr.toFixed(1)}「${x.t}」`).join(' | ') + ` / 약함 ${weak.length}: ` + weak.map(x => `${x.k} ${x.cr.toFixed(1)}`).join(' | '); document.body.appendChild(d);
+    try { parent.postMessage({ ck: d.textContent, k: (q.match(/[?&]fn=(\w+)/) || [])[1] + ((q.match(/[?&]mg=(\w+)/) || [])[1] || '') + ((q.match(/[?&]mgq=(\w+)/) || [])[1] || '') }, '*'); } catch(e){}
+  } catch(e){ console.error(e); } }, 2600));
+  // scr=fn&fn=이름: 그 화면 함수를 바로 띄움 (그림 모드, 구단이 없으면 시험 구단). dup=1이면 같은 카드 3장을 기다리게 함
+  if(/[?&]scr=fn/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    setView('gfx'); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    if(!CLUB){ clubNew({ name:'시험 구단' }); coinAdd(90000, '시험'); for(let i = 0; i < 3; i++) openPack('ten'); clubFinishSetup(); }
+    if(/[?&]leg=1/.test(q) && typeof CARD_LEG !== 'undefined'){   // leg=1: 레전드 카드(불멸·전설·명예·영웅 하나씩)와 시즌 카드 몇 장을 줌 (새 카드 모양 시험)
+      [3, 2, 1, 0].forEach(n => { const id = CARD_LEG.find(x => CARD[x].lgr === n && !CLUB.cards[x]); if(id) clubGive(id); });
+      ['L', 'E', 'R', 'N'].forEach(g => { const id = CARD_SEASON.find(x => CARD[x].gr === g && !CLUB.cards[x]); if(id) clubGive(id); });
+      const lid = CARD_LEG.find(x => CARD[x].lgr === 3 && CLUB.cards[x]); if(lid){ CU.card = lid; CU.dt = false; const b = CLUB.bat.find(b => b.pos === CARD[lid].pos); if(b) b.id = lid; }
+      if(/[?&]lu4=1/.test(q)) [3, 2, 1, 0].forEach((n, i) => { const id = CARD_LEG.find(x => CARD[x].lgr === n && CARD[x].kind === 'b'); if(id && CLUB.bat[i]){ if(!CLUB.cards[id]) clubGive(id); CLUB.bat.forEach(b => { if(b.id === id) b.id = null; }); CLUB.bat[i].id = id; } }); if(/[?&]lu4=1/.test(q)){ const used = new Set(CLUB.bat.map(b => b.id && CARD[b.id].pid)); [3, 0].forEach((n, i) => { const id = CARD_LEG.find(x => CARD[x].lgr === n && CARD[x].kind === 'b' && !used.has(CARD[x].pid)); if(id){ used.add(CARD[id].pid); if(!CLUB.cards[id]) clubGive(id); CLUB.bench[i] = id; } }); const pid = CARD_LEG.find(x => CARD[x].lgr === 2 && CARD[x].kind === 'p'); if(pid && CLUB.pit.length > 1){ if(!CLUB.cards[pid]) clubGive(pid); CLUB.pit[1] = pid; } }   // lu4=1: 편성 1~4번에 불멸·전설·명예·영웅 타자 (등급 표시 시험)
+      clubSave(); }
+    if(/[?&]rvleg=[12]/.test(q) && typeof CARD_LEG !== 'undefined'){   // rvleg=2: 등장 장면을 건너뛴 결과 화면   // rvleg=1: 레전드 1장과 시즌 카드가 나온 뽑기 결과 장면을 바로 띄움 (와펜·타자 글씨 시험)
+      const ids = ((/rvleg=\d.*[?&]all4=1/.test(q) ? [3, 2, 1, 0].map(n => CARD_LEG.find(x => CARD[x].lgr === n && CARD[x].kind === 'b')) : null) || [CARD_LEG.find(x => CARD[x].lgr === 1), CARD_LEG.find(x => CARD[x].lgr === 3), CARD_SEASON.find(x => CARD[x].gr === 'R' && CARD[x].kind !== 'p'), CARD_SEASON.find(x => CARD[x].gr === 'N')]).filter(Boolean);   // all4=1: 불멸·전설·명예·영웅 타자 한 장씩
+      ids.forEach(id => clubGive(id)); CU.res = { cards: ids.map(id => ({ id, gr: CARD[id].gr })), rv: /rvleg=2/.test(q) ? { i:ids.length, done:ids.map((_, i) => i), end:true } : { i:0, done:[] } }; CU.pack = 'one'; CU.pos = null; CU.free = false; clubSave(); if(typeof RV === 'object' && RV) RV.hold = /[?&]rvhold=1/.test(q); go(revealScreen, 'click'); return; }   // rvhold=1: 영상 없이 카드 얼굴에서 멈춤
+    if(/[?&]dup=1/.test(q)){ const ids = Object.keys(CLUB.cards).slice(0, 3); CLUB.pendDup = ids; clubSave(); }
+    if(/[?&]yr=1/.test(q) && typeof YR === 'object'){ const c = Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic && (CARD_BY_PID[c.pid] || []).length > 1) || Object.keys(CLUB.cards).map(id => CARD[id]).find(c => c && !c.fic); if(c){ YR.pid = c.pid; YR.page = 0; } }   // yr=1: 연도별 기록 시험
+    if(/[?&]cr=1/.test(q)){   // cr=1: 시험 육성 선수를 새로 만들고 그 화면들을 봄 (시험)
+      LSRC = 'career'; NEW.mode = 'simple'; NEW.len = 18; NEW.a = TEAMS[0].key;
+      Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG()); }
+    const mg = (q.match(/[?&]mg=(\w+)/) || [])[1], mgp = (q.match(/[?&]mgp=(\w+)/) || [])[1];   // mg=tgt&mgp=tm: 그 미니게임을 바로 시작
+    if(mg && typeof MG === 'object'){ MG.g = mg; if(mgp){ mgBegin(mgp, 'click');   // mgq=ok|bad|end: 퀴즈를 맞힌 뒤·틀린 뒤·끝난 화면으로 (시험)
+      const mq = (q.match(/[?&]mgq=(\w+)/) || [])[1], st = MG.st;
+      const fyh = +((q.match(/[?&]fyh=(\d+)/) || [])[1] || 0); if(fyh && st && st.g === 'fly' && st.fl) st.fl.hang = fyh;   // fyh=20000: 뜬공이 오래 떠 있게 (움직임 시험)
+      if(mq && st && st.g === 'quiz'){ if(mq === 'end' || mq === 'res'){ while(st.i < st.n){ st.q = st.qs[st.i]; mg2QuizAnswer(st.i % 3 ? st.q.ans : (st.q.ans + 1) % 4, 'click'); } if(/mgq=res/.test(q)) setTimeout(() => { MG.eat = 0; mgFinish('click'); }, 50); } else mg2QuizAnswer(mq === 'ok' ? st.q.ans : (st.q.ans + 1) % 4, 'click'); }
+      return; } }
+    const ac = (q.match(/[?&]acc=(\w+)/) || [])[1];   // acc=id|pw|pw2|in|find|mail|on|off|pick(구단 고르기, fn=cloudPickScreen과 함께): 계정 화면 시험 (on은 '조원석'으로 들어와 있는 것처럼, off는 계정 없음)
+    if(ac && typeof ACC === 'object'){ if(ac === 'pick' && typeof CLOUD === 'object' && CLUB){ CLOUD.conflict = { uid:'test', sv:{ club: JSON.stringify({ ...CLUB, name:'폰 구단', cards: Object.fromEntries(Object.keys(CLUB.cards).slice(0, 40).map(k => [k, CLUB.cards[k]])) }), coin:'{"n":12500}', at: Date.now() - 864e5 } }; } else if(ac === 'on') ls.set('bb_acc', { id:'조원석' }); else if(ac === 'off') ls.set('bb_acc', null); else Object.assign(ACC, { mode: ac === 'in' ? 'in' : ac === 'find' ? 'find' : ac === 'mail' ? 'mail' : 'new', step: ac === 'in' ? 'pw' : ac === 'find' || ac === 'mail' ? 'mail' : ac, id:'조원석' }); }
+    const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
+  } catch(e){ console.error(e); } }, 600));
+  // scr=thr: 안타 때 송구 선택 화면 (주자가 멈추는 곳이 있는 장면을 찾음, 시험)
+  if(/[?&]scr=thr/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet(); window.SAGA_OFF = true;
+    for(let sd = 31005; sd < 31205; sd++){
+      startGame({ mode:'detail', unit:'pa', innings:9, teams:[TEAMS[0].key, TEAMS[1].key], ctrl:['human', 'human'], who:['', ''], diff:1, easy:1, seed: sd }, 'click');
+      let g = 0; while(!G.over && g++ < 4000){ if(G.review) resolveReview(G, false); else if(G.pendingThrow){ if(G.pendingThrow.opts.some(o => o.hold)) break; resolveThrow(G, null); } else playStep(G, aiDefChoice(G), aiOffChoice(G)); }
+      if(G.pendingThrow){ G.ctrl = G.ctrl.map((c, i) => i === batIdx(G) ? 'cpu' : 'human'); gameNext('click', flush(G)); return; }   // 기기 넘기기 화면 없이
+    }
+  } catch(e){ console.error(e); } }, 600));
+  // scr=run: 육성 선수(타자)가 1루에 나가 있는 2군 경기 화면 / scr=up: 능력치 올리기 화면 (능력 포인트 3). 육성 저장을 덮으므로 test=1과 함께 씀
+  if(/[?&]scr=(run|up)/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    LSRC = 'career'; NEW.mode = 'simple'; NEW.len = 18; NEW.a = TEAMS[0].key;
+    Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG());
+    const L = LG(), p = myP(L); p.spd = 72; p.con = 95;
+    if(/[?&]scr=up/.test(q)){ spGive(L, 3, '시험'); saveLeague(); go(spTrainScreen, 'click'); return; }
+    careerMinorPlay('click');
+    const T = G.teams[G.focusTeam], i = T.bat.findIndex(b => b.id === G.focus); G.bases = [i, null, null]; G.outs = 1; G.top = G.focusTeam === 0; T.bi = (i + 1) % 9; G.pa++;
+    gameNext('click', { lines:[{ s:'시험: 내 선수를 1루에 두었습니다.', k:'i' }], fx:[] });
+  } catch(e){ console.error(e); } }, 600));
+  // scr=sgx&i=번호(또는 id=sgx_…): 육성 만남 장면 하나를 바로 띄움 (시험 육성 선수를 새로 만듦, test=1과 함께)
+  if(/[?&]scr=sgx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    const v = (q.match(/[?&]v=(gfx|a11y)/) || [])[1] || 'gfx'; setView(v); const fs = (q.match(/[?&]fs=(\d)/) || [])[1]; if(fs) SET.fs = +fs; applySet();
+    LSRC = 'career'; NEW.mode = 'simple'; NEW.len = 18; NEW.a = TEAMS[0].key;
+    Object.assign(NEWC, { name:'시험선수', pit:false, pos:'CF', type:'power', role:'sp', team:TEAMS[0].key }); setLG(careerNew()); leagueNews(LG());
+    const L = LG(), id = (q.match(/[?&]id=(\w+)/) || [])[1], i = +((q.match(/[?&]i=(\d+)/) || [])[1] || 0);
+    const x = id ? SX_CFG.list.find(y => y.id === id) : SX_CFG.list[i % SX_CFG.list.length]; if(!x) return;
+    if(/[?&]home=1/.test(q)){ go(careerHome, 'click'); return; }   // home=1: 같은 시험 선수로 육성 첫 화면
+    const sc = SX_scene(L, x); go(() => sgScreen(L, { t:'sgx', id:x.id }, sc), 'click');
+  } catch(e){ console.error(e); } }, 600));
+  // scr=fx&g=L|E|R(&k=p|b): 그 등급 카드 1장을 뽑은 것처럼 등장 장면을 바로 띄움 (투수는 영상 장면)
+  if(/[?&]scr=fx/.test(q)) window.addEventListener('load', () => setTimeout(() => { try {
+    window.__cine = true; window.__flyK = +((q.match(/[?&]fly=([\d.]+)/) || [])[1] || 1); setView('gfx');
+    if(!CLUB){ clubNew({ name:'시험 구단' }); clubFinishSetup(); }
+    const g = (q.match(/[?&]g=([LER])/) || [])[1] || 'L', k = (q.match(/[?&]k=([pb])/) || [])[1] || 'p';
+    const lgm = q.match(/[?&]lg=(\d)/), lgq = lgm ? +lgm[1] : -1, yq = /[?&]yr=1/.test(q);   // lg=3|2|1|0: 레전드 카드 (0 영웅), yr=1: 옛 시즌 카드
+    const id = lgq >= 0 && typeof CARD_LEG !== 'undefined' ? CARD_LEG.find(i => CARD[i].lgr === lgq && CARD[i].kind === k) || CARD_LEG.find(i => CARD[i].lgr === lgq)
+      : yq && typeof CARD_SEASON !== 'undefined' ? CARD_SEASON.find(i => CARD[i].gr === g && CARD[i].kind === k) : CARD_IDS.find(i => CARD[i].gr === g && CARD[i].kind === k);
+    const n = +((q.match(/[?&]n=(\d+)/) || [])[1] || 1), rest = CARD_IDS.filter(i => CARD[i].gr === 'N').slice(0, n - 1).map(i => ({ id:i, gr:'N' }));   // n=10: 10장 팩처럼
+    CU.res = { cards:[...rest.slice(0, 4), { id, gr:CARD[id].gr }, ...rest.slice(4)] }; CU.pack = n > 1 ? 'ten' : 'one'; CU.pos = null; CU.free = false;
+    if(/[?&]mix=1/.test(q)){   // 여러 등급이 섞인 10장 (깐 순서 그대로 보여 주는지 보기): B C A D S C B SS C A
+      const pick = (gr, kd, j = 0) => CARD_IDS.filter(i => CARD[i].gr === gr && (!kd || CARD[i].kind === kd))[j];
+      const N = CARD_IDS.filter(i => CARD[i].gr === 'N');
+      CU.res = { cards:[{ id:N[0], gr:'N' }, { id:N[40], gr:'N' }, { id:pick('R', 'b'), gr:'R' }, { id:N[80], gr:'N' }, { id:pick('E', 'p'), gr:'E' }, { id:N[120], gr:'N' }, { id:N[3], gr:'N' }, { id:pick('L', 'b'), gr:'L' }, { id:N[60], gr:'N' }, { id:pick('R', 'p', 1), gr:'R' }] }; CU.pack = 'ten';
+    }
+    go(revealScreen, 'click', revealLines(CU.res.cards));
+    // vt=8.2: 장면이 시작되면 그 초에서 영상과 움직임을 멈춰 둠(화면 확인용)
+    const vt = +((q.match(/[?&]vt=([\d.]+)/) || [])[1] || -1);
+    if(vt >= 0){ const iv = setInterval(() => { const fx = document.querySelector('.cl-fx'); if(!fx || (fx.classList.contains('fx-vid') && !fx.classList.contains('go'))) return; clearInterval(iv);
+      const v = fx.querySelector('video'); const t0 = performance.now(), stop = () => { fx.getAnimations({ subtree:true }).forEach(a => { a.pause(); a.currentTime = vt * 1000; }); };
+      if(v){ v.pause(); v.currentTime = vt; v.addEventListener('seeked', stop, { once:true }); } else stop(); }, 50); }
+  } catch(e){ console.error(e); } }, 600));
+  // cine=win|up|wo|retire: 큰 장면 영상을 바로 띄워 봄 (자동 시험 브라우저에서도 보이게 __cine를 켬)
+  const cn = (q.match(/[?&]cine=(\w+)/) || [])[1];
+  if(cn){ window.__cine = true; window.__cineHold = /[?&]hold=1/.test(q); window.addEventListener('load', () => setTimeout(() => { if(typeof cinePlay === 'function') cinePlay(cn, '시험으로 띄운 장면'); }, 600)); }
+  if(!/[?&]cscan=1/.test(q)) return;
+  const rgb = s => (s.match(/[\d.]+/g) || []).map(Number);
+  const lum = ([r, g, b]) => { const f = v => { v /= 255; return v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(r) + .7152 * f(g) + .0722 * f(b); };
+  const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + .05) / (Math.min(x, y) + .05); };
+  function bgOf(el){ for(let e = el; e && e.nodeType === 1; e = e.parentElement){ const cs = getComputedStyle(e); if(cs.backgroundImage !== 'none' && !/gradient/.test(cs.backgroundImage)) return null; const g = cs.backgroundImage.match(/rgba?\([^)]*\)|#[0-9a-f]{3,6}/i); if(g && /gradient/.test(cs.backgroundImage)) return rgb(g[0]); const c = rgb(cs.backgroundColor); if(c.length >= 3 && (c[3] ?? 1) > .5) return c; } return [255, 255, 255]; }
+  let box = null, t = 0;
+  function scan(){
+    const bad = [];
+    document.querySelectorAll('#app *, .sk-body *, body > *:not(script) *').forEach(el => {
+      if(el === box || (box && box.contains(el))) return;
+      const own = [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if(!own) return;
+      const r = el.getBoundingClientRect(); if(!r.width || !r.height) return;
+      const cs = getComputedStyle(el); if(cs.visibility === 'hidden' || +cs.opacity < .2) return;
+      const bg = bgOf(el); if(!bg) return;
+      const k = ratio(rgb(cs.color), bg);
+      el.style.outline = k < 2.6 ? '2px dashed red' : '';
+      if(k < 2.6) bad.push(`${k.toFixed(1)} ${el.textContent.trim().slice(0, 14)}`);
+    });
+    if(!box){ box = document.createElement('div'); box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99999;font:11px/1.3 sans-serif;background:#000;color:#ff0;padding:2px 4px;pointer-events:none;white-space:pre-wrap'; document.body.appendChild(box); }
+    box.textContent = `안 보이는 글씨 ${new Set(bad).size}: ${[...new Set(bad)].slice(0, 6).join(' | ')}`;
+  }
+  new MutationObserver(ms => { if(box && ms.every(m => box.contains(m.target))) return; clearTimeout(t); t = setTimeout(scan, 400); }).observe(document.documentElement, { subtree:true, childList:true });
 })();

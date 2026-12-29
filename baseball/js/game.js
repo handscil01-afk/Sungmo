@@ -30,6 +30,9 @@ function loadSaved(){ const s = ls.get('bb_game', null); if(s && s.G) migrate('g
 const nightPick = () => SET.night === 'night' || (SET.night !== 'day' && ((h => h >= 18 || h < 6)(new Date().getHours())));
 function startGame(opts, via){
   G = newGame(opts);
+  if(opts.custom) G.custom = true;
+  if(opts.keyOnly) G.keyOnly = true;   // 직접 하되 중요한 순간만 (내 구단 경기)
+  if(opts.club) G.club = { ...opts.club, done:false };   // 내 구단 경기 (club-ui.js)   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
   G.night = nightPick();
   GS.opts = opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
   UI.logG = null;
@@ -108,6 +111,7 @@ function suspenseMs(fx){
 function gameNext(via, res){
   // 감독 모드: 묻지 않는 타석은 바로 진행하고 결과를 모음 (온라인 손님은 방장이 계산)
   if(G.mode === 'manager' && !(NET.on && NET.role === 'guest')) res = mgrAuto(res);
+  if(G.scene && typeof sceneJudge === 'function') res = sceneJudge(res);   // 상황 도전: 목표가 정해지면 그 자리에서 끝 (scene.js)
   if(typeof wxTick === 'function') res = wxTick(G, res);   // 날씨: 처음이면 정하고, 비가 오면 우천 중단·재개·강우 콜드게임 (weather.js)
   if(res){ const willSkip = !!(G.focus && !G.review && !needs(batIdx(G)) && !needs(1 - batIdx(G)));   // 육성: 이 결과 뒤 바로 다음 내 차례까지 건너뜀
     if(res.skip && typeof castSkip === 'function'){ const e = castSkip(); if(e){ UI.castLock = e * 1000; UI.castNow = true; } }
@@ -120,6 +124,7 @@ function gameNext(via, res){
     if(G.league && !G.league.done){ G.league.done = true; lines.push(...visible(leagueAfterMine(G))); }
     if(G.career && !G.career.done){ G.career.done = true; lines.push(...visible(careerAfterGame(G))); }
     if(G.allstar && !G.allstar.done){ G.allstar.done = true; lines.push(...allstarAfterGame(G)); }
+    if(!G.coinDone && typeof clubOnGameEnd === 'function'){ G.coinDone = true; lines.push(...clubOnGameEnd(G)); }   // 코인 · 내 구단 기록 (club-ui.js)
     ls.del('bb_game'); go(endScreen, via, lines); return;
   }
   if(G.pre){ const ti = [0, 1].find(t => !G.pre.ready[t] && needs(t)); go(() => pregameScreen(ti), via, lines); return; }
@@ -153,6 +158,11 @@ function gameNext(via, res){
     GS.holder = side; go(reviewScreen, via, lines); return;
   }
   if(GS.auto && autoDone()) GS.auto = null;
+  // 직접 하되 중요할 때만: 타석이 시작될 때 내 팀에 중요한 순간(득점권·후반 접전·투수가 지침)이 아니면 이번 타석을 선수들에게 맡김
+  if(G.keyOnly && !GS.auto && !NET.on && !G.over && !G.pre && !G.pendingThrow && G.pitchNo === 0){
+    const me = myTeam();
+    if(me >= 0 && !mgrImportant(G, me)){ GS.auto = { side: me, scope:'pa', seq: G.seq, pitchNo: G.pitchNo, pa: G.pa, half: G.half }; GS.autoScope = 'key'; }
+  }
   const off = batIdx(G), def = 1 - off;
   if(GS.auto && !needs(off) && !needs(def)){ // 혼자 하기에서 맡겨 둔 동안은 바로 끝까지 진행
     const more = runSteps(() => autoDone());
@@ -161,13 +171,15 @@ function gameNext(via, res){
     gameNext(via, { lines: [...(res ? res.lines : []), ...keep], fx: more.fx, events: more.events });
     return;
   }
+  // 선수 육성: 내 선수가 주자로 나가 있고 다음 베이스가 비었으면 도루할지 물음 (타석마다 한 번)
+  if(myRunBase() != null){ go(runnerScreen, via, lines); return; }
   // 선수 육성: 내 선수 차례가 올 때까지 빠르게 진행하고, 점수가 난 장면과 이닝 소식만 읽어 줌
   // 건너뛴 장면의 소리는 내지 않고, '내 차례까지 넘어갔다'는 알림과 지금 상황만 알려 줌 (그림 모드는 카드)
   if(G.focus && !needs(off) && !needs(def)){
     const snap = typeof snapOf === 'function' ? snapOf(G) : null, from = `${G.inning}회${G.top ? '초' : '말'} ${G.outs}아웃`;
     const myFx = (res && res.skip ? res.skip.fx : res && res.fx) || [], myEv = (res && res.skip ? res.skip.events : res && res.events) || [];
     const runs0 = G.teams.map(runsOf);
-    const more = runSteps(() => needs(batIdx(G)) || needs(1 - batIdx(G)) || G.over);
+    const more = runSteps(() => needs(batIdx(G)) || needs(1 - batIdx(G)) || G.over || myRunBase() != null);
     const scored = G.teams.map((T, i) => runsOf(T) - runs0[i]);
     const big = more.lines.filter(l => l.k === 'i' && /대기록|교체/.test(l.s));
     const sum = G.over ? [{ s:`내 차례 없이 경기가 끝까지 진행되었습니다.`, k:'c' }] : [
@@ -183,6 +195,22 @@ function gameNext(via, res){
   if(twoP() && GS.holder !== turn){ go(() => handoffScreen(turn), via, lines); return; }
   GS.holder = turn;
   go(turn === def ? defMain : offMain, via, lines);
+}
+// 선수 육성에서 내 선수가 도루할 수 있는 베이스(0·1). 이번 타석에 이미 물었으면 없음
+function myRunBase(){
+  if(G && G.runStay){ const [i, b] = G.runStay.split('-').map(Number); if(G.bases[b] !== i || batIdx(G) !== G.focusTeam) G.runStay = null; }   // 그 루를 떠나면 다시 물음
+  if(!G.focus || G.over || G.review || G.pendingThrow || G.pre || G.focusTeam == null || batIdx(G) !== G.focusTeam || G.outs >= 3) return null;
+  const T = G.teams[G.focusTeam], k = stealCands(G).find(f => (f === 0 || f === 1) && G.bases[f] != null && T.bat[G.bases[f]].id === G.focus);
+  if(k == null || G.runAsk === `${G.pa}-${k}`) return null;
+  return G.runStay === `${G.bases[k]}-${k}` ? null : k;   // 그대로 있기를 고르면 그 루에 있는 동안은 다시 묻지 않음
+}
+function runnerScreen(){
+  const k = myRunBase(), T = G.teams[G.focusTeam], R = T.bat[G.bases[k]];
+  const later = v => { G.runAsk = `${G.pa}-${k}`; G.runStay = `${G.bases[k]}-${k}`; gameNext(v, { lines:[{ s:`${k + 1}루에 그대로 있습니다.`, k:'c' }], fx:[] }); };
+  return { board:true, q:`${k + 1}루 주자입니다. ${k + 2}루로 뛸까요?`, opts:[
+    { n:1, t:`${k + 2}루 도루`, s:`성공 가능성 약 ${stealOdds(G, k)}%. 실패하면 아웃입니다.`, act: v => { G.runAsk = `${G.pa}-${k}`; const r = playSimple(G, null, 'steal', k); saveGame(); gameNext(v, r); } },
+    { n:2, t:'그대로 있기', s:`${k + 1}루에 있는 동안은 다시 묻지 않습니다.`, act: later },
+  ] };
 }
 function autoDone(){
   const a = GS.auto; if(!a) return true;
@@ -295,6 +323,7 @@ const picks = () => ({ pt:true, loc:'full', edge:true, pow:true, bat:'full', gue
 // 고를 차례인 다음 항목으로 가고, 다 골랐으면 고르지 않은 항목을 컴퓨터가 채워서 던짐
 function pitchNext(v){
   const p = picks(), s = GS.sel || { k:'pitch' };
+  if(manyForms(curPitcher(G)) && !s.f) return go(formScreen, v);
   if(p.loc === 'full' && s.r == null) return go(locScreen, v);
   if(p.loc === 'height' && s.r == null) return go(heightScreen, v);
   const center = s.r === 1 && s.c === 1;
@@ -304,6 +333,8 @@ function pitchNext(v){
 }
 function fillPitch(s){
   const a = aiPitch(G, 'fill'), o = { k:'pitch', t: s.t || a.t, r: s.r ?? a.r, c: s.c ?? a.c, e: s.e || a.e, w: s.w || 5 };
+  const P = curPitcher(G);
+  if(manyForms(P)) o.f = s.f && P.forms.some(x => x.f === s.f) ? s.f : mainForm(P);
   if(s.r != null && s.c == null && o.r === 1 && o.c === 1 && o.e !== 'in') o.c = Math.random() < 0.5 ? 0 : 2;   // 높낮이만 골랐을 때
   if(o.r === 1 && o.c === 1) o.e = 'in';
   return o;
@@ -311,6 +342,7 @@ function fillPitch(s){
 // 지금까지 고른 것을 말로 (질문 앞머리)
 function selDesc(s){
   const a = [];
+  if(s.f && FORM[s.f] && manyForms(curPitcher(G))) a.push(FORM[s.f].name);
   if(s.t) a.push(PITCH[s.t].name);
   if(s.r != null && s.c != null) a.push(ZONE_NAME[s.r][s.c] + (s.e && !(s.r === 1 && s.c === 1) ? ', ' + EDGE[s.e].name : ''));
   else if(s.r != null) a.push(['높게', '가운데 높이로', '낮게'][s.r]);
@@ -345,6 +377,17 @@ function defMain(){
   opts.push({ n:9, t:'더 보기', s:'점수판, 선수 정보, 맡기기, 설정', act: v => go(moreScreen, v) });
   return { board:true, kind:'pitch', side:'def', q:`${whoLabel(ti)}수비. 타자 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떤 공을 던질까요?`, opts };
 }
+// 투구폼 고르기 (익힌 폼이 둘 이상인 투수만): 지난 공의 폼이 1번
+const manyForms = P => !!(P && P.forms && P.forms.length > 1);
+function formScreen(){
+  const P = curPitcher(G), T = fieldTeam(G), s = GS.sel || { k:'pitch' };
+  const lastF = G.prev && G.prev.f && P.forms.some(x => x.f === G.prev.f) ? G.prev.f : mainForm(P);
+  const fs = [P.forms.find(x => x.f === lastF), ...P.forms.filter(x => x.f !== lastF)];
+  const opts = fs.map((x, i) => ({ n: i + 1, t: FORM[x.f].name + (i === 0 ? (G.prev && G.prev.f ? ' (지난 공과 같은 폼)' : ' (주 투구폼)') : ''),
+    s:`익숙함 ${x.g}${s.t ? `, ${PITCH[s.t].name} 약 ${expVel(P, s.t, 5, x.f)}킬로` : ''}. ${FORM[x.f].desc}${i > 0 && G.prev && G.prev.f ? ' 지난 공과 팔 각도가 달라 타자 타이밍을 뺏기 쉽습니다.' : ''}`,
+    act: v => { GS.sel = { ...s, f:x.f }; pitchNext(v); } }));
+  return { board:true, sub:true, q:`${selDesc(s)}어떤 투구폼으로 던질까요?`, opts, back: v => go(defMain, v) };
+}
 // 코스 번호: 전화기식(1 2 3이 위) · 컴퓨터 숫자판식(7 8 9가 위)
 const zoneNum = (r, c) => SET.pad === 'pc' ? (2 - r) * 3 + c + 1 : r * 3 + c + 1;
 function locScreen(){
@@ -375,7 +418,7 @@ function powScreen(){
   const sub = { 8:'구위가 좋아지지만 제구가 흔들리고 힘이 빨리 빠집니다.', 5:'평소대로 던집니다.', 3:'제구가 좋아지지만 공이 가벼워집니다.', 9:'가장 빠르고 구위가 좋지만 제구가 가장 흔들리고 힘이 많이 듭니다.', 1:'가장 느리게 던집니다. 제구가 아주 좋고 힘이 거의 들지 않지만 공이 가벼워 타이밍을 뺏을 때 씁니다.' };
   // 9단계: 번호가 곧 세기(1 가장 느림 ~ 9 최대 전력, 5 보통). 아니면 옛 3단계(1 전력 · 2 보통 · 3 힘 빼고)
   const ws = p.pow9 ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [8, 5, 3];
-  const opts = ws.map((w, i) => ({ n: p.pow9 ? w : i + 1, t: s.t ? `${POWER[w].name}, 약 ${expVel(P, s.t, w)}킬로` : POWER[w].name, s: sub[w] || (w > 5 ? '보통보다 세게 던집니다.' : '보통보다 약하게 던집니다.'), act: v => { GS.sel = { ...GS.sel, w }; pitchNext(v); } }));
+  const opts = ws.map((w, i) => ({ n: p.pow9 ? w : i + 1, t: s.t ? `${POWER[w].name}, 약 ${expVel(P, s.t, w, s.f)}킬로` : POWER[w].name, s: sub[w] || (w > 5 ? '보통보다 세게 던집니다.' : '보통보다 약하게 던집니다.'), act: v => { GS.sel = { ...GS.sel, w }; pitchNext(v); } }));
   return { board:true, sub:true, q:`${selDesc(s)}얼마나 세게 던질까요?`, opts,
     back: v => go(p.loc === 'full' ? (s.r === 1 && s.c === 1 || !p.edge ? locScreen : edgeScreen) : p.loc === 'height' ? heightScreen : defMain, v) };
 }
@@ -426,7 +469,7 @@ function doPick(base, v){
 }
 // 도루: 갈 수 있는 주자가 여럿이면(더블 스틸·홈스틸 포함) 고름. go(fn)으로 고른 값을 넘김
 function stealOpt(n, sub, fn){
-  const c = stealCands(G);
+  const c = G.focus ? [] : stealCands(G);   // 선수 육성: 내 선수가 치는 동안 다른 주자를 뛰게 하지 않음 (내가 주자일 때 따로 물음)
   return { n, t:'도루', hide: !c.length, s: c.length === 1 ? `${stealLabel(G, c[0])}. ${sub}` : `주자 가운데 누구를 뛰게 할지 고릅니다. ${sub}`,
     act: v => c.length === 1 ? fn(c[0], v) : go(() => stealScreen(fn), v) };
 }
@@ -479,7 +522,7 @@ const BASE_NAME = ['1루', '2루', '3루', '홈'];
 const throwMargin = m => m >= 0.3 ? '여유 있게 아웃시킬 수 있습니다' : m >= 0.1 ? '아웃시킬 가능성이 높습니다' : m > -0.1 ? '아슬아슬합니다' : '주자가 먼저 닿을 것 같습니다';
 function throwScreen(){
   const p = G.pendingThrow, T = batTeam(G), isHit = p.kind !== 'gb';
-  const runnerOf = o => o.who < 0 ? '타자 주자' : (T.bat[G.bases[o.who]] || { name:'주자' }).name;
+  const runnerOf = o => o.who < 0 ? '타자' : (T.bat[G.bases[o.who]] || { name:'' }).name;   // 뒤에 ' 주자'가 붙음 (예전엔 '타자 주자 주자'로 읽힘)
   const choose = (base, v) => {
     clearTimeout(GS.throwT);
     if(NET.on && NET.role === 'guest'){ NET.sent = true; netSendAct({ k:'throw', base }); gameNext(v, null); return; }
@@ -491,7 +534,7 @@ function throwScreen(){
   const opts = p.opts.slice().sort((a, b) => a.base - b.base).map(o => o.base < 0
     ? { n:6, t:`던지지 않고 중계${o.base === p.auto ? ' (컴퓨터 추천)' : ''}`, s:'공을 중계 야수에게 돌려 더 가려는 주자를 막지 않습니다. 대신 위험한 송구를 하지 않습니다.', act: v => choose(-1, v) }
     : { n: o.base + 1, t:`${BASE_NAME[o.base]}${o.base === p.auto ? ' (컴퓨터 추천)' : ''}`,
-      s:`${runnerOf(o)} 주자. ${throwMargin(o.m)}.${o.dp ? ' 잡으면 1루로 이어 던져 병살도 노릴 수 있습니다.' : ''}`, act: v => choose(o.base, v) });
+      s: o.hold ? `${runnerOf(o)} 주자. 이쪽으로 던지면 주자가 멈춰 버려 아웃시키기 어렵습니다.` : `${runnerOf(o)} 주자. ${throwMargin(o.m)}.${o.dp ? ' 잡으면 1루로 이어 던져 병살도 노릴 수 있습니다.' : ''}`, act: v => choose(o.base, v) });
   opts.push({ n:5, t:'컴퓨터가 고르게 하기', s: p.auto == null ? '주자마다 컴퓨터가 알아서 판단합니다.' : `추천은 ${p.auto < 0 ? '던지지 않고 중계' : BASE_NAME[p.auto]}입니다.`, act: v => choose(null, v) });
   return { board:true, q:`${p.who}, ${p.kind === 'tag' ? '뜬공을 잡았습니다. 주자들이 태그업을 노립니다' : isHit ? '공을 잡았습니다. 주자들이 더 가려고 합니다' : '땅볼을 잡았습니다'}. 어디로 던질까요?${SET.throwSec > 0 ? ` (${SET.throwSec}초 안에 고르세요)` : ''}`, opts };
 }
@@ -526,32 +569,75 @@ function aimScreen(){
 
 /* ---------- 간단 모드 ---------- */
 const pct = (rows, ks) => rows.filter(r => ks.includes(r.k)).reduce((a, r) => a + r.to - r.from + 1, 0);
-const simpleOdds = (D, O) => { const t = simpleTable(D, O, parkOf(G).hr, G.easy || 0); return `안타 이상 ${pct(t, ['S1', 'S2', 'S3', 'HR'])}%, 홈런 ${pct(t, ['HR'])}%, 삼진 ${pct(t, ['K'])}%`; };
+const simpleOdds = (D, O, m) => { const t = simpleTable(D, O, parkOf(G).hr, ezOn(G), m); return `안타 이상 ${pct(t, ['S1', 'S2', 'S3', 'HR'])}%, 홈런 ${pct(t, ['HR'])}%, 삼진 ${pct(t, ['K'])}%`; };
 // '공 하나씩'일 때 선택지 설명: 공이 존에 들어갈 확률, 휘둘렀을 때 헛스윙·파울·인플레이 확률
 const spZone = D => `스트라이크 존에 들어갈 확률 ${SP_ZONE[D]}%`;
 const spSwing = O => { const a0 = SP_SWING.in[O], a = [Math.round(a0[0] * EZ(G, [1, 0.8, 0.62])), a0[1]]; return `존에 들어온 공을 치면 헛스윙 ${a[0]}%, 파울 ${a[1]}%, 인플레이 ${100 - a[0] - a[1]}%`; };
+// 간단 모드 수비에서 고른 구종·투구폼: 투수마다 기억해 두고, 바꾸기 전까지 그대로 던짐
+function spPick(){
+  const ti = 1 - batIdx(G), P = curPitcher(G), key = `${ti}|${P.name}`;
+  GS.spt = GS.spt || {};
+  let c = GS.spt[key] || {};
+  if(!P.pitches.some(x => x.t === c.t)) c = { ...c, t: P.pitches[0].t };
+  if(!(P.forms || []).some(x => x.f === c.f)) c = { ...c, f: P.forms ? mainForm(P) : null };
+  GS.spt[key] = c;
+  return { P, key, ...c };
+}
+// 화면 보며 하기의 구종·폼 줄에서 바로 바꿈
+const spSetPick = o => { const c = spPick(); GS.spt[c.key] = { ...GS.spt[c.key], ...o }; };
+const spSend = (k, v) => { const c = spPick(); submit('def', k === 'ibb' ? 'ibb' : sdText(k, c.t, c.f), v); };
+// 고른 공이 이번에 어떤지 한 줄로: 같은 공 세 번째, 빠른 공 다음 느린 공, 바뀐 팔 각도
+function spPickNote(c, m){
+  if(m.rep >= 3) return ` ${josa(PITCH[c.t].name, '을', '를')} 두 번 이어 던졌습니다. 또 던지면 타자 눈에 익습니다.`;
+  return m.notes.length ? ' ' + m.notes.join(' ') : '';
+}
+function spTypeOpt(n){
+  const c = spPick(), g = gradeOf(c.P, c.t), m = spMods(G, c.P, curBatter(G), c.t, c.f);
+  return { n, key:'spt', note: spPickNote(c, m).trim(), t:`구종: ${PITCH[c.t].name}`, s:`${gradeWord(g)}, 약 ${expVel(c.P, c.t, 5, c.f)}킬로.${spPickNote(c, m)} 고르면 다른 구종으로 바꿉니다.`, act: v => go(spTypeScreen, v) };
+}
+function spFormOpt(n){
+  const c = spPick(), fs = c.P.forms || [];
+  if(fs.length < 2) return { n, t:'투구폼', hide:true, act: () => {} };
+  const x = fs.find(y => y.f === c.f);
+  return { n, key:'spf', t:`투구폼: ${FORM[c.f].name}`, s:`익숙함 ${x.g}. 고르면 다른 투구폼으로 바꿉니다. 공마다 폼을 바꾸면 타자 타이밍을 뺏기 쉽습니다.`, act: v => go(spFormScreen, v) };
+}
+function spTypeScreen(){
+  const c = spPick();
+  return { board:true, sub:true, q:`어떤 구종을 던질까요? 지금은 ${PITCH[c.t].name}입니다.`, back: v => go(defMain, v),
+    opts: c.P.pitches.map((x, i) => ({ n: i + 1, t: PITCH[x.t].name, s:`${gradeWord(x.g)}, 약 ${expVel(c.P, x.t, 5, c.f)}킬로. ${PITCH_SAY(x.t)}`, act: v => { GS.spt[c.key] = { ...GS.spt[c.key], t:x.t }; go(defMain, v, [`${josa(PITCH[x.t].name, '을', '를')} 던집니다.`]); } })) };
+}
+function spFormScreen(){
+  const c = spPick();
+  return { board:true, sub:true, q:`어떤 투구폼으로 던질까요? 지금은 ${FORM[c.f].name}입니다.`, back: v => go(defMain, v),
+    opts: c.P.forms.map((x, i) => ({ n: i + 1, t: FORM[x.f].name, s:`익숙함 ${x.g}${i === 0 ? ', 주 투구폼' : ''}. ${FORM[x.f].desc}`, act: v => { GS.spt[c.key] = { ...GS.spt[c.key], f:x.f }; go(defMain, v, [`${josa(FORM[x.f].name, '으로', '로')} 던집니다.`]); } })) };
+}
 function simpleDef(){
-  const ti = 1 - batIdx(G), B = curBatter(G);
+  const ti = 1 - batIdx(G), B = curBatter(G), c = spPick(), m = spMods(G, c.P, B, c.t, c.f);
   if(G.unit === 'pitch') return { board:true, q:`${whoLabel(ti)}수비. 타자 ${batTeam(G).bi + 1}번 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떤 공을 던질까요?`, opts:[
-    { n:1, t:'스트라이크로 승부', s: spZone('attack') + '. 볼넷은 줄지만 맞기 쉽습니다.', act: v => submit('def', 'attack', v) },
-    { n:2, t:'유인구', s: spZone('nibble') + '. 속으면 헛스윙, 참으면 볼입니다.', act: v => submit('def', 'nibble', v) },
-    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => submit('def', 'ibb', v) },
+    { n:1, t:'스트라이크로 승부', s: `${josa(PITCH[c.t].name, '이', '가')} 스트라이크 존에 들어갈 확률 ${spZoneN('attack', m)}%. 볼넷은 줄지만 맞기 쉽습니다.`, act: v => spSend('attack', v) },
+    { n:2, t:'유인구', s: `${josa(PITCH[c.t].name, '이', '가')} 스트라이크 존에 들어갈 확률 ${spZoneN('nibble', m)}%. 속으면 헛스윙, 참으면 볼입니다.`, act: v => spSend('nibble', v) },
+    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => spSend('ibb', v) },
     pickOpt(4),
+    spTypeOpt(5),
+    spFormOpt(6),
     { n:8, t:'맡기기', s:'이번 공은 컴퓨터가 골라 줍니다.', act: v => submit('def', aiSPDef(G), v) },
     { n:9, t:'더 보기', s:'점수판, 맡기기, 설정', act: v => go(moreScreen, v) },
   ] };
+  const odds = k => simpleOdds(k, 'normal', m);
   return { board:true, q:`${whoLabel(ti)}수비. 타자 ${batTeam(G).bi + 1}번 ${B.name}. 어떻게 승부할까요?`, opts:[
-    { n:1, t:'정면 승부', s:'볼넷이 줄고 안타가 조금 늘어납니다. ' + simpleOdds('attack', 'normal'), act: v => submit('def', 'attack', v) },
-    { n:2, t:'유인구 승부', s:'삼진이 늘지만 볼넷도 늘어납니다. ' + simpleOdds('nibble', 'normal'), act: v => submit('def', 'nibble', v) },
-    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => submit('def', 'ibb', v) },
+    { n:1, t:'정면 승부', s:`${josa(PITCH[c.t].name, '으로', '로')} 정면 승부합니다. 볼넷이 줄고 안타가 조금 늘어납니다. ` + odds('attack'), act: v => spSend('attack', v) },
+    { n:2, t:'유인구 승부', s:`${josa(PITCH[c.t].name, '으로', '로')} 유인구 승부합니다. 삼진이 늘지만 볼넷도 늘어납니다. ` + odds('nibble'), act: v => spSend('nibble', v) },
+    { n:3, t:'고의 볼넷', s:'타자를 그냥 1루로 내보냅니다.', act: v => spSend('ibb', v) },
     pickOpt(4),
+    spTypeOpt(5),
+    spFormOpt(6),
     { n:8, t:'맡기기', s:'이번 타석은 컴퓨터가 골라 줍니다.', act: v => submit('def', aiSimpleDef(G), v) },
     { n:9, t:'더 보기', s:'점수판, 맡기기, 설정', act: v => go(moreScreen, v) },
   ] };
 }
 function simpleOff(){
   const ti = batIdx(G), B = curBatter(G), runners = G.bases.some(x => x != null);
-  const steal = stealOpt(6, '도루 성공 확률 60%(홈스틸 20%). 타석은 그대로 이어집니다.', (from, v) => {
+  const steal = stealOpt(6, '주자가 빠를수록 잘 살고, 홈스틸은 어렵습니다. 타석은 그대로 이어집니다.', (from, v) => {
     if(NET.on && NET.role === 'guest'){ netSendAct({ k:'steal', from }); go(offMain, v, ['도루를 보냈습니다.']); return; }
     const r = playSimple(G, null, 'steal', from); gameNext(v, r); });
   if(G.unit === 'pitch') return { board:true, q:`${whoLabel(ti)}공격. 타자 ${batTeam(G).bi + 1}번 ${B.name}, 제${G.pitchNo + 1}구 ${countText(G)}. 어떻게 할까요?`, opts:[
@@ -654,6 +740,7 @@ function stopAutoPlay(say){
 /* ---------- 경기 끝 ---------- */
 function endScreen(){
   const o = GS.opts;
+  if(G.scene && typeof sceneEnd === 'function') return sceneEnd();   // 상황 도전 끝 화면 (scene.js)
   if(G.career) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'육성 화면으로', act: v => { G = null; go(careerHome, v); } },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
@@ -666,20 +753,33 @@ function endScreen(){
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
   ] };
+  if(G.club && typeof CLUB_HOOK !== 'undefined') for(const f of CLUB_HOOK.end){ const s = f(G); if(s) return s; }
+  if(G.club) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
+    { n:1, t:'내 구단으로', act: v => { G = null; go(clubHomeScreen, v); } },
+    { n:6, t:'같은 설정으로 한 판 더', s:'명단은 지금 편성대로 다시 짭니다.', act: v => { G = null; clubStartGame(v); } },
+    { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
+    { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
+    { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
+  ] };
   if(G.league) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'리그 화면으로', act: v => { G = null; go(leagueHome, v); } },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
   ] };
-  if(NET.on) return { board:true, q: NET.role === 'host' ? '경기가 끝났습니다. 한 판 더 할까요?' : '경기가 끝났습니다. 방장이 한 판 더를 고르면 새 경기가 시작됩니다.', note: VIEW.a11y && typeof rankEndNote === 'function' ? rankEndNote() : undefined, opts:[
+  if(NET.on){
+    if(typeof RK !== 'undefined') RK.ret = { fn: endScreen, t:'경기 끝 화면으로 돌아가기' };
+    return { board:true, q: NET.role === 'host' ? '경기가 끝났습니다. 한 판 더 할까요?' : '경기가 끝났습니다. 방장이 한 판 더를 고르면 새 경기가 시작됩니다.', note: VIEW.a11y && typeof rankEndNote === 'function' ? rankEndNote() : undefined, opts:[
     { n:1, t:'한 판 더', hide: NET.role !== 'host', s:'같은 팀으로 새 경기를 시작합니다. 선수 능력치와 날씨는 새로 정해집니다.', act: v => netStartGame(v) },
+    { n:6, t:'순위표', hide: typeof rankTopScreen !== 'function', s:'온라인 대전 점수가 높은 20명과 내 전적', act: v => go(rankTopScreen, v) },
+    { n:7, t:'대기실로', s: NET.role === 'host' ? '팀과 경기 설정을 바꾼 뒤 다시 시작합니다.' : '내 팀을 바꿀 수 있습니다.', act: v => { G = null; go(lobbyScreen, v); } },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },
     { n:3, t:'경기 기록 전체', act: v => go(() => logScreen(), v) },
     { n:4, t:'채팅과 음성 대화', act: v => go(talkScreen, v) },
     { n:5, t:'명장면 다시 보기', hide: typeof hlHas !== 'function' || !hlHas(), s:'홈런·끝내기 같은 큰 장면을 다시 봅니다.', act: v => hlStart(v) },
     { n:9, t:'방에서 나가기', act: () => leaveRoomAsk() },
   ] };
+  }
   return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'같은 설정으로 다시 하기', s:'선수 능력치와 날씨는 새로 정해집니다.', act: v => startGame({ ...o, seed: (Date.now() >>> 0) }, v) },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },

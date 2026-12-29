@@ -158,6 +158,31 @@ for(const pit of [false, true]){
   if(!careerStatus(L).some(l => /감독 신뢰도/.test(l))) fail(`신뢰도(${who}): 상태 글에 신뢰도가 없음`);
   log.push(`  신뢰도(${who}): 오르내림·경고·강등·재승격 통과, 명단 ${size(T)}`);
 }
+// 구종·투구폼 연습 (12-12): 새 구종 익히기 · 다섯째 구종은 버려야 함 · 새 폼 익히기 · 주 폼 바꾸면 구속이 바뀜 · 경기에서 던진 공으로 익숙해짐
+{
+  const L = newCareer(true, 77), c = C(L), p = myP(L);
+  ensureForms(p);
+  if(!(p.forms.length === 1 && p.forms[0].g === FORM_BASE)) fail('구종·폼: 처음 투구폼이 하나가 아님');
+  const before = p.pitches.length, newT = Object.keys(PITCH).find(t => !p.pitches.some(x => x.t === t));
+  for(let i = 0; i < 6 && p.pitches.length === before; i++){ c.fatigue = 0; trainSkillDay(L, 'pt:' + newT); }
+  if(before < PITCH_MAX && !p.pitches.some(x => x.t === newT)) fail('구종·폼: 새 구종을 여섯 번 연습해도 익히지 못함');
+  while(p.pitches.length < PITCH_MAX){ const t = Object.keys(PITCH).find(t => !p.pitches.some(x => x.t === t)); p.pitches.push({ t, g:40 }); }
+  const fifth = Object.keys(PITCH).find(t => !p.pitches.some(x => x.t === t));
+  for(let i = 0; i < 8; i++){ c.fatigue = 0; trainSkillDay(L, 'pt:' + fifth); }
+  if(p.pitches.length > PITCH_MAX) fail('구종·폼: 구종이 상한을 넘음');
+  const sc = pitchTrainScreen(), opt = sc.opts.find(o => o.t === '새 구종: ' + PITCH[fifth].name);
+  if(!opt || !/버릴 구종/.test(opt.s)) fail('구종·폼: 준비된 다섯째 구종에 버리기 안내가 없음');
+  const dsc = dropPitchScreen(fifth); if(dsc.opts.some(o => /직구/.test(o.t))) fail('구종·폼: 직구를 버릴 수 있음');
+  dsc.opts[0].act('key'); if(!p.pitches.some(x => x.t === fifth) || p.pitches.length !== PITCH_MAX) fail('구종·폼: 구종을 바꿔 익히지 못함');
+  for(let i = 0; i < 6 && p.forms.length === 1; i++){ c.fatigue = 0; trainSkillDay(L, 'fm:side'); }
+  if(p.forms.length !== 2 || p.forms[1].f !== 'side') fail('구종·폼: 사이드암을 익히지 못함');
+  const v0 = p.vel; mainFormScreen().opts[0].act('key');
+  if(p.forms[0].f !== 'side' || p.vel !== v0 - 6 || p.form !== 1) fail(`구종·폼: 주 투구폼 바꾸기 (${p.forms[0].f}, ${v0}→${p.vel}, 그림 ${p.form})`);
+  const g0 = p.forms[1].g, n0 = p.pitches.find(x => x.t === 'FB').g;
+  for(let i = 0; i < 4; i++) careerGrowFromGame(L, { teams:[{ bat:[], gone:[], pit:[{ id:c.id, used:true, st:{ out:18, h:5, r:2, bb:2, k:6 }, ptc:{ FB:60, [fifth]:30 }, ftc:{ side:40, over:50 } }] }, { bat:[], gone:[], pit:[] }], decision:{} }, true);
+  if(!(p.forms[1].g > g0) || !(p.pitches.find(x => x.t === 'FB').g >= n0)) fail('구종·폼: 경기에서 던진 폼이 익숙해지지 않음');
+  log.push(`  구종·폼 연습: ${p.pitches.map(x => PITCH[x.t].name + x.g).join(' ')} / ${p.forms.map(x => FORM[x.f].name + x.g).join(' ')} 통과`);
+}
 console.log(`[육성] ${SEASONS}시즌 자동 진행 (타자·투수)\n` + log.join('\n'));
 if(errs.length){ console.log('육성 시험 오류:\n  ' + errs.join('\n  ')); process.exit(1); }
 console.log('육성 시험 통과');

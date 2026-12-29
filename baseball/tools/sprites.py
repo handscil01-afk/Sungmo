@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """GPT로 만든 큰 도트 그림을 게임 크기(256x224 화면 기준) 스프라이트로 바꿈.
 사용법: python3 -I baseball/tools/sprites.py <원본 폴더>   (결과는 baseball/img/ 와 img/index.json)
+- "green": true 이면 순수 초록 배경을 지운다. 결과 index.json은 이미 있는 항목을 남기고 이번 그림만 고친다.
 - 투명 배경이 아니면(체크무늬) 테두리에서부터 밝은 무채색을 지워 배경을 만든다(검정 윤곽선에서 멈춤).
 - 빈 줄·빈 칸으로 동작 칸을 나누고, 같은 비율로 줄인 뒤 색 수를 줄이고 반투명을 없앤다.
 - 칸은 모두 같은 크기로 맞추고, 발끝을 칸 아래에, 모자(자홍색) 가운데를 칸 가운데에 맞춘다."""
@@ -29,6 +30,14 @@ def remove_checker(im):
         seen[y, x] = True
         stack += [(y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)]
     a[..., 3] = np.where(seen, 0, 255)
+    return Image.fromarray(a.astype(np.uint8))
+
+def remove_green(im):
+    """순수 초록(#00FF00) 배경과 초록이 섞인 가장자리를 지움"""
+    a = np.array(im).astype(int)
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    key = g > np.maximum(r, b) * 1.3 + 30
+    a[..., 3] = np.where(key, 0, 255)
     return Image.fromarray(a.astype(np.uint8))
 
 def runs(profile, gap):
@@ -111,6 +120,17 @@ def shrink(im, s):
     sm[..., 3] = np.where(sm[..., 3] > 110, 255, 0)
     return Image.fromarray(np.clip(sm, 0, 255).astype(np.uint8))
 
+def shrink_soft(im, s):
+    """고해상도용: 미리 곱한 알파로 LANCZOS 축소, 반투명 가장자리는 그대로 (색 수도 줄이지 않음)"""
+    w, h = max(1, round(im.width * s)), max(1, round(im.height * s))
+    a = np.array(im).astype(float)
+    a[..., :3] *= a[..., 3:4] / 255
+    sm = np.array(Image.fromarray(a.astype(np.uint8)).resize((w, h), Image.LANCZOS)).astype(float)
+    al = sm[..., 3:4]
+    sm[..., :3] = np.where(al > 0, sm[..., :3] * 255 / np.maximum(al, 1), 0)
+    sm[..., 3] = np.where(sm[..., 3] < 24, 0, sm[..., 3])
+    return Image.fromarray(np.clip(sm, 0, 255).astype(np.uint8))
+
 def tidy(im, colors=20):
     """색 수를 줄이고, 자홍색 비슷한 색은 순수한 자홍색, 아주 어두운 색은 검정으로"""
     a = np.array(im)
@@ -118,6 +138,9 @@ def tidy(im, colors=20):
     q = np.array(rgb).astype(int)
     r, g, b = q[..., 0], q[..., 1], q[..., 2]
     mag = (r > 150) & (b > 150) & (g < 110)
+    # 줄일 때 자홍색 줄과 흰 바탕이 섞인 분홍 점도 팀 색 자리로 (그대로 두면 팀 색으로 안 바뀜)
+    mag |= (r > 180) & (b > 180) & (g < 175) & (r - g > 70) & (b - g > 70)
+    q[(r > 200) & (b > 200) & (g >= 175) & ~mag] = [252, 252, 252]   # 옅은 분홍 얼룩은 흰 바탕으로
     q[mag] = [255, 0, 255]
     q[(r + g + b) < 90] = [0, 0, 0]
     out = np.dstack([q.astype(np.uint8), a[..., 3]])
@@ -132,15 +155,18 @@ def anchor_x(im):
     xs = np.where(m)[1]
     return int(round(xs.mean())) if len(xs) else im.width // 2
 
-def sheet(name, frame_rows, height, colors=20):
-    """frame_rows: [[칸 그림…], …]. 가장 큰 칸의 높이가 height가 되게 같은 비율로 줄임"""
+def sheet(name, frame_rows, height, colors=20, scale=1):
+    """frame_rows: [[칸 그림…], …]. 가장 큰 칸의 높이가 height가 되게 같은 비율로 줄임.
+    scale > 1 이면 그 배수 크기로 부드럽게 저장(도트로 다시 깎지 않음). index.json의 w·h는 게임 화면 크기(256x224 기준)"""
     tallest = max(f.height for row in frame_rows for f in row)
-    s = height / tallest
-    small = [[tidy(shrink(f, s), colors) for f in row] for row in frame_rows]
+    s = height * scale / tallest
+    small = [[(shrink_soft(f, s) if scale > 1 else tidy(shrink(f, s), colors)) for f in row] for row in frame_rows]
     ax = [[anchor_x(f) for f in row] for row in small]
     left = max(a for row, arow in zip(small, ax) for a in arow)
     right = max(f.width - a for row, arow in zip(small, ax) for f, a in zip(row, arow))
     cw, ch = left + right, max(f.height for row in small for f in row)
+    if scale > 1:   # 칸 크기를 배수에 맞춤
+        pad = (-cw) % scale; left += pad // 2; cw += pad; ch += (-ch) % scale
     n = max(len(r) for r in small)
     out = Image.new('RGBA', (cw * n, ch * len(small)), (0, 0, 0, 0))
     for j, (row, arow) in enumerate(zip(small, ax)):
@@ -148,6 +174,7 @@ def sheet(name, frame_rows, height, colors=20):
             out.paste(f, (i * cw + left - a, j * ch + ch - f.height), f)
     out.save(os.path.join(OUT, name + '.png'))
     print(name, out.size, 'cell', cw, ch)
+    if scale > 1: return { 'w': cw // scale, 'h': ch // scale, 'n': n, 'rows': len(small), 'scale': scale }
     return { 'w': cw, 'h': ch, 'n': n, 'rows': len(small) }
 
 def outline(im):
@@ -191,7 +218,13 @@ def banners(name, im, n_expected, cell_w=384, cell_h=80, text_h=60):
     print(name, out.size)
     return { 'w': cell_w, 'h': cell_h, 'n': 1, 'rows': len(rs), 'scale': 2 }
 
-def background(name, im, colors=32):
+def background(name, im, colors=32, scale=1):
+    if scale > 1:   # 고해상도: 색 수를 줄이지 않고 부드럽게
+        bg = im.convert('RGB').resize((256 * scale, 224 * scale), Image.LANCZOS)
+        bg = bg.quantize(256, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')   # 도트 그림이라 256색이면 충분 (용량 줄임)
+        bg.save(os.path.join(OUT, name + '.png'), optimize=True)
+        print(name, bg.size)
+        return { 'w': 256, 'h': 224, 'n': 1, 'rows': 1, 'scale': scale }
     bg = im.convert('RGB').resize((256, 224), Image.BOX)
     bg = bg.quantize(colors, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).convert('RGB')
     bg.save(os.path.join(OUT, name + '.png'))
@@ -263,14 +296,17 @@ def icons(name, im, cols, rows, size=32):
     print(name, out.size)
     return { 'w': size, 'h': size, 'n': cols, 'rows': rows }
 
-meta = {}
+# 이미 있는 그림의 칸 정보는 남기고, 이번에 만든 그림만 고침
+try: meta = json.load(open(os.path.join(OUT, 'index.json')))
+except Exception: meta = {}
 cfg = json.load(open(os.path.join(SRC, 'sprites.json')))
 for name, c in cfg.items():
     im = load(c['file'])
     if c.get('crop'): im = im.crop(tuple(c['crop']))
     if c.get('checker'): im = remove_checker(im)
+    if c.get('green'): im = remove_green(im)
     kind = c['kind']
-    if kind == 'bg': meta[name] = background(name, im)
+    if kind == 'bg': meta[name] = background(name, im, scale=c.get('scale', 1))
     elif kind == 'bgwide': meta[name] = bgwide(name, im, c['size'])
     elif kind == 'picture': meta[name] = picture(name, im, c['width'])
     elif kind == 'bgfill': meta[name] = bgfill(name, im, c.get('wipe'))
@@ -291,5 +327,5 @@ for name, c in cfg.items():
             fr = [frames(r) for r in rr]
         if c.get('pick'): fr = [[row[i] for i in c['pick']] for row in fr]
         print(name, [len(r) for r in fr])
-        meta[name] = sheet(name, fr, c['height'])
+        meta[name] = sheet(name, fr, c['height'], scale=c.get('scale', 1))
 json.dump(meta, open(os.path.join(OUT, 'index.json'), 'w'), ensure_ascii=False, indent=1)

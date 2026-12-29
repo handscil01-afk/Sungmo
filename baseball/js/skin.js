@@ -37,14 +37,39 @@ const SK_ICON = {
   list:'<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   home:'<path d="M4 11 12 4l8 7M6 9.5V20h12V9.5"/>',
   x:'<path d="M6 6l12 12M18 6 6 18"/>',
+  inDn:'<path d="M12 20 4 12l8-8 8 8z"/><path d="M12 8v7M9.5 12.5 12 15l2.5-2.5"/>',
+  inUp:'<path d="M12 20 4 12l8-8 8 8z"/><path d="M12 15V8M9.5 10.5 12 8l2.5 2.5"/>',
+  inMid:'<path d="M12 20 4 12l8-8 8 8z"/><circle cx="12" cy="12" r="2"/>',
+  ofDn:'<path d="M2.5 11a13 13 0 0 1 19 0"/><path d="M12 9v10M8.5 15.5 12 19l3.5-3.5"/>',
+  ofUp:'<path d="M2.5 11a13 13 0 0 1 19 0"/><path d="M12 19V9M8.5 12.5 12 9l3.5 3.5"/>',
+  ofMid:'<path d="M2.5 11a13 13 0 0 1 19 0"/><circle cx="12" cy="15" r="2"/>',
+  fast:'<circle cx="15" cy="12" r="6"/><path d="M2 9h5M3 12h4M2 15h5"/>',
+  curve:'<path d="M4 18C6 8 14 5 20 7"/><circle cx="19" cy="7" r="2.2"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>',
+  sub:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M18 8v6M15 11h6"/>',
+  star:'<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z"/>',
+  dice:'<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1"/><circle cx="15" cy="15" r="1"/><circle cx="15" cy="9" r="1"/><circle cx="9" cy="15" r="1"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',
+  rest:'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  team:'<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2.5 19c0-3 2.5-5.5 5.5-5.5S13.5 16 13.5 19M10.5 19c0-3 2.5-5.5 5.5-5.5s5.5 2.5 5.5 5.5"/>',
+  hear:'<path d="M5 9v6h4l5 4V5L9 9z"/><path d="M17 9a4 4 0 0 1 0 6"/>',
 };
-const skIco = (k, cls = '') => `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[k] || ''}</svg>`;
+// GPT 도트 아이콘 4×4: img/icons-op.png(경기 작전), img/icons-life.png(생활)
+const opIco = i => `<span class="pico opi" style="background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%" aria-hidden="true"></span>`;
+const lifeIco = (i, cls = '') => `<span class="lico ${cls}" style="background-position:${(i % 4) * 100 / 3}% ${Math.floor(i / 4) * 100 / 3}%" aria-hidden="true"></span>`;
+const OP_I = { inDn:0, inMid:1, inUp:2, ofDn:3, ofMid:4, ofUp:5, fast:6, curve:7, nope:8, auto:9, check:10, star:11, swap:12, sub:13, pswap:14, look:15 };
+const LIFE_I = { money:0, fame:1, good:2, bad:3, tired:4, hurt:5, sp:6, love:7, gear:8, rest:9, practice:10, skip:11, msg:12, gift:13, date:14, dice:15 };
+// 뜻이 있는 아이콘은 그림(시트)으로. 뒤로·닫기·화살표 같은 화면 이동 표시만 선 아이콘
+const SK_PIC = { ball:['icons-ui', 15], swing:['icons-play', 0], bunt:['icons-play', 4], run:['icons-play', 5], take:['icons-play', 3], target:['icons-play', 6], check:['icons-op', 10], chat:['icons-life', 12], list:['icons-op', 11], repeat:['icons-play', 10], info:['icons-op', 15], next:['icons-op', 9], plus:['icons-op', 13], play:['icons-play', 11], star:['icons-life', 6] };
+const skIco = (k, cls = '') => SK_PIC[k] && typeof sheetPic === 'function' ? sheetPic(SK_PIC[k][0], SK_PIC[k][1], `ico skp ${cls}`) : `<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SK_ICON[k] || ''}</svg>`;
 const grade = v => v >= 80 ? 'A' : v >= 65 ? 'B' : v >= 45 ? 'C' : v >= 32 ? 'D' : 'E';
 // 팀 엠블럼: img/emblems.png(5칸 × 2줄, TEAMS 순서). 없는 팀이면 팀 색 동그라미에 첫 글자
 function emb(T, cls = ''){
   const ctr = T.key === 'center' || (typeof CENTER !== 'undefined' && CENTER && T.short === CENTER.short);
   if(ctr && CENTER && CENTER.embImg) return `<span class="emb pic ${cls}" style="--tc:${T.color};background-image:url(${CENTER.embImg})" aria-hidden="true"></span>`;   // 사용자가 넣은 엠블럼 사진
   const i = ctr ? (CENTER && CENTER.emblem != null ? CENTER.emblem : -1) : typeof TEAMS !== 'undefined' ? TEAMS.findIndex(x => x.key === T.key || x.short === T.short) : -1;
+  const twf = T.twf || (/^tw(\d+)$/.exec(T.key || '') || [])[1];   // 도전의 탑 30개 팀: img/tower-emb.webp (6칸 × 5줄, 층 순서)
+  if(twf >= 1 && twf <= 30) return `<span class="emb tw ${cls}" style="--tc:${T.color};background-position:${((twf - 1) % 6) * 20}% ${Math.floor((twf - 1) / 6) * 25}%" aria-hidden="true"></span>`;
   if(i >= 0 && i < 10) return `<span class="emb img ${cls}" style="--tc:${T.color};background-position:${(i % 5) * 25}% ${Math.floor(i / 5) * 100}%" aria-hidden="true"></span>`;
   return `<span class="emb ${cls}" style="--tc:${T.color}" aria-hidden="true">${esc(T.short[0])}</span>`;
 }
@@ -91,13 +116,15 @@ function skinRender(S){
   const root = document.documentElement, game = isGame(S);
   root.classList.toggle('sk-game', game);
   root.classList.toggle('sk-menu', !game);
-  root.classList.toggle('sk-scene', !game && !!S.scene);
+  root.dataset.skind = S.kind || '';   // 화면마다 배경 그림을 고르는 데 씀 (skin-club.css 등)
+  const scene = S.kind === 'cr-talk' ? null : S.scene;   // 대화 장면은 그림판 대신 배경 그림 위에 사람을 세움(skin-career.js crTalk)
+  root.classList.toggle('sk-scene', !game && !!scene);
   root.classList.toggle('sk-hero', !game && !!S.hero);
   const st = $('#skStage');
   if(typeof GX !== 'undefined'){
     GX.hud = true;
     if(game){ SK.pre = GX.lastSnap; st.hidden = false; GX.host = st; gfxRender(G, UI.lastFx || [], UI.lastLines || [], UI.lastEv || []); UI.lastFx = []; UI.lastLines = []; UI.lastEv = []; }
-    else if(S.scene){ st.hidden = false; GX.host = st; gfxScene(st, S.scene); }
+    else if(scene){ st.hidden = false; GX.host = st; gfxScene(st, scene); }
     else { st.hidden = true; GX.scene = null; }
   }
   let ov = $('#skOv'); if(!ov){ ov = document.createElement('div'); ov.id = 'skOv'; ov.className = 'sk-ov'; } if(ov.parentNode !== st) st.appendChild(ov);
@@ -111,6 +138,8 @@ function skinRender(S){
   skinBody();
   // 다른 화면으로 가면 열어 둔 창(메모·점수표)은 닫음
   if(SK.sheet && (SK.sheetMake !== UI.make || (SK.sheet === 'note' && !UI.note))) skinSheetClose(true);
+  if(typeof skSlide === 'function') skSlide(String(UI.make && UI.make.name) + '|' + (S.kind || '') + '|' + (S.title || ''));
+  if(typeof skFxWatch === 'function') skFxWatch();
 }
 function skinBody(){
   const S = UI.S; if(!S || !SK.el) return;
@@ -131,13 +160,36 @@ function skinBody(){
 function skFit(){
   const body = $('#skBody'); if(!body || !VIEW.gfx) return;
   // 넘침: 본문이 넘치거나, 칸 안의 글이 잘림
-  const over = () => body.scrollHeight > body.clientHeight + 1 || [...body.querySelectorAll('.tile, .bt, .card, .gc')].some(e => e.scrollHeight > e.clientHeight + 8);   // 안쪽 여백만큼 겹치는 것은 괜찮음
+  const over = () => body.scrollHeight > body.clientHeight + 1 || [...body.querySelectorAll('.tile, .bt, .card, .gc, .vn')].some(e => e.scrollHeight > e.clientHeight + 8)   // 안쪽 여백만큼 겹치는 것은 괜찮음
+    || [...body.querySelectorAll('.tiles.split .tile')].some(e => e.scrollHeight > e.clientHeight + 1);   // 가운데 정렬 칸은 위아래로 반씩 넘쳐 잘리므로 조금만 넘쳐도 줄임 (12-23: 확률 숫자가 잘림)
   ['f1', 'f2', 'f3'].forEach(c => body.classList.remove(c));
   body.classList.add('fitting');   // 쪽 넘기기 상자는 잠깐 가장 작게 (다른 것들이 들어가는지 먼저 봄)
   for(const c of ['f1', 'f2', 'f3']){ if(!over()) break; body.classList.add(c); }
+  // 경기 화면이 그래도 넘치면(좁은 폰 + 큰 글꼴): 그림판과 알림 글 칸을 줄여 단추 자리를 냄 (12-23 사용자: 큰 글씨에서 타격 화면이 스크롤됨)
+  const H = document.documentElement; H.classList.remove('sq');
+  if(H.classList.contains('sk-game') && over()) H.classList.add('sq');
   body.classList.remove('fitting');
+  // 칸이 좁아 단추 이름이 잘리면: 1단계 세기 막대를 빼고 그림 칸과 글씨를 줄임, 2단계 그림 칸도 뺌 (이름이 먼저)
+  const sp = body.querySelector('.tiles.split');
+  if(sp){ sp.classList.remove('t1', 't2'); const cut = () => [...sp.querySelectorAll('.th b, .mn > span')].some(e => e.scrollWidth > e.clientWidth + 1);
+    for(const c of ['t1', 't2']){ if(!cut()) break; sp.classList.add(c); } }
+  // 단추 설명이 한 줄에 다 들어가지 않으면 잘린 글 대신 설명을 뺌 (이름은 그대로, 전체 설명은 aria-label로 읽음)
+  body.querySelectorAll('.tiles.split small').forEach(e => { e.hidden = false; if(e.scrollWidth > e.clientWidth + 1) e.hidden = true; });
+  const legs = [...body.querySelectorAll('.tiles.split .cleg')]; legs.forEach(e => e.classList.remove('num'));
+  if(legs.some(e => e.scrollWidth > e.clientWidth + 1)) legs.forEach(e => e.classList.add('num'));   // 하나라도 이름까지 안 들어가면 모두 숫자만 (카드끼리 모양을 맞춤)
+  // 숫자만 남으면 질문 옆에 색 점 설명을 한 번만 (모든 카드의 이름이 같을 때만, 머리줄이 넘치면 뺌)
+  const head = body.querySelector('.dk-head'), nums = [...body.querySelectorAll('.tiles.split .cleg.num')];
+  head?.querySelector('.ckey')?.remove();
+  const names = l => [...l.children].map(e => e.dataset.n).join('|');
+  if(head && nums.length && nums.every(l => names(l) === names(nums[0]))){
+    const q = head.querySelector('.dk-q'), h0 = q ? q.offsetHeight : 0;
+    head.insertAdjacentHTML('beforeend', `<span class="ckey" aria-hidden="true">${[...nums[0].children].map(e => `<span style="--dc:${e.style.getPropertyValue('--dc')}">${esc(e.dataset.n)}</span>`).join('')}</span>`);
+    if(head.scrollWidth > head.clientWidth + 1 || (q && q.offsetHeight > h0 + 1)) head.querySelector('.ckey').remove();   // 질문이 두 줄로 밀리면 뺌
+  }
   body.querySelectorAll('.pg').forEach(paginate);
   body.classList.toggle('scroll', over());   // 그래도 넘치면(아주 작은 화면) 마지막 수단으로 스크롤
+  if(/[?&]dbgfit=1/.test(location.search)){ let d = document.getElementById('dbgfit'); if(!d){ d = document.createElement('pre'); d.id = 'dbgfit'; d.style.cssText = 'position:fixed;left:0;bottom:0;z-index:99999;background:#000;color:#0f0;font:10px monospace;margin:0;padding:2px;max-width:100%;white-space:pre-wrap;pointer-events:none'; document.body.appendChild(d); }
+    d.textContent = `body ${body.className} | html.sq ${document.documentElement.classList.contains('sq')} | b ${body.scrollHeight}/${body.clientHeight} | ` + [...body.querySelectorAll('.tiles.split .tile')].map(e => e.scrollHeight + '/' + e.clientHeight).join(' '); }
 }
 function paginate(pg){
   const rows = [...pg.querySelectorAll('.pg-r')], nav = pg.querySelector('.pg-nav');
@@ -165,7 +217,7 @@ function tableHTML(tabs){
     out.push(`<tr class="pg-r hd">${t.cols.map((c, i) => `<th class="c${i}">${esc(c)}</th>`).join('')}</tr>`);
     t.rows.forEach(r => {
       const T = r.team && typeof teamInfo === 'function' ? teamInfo(r.team) : null;
-      out.push(`<tr class="pg-r${T && r.team === t.hiTeam ? ' mine' : ''}">${r.cells.map((c, i) => `<td class="c${i}">${i === 1 && T ? emb(T, 'sm') : ''}${esc(c)}</td>`).join('')}</tr>`);
+      out.push(`<tr class="pg-r${r.me || (T && r.team === t.hiTeam) ? ' mine' : ''}">${r.cells.map((c, i) => `<td class="c${i}">${i === 1 && T ? emb(T, 'sm') : ''}${esc(c)}</td>`).join('')}</tr>`);
     });
     if(t.foot) out.push(`<tr class="pg-r ft"><td colspan="${t.cols.length}">${esc(t.foot)}</td></tr>`);
   });
@@ -188,6 +240,8 @@ function skOvHTML(S, hold){
   const hl = typeof hlView === 'function' ? hlView(S) : null, X = hl || (hold ? SK.pre : G);
   return hudHTML(X) + (hl ? '' : plateHTML() + (G.over && !hold ? finalCardHTML() : '')) + (typeof wxHudHTML === 'function' ? wxHudHTML(X) : '');
 }
+// 아래 조작판에 '더 보기' 단추가 있으면 점수판의 메뉴(≡) 단추는 두지 않음 (같은 메뉴를 여는 단추가 두 개가 되지 않게)
+const hasMore = () => !!(UI.S && (UI.S.opts || []).some(o => !o.hide && /^더 보기/.test(o.t)));
 function hudHTML(X = G){
   const [A, H] = X.teams, b = X.bases;
   const lamp = (n, max, c) => Array.from({ length:max }, (_, i) => `<i class="${i < n ? 'on ' + c : ''}"></i>`).join('');
@@ -197,7 +251,7 @@ function hudHTML(X = G){
       ${tm(A, 0)}<span class="sb-inn">${X.over ? '끝' : `${X.inning}<small>${X.top ? '▲' : '▼'}</small>`}</span>${tm(H, 1)}
       <svg class="sb-dia" viewBox="0 0 44 34" aria-hidden="true">${base(32, 18, b[0] != null)}${base(22, 8, b[1] != null)}${base(12, 18, b[2] != null)}</svg>
       <span class="sb-cnt"><span><em>B</em>${lamp(X.balls, 3, 'g')}</span><span><em>S</em>${lamp(X.strikes, 2, 'y')}</span><span><em>O</em>${lamp(X.outs, 2, 'r')}</span></span>
-    </button>${typeof NET !== 'undefined' && NET.on ? `<button type="button" class="sb-btn" data-sk="talk" aria-label="채팅과 음성 대화">${skIco('chat')}</button>` : ''}<button type="button" class="sb-btn" data-sk="menu" aria-label="메뉴">${skIco('menu')}</button></div>`;
+    </button>${typeof NET !== 'undefined' && NET.on ? `<button type="button" class="sb-btn" data-sk="talk" aria-label="채팅과 음성 대화">${skIco('chat')}</button>` : ''}${hasMore() ? '' : `<button type="button" class="sb-btn" data-sk="menu" aria-label="메뉴">${skIco('menu')}</button>`}</div>`;
 }
 // 투수 상자(왼쪽 위)·타자 상자(오른쪽 아래). 누르면 능력치와 공 자취
 function plateHTML(){
@@ -210,10 +264,12 @@ function plateHTML(){
     <button type="button" class="np np-b" data-sk="stats" aria-label="타자 ${esc(B.name)} 능력치 보기">${face(B, bi)}<span class="np-tx"><small>${batTeam(G).bi + 1}번 · ${B.hand === 'L' ? '좌타' : '우타'}${B.cond && (ownB || B.seen) ? ` <em class="${B.cond > 0 ? 'up' : 'dn'}">${B.cond > 0 ? '▲' : '▼'}</em>` : ''}</small><b>${esc(B.name)}${B.nick ? ` <i class="nick">${esc(B.nick)}</i>` : ''}</b><span class="np-st">${s.ab}타수 ${s.h}안타${s.hr ? ` · ${s.hr}홈런` : ''}</span></span></button>`;
 }
 // 결과 한 줄: 뜸 들이는 동안은 앞부분(투구 설명)만
+// 판정 과정 보기를 끈 화면에서는 문장 끝의 '(공 위치 주사위 6)' 같은 주사위 숫자를 빼고 보여 줌 (화면 보며 하기 결과 줄만. 읽는 글은 그대로)
+const noDice = s => SET.dice ? s : String(s).replace(/\s*\([^()]*주사위[^()]*\)/g, '');
 function tickHTML(S){
   const L = (S.kind === 'roster' || S.kind === 'log' ? [] : (S.say || [])).filter(l => l.k !== 'd' || SET.dice).slice(-2);
   if(!L.length) return `<p class="dim">${esc(G.over ? situation(G) : `${halfName(G)} · ${batTeam(G).short} 공격`)}</p>`;
-  return L.map(l => `<p class="${l.k ? 'k-' + l.k : ''}${l.after ? ' after' : ''}${l.tail ? ' cur' : ''}">${esc(l.s || l)}${l.tail ? `<span class="tail"> ${esc(l.tail)}</span>` : ''}</p>`).join('');
+  return L.map(l => `<p class="${l.k ? 'k-' + l.k : ''}${l.after ? ' after' : ''}${l.tail ? ' cur' : ''}">${esc(noDice(l.s || l))}${l.tail ? `<span class="tail"> ${esc(noDice(l.tail))}</span>` : ''}</p>`).join('');
 }
 // 점수표 (이닝별 점수 · 안타 · 실책)
 function lineScoreHTML(){
@@ -275,35 +331,90 @@ function rosterHTML(ti){
 // 선택지 아이콘
 function optIcon(o){
   const t = o.t;
+  // 수비 위치·작전처럼 뜻이 분명한 선택지는 전용 선 아이콘
+  const k0 = /^내야 전진/.test(t) ? 'inDn' : /^내야 후진/.test(t) ? 'inUp' : /^내야 보통/.test(t) ? 'inMid' : /^외야 전진/.test(t) ? 'ofDn' : /^외야 후진/.test(t) ? 'ofUp' : /^외야 보통/.test(t) ? 'ofMid'
+    : /^직구 계열/.test(t) ? 'fast' : /^변화구 노리/.test(t) ? 'curve' : /노리지 않/.test(t) ? 'take' : /^설정/.test(t) ? 'gear' : /맡기기$/.test(t) ? 'next'
+    : /^준비|^다 됐어요/.test(t) ? 'check' : /^추천 타순/.test(t) ? 'star' : /순서 바꾸기|투수 바꾸기/.test(t) ? 'swap' : /벤치 선수/.test(t) ? 'sub' : /상대 팀 보기|신중하게/.test(t) ? 'take'
+    : /상태 듣기/.test(t) ? 'hear' : /^아무 팀/.test(t) ? 'dice' : /만들기$/.test(t) ? 'plus' : /^(돌아가기|뒤로$)/.test(t) ? 'back' : /^연습 경기/.test(t) ? 'ball' : /^쉬기/.test(t) ? 'rest' : /건너뛰기/.test(t) ? 'next' : '';
+  const OPK = { inDn:'inDn', inUp:'inUp', inMid:'inMid', ofDn:'ofDn', ofUp:'ofUp', ofMid:'ofMid', fast:'fast', curve:'curve', take: /노리지 않/.test(t) ? 'nope' : 'look', next: /맡기기$/.test(t) ? 'auto' : '', check:'check', star:'star', swap: /투수 바꾸기/.test(t) ? 'pswap' : 'swap', sub:'sub' };
+  const LFK = { gear:'gear', rest:'rest', dice:'dice', ball: /^연습 경기/.test(t) ? 'practice' : '', next: /건너뛰기/.test(t) ? 'skip' : '' };
+  if(OPK[k0]) return opIco(OP_I[OPK[k0]]);
+  if(LFK[k0]) return lifeIco(LIFE_I[LFK[k0]], 'pico');
+  if(k0) return skIco(k0);
   const k = /^강하게|풀스윙/.test(t) ? 'power' : /^맞히기/.test(t) ? 'contact' : /^지켜보기|^지켜/.test(t) ? 'take' : /번트/.test(t) ? 'bunt' : /도루|대주자|히트 앤드 런/.test(t) ? 'run'
     : /^치기|보통 치기|스윙|타자에게|적극|대타/.test(t) ? 'swing' : /노림수|노려/.test(t) ? 'target' : /사인대로|포수/.test(t) ? 'sign' : /수비 위치/.test(t) ? 'field' : /작전|고의|견제|교체/.test(t) ? 'flag'
     : /지난 공/.test(t) ? 'repeat' : /더 보기/.test(t) ? 'more' : /상황/.test(t) ? 'info' : /승부|유인구|던지|공을/.test(t) ? 'ball' : /자동 재생 멈/.test(t) ? 'pause' : /자동 재생/.test(t) ? 'play' : /^다음|끝까지/.test(t) ? 'next'
     : /채팅|음성/.test(t) ? 'chat' : /점수판|기록/.test(t) ? 'list' : /처음 화면|그만하기|나가기/.test(t) ? 'home' : /명단|타자와 투수/.test(t) ? 'list' : '';
-  // 도트 조작 아이콘(img/icons-play.png 4칸 × 3줄): 치기·강하게·맞히기·지켜보기 / 번트·도루·노림수·포수 사인 / 수비 위치·작전·투수 교체·비디오 판독
-  const pi = /투수 교체|불펜/.test(t) ? 10 : /판독/.test(t) ? 11 : ({ swing:0, power:1, contact:2, take:3, bunt:4, run:5, target:6, sign:7, field:8, flag:9 })[k];
+  // 조작 아이콘(img/icons-play.png 4칸 × 3줄): 치기·강하게·맞히기·지켜보기 / 번트·도루·노림수·사인(작전) / 수비 위치·고의 볼넷(깃발)·교체·판독(재생)
+  // (2026-12 사용자가 그린 그림으로 바꿈: 작전 = 손 신호, 교체 = 둥근 화살표, 판독 = 재생 단추)
+  const pi = /투수 교체|불펜/.test(t) ? 10 : /판독/.test(t) ? 11 : k === 'flag' && /교체/.test(t) ? 10 : k === 'flag' && /작전/.test(t) ? 7 : ({ swing:0, power:1, contact:2, take:3, bunt:4, run:5, target:6, sign:7, field:8, flag:9 })[k];
   if(pi != null) return `<span class="pico" style="background-position:${(pi % 4) * 100 / 3}% ${Math.floor(pi / 4) * 50}%" aria-hidden="true"></span>`;
   return k ? skIco(k) : '';
 }
 // 확률(헛스윙 20% 파울 37% …)을 막대로
-function pctChips(s){
+// 설명 글에서 "이름 숫자%"를 뽑음 (두 개 이상이거나, 존 확률 하나일 때만)
+function pctList(s){
   const out = []; const re = /([가-힣A-Za-z ]{1,10}?)\s?(\d{1,3})%/g; let m;
-  while((m = re.exec(s || '')) && out.length < 4) out.push([m[1].replace(/^(의|은|는|이|가)\s/, '').trim().replace(/^.*\s(\S+)$/, '$1'), Number(m[2])]);
-  if(out.length < 2) return '';
+  while((m = re.exec(s || '')) && out.length < 4){
+    const w = m[1].replace(/^(의|은|는|이|가)\s/, '').trim().split(/\s+/);
+    const name = /^(이상|이하)$/.test(w[w.length - 1]) && w.length > 1 ? w.slice(-2).join(' ') : w[w.length - 1] === '확률' && /존/.test(m[1]) ? '스트라이크' : w[w.length - 1];
+    out.push([name, Number(m[2])]);
+  }
+  return out.length < 2 && !(out.length === 1 && /존/.test(s)) ? [] : out;
+}
+// 카드 단추용: 한 줄 막대(나눠 칠함) + 아래 이름과 숫자
+function pctBar(s){
+  const out = pctList(s); if(!out.length) return '';
+  const COL = out.length === 1 ? ['#4f8ff0'] : ['#b8c0cf', '#4f8ff0', '#1fa85a', '#f0a020'];
+  return `<span class="cbar">${out.map(([n, v], i) => `<i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i>`).join('')}</span><span class="cleg">${out.map(([n, v], i) => `<span style="--dc:${COL[i]}" data-n="${esc(n)}">${esc(n)} <b>${v}${out.length === 1 ? '%' : ''}</b></span>`).join('')}</span>`;
+}
+function pctChips(s){
+  const out = pctList(s);
+  if(!out.length) return '';
   const COL = ['#ff5d6c', '#ffb800', '#22b35a', '#2f8cf0'];
   return `<span class="pct">${out.map(([n, v], i) => `<span class="pr"><span class="pn">${esc(n)}</span><span class="pb"><i style="width:${Math.min(100, v)}%;background:${COL[i]}"></i></span><b>${v}%</b></span>`).join('')}</span>`;
 }
 const TONE = t => /^강하게|풀스윙|정면 승부|스트라이크로/.test(t) ? 'r' : /^맞히기|유인구/.test(t) ? 'b' : /^지켜|고의|신청하지|받아들이/.test(t) ? 's' : /번트|도루|히트/.test(t) ? 'g' : 'o';
+// 간단 모드 수비: 구종(과 익힌 폼)을 단추 줄로 바로 고름 (한 번 누르면 바뀌고, 바꾸기 전까지 그대로 던짐)
 function optsHTML(S, game){
+  const spt = game && (S.opts || []).find(o => o.key === 'spt' && !o.hide);
+  if(!spt || typeof spPick !== 'function') return optsHTML0(S, game);
+  const c = spPick(), P = c.P, many = P.forms && P.forms.length > 1;
+  const pts = `<div class="pt-row" role="group" aria-label="구종">${P.pitches.map(x => `<button type="button" class="pt${c.t === x.t ? ' on' : ''}" data-sk="spt" data-t="${x.t}" aria-pressed="${c.t === x.t}"><b>${esc(PITCH[x.t].name)}</b><small><i class="g g-${grade(x.g)}">${grade(x.g)}</i>${expVel(P, x.t, 5, c.f)}km</small></button>`).join('')}</div>`;
+  const fms = many ? `<div class="seg sp-fm" role="group" aria-label="투구폼">${P.forms.map(x => `<button type="button" class="${c.f === x.f ? 'on' : ''}" data-sk="spf" data-f="${x.f}" aria-pressed="${c.f === x.f}" title="${esc(FORM[x.f].name)}, 익숙함 ${x.g}">${esc(FORM[x.f].short)}</button>`).join('')}</div>` : '';
+  const note = spt.note ? `<p class="sp-note">${esc(spt.note)}</p>` : '';
+  return `<div class="sp-strip">${pts}${fms}${note}</div>` + optsHTML0({ ...S, opts: S.opts.filter(o => o.key !== 'spt' && o.key !== 'spf') }, game);
+}
+function optsHTML0(S, game){
   const want = (S.opts || []).filter(o => !o.hide);
   const minor = game ? want.filter(o => o.key === 'status' || MINOR.test(o.t)) : [];
   const major = want.filter(o => !minor.includes(o));
   const n = major.length, cols = n <= 1 ? 1 : n <= 8 ? 2 : 3;
+  // 경기 중 고르기: 세기가 있는 단추(강하게·보통·맞히기 / 정면 승부·유인구)는 왼쪽에 센 것부터, 나머지는 오른쪽에 모음
+  const lvMain = game ? major.filter(o => LEVEL(o.t)) : [];
+  if(lvMain.length >= 2 && lvMain.length < n) return splitHTML(lvMain, major.filter(o => !LEVEL(o.t)), minor);
   const tile = o => {
     const pc = game ? pctChips(o.s) : '';
     return `<button type="button" class="tile t-${TONE(o.t)}" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span class="tx"><b>${esc(o.t)}</b>${pc || (o.s ? `<small>${esc(o.s)}</small>` : '')}</span></button>`;
   };
-  return (n ? `<div class="tiles c${cols}" style="--rows:${Math.ceil(n / cols)}">${major.map(tile).join('')}</div>` : '')
-    + (minor.length ? `<div class="minors${minor.length >= 4 ? ' stk' : ''}">${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · '))}</span></button>`).join('')}</div>` : '');
+  return (n ? `<div class="tiles c${cols}" style="--rows:${Math.ceil(n / cols)}">${major.map(tile).join('')}</div>` : '') + minorHTML(minor);
+}
+const minorHTML = minor => minor.length ? `<div class="minors${minor.length >= 4 ? ' stk' : ''}">${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · '))}</span></button>`).join('')}</div>` : '';
+// 세기: 3 가장 셈(빨강) · 2 보통(주황) · 1 약함(노랑). 세기가 없는 단추는 0
+const LEVEL = t => /^강하게|^풀스윙|^정면 승부|^스트라이크로/.test(t) ? 3 : /^보통 치기|^치기$/.test(t) ? 2 : /^맞히기|^유인구/.test(t) ? 1 : 0;
+// 설명의 첫 문장만 한 줄로 (단추 안에서 두 줄로 넘어가지 않게). 전체 설명은 단추 이름(aria-label)으로 읽음
+const firstSentence = s => String(s || '').split(/(?<=[.!?])\s/)[0];
+function splitHTML(main, side, minor){
+  const lab = o => esc(o.s ? `${o.t}. ${o.s}` : o.t);
+  const big = o => {
+    const pc = pctBar(o.s), lv = LEVEL(o.t);
+    // 확률이 하나뿐이면(수비) 확률이 없는 첫 문장을 한 줄 더 보여 줌 (빈 칸만 커지지 않게)
+    const more = pc && pctList(o.s).length < 2 ? (o.s || '').split(/(?<=[.!?])\s+/).find(x => x && !/%/.test(x)) : '';
+    const meter = `<span class="lvl" aria-hidden="true">${[1, 2, 3].map(k => `<i${k <= lv ? ' class="on"' : ''}></i>`).join('')}</span>`;
+    return `<button type="button" class="tile lv${lv}" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th"><span class="icw">${optIcon(o)}</span><b>${esc(o.t)}</b>${meter}</span>${pc || (o.s ? `<small>${esc(firstSentence(o.s))}</small>` : '')}${more ? `<small>${esc(more)}</small>` : ''}</button>`;
+  };
+  const sm = o => `<button type="button" class="tile sd" data-sk="opt" data-n="${o.n}" aria-label="${lab(o)}"><span class="th"><span class="icw">${optIcon(o)}</span><b>${esc(o.t)}</b></span>${o.s ? `<small>${esc(firstSentence(o.s))}</small>` : ''}</button>`;
+  return `<div class="tiles split${main.length < 3 ? ' few' : ''}" style="--rows:${Math.max(main.length, side.length)}"><div class="tcol">${main.map(big).join('')}</div><div class="tcol">${side.map(sm).join('')}${minor.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: /, '작전 · ').replace(/^지금 상황 확인$/, '지금 상황'))}</span></button>`).join('')}</div></div>`;   // 맡기기·더 보기·지금 상황 확인도 오른쪽 아래에 (아래 줄을 따로 두지 않아 자리를 아낌)
 }
 // 정해진 자리에 놓는 선택지(코스·높이·붙이기)
 function gridHTML(S){
@@ -319,11 +430,14 @@ function pitchDeck(S){
   const key = `${G.at}:${G.seq}:${G.pa}:${G.pitchNo}`;
   if(!SK.pc || SK.pc.key !== key){
     const last = F.lastSel && F.lastSel.k === 'pitch' && P.pitches.some(x => x.t === F.lastSel.t) ? F.lastSel.t : null;
-    SK.pc = { key, t: p.pt ? (SK.pc && SK.pc.keepT && P.pitches.some(x => x.t === SK.pc.keepT) ? SK.pc.keepT : last || P.pitches[0].t) : null, r:null, c:null, e:'edge', w:5 };
+    const keepF = SK.pc && SK.pc.keepF && (P.forms || []).some(x => x.f === SK.pc.keepF) ? SK.pc.keepF : null;
+    SK.pc = { key, t: p.pt ? (SK.pc && SK.pc.keepT && P.pitches.some(x => x.t === SK.pc.keepT) ? SK.pc.keepT : last || P.pitches[0].t) : null, r:null, c:null, e:'edge', w:5, f: manyForms(P) ? keepF || mainForm(P) : null };
   }
   const s = SK.pc;
   // 구종 카드
-  const pts = p.pt ? `<div class="pt-row">${P.pitches.map(x => `<button type="button" class="pt${s.t === x.t ? ' on' : ''}" data-sk="pt" data-t="${x.t}"><b>${esc(PITCH[x.t].name)}</b><small><i class="g g-${grade(x.g)}">${grade(x.g)}</i>${expVel(P, x.t, s.w)}km</small></button>`).join('')}</div>` : '';
+  const pts = p.pt ? `<div class="pt-row">${P.pitches.map(x => `<button type="button" class="pt${s.t === x.t ? ' on' : ''}" data-sk="pt" data-t="${x.t}"><b>${esc(PITCH[x.t].name)}</b><small><i class="g g-${grade(x.g)}">${grade(x.g)}</i>${expVel(P, x.t, s.w, s.f)}km</small></button>`).join('')}</div>` : '';
+  // 투구폼 (익힌 폼이 둘 이상일 때만)
+  const formSeg = manyForms(P) ? `<span class="seg-l">투구폼</span><div class="seg fm" role="group" aria-label="투구폼">${P.forms.map(x => `<button type="button" class="${s.f === x.f ? 'on' : ''}" data-sk="fm" data-f="${x.f}" title="${esc(FORM[x.f].name)}, 익숙함 ${x.g}">${esc(FORM[x.f].short)}</button>`).join('')}</div>` : '';
   // 스트라이크 존 (가운데 3×3 칸 = 존, 바깥 한 줄 = 빼는 공)
   let zone = '';
   if(p.loc !== 'none'){
@@ -361,13 +475,13 @@ function pitchDeck(S){
     ? `<span class="seg-l">붙이기</span><div class="seg" role="group" aria-label="붙이는 정도">${[['in', '안쪽'], ['edge', '구석'], ['out', '빼기']].map(([e, nm]) => `<button type="button" class="${s.e === e ? 'on' : ''}" data-sk="edge" data-e="${e}" title="${esc(EDGE[e].name)}">${nm}</button>`).join('')}</div>` : '';
   const ws = [3, 5, 8];
   const powUI = !p.pow ? '' : p.pow9
-    ? `<label class="pow9"><span>세기 <b>${s.w}</b> · ${esc(POWER[s.w].name)}${s.t ? ` · 약 ${expVel(P, s.t, s.w)}km` : ''}</span><input id="skPow" type="range" min="1" max="9" step="1" value="${s.w}"></label>`
-    : `<span class="seg-l">세기</span><div class="seg pw" role="group" aria-label="세기">${ws.map(w => `<button type="button" class="${s.w === w ? 'on' : ''}" data-sk="pw" data-w="${w}" title="${esc(POWER[w].name)}"><b>${({ 3:'살살', 5:'보통', 8:'전력' })[w]}</b>${s.t ? `<small>${expVel(P, s.t, w)}</small>` : ''}</button>`).join('')}</div>`;
+    ? `<label class="pow9"><span>세기 <b>${s.w}</b> · ${esc(POWER[s.w].name)}${s.t ? ` · 약 ${expVel(P, s.t, s.w, s.f)}km` : ''}</span><input id="skPow" type="range" min="1" max="9" step="1" value="${s.w}"></label>`
+    : `<span class="seg-l">세기</span><div class="seg pw" role="group" aria-label="세기">${ws.map(w => `<button type="button" class="${s.w === w ? 'on' : ''}" data-sk="pw" data-w="${w}" title="${esc(POWER[w].name)}"><b>${({ 3:'살살', 5:'보통', 8:'전력' })[w]}</b>${s.t ? `<small>${expVel(P, s.t, w, s.f)}</small>` : ''}</button>`).join('')}</div>`;
   const ready = (!p.pt || s.t) && (p.loc === 'none' || s.r != null);
-  const sum = [s.t ? PITCH[s.t].name : '', s.r != null ? (p.loc === 'full' ? ZONE_NAME[s.r][s.c] + (center ? '' : ' · ' + EDGE[s.e].name) : ['높게', '가운데 높이', '낮게'][s.r]) : (p.loc === 'none' ? '' : '코스를 고르세요'), p.pow ? POWER[s.w].name : ''].filter(Boolean).join(' · ');
+  const sum = [s.f ? FORM[s.f].name : '', s.t ? PITCH[s.t].name : '', s.r != null ? (p.loc === 'full' ? ZONE_NAME[s.r][s.c] + (center ? '' : ' · ' + EDGE[s.e].name) : ['높게', '가운데 높이', '낮게'][s.r]) : (p.loc === 'none' ? '' : '코스를 고르세요'), p.pow ? POWER[s.w].name : ''].filter(Boolean).join(' · ');
   const opt = n => (S.opts || []).find(o => !o.hide && String(o.n) === String(n));
   const util = [5, 6, 7, 8, 9, 0].map(opt).filter(Boolean);
-  return `<div class="pc">${pts}${zone}<div class="pc-side">${edgeSeg}${powUI}</div></div>
+  return `<div class="pc">${pts}${zone}<div class="pc-side">${formSeg}${edgeSeg}${powUI}</div></div>
     <button type="button" class="sk-go" data-sk="throw"${ready ? '' : ' disabled'}>${skIco('ball')}<span><b>던지기</b><small>${esc(sum)}</small></span></button>
     <div class="minors${util.length >= 4 ? ' stk' : ''}">${util.map(o => `<button type="button" class="mn" data-sk="opt" data-n="${o.n}">${optIcon(o)}<span>${esc(o.t.replace(/^작전: .*/, '작전').replace('포수 사인대로 던지기', '포수 사인').replace('수비 위치 바꾸기', '수비 위치').replace('지금 상황 확인', '상황').replace('지난 공 그대로', '지난 공'))}</span></button>`).join('')}</div>`;
 }
@@ -378,7 +492,8 @@ function pitchThrow(){
   if(p.loc === 'full' && s.r != null){ sel.r = s.r; sel.c = s.c; if(p.edge) sel.e = s.r === 1 && s.c === 1 ? 'in' : s.e; else if(s.r === 1 && s.c === 1) sel.e = 'in'; }
   if(p.loc === 'height' && s.r != null) sel.r = s.r;
   if(p.pow) sel.w = s.w;
-  SK.pc.keepT = s.t;
+  if(s.f) sel.f = s.f;
+  SK.pc.keepT = s.t; SK.pc.keepF = s.f;
   GS.sel = sel; stopAutoPlay(); submit('def', fillPitch(sel), 'click');
 }
 
@@ -407,7 +522,7 @@ function timingStart(n){
   if(!GS.pend.def && !needs(def) && !remote(def)) GS.pend.def = aiDefChoice(G);
   const D = GS.pend.def;
   if(!D || D.k !== 'pitch'){ GS.tm = null; choose(n, 'click'); return; }
-  const vel = expVel(curPitcher(G), D.t, D.w || 5), fast = PITCH[D.t].fast;
+  const vel = expVel(curPitcher(G), D.t, D.w || 5, D.f), fast = PITCH[D.t].fast;
   const T = clamp(0.5 + (158 - vel) * 0.022, 0.45, 1.25) * (fast ? 1 : 1.08), wind = 0.95;
   const st = $('#skStage');
   const ov = document.createElement('div'); ov.className = 'tmg'; ov.id = 'skTmg';
@@ -461,19 +576,26 @@ function timingEnd(tm){
 /* ---------- 메뉴 화면 ---------- */
 function topHTML(S){
   const fsOn = typeof FS !== 'undefined' && FS.on(), canFs = typeof isStandalone === 'function' && !isStandalone();
-  const CRT = { 'setup':'경기 설정', 'lg-home':'리그', 'ar-home':'기록실', 'ar-show': S.title || '기록실', 'cr-shop2':'스포츠 용품점', 'cr-coach':'특별 코치 레슨', 'sc-show':'일정과 결과', 'cr-bag2':'내 가방', 'lg-setup':'새 리그', 'wz-1':'선수 만들기', 'wz-2':'선수 만들기', 'wz-3':'선수 만들기', 'team-pick':'팀 고르기', 'cr-look':'얼굴 꾸미기', 'pl-look':'선수 얼굴 꾸미기', 'as-home':'올스타 휴식기', 'as-derby':'홈런 더비', 'fo-home':'구단 사무실', 'fo-list':'구단 사무실', 'cr-camp':'스프링캠프', 'ct-home':'우리 센터 팀', 'ct-list':'선수 고르기', 'ct-player':'선수 고치기', 'ct-num':'능력치', 'cr-home':'라커룸', 'cr-visit':'마을', 'cr-train':'훈련', 'cr-bag':'내 가방', 'cr-info':'내 선수', 'cr-face':'얼굴 고르기', 'cr-log':'업적과 경력', 'cr-game':'오늘 경기' };
-  if(S.kind === 'cr-talk') CRT['cr-talk'] = S.who === 'gm' ? '연봉 계약' : S.who === 'agent' ? 'FA 시장' : '이벤트!';
+  const CRT = { 'post-br':'포스트시즌', 'setup':'경기 설정', 'lg-home':'리그', 'ar-home':'기록실', 'ar-show': S.title || '기록실', 'cr-shop2':'스포츠 용품점', 'cr-coach':'특별 코치 레슨', 'sc-show':'일정과 결과', 'cr-bag2':'내 가방', 'lg-setup':'새 리그', 'wz-1':'선수 만들기', 'wz-2':'선수 만들기', 'wz-3':'선수 만들기', 'team-pick':'팀 고르기', 'cr-look':'얼굴 꾸미기', 'pl-look':'선수 얼굴 꾸미기', 'as-home':'올스타 휴식기', 'as-derby':'홈런 더비', 'fo-home':'구단 사무실', 'fo-list':'구단 사무실', 'cr-camp':'스프링캠프', 'ct-home':'우리 센터 팀', 'ct-list':'선수 고르기', 'ct-player':'선수 고치기', 'ct-num':'능력치', 'cr-home':'라커룸', 'cr-rival':'라이벌', 'cr-visit':'마을', 'cr-people':'사람 만나기', 'cr-train':'훈련', 'cr-bag':'내 가방', 'cr-info':'내 선수', 'cr-face':'얼굴 고르기', 'cr-log':'업적과 경력', 'cr-game':'오늘 경기' };
+  if(/^sg-/.test(S.kind || '') && S.title) CRT[S.kind] = S.title;   // 이야기 화면(career-saga.js)은 화면 정의의 title을 제목으로
+  if(S.kind === 'cr-talk') CRT['cr-talk'] = S.saga ? (S.title || '이야기') : S.who === 'gm' ? '연봉 계약' : S.who === 'agent' ? 'FA 시장' : '이벤트!';
   const title = S.hero ? '' : S.onTab ? '설정' : CRT[S.kind] || S.skTitle || menuTitle(S).title;   // 새 화면은 S.skTitle로 제목을 정할 수 있음
   return `<div class="bar">${S.back ? `<button type="button" class="rb" data-sk="back" aria-label="뒤로">${skIco('back')}</button>` : ''}
-    <b class="ttl">${esc(title)}</b>
+    <b class="ttl${document.documentElement.dataset.fs === '3' ? (title.length > 13 ? ' long vlong xlong' : title.length > 10 ? ' long vlong' : title.length > 8 ? ' long' : '') : document.documentElement.dataset.fs === '2' ? (title.length > 14 ? ' long vlong' : title.length > 10 ? ' long' : '') : title.length > 17 ? ' long vlong' : title.length > 14 ? ' long' : ''}">${esc(title)}</b>
     ${canFs ? `<button type="button" class="rb b" data-sk="fs" aria-label="${fsOn ? '전체화면 끄기' : '전체화면 켜기'}">${skIco(fsOn ? 'fsx' : 'fs')}</button>` : ''}
     ${S.hero ? `<button type="button" class="rb b" data-sk="menu" aria-label="설정">${uiGlyph('설정')[1]}</button>` : ''}</div>`;
 }
 // 메뉴 화면 제목: '…입니다.'로 끝나는 첫 문장이 있으면 그것(예: 순위표, 홈런 순위), 없으면 마지막 질문. 나머지 문장은 제목 아래 작은 글
+// 제목 고르는 순서: ① '…입니다.'(예: 순위표) ② 맨 앞의 짧은 이름표(예: '세밀하게 고르기.') ③ 묻거나 고르라는 문장 ④ 마지막 문장.
+//   안내 문장('나중에 설정에서 바꿀 수 있습니다.')이 제목이 되지 않게 함. 나머지 문장은 제목 아래 질문 줄(msub)
 function menuTitle(S){
   const qs = skClean(S.q).replace(/\s*\([^)]*\)/g, '').split(/(?<=[.?!])\s+/).filter(x => x && !/^[(.]/.test(x));   // 괄호 설명은 제목으로 쓰지 않음
   const i = qs.findIndex(x => /입니다\.$/.test(x) && x.length <= 24);
   if(i >= 0) return { title: qs[i].replace(/(이)?입니다\.$/, ''), sub: qs.filter((_, j) => j !== i && !/고르세요|읽어 보세요/.test(qs[j])).join(' ') };
+  const rest = j => qs.filter((_, k) => k !== j).join(' ');
+  if(qs.length > 1 && qs[0].length <= 12 && !/[다요?]\.?$/.test(qs[0])) return { title: qs[0].replace(/\.$/, ''), sub: rest(0) };
+  let q = -1; qs.forEach((x, j) => { if(/\?$|(세요|주세요|할까요|볼까요)\.?$/.test(x)) q = j; });
+  if(q >= 0) return { title: qs[q].replace(/\.$/, ''), sub: rest(q) };
   return { title: qs[qs.length - 1] || '손잡다 야구', sub: qs.slice(0, -1).join(' ') };
 }
 function menuHTML(S){
@@ -485,10 +607,16 @@ function menuHTML(S){
   // 질문의 설명 부분(제목 아래 작은 글)
   if(!S.hero && !S.onTab && q.sub) out.push(`<p class="msub">${esc(q.sub)}</p>`);
   if(S.tabs){   // 기록 고르기 탭 + 순위표 (탭을 누르면 바로 그 기록)
-    out.push(`<div class="ld-tabs">${(S.opts || []).filter(o => !o.hide && o.key).map(o => `<button type="button" class="${o.key === S.tabs ? 'on' : ''}" data-sk="opt" data-n="${o.n}" aria-pressed="${o.key === S.tabs}">${esc(o.t.replace('세이브와 홀드', '세이브·홀드').replace('평균자책점', '평균자책'))}</button>`).join('')}</div>`);
+    // 타자 기록 한 줄, 투수 기록 한 줄로 나눔 (글씨가 겹치지 않게)
+    const ldB = o => `<button type="button" class="${o.key === S.tabs ? 'on' : ''}" data-sk="opt" data-n="${o.n}" aria-pressed="${o.key === S.tabs}">${esc(o.t.replace('세이브와 홀드', '세이브·홀드').replace('평균자책점', '평균자책'))}</button>`;
+    const ldO = (S.opts || []).filter(o => !o.hide && o.key), LD_PIT = ['era', 'w', 'svhd', 'k', 'sv', 'hd', 'ip'];
+    const ldP = ldO.filter(o => LD_PIT.includes(o.key)), ldH = ldO.filter(o => !LD_PIT.includes(o.key));
+    out.push(ldP.length && ldH.length ? `<div class="ld-tabs ld2"><div class="ld-row" style="--n:${ldH.length}"><small>타자</small>${ldH.map(ldB).join('')}</div><div class="ld-row" style="--n:${ldP.length}"><small>투수</small>${ldP.map(ldB).join('')}</div></div>`
+      : `<div class="ld-tabs">${ldO.map(ldB).join('')}</div>`);
     out.push(S.table && S.table.length && S.table.some(t => t.rows.length) ? tableHTML(S.table) : `<div class="ar-empty panel">${typeof awardIco === 'function' ? awardIco(1) : ''}<p>${esc((S.say || [])[0] || '아직 기록이 없습니다.')}</p></div>`);
     return out.join('');
   }
+  if(/^sg-(found|kid)$/.test(S.kind || '') && typeof fxBanner === 'function') out.push(fxBanner(S));
   if(S.table && S.table.length) out.push(tableHTML(S.table));
   else if(S.say && S.say.length) out.push(S.say.length > 3 || S.say.join('').length > 160 ? listHTML(S.say) : `<div class="say panel">${S.say.map(l => `<p class="${l.k ? 'k-' + l.k : ''}">${esc(l.s || l)}</p>`).join('')}</div>`);
   if(S.note && !S.hero) out.push(`<div class="mnote">${S.note.map(l => `<p>${esc(l)}</p>`).join('')}</div>`);
@@ -499,7 +627,7 @@ function menuHTML(S){
     out.push(`<div class="keypad">${keys.map(o => `<button type="button" class="key" data-sk="opt" data-n="${o.n}">${esc(o.t)}</button>`).join('')}<button type="button" class="key del" data-sk="back">지우기</button></div>`);
     return out.join('');
   }
-  if(S.focusCmd || S.onText) out.push(`<form id="skForm" class="sk-form" autocomplete="off"><input id="skIn" type="text" maxlength="40" placeholder="여기에 적으세요" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit" class="gb y">확인</button></form>`);
+  if(S.focusCmd || S.onText) out.push(`<form id="skForm" class="sk-form" autocomplete="off"><input id="skIn" type="${S.secret ? 'password' : 'text'}" maxlength="40" placeholder="${S.secret ? '비밀번호를 적으세요' : '여기에 적으세요'}" enterkeyhint="done" autocapitalize="off" spellcheck="false"><button type="submit" class="gb y">확인</button></form>`);
   if(S.grid) out.push(gridHTML(S));
   else out.push(menuOpts(S));
   return out.join('');
@@ -513,7 +641,8 @@ function menuOpts(S){
   const teams = want.filter(team).length >= 4;
   // 돌아가기만 있는 화면(기록 보기 등)은 작은 단추로
   if(want.length === 1 && /돌아가기/.test(want[0].t)) return `<div class="mback"><button type="button" class="gb b" data-sk="opt" data-n="${want[0].n}">${skIco('back')}${esc(want[0].t)}</button></div>`;
-  const cards = want.map(o => {
+  if(typeof pickOpts === 'function'){ const pk = pickOpts(S, want); if(pk) return pk; }   // 고르기 화면은 그림 타일·숫자·야구장 배치 (skin-pick.js)
+  let cards = want.map(o => {
     const T = team(o);
     if(teams && T) return `<button type="button" class="card team" style="--tc:${T.color}" data-sk="opt" data-n="${o.n}">${emb(T, 'big')}<span class="tx"><b>${esc(T.name)}</b><small>${esc(o.s || '')}</small></span></button>`;
     const m = /^([^:]{2,24}):\s*(.+)$/.exec(o.t);
@@ -526,11 +655,18 @@ function menuOpts(S){
     const g = uiGlyph(o.t), mi = menuIcon(o.t), it = itemIcon(o.t);
     const ico = mi >= 0 ? `<span class="mico" style="background-position:${(mi % 3) * 50}% ${Math.floor(mi / 3) * 50}%" aria-hidden="true"></span>`
       : it >= 0 ? `<span class="iico" style="background-position:${(it % 5) * 25}% ${Math.floor(it / 5) * 100 / 3}%" aria-hidden="true"></span>`
-      : g ? `<span class="gico g-${g[0]}" aria-hidden="true">${g[1]}</span>` : typeof hubIco === 'function' ? hubIco(menuKey(o.t)) : '';   // 맞는 그림이 없어도 모든 단추에 아이콘
-    return `<button type="button" class="card${S.hero ? ' hero-c' : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri' : ''}" data-sk="opt" data-n="${o.n}">${ico}<span class="tx"><b>${esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
-  }).join('');
+      : (typeof txtPic === 'function' && txtPic(o.t, S.hero ? 'mico' : 'gico')) || (typeof HUB_PIC !== 'undefined' && menuKey(o.t) !== 'go' && HUB_PIC[menuKey(o.t)] ? hubIco(menuKey(o.t)) : '')
+      || (g ? `<span class="gico g-${g[0]}" aria-hidden="true">${g[1]}</span>` : typeof hubIco === 'function' ? hubIco(menuKey(o.t)) : '');   // 맞는 그림이 없어도 모든 단추에 아이콘
+    const hs = S.hero && { '컴퓨터끼리 관전':'관전', '설정과 게임 방법':'설정', '홈 화면에 설치하기':'설치하기' }[o.t];   // 큰 글씨에서 잘리지 않게 짧은 이름
+    return `<button type="button" class="card${S.hero ? ' hero-c m' + o.n : ''}${S.hero && /이어하기/.test(o.t) ? ' wide pri cont' : ''}" data-sk="opt" data-n="${o.n}"${hs ? ` aria-label="${esc(o.t)}"` : ''}>${ico}<span class="tx"><b>${hs ? `<span class="lf">${esc(o.t)}</span><span class="sh" aria-hidden="true">${esc(hs)}</span>` : esc(o.t)}</b>${o.s ? `<small>${esc(o.s)}</small>` : ''}</span></button>`;
+  });
+  if(S.hero){ const i = want.findIndex(o => /이어하기/.test(o.t)); if(i > 0) cards.unshift(cards.splice(i, 1)[0]); }   // 이어 하기는 맨 앞 큰 단추
+  if(S.hero){ const tl = cards.map((c, k) => / cont"/.test(c) ? -1 : k).filter(k => k >= 0), r = tl.length % 3;   // 세로 3칸에서 마지막 줄이 한두 칸만 남으면 그 줄을 꽉 채움
+    if(r) tl.slice(-r).forEach(k => { cards[k] = cards[k].replace('class="card hero-c', `class="card ${r === 1 ? 'solo' : 'duo'} hero-c`); }); }
+  cards = cards.join('');
   const many = want.length > 6 ? ' many' : '';
-  return `<div class="cards${S.hero ? ' home' : ''}${teams ? ' teams' : ''}${setList ? ' sets' : ''}${many}">${cards}</div>`;
+  const c1 = !S.hero && !teams && !setList && want.length <= 4 && want.some(o => (o.s || '').length > 14) ? ' c1' : '';   // 설명이 있는 짧은 메뉴는 한 줄에 하나씩 넓게
+  return `<div class="cards${S.hero ? ' home' : ''}${teams ? ' teams' : ''}${setList ? ' sets' : ''}${many}${c1}">${cards}</div>`;
 }
 
 /* ---------- 창 (메모·점수표·능력치·지금 상황) ---------- */
@@ -583,8 +719,11 @@ function skinClick(e){
   else if(a === 'box' && G) skinNote(null, null, null, 'score');
   else if(a === 'stats' && G) skinNote(null, null, null, 'who');
   else if(a === 'shx') skinSheetClose();
+  else if((a === 'vn' || a === 'vnall') && UI.S){ UI.S._vi = a === 'vnall' ? 1e9 : (UI.S._vi || 0) + 1; skinBody(); const o = $('#skBody .vn-opts:not(.wait) .vn-o'); const n = $('#skBody .vn-o.nx'); (n || o) && (n || o).focus({ preventScroll:true }); }
   else if(a === 'pg'){ SK.pgi = clamp(SK.pgi + Number(b.dataset.d), 0, (SK.pgn || 1) - 1); $('#skBody').querySelectorAll('.pg').forEach(paginate); }
   else if(a === 'pt' && SK.pc){ SK.pc.t = b.dataset.t; skinBody(); }
+  else if((a === 'spt' || a === 'spf') && typeof spSetPick === 'function'){ spSetPick(a === 'spt' ? { t:b.dataset.t } : { f:b.dataset.f }); rerender(); }
+  else if(a === 'fm' && SK.pc){ SK.pc.f = b.dataset.f; skinBody(); }
   else if(a === 'z' && SK.pc){
     const r = Number(b.dataset.r), c = b.dataset.c != null ? Number(b.dataset.c) : null, e2 = b.dataset.e;
     SK.pc.r = r; SK.pc.c = c;
@@ -604,7 +743,7 @@ document.addEventListener('pointerdown', e => { if(SK.tm && e.target.closest && 
 // 일반 메뉴 단추의 선 아이콘(skin-hub.js HUB_ICO) 고르기
 function menuKey(t){
   const L = [[/순위표|팀 순위/, 'stand'], [/기록 순위|통산/, 'lead'], [/일정|지난 결과|포스트시즌/, 'sched'], [/사무실|트레이드|드래프트|FA/, 'office'], [/명예|기록실|우승|시상/, 'arch'],
-    [/돌아가기|그만두기|취소/, 'back'], [/처음 화면/, 'home'], [/넘기기|건너뛰/, 'sim'], [/채팅|음성/, 'chat'], [/나가기|지우기|은퇴/, 'exit'], [/경기 하기|시작|이어/, 'play'],
+    [/돌아가기|그만두기|취소|^뒤로$/, 'back'], [/처음 화면/, 'home'], [/넘기기|건너뛰/, 'sim'], [/채팅|음성/, 'chat'], [/나가기|지우기|은퇴/, 'exit'], [/경기 하기|시작|이어/, 'play'],
     [/기록|목록|명단|선수/, 'list'], [/만들기|새 /, 'rec'], [/백업|불러오기|저장/, 'bag'], [/다시/, 'again']];
   const m = L.find(([re]) => re.test(t)); return m ? m[1] : 'go';
 }

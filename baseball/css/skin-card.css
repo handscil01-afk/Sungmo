@@ -1,0 +1,524 @@
+/* ===== 메뉴 화면(처음 화면·메뉴·설정·리그·육성): 깔끔한 카드 모양 (2026-12, 경기 화면의 시안 C와 같은 모양) =====
+   밝은 회색 바탕 + 흰 카드, 얇은 테두리와 옅은 그림자. 주요 단추 하나만 파랑으로 채움, 나머지는 흰 카드.
+   html.skin.sk-menu(화면 보며 하기의 경기 밖 화면)에만 씀. 소리와 글로 하기에는 html.skin이 없어 닿지 않음.
+   이 파일은 맨 마지막에 읽고, 앞 규칙보다 이기도록 모든 규칙을 html.skin.sk-menu로 시작함 */
+html.skin.sk-menu body{
+  --cd-bg:#f2f4f8; --cd-card:#fff; --cd-line:#e3e7ee; --cd-ink:#151b28; --cd-ink2:#5d6678; --cd-track:#e6eaf1; --cd-shadow:0 2px 10px rgba(20,30,60,.08);
+  --cd-pri:#2563eb; --cd-pri2:#1d4fc4; --cd-acc:#1d5fd1; --cd-soft:#e3eefe; --cd-hi:#fff4d0; --cd-hi-line:#f5c443;
+  --ink:var(--cd-ink); --ink2:var(--cd-ink2); --ink3:#8a93a6;
+  background:var(--cd-bg); color:var(--cd-ink);
+}
+/* 어두운 색은 기기 설정만 따름 (data-theme은 소리와 글로 하기 설정이라 보지 않음) */
+@media (prefers-color-scheme:dark){
+  html.skin.sk-menu body{ --cd-bg:#10141c; --cd-card:#1a202c; --cd-line:#2a3242; --cd-ink:#eef1f6; --cd-ink2:#9aa4b8; --cd-track:#2a3242; --cd-shadow:0 2px 10px rgba(0,0,0,.35);
+    --cd-pri:#3b7bff; --cd-pri2:#2f66d8; --cd-acc:#8ab4ff; --cd-soft:rgba(59,123,255,.2); --cd-hi:rgba(245,196,67,.18); --cd-hi-line:#b8901f; --ink3:#7c869a; }
+}
+/* 제목 글꼴: 둥근 게임 글꼴 대신 보통 굵은 글씨 (경기 화면과 같게) */
+html.skin.sk-menu .bar .ttl, html.skin.sk-menu .crplay b, html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b, html.skin.sk-menu .card.pri b, html.skin.sk-menu .hb.act .hb-b b, html.skin.sk-menu .hb-b b, html.skin.sk-menu .crmore b, html.skin.sk-menu .crnav b{
+  font-family:inherit; font-weight:800; letter-spacing:-.01em; }
+
+/* 머리줄: 흰 줄, 둥근 회색 단추 */
+html.skin.sk-menu .bar{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); border-radius:16px; padding:6px 8px; }
+html.skin.sk-menu .bar .ttl{ color:var(--cd-ink); text-shadow:none; font-size:1.12rem; }
+html.skin.sk-menu .bar .ttl.long{ font-size:.98rem; }
+html.skin.sk-menu .rb, html.skin.sk-menu .rb.b{ background:var(--cd-track); border:0; color:var(--cd-ink); box-shadow:none; text-shadow:none; }
+html.skin.sk-hero.sk-menu .bar{ background:transparent; border:0; box-shadow:none; }
+html.skin.sk-hero.sk-menu .rb, html.skin.sk-hero.sk-menu .rb.b{ background:rgba(255,255,255,.92); color:#151b28; box-shadow:0 2px 8px rgba(0,0,0,.2); }
+
+/* 처음 화면 그림: 둥근 카드 */
+html.skin.sk-menu .hero{ margin:0 0 0; border:0; border-radius:0 0 22px 22px; box-shadow:0 4px 16px rgba(20,30,60,.16); }
+html.skin.sk-menu .hero .kick{ border:0; background:rgba(255,255,255,.94); color:#c81e5a; }
+
+/* 카드 단추 */
+html.skin.sk-menu .card, html.skin.sk-menu .cards.home .card, html.skin.sk-menu .cards.home .card.hero-c{
+  background:var(--cd-card); color:var(--cd-ink); text-shadow:none; border:1px solid var(--cd-line); border-radius:16px; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b{ color:var(--cd-ink); text-shadow:none; font-size:1.02rem; }
+html.skin.sk-menu .card small{ color:var(--cd-ink2); font-weight:600; }
+html.skin.sk-menu .cards.home .card.hero-c{ flex-direction:row; align-items:center; justify-content:flex-start; gap:10px; min-height:4.5rem; }
+html.skin.sk-menu .cards.home .card .mico{ filter:none; }
+/* 주요 단추(이어하기 등): 파랑으로 채움 */
+html.skin.sk-menu .card.pri, html.skin.sk-menu .cards.home .card.pri, html.skin.sk-menu .cards.home .card.cont{
+  background:var(--cd-pri); border-color:var(--cd-pri2); color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.28); }
+html.skin.sk-menu .card.pri b, html.skin.sk-menu .card.pri small, html.skin.sk-menu .cards.home .card.cont b, html.skin.sk-menu .cards.home .card.cont small{ color:#fff; }
+html.skin.sk-menu .cards.home .card.cont{ animation:none; }
+html.skin.sk-menu .cards.home .card.cont::after{ background:#fff; color:var(--cd-pri); border:0; }
+/* 팀 고르기 카드: 흰 카드 + 왼쪽 팀 색 줄 */
+html.skin.sk-menu .card.team{ background:var(--cd-card); border:1px solid var(--cd-line); border-left:6px solid var(--tc); box-shadow:var(--cd-shadow); text-shadow:none; }
+html.skin.sk-menu .card.team b{ color:var(--cd-ink); } html.skin.sk-menu .card.team small{ color:var(--cd-ink2); opacity:1; }
+
+/* 선 아이콘: 옅은 색 네모 안에 진한 선 */
+html.skin.sk-menu .gico{ border:0; box-shadow:none; border-radius:12px; }
+html.skin.sk-menu .gico.g-b{ background:#e3eefe; color:#1d5fd1; } html.skin.sk-menu .gico.g-g{ background:#dcf5e5; color:#15803d; } html.skin.sk-menu .gico.g-y{ background:#fdf3d0; color:#a16207; }
+html.skin.sk-menu .gico.g-o{ background:#fde9dc; color:#c2410c; } html.skin.sk-menu .gico.g-p{ background:#ede5fe; color:#6d28d9; } html.skin.sk-menu .gico.g-s{ background:#e6eaf1; color:#475569; } html.skin.sk-menu .gico.g-r{ background:#fde8e8; color:#c81e1e; }
+@media (prefers-color-scheme:dark){
+  html.skin.sk-menu .gico.g-b{ background:rgba(59,123,255,.2); color:#8ab4ff; } html.skin.sk-menu .gico.g-g{ background:rgba(34,179,94,.2); color:#6ee7a0; } html.skin.sk-menu .gico.g-y{ background:rgba(234,179,8,.2); color:#fcd34d; }
+  html.skin.sk-menu .gico.g-o{ background:rgba(249,115,22,.2); color:#fdba74; } html.skin.sk-menu .gico.g-p{ background:rgba(139,92,246,.22); color:#c4b5fd; } html.skin.sk-menu .gico.g-s{ background:rgba(148,163,184,.2); color:#cbd5e1; } html.skin.sk-menu .gico.g-r{ background:rgba(239,68,68,.2); color:#fca5a5; }
+}
+html.skin.sk-menu .card.pri .gico{ background:rgba(255,255,255,.2); color:#fff; }
+html.skin.sk-menu .iico{ border:1px solid var(--cd-line); box-shadow:none; }
+
+/* 설정 목록: 흰 카드 안의 줄 */
+html.skin.sk-menu .cards.sets{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:16px; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .card.row, html.skin.sk-menu .cards.sets .card{ background:transparent; border:0; border-radius:0; box-shadow:none; border-bottom:1px solid var(--cd-line); }
+html.skin.sk-menu .card.row:last-child{ border-bottom:0; }
+html.skin.sk-menu .card.row:hover{ background:var(--cd-bg); }
+html.skin.sk-menu .card.row b{ font-size:.98rem; }
+html.skin.sk-menu .val{ background:var(--cd-soft); color:var(--cd-acc); border:0; text-shadow:none; font-weight:800; }
+html.skin.sk-menu .val.on, html.skin.sk-menu .val.off{ background:transparent; }
+html.skin.sk-menu .sw{ background:#cfd5e0; border:0; } html.skin.sk-menu .sw::after{ top:3px; left:3px; box-shadow:0 1px 3px rgba(0,0,0,.25); }
+html.skin.sk-menu .sw.on{ background:#22b35e; } html.skin.sk-menu .sw.on::after{ left:calc(100% - 1.15rem - 3px); }
+html.skin.sk-menu .chev{ color:var(--cd-ink2); }
+@media (prefers-color-scheme:dark){ html.skin.sk-menu .sw{ background:#3a4357; } }
+
+/* 설정 탭·기록 탭: 회색 홈 안에서 고른 탭만 흰 칸 */
+html.skin.sk-menu .mtop .tabs, html.skin.sk-menu .ld-tabs{ background:var(--cd-track); border-radius:14px; padding:3px; gap:3px; }
+html.skin.sk-menu .mtop .tab, html.skin.sk-menu .ld-tabs button{ border:0; border-radius:11px; background:transparent; color:var(--cd-ink2); text-shadow:none; box-shadow:none; font-size:.88rem; font-weight:800; }
+html.skin.sk-menu .mtop .tab.on, html.skin.sk-menu .ld-tabs button.on{ background:var(--cd-card); color:var(--cd-ink); box-shadow:0 1px 4px rgba(20,30,60,.14); }
+
+/* 설치 안내 띠 */
+html.skin.sk-menu .mtop .banner{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); box-shadow:none; color:var(--cd-ink); border-radius:16px; }
+html.skin.sk-menu .mtop .btn{ border:0; text-shadow:none; background:var(--cd-soft); color:var(--cd-acc); font-weight:800; }
+html.skin.sk-menu .mtop .btn.primary{ background:var(--cd-pri); color:#fff; }
+html.skin.sk-menu .mtop .btn.ghost{ background:var(--cd-card); color:var(--cd-ink2); box-shadow:inset 0 0 0 1px var(--cd-line); }
+
+/* 글 상자·표·목록 */
+html.skin.sk-menu .panel{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); border-radius:16px; color:var(--cd-ink); }
+html.skin.sk-menu .msub{ background:transparent; border:0; padding:.1rem .3rem; color:var(--cd-ink2); font-weight:700; }
+html.skin.sk-menu .mnote{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink2); }
+html.skin.sk-menu .lst p{ background:transparent; border:0; border-bottom:1px solid var(--cd-line); border-radius:0; }
+html.skin.sk-menu .lst p.sec{ background:var(--cd-soft); color:var(--cd-acc); border-radius:8px; border:0; }
+html.skin.sk-menu .st tr.hd th{ background:var(--cd-track); color:var(--cd-ink2); }
+html.skin.sk-menu .st tr.sec th{ color:var(--cd-acc); }
+html.skin.sk-menu .st tr:not(.hd):not(.sec):not(.ft):nth-child(even) td{ background:rgba(120,130,150,.07); }
+html.skin.sk-menu .st tr.mine td{ background:var(--cd-hi) !important; }
+html.skin.sk-menu .pg-no{ color:var(--cd-ink); }
+html.skin.sk-menu .pg-b{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .toast{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); }
+html.skin.sk-menu .ar-empty{ color:var(--cd-ink2); }
+
+/* 보통 단추 · 돌아가기 단추 */
+html.skin.sk-menu .gb.y{ background:var(--cd-pri); border:0; color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.28); text-shadow:none; }
+html.skin.sk-menu .gb.b{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); box-shadow:var(--cd-shadow); text-shadow:none; }
+
+/* 크게 시작하는 단추(경기 시작 등) */
+html.skin.sk-menu .crplay{ background:var(--cd-pri); border:0; color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.28); text-shadow:none; animation:none; }
+html.skin.sk-menu .crplay b{ color:#fff; } html.skin.sk-menu .crplay small{ color:#dbe6ff; opacity:1; }
+html.skin.sk-menu .crplay .pp{ background:#fff; color:var(--cd-pri); border:0; box-shadow:none; }
+
+/* 아이콘 단추 묶음(리그·기록실 등) */
+html.skin.sk-menu .hb-b{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); border-radius:16px; }
+html.skin.sk-menu .hb-b b{ color:var(--cd-ink); font-size:.86rem; }
+html.skin.sk-menu .hb-b .tx small{ color:var(--cd-ink2); opacity:1; }
+html.skin.sk-menu .hb-b.pri{ background:var(--cd-pri); border-color:var(--cd-pri2); color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.28); }
+html.skin.sk-menu .hb-b.pri b, html.skin.sk-menu .hb-b.pri .tx small{ color:#fff; }
+html.skin.sk-menu .hb-b.pri .gico{ background:rgba(255,255,255,.2); color:#fff; }
+
+/* 경기 설정 화면 */
+html.skin.sk-menu .seg{ background:var(--cd-track); border-radius:12px; }
+html.skin.sk-menu .seg button{ background:transparent; color:var(--cd-ink2); font-weight:800; }
+html.skin.sk-menu .seg button small{ color:var(--ink3); }
+html.skin.sk-menu .seg button.on{ background:var(--cd-pri); color:#fff; text-shadow:none; box-shadow:0 2px 6px rgba(37,99,235,.3); }
+html.skin.sk-menu .seg button.on small{ color:#dbe6ff; }
+html.skin.sk-menu .seg-l, html.skin.sk-menu .su-row > span{ color:var(--cd-ink2); font-size:.76rem; }
+html.skin.sk-menu .su-t{ border:1px solid var(--cd-line); border-top:6px solid var(--tc); background:var(--cd-card); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .su-t small{ color:var(--cd-ink2); }
+html.skin.sk-menu .su-park{ color:var(--cd-ink2); text-shadow:none; font-weight:700; }
+html.skin.sk-menu .su-pk{ border:1px solid var(--cd-line); background:var(--cd-card); color:var(--cd-ink); }
+html.skin.sk-menu .su-pk span{ color:var(--cd-ink2); } html.skin.sk-menu .su-pk .ico{ color:var(--cd-ink2); }
+html.skin.sk-menu .su-tc{ border:1px solid var(--cd-line); background:var(--cd-card); color:var(--cd-ink); box-shadow:none; }
+html.skin.sk-menu .su-tc.on{ border-color:var(--cd-pri); background:var(--cd-soft); box-shadow:0 0 0 2px var(--cd-pri); }
+html.skin.sk-menu .vs-x, html.skin.sk-menu .su-vs > i, html.skin.sk-menu .su-vs > span:not(.su-t){ color:var(--cd-ink2); }
+
+/* 글 넣기·번호판 */
+html.skin.sk-menu .sk-form input{ border:1px solid var(--cd-line); background:var(--cd-card); color:var(--cd-ink); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .sk-form input:focus{ border-color:var(--cd-pri); box-shadow:0 0 0 3px var(--cd-soft); }
+html.skin.sk-menu .code span{ border:1px solid var(--cd-line); background:var(--cd-card); color:var(--cd-ink); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .code span.on{ border-color:var(--cd-pri); background:var(--cd-soft); }
+html.skin.sk-menu .key{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .key.del{ background:#fde8e8; border-color:#f5c2c2; color:#c81e1e; }
+
+/* 리그 첫 화면 */
+html.skin.sk-menu .lh-st{ background:var(--cd-card); border:1px solid var(--cd-line); border-left:6px solid var(--tc); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .lh-tx small{ color:var(--cd-ink2); }
+html.skin.sk-menu .lh-rank{ background:var(--cd-track); }
+html.skin.sk-menu .dots i{ border:0; }
+html.skin.sk-menu .lh-g{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .lh-gh{ color:var(--cd-ink2); }
+html.skin.sk-menu .lh-mini{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .lh-mini span{ color:var(--cd-ink); }
+html.skin.sk-menu .lh-mini span.me{ background:var(--cd-hi); box-shadow:inset 0 0 0 1px var(--cd-hi-line); }
+html.skin.sk-menu .lh-mini i{ color:var(--cd-ink2); } html.skin.sk-menu .lh-mini small{ color:var(--cd-ink2); }
+
+/* 기록실 요약 띠 */
+html.skin.sk-menu .ar-sum{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .ar-sum b{ color:var(--cd-ink); } html.skin.sk-menu .ar-sum b i{ color:var(--cd-ink2); } html.skin.sk-menu .ar-sum small{ color:var(--cd-ink2); }
+
+/* 팀 카드(새 리그·경기 설정의 내 팀): 흰 카드 + 왼쪽 팀 색 줄 */
+html.skin.sk-menu .su-tcard{ background:var(--cd-card); border:1px solid var(--cd-line); border-left:6px solid var(--tc); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .su-tcard small, html.skin.sk-menu .su-tcard em{ color:var(--cd-ink2); opacity:1; }
+
+/* 처음 화면 단추 이름은 한 줄로: 칸이 좁으면(가로 화면 4칸) 그림과 글자를 조금 줄임 */
+html.skin.sk-menu .cards.home .card.hero-c{ container-type:inline-size; }
+html.skin.sk-menu .cards.home .card.hero-c b{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+@container (max-width:210px){
+  html.skin.sk-menu .cards.home .card.hero-c .mico, html.skin.sk-menu .cards.home .card.hero-c .gico{ width:2.2rem; height:2.2rem; }
+  html.skin.sk-menu .cards.home .card.hero-c b{ font-size:.9rem; letter-spacing:-.02em; }
+}
+/* 아주 좁은 휴대폰(칸 안쪽이 190px보다 좁음): 이름을 그림 아래 줄로 내려 한 줄에 다 들어가게 */
+html.skin.sk-menu .cards.home .card.hero-c{ flex-wrap:wrap; row-gap:6px; }
+@container (max-width:190px){
+  html.skin.sk-menu .cards.home .card.hero-c .tx{ flex-basis:100%; }
+  html.skin.sk-menu .cards.home .card.hero-c b{ font-size:.95rem; }
+}
+
+/* 단추 크게 (사용자 요청 12-11): 세로 화면·큰 화면 */
+@media (orientation:portrait), (min-height:621px){
+  html.skin.sk-menu .rb{ width:2.9rem; height:2.9rem; }
+  html.skin.sk-menu .bar .ttl{ font-size:1.25rem; }
+  html.skin.sk-menu .cards.home{ gap:10px; }
+  html.skin.sk-menu .cards.home .card.hero-c{ min-height:5.6rem; padding:.7rem .85rem; gap:12px; }
+  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.1rem; height:3.1rem; }
+  html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b{ font-size:1.14rem; }
+  html.skin.sk-menu .cards.home .card.cont{ min-height:4.8rem; }
+  html.skin.sk-menu .cards.home .card.cont b{ font-size:1.3rem; }
+  html.skin.sk-menu .mtop .banner .btn{ min-height:2.4rem; font-size:.95rem; padding:.3rem 1rem; }
+  html.skin.sk-menu .mtop .tab, html.skin.sk-menu .ld-tabs button{ font-size:1rem; padding:.65rem .5rem; }
+  html.skin.sk-menu .card.row{ min-height:3.7rem; padding:.6rem .9rem; }
+  html.skin.sk-menu .card.row b{ font-size:1.08rem; }
+  html.skin.sk-menu .card.row .val{ font-size:.9rem; }
+  html.skin.sk-menu .su .seg button, html.skin.sk-menu .seg button{ min-height:3.1rem; font-size:1rem; }
+  html.skin.sk-menu .seg-l, html.skin.sk-menu .su-row > span{ font-size:.9rem; }
+  html.skin.sk-menu .hb-b b{ font-size:1rem; }
+}
+@container (max-width:210px){
+  html.skin.sk-menu .cards.home .card.hero-c .mico, html.skin.sk-menu .cards.home .card.hero-c .gico{ width:2.6rem; height:2.6rem; }
+  html.skin.sk-menu .cards.home .card.hero-c b{ font-size:1rem; }
+}
+/* 가로 휴대폰(높이 620px 이하): 조금만 크게 */
+@media (orientation:landscape) and (max-height:620px){
+  html.skin.sk-menu .cards.home .card.hero-c{ min-height:4.8rem; }
+  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:2.7rem; height:2.7rem; }
+  html.skin.sk-menu .card b, html.skin.sk-menu .cards.home .card b{ font-size:1.06rem; }
+  html.skin.sk-menu .card.row{ min-height:3.1rem; } html.skin.sk-menu .card.row b{ font-size:1rem; }
+  html.skin.sk-menu .su .seg button, html.skin.sk-menu .seg button{ min-height:2.5rem !important; font-size:.92rem; }
+  html.skin.sk-menu .mtop .tab{ font-size:.92rem; }
+}
+
+/* 그림 크게 (사용자 요청 12-11 "이미지 말한거"): 세로 화면에서는 3칸 바둑판, 그림을 위에 크게, 이름은 아래 한 줄 */
+@media (orientation:portrait){
+  html.skin.sk-menu .cards.home{ grid-template-columns:repeat(3, minmax(0, 1fr)); grid-auto-rows:auto; gap:8px; }
+  html.skin.sk-menu .cards.home .card.cont{ grid-column:1 / -1; min-height:4.4rem; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont){ flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:6px; min-height:0; padding:.7rem .35rem .65rem; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .tx{ flex-basis:auto; width:100%; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .mico,
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) .gico{ width:clamp(2.8rem, 64cqi, 6rem); height:clamp(2.8rem, 64cqi, 6rem); border-radius:16px; }
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.95rem; letter-spacing:-.02em; }
+  html.skin.sk-menu .cards.home .card.cont .mico, html.skin.sk-menu .cards.home .card.cont .gico{ width:3.2rem; height:3.2rem; }
+  html.skin.sk-menu .su-t .emb.big{ width:5.4rem; height:5.4rem; font-size:2.2rem; }
+}
+@container (max-width:135px){ html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.86rem; letter-spacing:-.04em; } }
+@container (max-width:112px){ html.skin.sk-menu .cards.home .card.hero-c:not(.cont) b{ font-size:.78rem; letter-spacing:-.05em; } }
+/* 가로 휴대폰: 그림을 조금 더 크게 */
+@media (orientation:landscape) and (max-height:620px){
+  html.skin.sk-menu .cards.home{ grid-template-columns:repeat(4, minmax(0, 1fr)); grid-auto-rows:auto; gap:8px; }
+  html.skin.sk-menu .cards.home .card.cont{ grid-column:1 / -1; min-height:3.6rem; padding:.45rem 1rem; }
+  html.skin.sk-menu .sk-body.f1 .cards.home, html.skin.sk-menu .sk-body.f2 .cards.home, html.skin.sk-menu .sk-body.f3 .cards.home{ grid-template-columns:repeat(4, minmax(0, 1fr)); }
+  html.skin.sk-menu .sk-body.f2 .cards.home .card.hero-c:not(.cont), html.skin.sk-menu .sk-body.f3 .cards.home .card.hero-c:not(.cont){ min-height:3.6rem; padding:.3rem .5rem; gap:3px; flex-direction:column; flex-wrap:nowrap; align-items:center; justify-content:center; text-align:center; }
+  html.skin.sk-menu .sk-body.f3 .cards.home .card .mico, html.skin.sk-menu .sk-body.f3 .cards.home .card .gico{ display:grid; width:2.4rem; height:2.4rem; }
+  html.skin .sp-note{ display:none; }   /* 가로는 자리가 좁아 구종 설명 줄을 숨김(소리로는 그대로 읽음) */
+  html.skin.sk-menu .cards.home .card.hero-c:not(.cont){ min-height:4.4rem; padding:.45rem .8rem; gap:12px; }
+  html.skin.sk-menu .cards.home .card .mico, html.skin.sk-menu .cards.home .card .gico{ width:3.4rem; height:3.4rem; }
+  html.skin.sk-menu .cards.home .card.cont .mico, html.skin.sk-menu .cards.home .card.cont .gico{ width:2.6rem; height:2.6rem; }
+}
+
+/* ===== 육성(라커룸 등): 메인과 같은 흰 카드 모양 (사용자 요청 12-11 "다른 곳 버튼도 메인처럼") ===== */
+/* 돈·인기·컨디션 줄: 흰 칸 + 진한 글씨 (파란 띠 위 흰 글씨가 잘 안 보였음) */
+html.skin.sk-menu .crres{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:16px; box-shadow:var(--cd-shadow); color:var(--cd-ink); padding:5px 8px; gap:6px; }
+html.skin.sk-menu .crres .rs{ background:var(--cd-track); color:var(--cd-ink); text-shadow:none; font-size:.9rem; padding:2px 9px 2px 3px; }
+html.skin.sk-menu .crres .lico{ filter:none; }
+html.skin.sk-menu .crres .fat{ background:transparent; padding:0; max-width:7.5rem; }
+html.skin.sk-menu .crres .fat small{ color:var(--cd-ink2); font-size:.72rem; font-weight:800; }
+html.skin.sk-menu .fb{ background:var(--cd-track); }
+html.skin.sk-menu .crday{ color:var(--cd-ink2); text-shadow:none; font-size:.84rem; font-weight:800; opacity:1; }
+html.skin.sk-menu .crmsg{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); border-radius:14px; }
+
+/* 선수 카드(라커룸 그림 위) */
+html.skin.sk-menu .lock{ border:0; border-radius:18px; box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .lock::before{ border-radius:18px; }
+html.skin.sk-menu .pcard{ border:0; box-shadow:0 2px 8px rgba(0,0,0,.22); }
+html.skin.sk-menu .pc-nm b, html.skin.sk-menu .pc-nm small{ color:#151b28; } html.skin.sk-menu .pc-nm small{ color:#5d6678; }
+html.skin.sk-menu .pstats{ border:0; background:rgba(10,18,40,.74); }
+/* 이번 시즌 성적 줄: 능력치 아래 한 줄 */
+html.skin .lkss{ grid-column:1 / -1; display:flex; align-items:stretch; gap:4px; padding:5px 6px; border-radius:12px; background:rgba(10,18,40,.74); }
+html.skin .lkss-h{ flex:none; align-self:center; font-size:.62rem; font-weight:900; line-height:1.2; color:#cfe0ff; text-align:center; padding-right:3px; }
+html.skin .lkb{ flex:1 1 0; min-width:0; display:grid; justify-items:center; align-content:center; gap:1px; padding:3px 1px; border-radius:9px; background:rgba(255,255,255,.1); }
+html.skin .lkb b{ font-size:1rem; font-weight:900; color:#fff; font-variant-numeric:tabular-nums; white-space:nowrap; line-height:1.1; }
+html.skin .lkb small{ font-size:.6rem; font-weight:800; color:#cfe0ff; white-space:nowrap; }
+html.skin .lkb.hi{ background:rgba(255,215,94,.2); } html.skin .lkb.hi b{ color:#ffd75e; }
+html.skin .sk-body.f3 .lkss-h{ display:none; }
+
+/* 감독 신뢰·승격 경쟁·라이벌·오늘의 목표: 흰 카드 */
+html.skin.sk-menu .trustb, html.skin.sk-menu .st-g, html.skin.sk-menu .st-r, html.skin.sk-menu .dly-g{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:14px; box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .dly-g.new{ border-color:#f39a6b; background:var(--cd-hi); }
+html.skin.sk-menu .dly-c i{ background:var(--cd-track); border:0; color:var(--cd-ink2); }
+html.skin.sk-menu .dly-c i.ok{ background:#16893f; color:#fff; }
+html.skin.sk-menu .dly-p{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:14px; box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .tr-i small, html.skin.sk-menu .st-g small{ font-size:.7rem; }
+html.skin.sk-menu .tr-i b{ font-size:.82rem; }
+html.skin.sk-menu .st-r small{ font-size:.66rem; }
+html.skin .st-rs{ display:block; font-style:normal; font-size:.66rem; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin button.st-r{ position:relative; text-align:left; padding-right:1.4rem; cursor:pointer; font:inherit; }
+html.skin button.st-r::after{ content:'›'; position:absolute; right:8px; top:50%; transform:translateY(-52%); font-size:1.3rem; font-weight:900; color:var(--ink3); }
+html.skin.sk-menu .crmore{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); box-shadow:var(--cd-shadow); border-radius:16px; }
+html.skin.sk-menu .crmore b{ color:var(--cd-ink); text-shadow:none; }
+
+/* 아래 메뉴: 흰 띠, 고른 칸은 파랑 */
+html.skin.sk-menu .crnav{ background:var(--cd-card); border:1px solid var(--cd-line); border-radius:20px; box-shadow:0 -1px 0 var(--cd-line), var(--cd-shadow); }
+html.skin.sk-menu .nv{ color:var(--cd-ink2); text-shadow:none; border:0; }
+html.skin.sk-menu .crnav b{ color:inherit; font-size:.86rem; }
+html.skin.sk-menu .nv.on{ background:var(--cd-soft); color:var(--cd-acc); border:0; box-shadow:none; }
+html.skin.sk-menu .nv .mapico{ border:0; box-shadow:none; }
+
+/* 기록 상자(내 선수·라이벌) */
+html.skin.sk-menu .sbr-h{ color:var(--cd-ink2); text-shadow:none; font-size:.78rem; }
+html.skin.sk-menu .sbx{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .sbx small{ color:var(--cd-ink2); }
+html.skin.sk-menu .sbx.hi{ background:var(--cd-hi); border-color:var(--cd-hi-line); }
+
+/* 라이벌과 견주기 */
+html.skin .rvh{ display:grid; grid-template-columns:minmax(0, 1fr) auto minmax(0, 1fr); align-items:center; gap:6px; flex:none; }
+html.skin .rvp{ display:grid; justify-items:center; gap:2px; padding:8px 4px; border-radius:16px; background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); box-shadow:var(--cd-shadow, none); text-align:center; min-width:0; }
+html.skin .rvp .emb{ width:4.2rem; height:4.2rem; font-size:1.7rem; }
+html.skin .rvp b{ font-size:1.05rem; font-weight:900; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
+html.skin .rvp small{ font-size:.72rem; font-weight:700; color:var(--ink2); white-space:nowrap; }
+html.skin .rvp em{ font-style:normal; font-size:.74rem; font-weight:900; padding:1px 9px; border-radius:999px; background:var(--cd-track, #e6eaf1); color:var(--ink); }
+html.skin .rvp.me{ border-color:var(--cd-pri, #2563eb); box-shadow:0 0 0 2px var(--cd-soft, #e3eefe); }
+html.skin .rvvs{ display:grid; place-items:center; width:2.4rem; height:2.4rem; border-radius:50%; background:#d33447; color:#fff; font-weight:900; font-size:.9rem; }
+html.skin .rvlead{ margin:0; text-align:center; font-size:.9rem; font-weight:900; color:var(--ink2); flex:none; }
+html.skin .rvlead.up{ color:#15803d; } html.skin .rvlead.dn{ color:#c81e1e; }
+html.skin .rvt{ display:grid; padding:2px 10px; border-radius:16px; background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); box-shadow:var(--cd-shadow, none); flex:none; }
+html.skin .rvr{ display:grid; grid-template-columns:minmax(0, 1fr) 5rem minmax(0, 1fr); align-items:center; padding:6px 0; border-top:1px solid var(--cd-line, var(--line)); text-align:center; }
+html.skin .rvr:first-child{ border-top:0; }
+html.skin .rvr b{ font-size:1.08rem; font-weight:800; color:var(--ink2); font-variant-numeric:tabular-nums; }
+html.skin .rvr b.w{ color:var(--cd-acc, #1d5fd1); font-weight:900; }
+html.skin .rvr > small{ font-size:.76rem; font-weight:800; color:var(--ink2); }
+html.skin .rvr.hd small{ font-size:.7rem; font-weight:900; color:var(--ink3); }
+html.skin .crday.dk{ color:var(--ink2); text-shadow:none; }
+html.skin .crback{ flex:none; min-height:3rem; border-radius:14px; font-size:1rem; font-weight:900; background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); color:var(--ink); box-shadow:var(--cd-shadow, none); }
+html.skin .sk-body.f2 .rvp .emb, html.skin .sk-body.f2 .rvp .crf{ width:3rem; height:3rem; } html.skin .sk-body.f2 .rvr{ padding:3px 0; }
+@media (orientation:landscape) and (max-height:620px){
+  html.skin .sk-body.k-cr-rival{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows:min-content; align-content:start; gap:6px 10px; }
+  html.skin .k-cr-rival > .rvh, html.skin .k-cr-rival > .rvlead{ grid-column:1; }
+  html.skin .k-cr-rival > :not(.rvh):not(.rvlead){ grid-column:2; }
+  html.skin .k-cr-rival > .rvt{ grid-row:1 / span 2; }
+}
+/* 라커룸 아래 작은 단추 묶음: 세로 화면에서는 남는 자리를 써서 크게 */
+@media (orientation:portrait){
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b{ min-height:4.6rem; gap:4px; border-radius:16px; }
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b .gico{ width:2.4rem; height:2.4rem; border-radius:12px; }
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b .gico svg{ width:1.35rem; height:1.35rem; }
+  html.skin.sk-menu .k-cr-home .hb.sm .hb-b b{ font-size:.8rem; }
+  html.skin.sk-menu .k-cr-home .crnav .nv{ min-height:4.2rem; }
+  html.skin.sk-menu .k-cr-home .nv .tico, html.skin.sk-menu .k-cr-home .nv .mapico, html.skin.sk-menu .k-cr-home .nv .gico, html.skin.sk-menu .k-cr-home .nv .crf.sm{ width:2.3rem; height:2.3rem; }
+}
+
+/* 훈련 화면: 보약·에너지 음료를 바로 먹는 줄 + 훈련 칸 카드 모양 */
+html.skin .trgd{ display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); gap:7px; flex:none; }
+html.skin .trgd-b{ position:relative; display:flex; align-items:center; gap:8px; min-width:0; min-height:3.4rem; padding:.35rem .6rem; border-radius:14px; text-align:left; font:inherit;
+  background:var(--cd-card, var(--pan)); border:1px solid var(--cd-line, var(--line)); box-shadow:var(--cd-shadow, none); color:var(--ink); }
+html.skin .trgd-b .iico{ width:2.4rem; height:2.4rem; border-radius:10px; }
+html.skin .trgd-b span{ display:grid; min-width:0; line-height:1.2; }
+html.skin .trgd-b b{ font-size:.92rem; font-weight:900; white-space:nowrap; }
+html.skin .trgd-b small{ font-size:.72rem; font-weight:800; color:var(--ink2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .trgd-b.on{ background:var(--cd-hi, #fff4d0); border-color:var(--cd-hi-line, #f5c443); }
+html.skin .trgd-ok{ margin-left:auto; flex:none; display:grid; place-items:center; width:1.5rem; height:1.5rem; border-radius:50%; background:#16893f; color:#fff; font-style:normal; font-weight:900; font-size:.8rem; }
+html.skin.sk-menu .trt{ border:1px solid var(--cd-line); background:var(--cd-card); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .trt.rest{ background:var(--cd-track); }
+html.skin.sk-menu .tp{ background:var(--cd-track); }
+html.skin.sk-menu .warn{ border:1px solid #f0a3ab; border-radius:14px; }
+/* 라커룸 아래 메뉴에 연인(가족) 칸이 생기면 6칸 */
+html.skin .crnav.n6{ grid-template-columns:repeat(6, minmax(0, 1fr)); }
+html.skin .nv .pp-face{ width:2rem; height:2rem; min-height:0; border-radius:50%; border:0; flex:none; box-shadow:inset 0 0 0 2px var(--hc); }
+@media (orientation:portrait){ html.skin.sk-menu .k-cr-home .nv .pp-face{ width:2.3rem; height:2.3rem; } html.skin .crnav.n6 b{ font-size:.8rem; } }
+/* 새 장비 그림 (img/items2.png, 5×4) */
+html.skin .iico.i2{ background-image:url(../img/items2.png); }
+/* 용품점·가방 칸: 흰 카드. 장비가 많아져서 세로 화면 용품점은 6칸 */
+html.skin.sk-menu .ic{ border:1px solid var(--cd-line); background:var(--cd-card); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .ic.on{ border-color:var(--cd-pri); box-shadow:0 0 0 2px var(--cd-pri); }
+html.skin.sk-menu .ic.emp{ background:var(--cd-track); border-style:dashed; box-shadow:none; }
+html.skin.sk-menu .ig-h{ color:var(--cd-ink2); text-shadow:none; }
+@media (orientation:portrait){ html.skin .k-cr-shop2 .ig{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:4px; } }
+html.skin.sk-menu .ic .iico, html.skin.sk-menu .slot .iico{ border:0; background-color:transparent; }
+html.skin.sk-menu .awn{ color:var(--cd-ink2); opacity:1; }
+html.skin.sk-menu .awc{ border:1px solid var(--cd-hi-line); background:var(--cd-hi); color:var(--cd-ink); box-shadow:none; }
+html.skin.sk-menu .pch span{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); box-shadow:none; }
+
+/* ===== 육성의 나머지 화면도 메인처럼 흰 카드 (v154) ===== */
+html.skin.sk-menu .sgm-c, html.skin.sk-menu .sgk-c, html.skin.sk-menu .pp-back, html.skin.sk-menu .bag-me, html.skin.sk-menu .bag-inv, html.skin.sk-menu .inv,
+html.skin.sk-menu .idt, html.skin.sk-menu .arc, html.skin.sk-menu .tk-o, html.skin.sk-menu .gm-o, html.skin.sk-menu .fo-b, html.skin.sk-menu .ct, html.skin.sk-menu .camp-d{
+  background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); border-radius:16px; }
+html.skin.sk-menu .sgm-c b, html.skin.sk-menu .sgk-c b, html.skin.sk-menu .pp-back b, html.skin.sk-menu .tk-o b, html.skin.sk-menu .gm-o b, html.skin.sk-menu .fo-b b, html.skin.sk-menu .idt-tx b{ color:var(--cd-ink); }
+html.skin.sk-menu .sgm-c small, html.skin.sk-menu .sgk-c small, html.skin.sk-menu .tk-o small, html.skin.sk-menu .gm-o small, html.skin.sk-menu .fo-b small, html.skin.sk-menu .idt-tx small, html.skin.sk-menu .arc-tx em{ color:var(--cd-ink2); opacity:1; }
+html.skin.sk-menu .tk-o .chev{ color:var(--cd-ink2); }
+html.skin.sk-menu .sgm-c:active, html.skin.sk-menu .sgk-c:active, html.skin.sk-menu .tk-o:active, html.skin.sk-menu .gm-o:active, html.skin.sk-menu .fo-b:active, html.skin.sk-menu .pp-back:active{ transform:translateY(1px); box-shadow:none; }
+/* 돌아가기: 메인 메뉴의 작은 단추처럼 */
+html.skin.sk-menu .pp-back{ justify-content:center; background:var(--cd-card); color:var(--cd-ink); }
+html.skin.sk-menu .pp-back .ico, html.skin.sk-menu .pp-back svg{ color:var(--cd-ink2); }
+/* 먼저 권하는 선택은 파란 단추 하나로 */
+html.skin.sk-menu .tk-o:first-child, html.skin.sk-menu .gm-o.pri, html.skin.sk-menu .fo-b.pri{ background:var(--cd-pri); border-color:var(--cd-pri2); color:#fff; box-shadow:0 4px 14px rgba(37,99,235,.28); }
+html.skin.sk-menu .tk-o:first-child b, html.skin.sk-menu .gm-o.pri b, html.skin.sk-menu .fo-b.pri b, html.skin.sk-menu .tk-o:first-child small, html.skin.sk-menu .gm-o.pri small, html.skin.sk-menu .fo-b.pri small, html.skin.sk-menu .tk-o:first-child .chev{ color:#fff; }
+html.skin.sk-menu .tk-opts.teams .tk-o:first-child{ background:var(--cd-card); border-color:var(--cd-line); color:var(--cd-ink); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .tk-opts.teams .tk-o:first-child b{ color:var(--cd-ink); }
+/* 특수 능력: 배울 수 있으면 노란 테두리, 못 배우면 흐리게 */
+html.skin.sk-menu .sgk-c.can{ background:var(--cd-hi); border-color:var(--cd-hi-line); }
+html.skin.sk-menu .sgk-c .cost{ background:var(--cd-acc); } html.skin.sk-menu .sgk-c.can .cost{ background:#c88a00; }
+html.skin.sk-menu .sgk-c em{ color:#0f7a45; }
+/* 명예전당 · 진열장 */
+html.skin.sk-menu .arc.gold{ background:var(--cd-hi); border-color:var(--cd-hi-line); } html.skin.sk-menu .arc.blue{ background:var(--cd-soft); }
+html.skin.sk-menu .arc-tx b{ color:var(--cd-ink); }
+/* 스프링캠프 단추 */
+html.skin.sk-menu .camp{ border:0; border-radius:16px; box-shadow:var(--cd-shadow); text-shadow:0 1px 3px rgba(0,0,0,.55); }
+/* 가방: 남색 띠 대신 흰 카드, 빈 칸은 점선 */
+html.skin.sk-menu .bag2 .bag-me{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); }
+html.skin.sk-menu .slot{ background:var(--cd-bg); border:1.5px dashed var(--cd-line); color:var(--cd-ink); box-shadow:none; }
+html.skin.sk-menu .slot.on{ background:var(--cd-hi); border:1.5px solid var(--cd-hi-line); }
+html.skin.sk-menu .slot.sel{ box-shadow:0 0 0 3px var(--cd-pri); }
+html.skin.sk-menu .slot small{ color:var(--cd-ink2); } html.skin.sk-menu .slot .empty{ color:var(--ink3); }
+html.skin.sk-menu .inv.on{ background:var(--cd-hi); border-color:var(--cd-hi-line); }
+html.skin.sk-menu .idt.empty{ background:var(--cd-soft); border-color:transparent; box-shadow:none; } html.skin.sk-menu .idt.empty p{ color:var(--cd-acc); }
+html.skin.sk-menu .pp-note{ background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); border-radius:12px; }
+/* 사람 만나기: 아직 못 만난 사람은 회색 상자 대신 그 사람 색 바탕에 그림자와 물음표 */
+html.skin .pp-card.off{ opacity:1; box-shadow:none; border-style:dashed; }
+html.skin .pp-card.off .pp-face{ position:relative; filter:none; background:linear-gradient(180deg, color-mix(in srgb, var(--hc) 24%, #fff), color-mix(in srgb, var(--hc) 6%, #fff)); }
+html.skin .pp-card.off .pp-face::before{ content:''; position:absolute; inset:0; background:url(../img/hero-full.png) no-repeat; background-size:400% auto; background-position:inherit; filter:brightness(0); opacity:.18; }
+html.skin .pp-card.off .pp-face::after{ content:'?'; content:'?' / ''; position:absolute; left:50%; top:46%; transform:translate(-50%, -50%); font-size:3rem; font-weight:900; line-height:1; color:var(--hc); opacity:.85; }
+html.skin .pp-card.off .pp-tx b{ color:var(--ink2); }
+/* 작은 단추줄(돌아가기·다음 쪽 등)과 특수 능력·도전 과제 머리 상자 */
+html.skin.sk-menu .mn{ background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); text-shadow:none; box-shadow:var(--cd-shadow); border-radius:14px; min-height:2.8rem; }
+html.skin.sk-menu .mn .ico, html.skin.sk-menu .mn svg{ color:var(--cd-ink2); }
+html.skin.sk-menu .sgk-top, html.skin.sk-menu .sgc-top{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); border-radius:14px; color:var(--cd-ink); }
+html.skin.sk-menu .sgk-top small, html.skin.sk-menu .sgc-top small{ color:var(--cd-ink2); }
+html.skin.sk-menu .sgk-have > small{ color:var(--cd-ink2); text-shadow:none; }
+html.skin.sk-menu .sgc-r{ background:var(--cd-card); border:1px solid var(--cd-line); }
+html.skin.sk-menu .sgc-m{ background:var(--cd-track); border-color:var(--cd-line); }
+html.skin.sk-menu .sgc-r.ok{ background:color-mix(in srgb, #2ec463 12%, var(--cd-card)); border-color:#2ec463; }
+
+/* ===== 2026-12-11 손보기: 그림 아이콘 · 어두운 화면 글씨 · 줄 바꿈 · 가방 +1 · 진열장 · 기록실 ===== */
+/* 시트 그림 아이콘(.pic): 칸 하나만 보이게. 위치·크기는 style 속성에 있음 */
+html.skin .pic{ display:inline-block; flex:none; background-repeat:no-repeat; background-color:transparent; }
+html.skin .gico.pic, html.skin.sk-menu .gico.pic, html.skin.sk-menu .hb-b.pri .gico.pic, html.skin.sk-menu .card.pri .gico.pic{ background-repeat:no-repeat; background-color:transparent; border:0; border-radius:0; box-shadow:none; filter:drop-shadow(0 1px 1px rgba(0,0,0,.18)); }
+html.skin .dly-p .ppi{ width:1.5rem; height:1.5rem; } html.skin .pp-ban .ppi{ width:1.9rem; height:1.9rem; }
+html.skin .sk-body.f1 .dly-p .ppi, html.skin .sk-body.f2 .dly-p .ppi{ width:1.25rem; height:1.25rem; }
+
+/* 그림 위 흰 상자(이야기 대화·말풍선·선수 카드 등): 어두운 화면에서도 글씨는 진하게 */
+html.skin :is(.vn-box:not(.narr), .fo-card, .db-say:not(.hr), .tk-bub, .pcard, .hl-cap){ --ink:#151b28; --ink2:#4a5568; --cd-ink:#151b28; --cd-ink2:#4a5568; color:#151b28; }
+html.skin .vn-box:not(.narr) .vn-txt{ color:#151b28; }
+
+/* 어두운 화면: 판 색(--pan)과 흰 칸들을 어두운 카드 색으로 */
+@media (prefers-color-scheme:dark){
+  html.skin.sk-menu body{ --pan:var(--cd-card); --pan2:#232b3a; }
+  html.skin.sk-menu :is(.rec p, .situ-vs > span, .sgw-m, .sgw-o, .dl-s, .dl-m, .lk-o, .lk-tabs button:not(.on)){ background:var(--cd-card); border-color:var(--cd-line); color:var(--cd-ink); }
+  html.skin.sk-menu .sgw-o.tot, html.skin.sk-menu .dl-s.big, html.skin.sk-menu .lk-o.on{ background:var(--cd-hi); border-color:var(--cd-hi-line); }
+}
+
+/* 줄 바꿈: 설정 값 알약은 한 줄, 큰 시작 단추 설명도 한 줄 */
+html.skin .card.row .tx{ min-width:0; }
+html.skin .card.row .val{ white-space:nowrap; max-width:64%; overflow:hidden; text-overflow:ellipsis; }
+html.skin .crplay span:last-child{ min-width:0; }
+html.skin .crplay small{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .hb-b b{ overflow-wrap:anywhere; }
+
+/* 기록 순위 탭: 타자 한 줄 · 투수 한 줄 */
+html.skin .ld-tabs.ld2{ display:grid; grid-template-columns:minmax(0, 1fr); gap:4px; }
+html.skin .ld-row{ display:grid; grid-template-columns:2.3rem repeat(var(--n, 5), minmax(0, 1fr)); gap:3px; align-items:center; }
+html.skin .ld-row small{ font-size:.72rem; font-weight:900; color:var(--cd-ink2, var(--ink2)); text-align:center; white-space:nowrap; }
+html.skin .ld-tabs.ld2 button, html.skin.sk-menu .ld-tabs.ld2 button{ min-width:0; padding:.5rem .15rem; font-size:.84rem; white-space:nowrap; overflow:hidden; text-overflow:clip; }
+@media (min-width:600px){ html.skin.sk-menu .ld-tabs.ld2 button{ font-size:.95rem; } }
+
+/* 가방: +1 표시는 칸 안 오른쪽 위에, 장비 그림을 조금 가려도 됨 */
+html.skin .ic, html.skin .slot{ overflow:hidden; }
+html.skin .ic .lv{ top:3px; right:3px; z-index:1; font-size:.58rem; line-height:1.35; padding:0 4px; }
+html.skin .slot .sl-i, html.skin .bag2 .slot .sl-i{ position:relative; }
+html.skin .bag2 .slot .sl-i em, html.skin .slot .sl-i em{ position:absolute; top:-2px; right:-6px; margin:0; z-index:1; font-size:.56rem; line-height:1.35; padding:0 3px; }
+
+/* 진열장: 탭·설명 상자를 카드 모양으로, 못 받은 트로피는 그림자 */
+html.skin.sk-menu .cab-tabs{ background:var(--cd-track); border-radius:14px; padding:3px; gap:3px; }
+html.skin.sk-menu .cab-tabs button{ border:0; background:transparent; color:var(--cd-ink2); box-shadow:none; text-shadow:none; min-height:2.5rem; }
+html.skin.sk-menu .cab-tabs button.on{ background:var(--cd-card); color:var(--cd-ink); border:0; box-shadow:0 1px 4px rgba(20,30,60,.16); text-shadow:none; }
+html.skin.sk-menu .cab-dt{ background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin.sk-menu .cab-hint, html.skin.sk-menu .cab-tx small{ color:var(--cd-ink2); }
+html.skin .shf.t-tro .cab-i{ width:17%; }
+html.skin .cab-i.off .tro{ filter:brightness(0) opacity(.4); }
+html.skin .cab-none.lo{ top:auto; bottom:12%; }
+html.skin .cab{ background-color:transparent; border:0; box-shadow:none; }
+
+/* 기록실 첫 화면: 그림 + 이름 + 한 줄 요약 + 큰 숫자 */
+html.skin .arh-hd{ margin:0 0 2px; padding:0 .2rem; font-size:.82rem; font-weight:800; color:var(--cd-ink2, var(--ink2)); }
+html.skin .arh{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+html.skin .arh-b{ display:grid; grid-template-columns:2.7rem minmax(0, 1fr); grid-template-rows:auto auto; column-gap:9px; row-gap:2px; align-items:center; min-height:4.8rem; padding:9px 10px; border-radius:16px; text-align:left; font:inherit;
+  background:var(--cd-card, #fff); border:1px solid var(--cd-line, #e3e7ee); box-shadow:var(--cd-shadow, 0 2px 10px rgba(20,30,60,.08)); color:var(--cd-ink, #151b28); cursor:pointer; }
+html.skin .arh-b:active{ transform:translateY(1px); }
+html.skin .arh-b .gico{ grid-row:1 / 3; width:2.7rem; height:2.7rem; }
+html.skin .arh-tx{ display:grid; min-width:0; }
+html.skin .arh-tx b{ font-size:.92rem; font-weight:900; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .arh-tx small{ font-size:.7rem; font-weight:700; color:var(--cd-ink2, #5d6678); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html.skin .arh-b strong{ grid-column:2; font-size:1.35rem; font-weight:900; line-height:1.1; color:var(--cd-acc, #1d5fd1); white-space:nowrap; }
+html.skin .arh-b strong i{ font-style:normal; margin-left:3px; font-size:.7rem; font-weight:800; color:var(--cd-ink2, #5d6678); }
+@media (min-width:700px){ html.skin .arh{ grid-template-columns:repeat(4, minmax(0, 1fr)); } }
+/* 라커룸 세로 화면: 메뉴 줄 아래 빈자리를 메뉴 단추가 채움 */
+@media (orientation:portrait){
+  html.skin.sk-menu .k-cr-home > .hb.sm{ flex:1 1 auto; min-height:4.6rem; max-height:8rem; grid-auto-rows:1fr; }
+  html.skin.sk-menu .k-cr-home > .hb.sm .hb-b{ height:100%; }
+  html.skin.sk-menu .k-cr-home > .hb.sm .hb-b .gico.pic{ width:clamp(2.4rem, 7vh, 3.2rem); height:clamp(2.4rem, 7vh, 3.2rem); }
+}
+/* 기록실: 남는 세로 자리를 카드가 나눠 씀 */
+html.skin .sk-body > .arh{ flex:1 1 auto; min-height:0; grid-auto-rows:minmax(4.6rem, 1fr); max-height:36rem; }
+html.skin .sk-body > .arh .arh-b{ min-height:0; align-content:center; }
+@media (orientation:portrait) and (min-height:760px){
+  html.skin .sk-body > .arh .arh-b .gico{ width:3.2rem; height:3.2rem; } html.skin .sk-body > .arh .arh-b{ grid-template-columns:3.2rem minmax(0, 1fr); }
+  html.skin .sk-body > .arh .arh-b strong{ font-size:1.6rem; } html.skin .sk-body > .arh .arh-tx b{ font-size:1rem; }
+}
+/* 파란 주 단추 위 그림 아이콘: 흰 테두리 빛으로 바탕과 떼어 보이게 */
+html.skin .hb-b.pri .gico.pic, html.skin.sk-menu .hb-b.pri .gico.pic, html.skin .gm-o.pri .gico.pic, html.skin.sk-menu .card.pri .gico.pic{ filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+/* 선 아이콘 자리에 들어간 그림(skIco → .pic.skp) */
+html.skin .pic.skp{ width:1.6em; height:1.6em; vertical-align:middle; filter:drop-shadow(0 1px 1px rgba(0,0,0,.18)); }
+html.skin .mg-b .pic.skp{ width:2rem; height:2rem; } html.skin .mg-tell .pic.skp{ width:1.6rem; height:1.6rem; flex:none; }
+html.skin .sgc-m .pic.skp{ width:100%; height:100%; }
+html.skin .pic.dl-bi{ width:1.8rem; height:1.8rem; }
+
+/* ===== 2026-12-12: 이야기 알림 까닭 · 메달 칸 글씨 · 시상식 ===== */
+/* 새 능력 포인트를 받아 이야기 단추에 점이 떴을 때: 이야기 화면 맨 위에 까닭, 쓸 수 있는 칸에 '새 포인트' 표 */
+html.skin .sgm-new{ display:grid; gap:2px; padding:8px 12px; border-radius:14px; background:#fff4d0; border:2px solid #e0a800; color:#3a2a00; }
+html.skin .sgm-new b{ display:flex; align-items:center; gap:6px; font-size:.92rem; font-weight:900; }
+html.skin .sgm-new b .rdot{ position:static; flex:none; width:.7rem; height:.7rem; }
+html.skin .sgm-new small{ font-size:.76rem; font-weight:700; color:#5a4300; line-height:1.3; }
+html.skin .sgm-new small.hint{ color:#7a5c00; }
+html.skin .sgm-c.hot{ border-color:#e0a800; box-shadow:0 0 0 2px #ffd84d; }
+html.skin .sgm-tag{ margin-left:auto; flex:none; align-self:flex-start; font-style:normal; font-size:.64rem; font-weight:900; color:#fff; background:#ff2d4d; padding:1px 7px; border-radius:999px; white-space:nowrap; }
+/* 국가대표 기록의 금·은메달 칸: 밝은 바탕이면 글씨는 늘 진하게 (어두운 화면에서 흰 글씨가 안 보이던 것) */
+html.skin .sgw-sum .gold, html.skin .sgw-sum .silver{ color:#1f1a10; }
+html.skin .sgw-sum .gold small{ color:#7a5200; } html.skin .sgw-sum .silver small{ color:#4f5b70; }
+html.skin .sgw-sum .gold b{ color:#6a4300; } html.skin .sgw-sum .silver b{ color:#2b3546; }
+@media (prefers-color-scheme:dark){
+  html.skin.sk-menu .sgm-new{ background:rgba(245,196,67,.16); border-color:#b8901f; color:var(--cd-ink); }
+  html.skin.sk-menu .sgm-new small, html.skin.sk-menu .sgm-new small.hint{ color:#e8d9a8; }
+  html.skin.sk-menu .sgw-sum .gold{ background:rgba(255,194,26,.2); border-color:#b8901f; }
+  html.skin.sk-menu .sgw-sum .silver{ background:rgba(201,210,224,.16); border-color:#7f8aa0; }
+  html.skin.sk-menu .sgw-sum .gold b{ color:#ffd84d; } html.skin.sk-menu .sgw-sum .gold small{ color:#f1d58a; }
+  html.skin.sk-menu .sgw-sum .silver b{ color:#e6ebf3; } html.skin.sk-menu .sgw-sum .silver small{ color:#b9c3d4; }
+}
+/* 2026-12-12 b: 흰 카드 위 등번호와 노란 등급 글씨가 안 보이던 것 */
+html.skin .pc-num{ color:#0b2a66; -webkit-text-stroke:0; border-bottom:3px solid var(--tc); line-height:1.1; padding:0 2px; }
+html.skin .g.g-C{ color:#2e2000; } html.skin .g.g-B{ background:#e0600c; }
+/* 가로 휴대폰: 훈련 고르기를 네 칸씩 낮게 (여섯 칸이 두 줄이면 아래가 넘침) */
+@media (orientation:landscape) and (max-height:480px){
+  html.skin .k-cr-train.f2 .trg{ grid-template-columns:repeat(4, minmax(0, 1fr)); min-height:0 !important; gap:5px; }
+  html.skin .k-cr-train.f2 .trt{ padding:.25rem .5rem; } html.skin .k-cr-train.f2 .trt .tico{ width:2.2rem; height:2.2rem; }
+  html.skin .k-cr-train.f3 .trgd-b{ min-height:2.4rem; padding:.2rem .5rem; } html.skin .k-cr-train.f3 .trgd-b small{ display:none; }
+}
+/* 가로 휴대폰 타격: 주자가 있어 작전 단추가 셋 이상이면 한 줄로 */
+@media (orientation:landscape) and (max-height:480px){
+  html.skin .sk-body.deck.f3 .bt-mid:has(> .mid:nth-child(3)){ grid-template-columns:none !important; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); }
+  html.skin .sk-body.deck.f3 .bt-mid:has(> .mid:nth-child(3)) .mid{ flex-direction:column; gap:1px; padding:2px; font-size:.7rem; line-height:1.1; }
+  html.skin .bt .tmb{ top:auto !important; bottom:4px !important; }
+}
