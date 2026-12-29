@@ -3,7 +3,7 @@
 const { chromium } = require('playwright');
 const { spawn, execFileSync } = require('child_process');
 const fs = require('fs'), path = require('path');
-const root = path.join(__dirname, '..', '..'), PORT = 8793;
+const root = path.join(__dirname, '..', '..'), PORT = +process.env.PORT || 8793;
 const [realWav, realCode, shots] = process.argv.slice(2);
 const errors = [], ok = (c, m) => { if(!c) errors.push(m); };
 function tone(n){  // 줄마다 0.8초 소리 + 1.2초 무음
@@ -88,7 +88,8 @@ function tone(n){  // 줄마다 0.8초 소리 + 1.2초 무음
     const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#zip')]);
     const zp = path.join(__dirname, `out-${name}.zip`); await dl.saveAs(zp);
     const list = execFileSync('python3', ['-c', `import zipfile,json,sys;z=zipfile.ZipFile(sys.argv[1]);m=json.loads(z.read('manifest.json'));print(len(m['lines']),len(z.namelist()),z.testzip())`, zp]).toString().trim().split(' ');
-    ok(list[0] === '522' && list[1] === '523' && list[2] === 'None', `${name}: zip 내용이 맞지 않음 ${list}`);
+    const want = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'lines.json'), 'utf8')).bundles.reduce((n, b) => n + b.lines.length, 0);
+    ok(+list[0] === want && +list[1] === want + 1 && list[2] === 'None', `${name}: zip 내용이 맞지 않음 ${list}`);
     console.log(`${name}: 묶음 ${st.n}개, zip 줄 ${list[0]}개`);
     if(name === 'phone') console.log(execFileSync('python3', [path.join(root, 'baseball/tools/voice_import.py'), zp, '--dry']).toString().trim());
     fs.unlinkSync(zp);

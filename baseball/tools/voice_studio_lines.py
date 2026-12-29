@@ -34,6 +34,9 @@ for (who, style, part), L in groups.items():
     for j in range(k):
         bundles.append({'who': who, 'style': style, 'part': part, 'lines': L[j * size:(j + 1) * size]})
 for n, b in enumerate(bundles): b['code'] = f'{"CA"[b["who"] == "analyst"]}{b["part"]}-{n + 1:02d}'
+# 묶음 이름은 그대로 두고 차례만 바꿈: 아직 하나도 녹음하지 않은 묶음을 맨 앞에 (녹음 앱은 이 차례로 만듦. 무료 사용량이 하루 10번이라 새 대본부터)
+idx = json.load(open(os.path.join(V, 'index.json'), encoding='utf-8')); have = set(idx.get('made', [])) | {f'{s}/{i}' for s, m in idx.get('styles', {}).items() for i in m}
+bundles.sort(key=lambda b: any(l['id'] in have for l in b['lines']))
 json.dump({'bundles': bundles}, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
 print(len(bundles), '묶음,', sum(len(b['lines']) for b in bundles), '줄 →', OUT)
 for b in bundles: print(b['code'], len(b['lines']), b['style'][:40])
