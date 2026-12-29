@@ -335,7 +335,9 @@ function castResult(res, opt = {}){
     after.push(gameEnd.walkoff ? pick1('r_walkoff', 'r_walkoff2') : 'end', 'j_score', teamClip(G.teams[0]), numClip(runsOf(G.teams[0])), 'j_vs', numClip(runsOf(G.teams[1])), teamClip(G.teams[1]));
     const w = runsOf(G.teams[0]) === runsOf(G.teams[1]) ? -1 : runsOf(G.teams[0]) > runsOf(G.teams[1]) ? 0 : 1;
     if(w >= 0 && CAST.idx && CAST.idx.c_winner) after.push('c_winner', teamClip(G.teams[w], true));
-    after.push(ana(1, 'a_bye', 'a_end1'), CAST.idx && CAST.idx.c_thanks ? 'c_thanks' : null);
+    // 해설을 켰으면 해설도 늘 인사함. "이겼습니다! 선수들 정말 잘했어요"(a_end1)는 인사가 아니라서, 승부가 났을 때 가끔 인사 앞에 붙임
+    if(anaRate()) after.push(w >= 0 ? ana(0.4, 'a_end1') : null, pick1('a_bye'));
+    after.push(CAST.idx && CAST.idx.c_thanks ? 'c_thanks' : null);
   }
   else {
     if(hasAll('change')){

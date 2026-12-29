@@ -181,6 +181,8 @@ const innErrs = [], seenCat = {};
       if(!(pa('b2') || pa('b3')) && xbh.length) innErrs.push(`${gs}번 경기: 장타가 아닌데 2루타·3루타를 말함`);
       const endsNow = evs.some(e => e.k === 'game' && e.e === 'end'), walk = evs.some(e => e.k === 'game' && e.walkoff);
       if(played.some(p => /^r_walkoff/.test(base(p))) && !walk) innErrs.push(`${gs}번 경기: 끝내기가 아닌데 끝내기를 외침`);
+      // 경기가 끝나면 해설도 늘 인사하고, 그다음에 캐스터가 인사함
+      if(endsNow && played.some(p => base(p) === 'c_thanks')){ const i = played.findIndex(p => /(^|\/)a_bye$/.test(base(p))), j = played.findIndex(p => base(p) === 'c_thanks'); seenX.bye = (seenX.bye || 0) + 1; if(i < 0 || j < i) innErrs.push(`${gs}번 경기: 끝날 때 해설이 인사하지 않음`); }
       if(played.some(p => base(p) === 'end') && !endsNow) innErrs.push(`${gs}번 경기: 경기가 이 결과에서 끝나지 않았는데 끝났다고 말함`);
       // 말이 실제 상황과 맞는지: 1루에서 아웃은 타자가 1루에서 아웃일 때만, "떨어집니다"는 땅볼 안타에 쓰지 않음 등
       const plE = evs.find(e => e.k === 'play'), typ = A && A.bb && A.bb.type, has1 = id => played.some(p => base(p) === id);
@@ -193,7 +195,7 @@ const innErrs = [], seenCat = {};
       if(walk) seenX.walk = 1;
     }
   }
-  ['xbh', 'said', 'walk', 'rules'].forEach(k => { if(!seenX[k]) innErrs.push(`장타·끝내기 시험: ${k} 경우가 한 번도 나오지 않음`); });
+  ['xbh', 'said', 'walk', 'rules', 'bye'].forEach(k => { if(!seenX[k]) innErrs.push(`장타·끝내기 시험: ${k} 경우가 한 번도 나오지 않음`); });
   console.log(`장타·끝내기 시험: ${Object.keys(seenX).join(', ')} 확인`);
 }
 // ---- 4차 대본(voice/script4.txt)을 모두 녹음한 것처럼 꾸며서: 상황에 안 맞는 말이 없고, 첫마디로 결과가 짐작되지 않고, 같은 말이 되풀이되지 않는지 ----
