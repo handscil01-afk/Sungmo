@@ -217,6 +217,139 @@ def phrase(name, big=None, mid=None, stick=None, clap=None, sing=None, call=None
     return finish(mix, peak=-1.5, rms=-20.5)
 
 
+# ---------- 진짜에 가까운 작은북 (아래쪽 울림줄이 떨리는 소리) ----------
+def snare(r, f0, vel=1.0, dur=0.42):
+    """북면 울림은 짧고, 북 아래에 걸린 쇠줄이 '차르르' 떠는 소리가 0.1~0.2초 남음. 세게 칠수록 밝고 줄이 오래 떪"""
+    n = n_of(dur); t = np.arange(n) / SR; v = float(np.clip(vel, 0.12, 1.25))
+    head = np.zeros(n); glide = 1 + 0.10 * v * np.exp(-t / 0.012)
+    for m, a, tau in ((1.0, 1.0, 0.030), (1.55, 0.50, 0.024), (2.1, 0.28, 0.018), (2.75, 0.18, 0.013), (3.4, 0.12, 0.010)):
+        head += a * np.sin(2 * np.pi * np.cumsum(f0 * m * r.uniform(0.985, 1.015) * glide) / SR + r.uniform(0, 0.5)) * np.exp(-t / (tau * r.uniform(0.9, 1.15) * (0.8 + 0.3 * v)))
+    # 울림줄: 북면이 움직일 때마다 줄이 부딪히므로 소리가 고르지 않게 떨림. 높은 소리일수록 조금 늦게까지 남음
+    nz = r.standard_normal(n); buzz = 0.55 + 0.45 * np.abs(np.sin(np.pi * f0 * 1.02 * t + r.uniform(0, 3))) ** 0.7
+    crackle = np.interp(t, np.arange(0, dur + 0.01, 0.004), r.gamma(3.0, 1 / 3.0, len(np.arange(0, dur + 0.01, 0.004))))
+    wire = np.zeros(n)
+    for lo, hi, g, tau in ((700, 1700, 0.62, 0.034), (1700, 3600, 1.0, 0.052), (3600, 7200, 0.66, 0.062), (7200, 12500, 0.26, 0.055)):
+        k = tau * (0.62 + 0.5 * v) * r.uniform(0.9, 1.12)
+        wire += bp(nz * np.exp(-t / k), lo, hi) * g * (v ** 0.35 if lo > 3000 else 1)
+    wire *= buzz * crackle * (1 - np.exp(-t / 0.0022))
+    tick = bp(r.standard_normal(n) * np.exp(-t / 0.0028), 1500, 7500) * 0.55                       # 북채가 닿는 순간
+    ring = signal.lfilter(*signal.iirpeak(f0 * r.uniform(4.2, 4.9), 22, fs=SR), tick) * 0.5       # 쇠테의 얇은 울림
+    x = head * 0.80 * (0.55 + 0.45 * v) + wire * 0.80 + tick * (0.4 + 0.6 * v) + ring
+    return np.tanh(x * 1.1) * v ** 1.15 * r.uniform(0.94, 1.05)
+
+
+def snare_line(r, L, pat, cres, people=4):
+    """작은북 여러 사람: 사람마다 북이 다르고, 오른손·왼손 세기가 다르며, 세게 치는 곳에는 앞꾸밈(플램)이나 짧은 떨림(드래그)이 붙음"""
+    out = np.zeros((2, L))
+    for p in range(people):
+        f0 = [188, 203, 219, 236, 196][p % 5] * r.uniform(0.98, 1.02); late = r.normal(0, 0.006); pan = np.linspace(-0.5, 0.5, people)[p]
+        left = r.uniform(0.74, 0.9)
+        for k, (at, v) in enumerate(hits(pat)):
+            hand = left if k % 2 else 1.0; vv = v * hand * r.uniform(0.8, 1.12) * cres(at); t0 = at + 0.012 + late + r.normal(0, 0.0065)
+            if v < 0.5 and r.random() < 0.12:
+                continue                                                             # 여린 음은 가끔 빠뜨림
+            add2(out, snare(r, f0, vv), t0, 0.34, pan)
+            if v > 0.55 and r.random() < 0.34:                                        # 앞꾸밈
+                add2(out, snare(r, f0 * 1.01, vv * r.uniform(0.25, 0.42), 0.2), max(0, t0 - r.uniform(0.018, 0.032)), 0.34, pan)
+            elif v < 0.7 and r.random() < 0.3:                                        # 잔떨림: 북채가 튀어 두세 번 더 닿음
+                gap = r.uniform(0.024, 0.036)
+                for q in range(1, r.integers(2, 4)):
+                    add2(out, snare(r, f0, vv * 0.62 ** q, 0.18), t0 + q * gap * r.uniform(0.92, 1.08), 0.30, pan)
+    return out
+
+
+# ---------- 여러 사람이 넓게 앉아 외치는 응원단 ----------
+def add2(buf, x, at, g=1.0, pan=0.0):
+    a = (pan + 1) * np.pi / 4
+    add(buf[0], x, at, g * np.cos(a) * 1.414); add(buf[1], x, at, g * np.sin(a) * 1.414)
+
+
+def crowd_choir(r, L, notes, people, shout=0.0, girls=0.42):
+    """앞쪽 사람들은 또렷하게, 뒤쪽 사람들은 조금 늦고 먹먹하게. 거기에 실제 관중 녹음(crowd·cheer1)의 거친 결을 같은 모양으로 입혀 더함"""
+    out = np.zeros((2, L))
+    for p in range(people):
+        back = r.random() < 0.38; d = r.uniform(0.035, 0.10) if back else 0.0
+        nt = [(a + d, l * r.uniform(0.9, 1.1), s + (12 if r.random() < 0.06 else 0), v, g * (1 if r.random() < 0.93 else 0.2), b * r.uniform(0.6, 1.5)) for a, l, s, v, g, b in notes]
+        girl = r.random() < girls
+        x = singer(r, L, [(a, l, s + (5 if shout and not girl else 0), v, g, b) for a, l, s, v, g, b in nt], girl, shout)   # 외칠 때는 목소리가 높아짐
+        if back:
+            x = lp(x, 1900, 1) * 0.8
+        add2(out, x, 0, 1.0, r.uniform(-0.95, 0.95))
+    out /= np.sqrt(people)
+    # 여럿이 크게 지르는 목소리의 또렷함: 1~1.6kHz와 2.4~4.2kHz를 살려 웅얼거리지 않게
+    out = np.array([c - lp(c, 430, 1) * 0.5 + bp(c, 950, 1700) * 0.8 + bp(c, 2300, 4300) * (3.2 if not shout else 2.0) for c in out])
+    w = signal.get_window('hann', 1024); res = np.zeros_like(out)
+    for c in range(2):
+        _, _, V = signal.stft(out[c], SR, w, 1024, 768)
+        src = grains(r, [load('cheer1')[n_of(1):n_of(9)], load('crowd')[n_of(20):n_of(80)]], L / SR + 0.1)[:L]
+        _, _, C = signal.stft(src, SR, w, 1024, 768); m = min(V.shape[1], C.shape[1]); V, C = V[:, :m], C[:, :m]
+        sm = lambda M, k: signal.convolve(M, np.ones((k, 3)) / (3 * k), 'same')
+        Y = sm(np.abs(V), 5) * C / (sm(np.abs(C), 25) + 1e-6)
+        y = signal.istft(Y, SR, w, 1024, 768)[1]; k = min(L, len(y)); res[c, :k] = y[:k]
+    res *= np.sqrt((out ** 2).mean() / ((res ** 2).mean() + 1e-12))
+    return out * 0.72 + res * 0.72
+
+
+def whistles(r, L, times):
+    """관중석에서 드문드문 들리는 손가락 휘파람"""
+    out = np.zeros((2, L))
+    for at, ln in times:
+        n = n_of(ln); t = np.arange(n) / SR; f = r.uniform(2100, 2700) * (1 + 0.22 * np.sin(np.pi * np.clip(t / ln, 0, 1)) + 0.008 * np.sin(2 * np.pi * 27 * t))
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.sin(np.pi * t / ln) ** 0.6 * (0.8 + 0.2 * r.standard_normal(n) * 0.3)
+        add2(out, x, at, 0.05, r.uniform(-0.9, 0.9))
+    return out
+
+
+def phrase2(name, big=None, mid=None, stick=None, clap=None, sing=(), harm=(), call=(), wh=(), swell=None, gains=None, tail=1.25, wet=0.30, bed=0.15):
+    """네 마디 응원 (풍성한 판). 북 구성은 그대로 두고 떼창·구호·막대풍선·손뼉을 앞으로 끌어냄. 좌우로 퍼지게 스테레오로 만듦"""
+    r = rng_of(name + '/2'); L = n_of(BAR * 4 + tail); G = {**dict(big=1, mid=1, stick=1, clap=1, sing=1, call=1), **(gains or {})}
+    cres = lambda at: 1 if not swell else swell[0] + (swell[1] - swell[0]) * min(1, at / (BAR * 4))
+    drums = np.zeros((2, L)); hand = np.zeros((2, L)); voice = np.zeros((2, L))
+    if big:        # 큰북 세 사람
+        for p in range(3):
+            f0 = [66, 74, 82][p] * r.uniform(0.97, 1.03); late = r.normal(0, 0.005); g = [1.0, 0.8, 0.7][p]
+            for at, v in hits(big):
+                add2(drums, drum(r, f0, 0.62, v * cres(at) * r.uniform(0.88, 1.08)), at + 0.012 + late + r.normal(0, 0.0055), 0.50 * g * G['big'] * (0.45 + 0.55 * v) * cres(at), [0, -0.35, 0.35][p])
+    if mid:
+        drums += snare_line(r, L, mid, cres) * 0.86 * G['mid']
+    for pat, kind, g, people, sd in ((stick, 'balloon', G['stick'], 170, 0.019), (clap, 'hand', G['clap'], 200, 0.024)):
+        if not pat:
+            continue
+        pool = stick_pool(r, 90, kind); lates = r.normal(0.012, 0.012, people); pans = r.uniform(-1, 1, people)
+        for at, v in hits(pat):
+            for p in range(people):
+                if r.random() < 0.88:
+                    add2(hand, pool[(p * 7 + int(at * 97)) % 90], at + 0.012 + lates[p] + r.normal(0, sd), 0.070 * g * (0.5 + 0.5 * v) * cres(at), pans[p])
+    if sing:
+        nt = [(a * S16, l * S16, s, v, cres(a * S16), b) for a, l, s, v, b in sing]
+        voice += crowd_choir(r, L, nt, 90) * 1.0 * G['sing']
+        if harm:   # 아래·위 화음을 따라 부르는 사람들
+            voice += crowd_choir(r, L, [(a * S16, l * S16, s, v, cres(a * S16), b) for a, l, s, v, b in harm], 40, girls=0.55) * 0.55 * G['sing']
+    if call:
+        voice += crowd_choir(r, L, [(a * S16, (0.30 if len(c) < 1 else c[0] * S16), s, v, cres(a * S16), b) for a, s, v, b, *c in [(*x, 2.6) if len(x) == 4 else x for x in call]], 110, shout=1.0, girls=0.36) * 1.25 * G['call']
+    if wh:
+        voice += whistles(r, L, [(a * S16, l) for a, l in wh])
+    mix = drums + hand + voice
+    if bed:        # 늘 깔리는 관중의 웅성거림 (다음 묶음과 겹치는 자리에서 자연스럽게 이어지게 앞뒤를 흐림)
+        t = np.arange(L) / SR; f = np.clip(t / 0.9, 0, 1) * np.clip((L / SR - t) / tail, 0, 1); ref = np.sqrt((mix ** 2).mean())
+        for c in range(2):
+            b = grains(r, [load('cheer1')[n_of(1):n_of(9)], load('crowd')[n_of(10):n_of(80)]], L / SR + 0.1)[:L]; b = lp(hp(b, 250), 5000, 1); mix[c] += b / np.sqrt((b ** 2).mean()) * ref * bed * 2.4 * f * np.array([cres(x) for x in t[::4410]]).repeat(4410)[:L]
+    out = []
+    for c in range(2):
+        out.append(stadium(mix[c], np.random.default_rng(zlib.crc32(f'{name}{c}'.encode())), wet))
+    mix = np.array(out); fade = n_of(0.35); mix[:, -fade:] *= np.linspace(1, 0, fade) ** 2
+    return finish2(mix, -20.5), dict(drums=drums, hand=hand, voice=voice)
+
+
+def finish2(x, rms):
+    x = np.array([hp(c, 45, 2) for c in x]); h = np.array([hp(c, 260, 2) for c in x]); a = np.abs(x)
+    x = x * db(rms) / np.sqrt((h[a > a.max() * 0.01] ** 2).mean())
+    # 튀는 순간만 부드럽게 눌러 전체가 꽉 차게
+    env = np.abs(x).max(0); env = signal.lfilter([1 - np.exp(-1 / (0.05 * SR))], [1, -np.exp(-1 / (0.05 * SR))], env); g = np.minimum(1, (0.16 / np.maximum(env, 1e-4)) ** 0.35)
+    x = np.tanh(x * g * 1.12); m = np.abs(x).max()
+    return np.tanh(x / m * 1.3) / np.tanh(1.3) * db(-1.5) if m > db(-1.5) else x
+
+
 EI = ('eo', 'i')
 PHRASES = {
     # 내 팀 공격: 기본 박자 · 떼창 · 구호 · 막대풍선
@@ -260,6 +393,42 @@ PHRASES = {
                   stick=['X...X...X...X...', 'X...X...X...X...', 'X.X.X.X.X.X.X.X.', 'X.X.X.X.X.X.X.X.'],
                   sing=[(32, 15, 0, 'o', 3), (48, 14, 4, 'o', 4)], swell=(0.6, 1.15), gains=(0.9, 1, 0.75, 1.4, 0.8, 1)),
 }
+
+
+# 풍성한 판에서 더하거나 바꾸는 것: 북 박자(big·mid)는 위와 같고, 구호·떼창·막대풍선·손뼉을 더함. 가락과 구호는 모두 새로 지음
+OH = 'o'
+_t = lambda notes, d: [(a, l, s + d, v, b) for a, l, s, v, b in notes]
+_at4 = [(0, 6, 0, 'o', 0), (6, 2, 0, 'o', 0), (8, 6, 4, 'o', 0), (14, 2, 2, 'o', 0), (16, 6, 0, 'o', 0), (22, 2, -3, 'o', 0), (24, 7, 0, 'a', 0),
+        (32, 6, 4, 'o', 0), (38, 2, 4, 'o', 0), (40, 6, 7, 'o', 0), (46, 2, 5, 'o', 0), (48, 4, 4, 'o', 0), (52, 4, 2, 'o', 0), (56, 7, 0, 'a', 0)]
+RICH = {
+    'ch-atk1': dict(clap=['....X.......X...'] * 3 + ['X...X...X.X.X...'],
+                    call=[(b * 16 + q, 5, OH, 2, 2.2) for b in range(3) for q in (4, 12)] + [(48, 5, OH, 1, 2.4), (52, 5, OH, 1, 2.4), (60, 9, EI, 3, 3.4)],
+                    sing=[(0, 3.6, 0, 'o', 0), (16, 3.6, 4, 'o', 0), (32, 3.6, 7, 'o', 0)], wh=[(30, 0.45)], gains=dict(sing=1.0, call=1.35)),
+    'ch-atk2': dict(clap=['....X.......X...'] * 4,
+                    harm=[(0, 4, -5, 'o', 0), (4, 2, -5, 'o', 0), (6, 2, 0, 'o', 0), (8, 7, 4, 'o', 0), (16, 4, 5, 'o', 0), (20, 2, 4, 'o', 0), (22, 2, 0, 'o', 0), (24, 7, -1, 'o', 0),
+                          (32, 4, 0, 'o', 0), (36, 2, 0, 'o', 0), (38, 2, 4, 'o', 0), (40, 5, 5, 'o', 0), (46, 2, 4, 'o', 0), (48, 2, 0, 'o', 0), (50, 2, -1, 'o', 0), (52, 8, -5, 'o', -1)],
+                    call=[(61, 9, EI, 3, 2.6)], gains=dict(call=0.8, stick=1.0)),
+    'ch-atk3': dict(clap=['X...X...X.......'] * 3 + ['X.X.X.X.X.......'],
+                    sing=[(b * 16 + a, 3.4, s, 'o', 0) for b, n in enumerate(((0, 0, 4), (0, 4, 7), (4, 7, 9))) for a, s in zip((0, 4, 8), n)] + [(48, 1.8, 7, 'o', 0), (50, 1.8, 7, 'o', 0), (52, 1.8, 9, 'o', 0), (54, 1.8, 9, 'o', 0), (56, 3.6, 12, 'a', 0)],
+                    harm=[(b * 16 + a, 3.4, s - 5, 'o', 0) for b, n in enumerate(((0, 0, 4), (0, 4, 7), (4, 7, 9))) for a, s in zip((0, 4, 8), n)],
+                    call=[(12, 7, EI, 3, 3.0), (28, 7, EI, 3, 3.0), (44, 7, EI, 3, 3.0), (60, 10, EI, 3, 3.4)], gains=dict(sing=0.9)),
+    'ch-atk4': dict(clap=['....X.......X...'] * 4, sing=_at4, harm=_t(_at4, 7), call=[(30, 7, EI, 3, 2.0), (62, 7, EI, 3, 2.0)], gains=dict(mid=0.85, stick=1.0, call=0.85)),
+    'ch-rally1': dict(clap=['X...X...X...X...'] * 2 + ['X.X.X.X.X.X.X.X.'] * 2,
+                      harm=[(0, 7, -5, 'o', 0), (8, 7, 0, 'o', 0), (16, 7, 0, 'o', 0), (24, 7, 4, 'o', 0), (32, 7, 5, 'o', 0), (40, 7, 7, 'o', 0), (48, 11, 7, ('o', 'a'), 0)],
+                      call=[(4, 5, OH, 2, 2.4), (12, 5, OH, 2, 2.4), (20, 5, OH, 2, 2.4), (28, 5, OH, 2, 2.4), (60, 12, ('a', 'a'), 2, 3.6)], wh=[(26, 0.4), (50, 0.6), (56, 0.5)], gains=dict(call=0.8)),
+    'ch-rally2': dict(clap=['X...X...X...X...'] * 3 + ['X.X.X.X.X.X.X...'],
+                      sing=[(0, 15, 0, 'o', 0), (16, 15, 2, 'o', 0), (32, 15, 4, 'o', 0), (48, 7, 7, 'o', 0), (56, 7, 12, ('o', 'a'), 0)],
+                      call=[(4, 6, EI, 3, 3.0), (12, 6, EI, 3, 3.0), (20, 6, EI, 3, 3.0), (28, 6, EI, 3, 3.0), (36, 8, EI, 3, 3.0), (44, 8, EI, 3, 3.0), (48, 8, OH, 1, 1.8), (50, 8, OH, 1, 1.8), (52, 9, OH, 1, 1.8), (56, 11, EI, 3, 4.0)], wh=[(34, 0.5), (47, 0.5)], gains=dict(sing=0.95, call=1.2)),
+    'ch-def1': dict(call=[(b * 16 + q, s, v, 2, 1.8) for b in range(3) for q, s, v in ((4, 4, OH), (6, 4, OH), (8, 7, 'a'))] + [(52, 4, OH, 2, 1.8), (54, 4, OH, 2, 1.8), (60, 7, EI, 3, 2.8)], gains=dict(stick=0.8, clap=1.2, call=1.0)),
+    'ch-def2': dict(stick=['X...X...X.X.X...'] * 4, sing=[(0, 7, 0, 'o', 0), (8, 6, 4, 'o', 0), (16, 7, 2, 'o', 0), (24, 6, 0, 'o', 0), (32, 7, 4, 'o', 0), (40, 6, 7, 'o', 0), (48, 7, 4, 'o', 0), (56, 7, 0, 'o', 0)],
+                    gains=dict(big=0.85, mid=0.7, stick=0.6, clap=1.2, sing=0.55)),
+    'ch-k2': dict(call=[(a, 3, OH, 2, 1.8) for a in (0, 4, 8, 12)] + [(a, 5, OH, 2, 1.8) for a in (16, 20, 24, 28)] + [(60, 12, 'a', 1, 3.6)], wh=[(40, 0.5), (54, 0.6)], gains=dict(big=0.9, stick=0.7, clap=1.2, sing=1.0, call=0.95)),
+}
+
+
+def rich(name):
+    base = {k: v for k, v in PHRASES[name].items() if k != 'gains'}
+    return phrase2(name, **{**base, **RICH[name]})
 
 
 # ---------- 짧은 북 소리 ----------
@@ -369,15 +538,17 @@ CATCH = {
     'scoop1': ('scoop1', 150, ((520, 1.0), (1000, 0.7)), 0.012, 0.25, 0.5, 0.08, -5.0),
     'scoop2': ('scoop2', 140, ((470, 1.0), (920, 0.8)), 0.013, 0.20, 0.6, 0.08, -5.0),
 }
-ALL = {**{k: (lambda k=k: phrase(k, **PHRASES[k]), 80) for k in PHRASES},
+ALL = {**{k: (lambda k=k: rich(k)[0], 128) for k in PHRASES},
        'st-score': (st_score, 80), 'st-out': (st_out, 80), 'roar': (roar, 72), 'groan': (groan, 72), 'clap': (clap, 72),
        **{k: (lambda k=k: leather(*CATCH[k]), 80) for k in CATCH}}
 
 
 def save(name, x, kbps):
-    raw = (np.clip(x, -1, 1) * 32767).astype('<i2').tobytes()
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', '-map_metadata', '-1', os.path.join(SFX, name + '.mp3')], input=raw, check=True)
-    print(f'{name:10s} {len(x) / SR:6.2f}초  {os.path.getsize(os.path.join(SFX, name + ".mp3")) // 1024}KB')
+    """x: 모노 (길이,) 또는 스테레오 (2, 길이)"""
+    ch = 1 if x.ndim == 1 else x.shape[0]
+    raw = (np.clip(x.T, -1, 1) * 32767).astype('<i2').tobytes()
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 's16le', '-ar', str(SR), '-ac', str(ch), '-i', '-', '-c:a', 'libmp3lame', '-b:a', f'{kbps}k', '-map_metadata', '-1', os.path.join(SFX, name + '.mp3')], input=raw, check=True)
+    print(f'{name:10s} {x.shape[-1] / SR:6.2f}초  {os.path.getsize(os.path.join(SFX, name + ".mp3")) // 1024}KB')
 
 
 if __name__ == '__main__':
