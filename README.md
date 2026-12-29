@@ -146,7 +146,7 @@
 ## 중계 녹음실 (`voice-studio/`)
 
 손잡다 야구(`baseball/`)의 중계 음성(캐스터 이하늘, 해설위원 강태산)을 Gemini API의 음성 만들기로 녹음하는 도구입니다.
-- 대본: `baseball/voice/script.txt`·`script2.txt`·`script3.txt`(522줄)를 `python3 baseball/tools/voice_studio_lines.py`로 묶어 `voice-studio/lines.json`(같은 화자·같은 말투끼리 최대 20줄, 40묶음)을 만듭니다. 대본을 고치면 이 명령을 다시 실행합니다.
+- 대본: `baseball/voice/script.txt`·`script2.txt`·`script3.txt`·`script4.txt`(647줄)를 `python3 baseball/tools/voice_studio_lines.py`로 묶어 `voice-studio/lines.json`(같은 화자·같은 말투끼리 최대 20줄, 49묶음, 아직 녹음하지 않은 묶음이 맨 앞)을 만듭니다. 대본을 고치면 이 명령을 다시 실행합니다.
 - API 키는 이 기기(localStorage)에만 저장하고, 설정에서 바로 바꾸거나 지웁니다. 목소리(캐스터·해설)와 모델을 고릅니다.
 - "차례대로 만들기"는 묶음을 하나씩 요청하고, 하루 한도에 걸리면 멈춥니다. 만든 녹음은 IndexedDB에 남아 다음에 이어서 만듭니다.
 - 자르기(`js/cut.js`): 소리가 작은 곳을 모두 후보로 찾고, 줄마다 글자 수로 예상 길이를 정한 뒤, 조각 길이가 예상과 비슷하고 길게 쉰 곳에서 자르는 조합을 동적 계획법으로 고릅니다. 예상과 많이 다른 줄은 "확인 필요"로 표시하고, ◀ ▶로 경계를 이웃 쉬는 곳으로 옮깁니다.
