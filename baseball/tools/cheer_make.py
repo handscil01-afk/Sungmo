@@ -13,7 +13,8 @@
 - 함성(roar)·탄식(groan)은 이미 있던 sfx/cheer1.mp3·cheer2.mp3를 잘게 겹쳐 길고 고르게 만든 것
 실제 구단 응원가나 방송 소리는 쓰지 않음.
 
-박자: 1분에 128박, 네 마디 = 7.5초. 파일은 7.5초보다 울림만큼 더 길고, js/cheer.js가 7.5초마다 다음 것을 겹쳐 이어 틂(끊기는 틈 없음)
+박자: 1분에 128박, 네 마디 = 7.5초. 파일은 7.5초보다 울림만큼 더 길고, js/cheer.js가 7.5초마다 다음 것을 겹쳐 이어 틂(끊기는 틈 없음).
+응원마다 파일이 둘: 처음 부르는 판(ch-atk1)과, 사람이 늘고 북이 몰아치며 함성으로 끝나는 두 번째 판(ch-atk1b)
 """
 import os, subprocess, sys, zlib
 import numpy as np
@@ -184,39 +185,6 @@ def hits(bars):
     return [(i * S16, {'X': 1.0, 'x': 0.62, 'o': 0.38}[c]) for i, c in enumerate(s) if c != '.']
 
 
-def phrase(name, big=None, mid=None, stick=None, clap=None, sing=None, call=None, swell=None, gains=(1, 1, 1, 1, 1, 1), tail=1.25, wet=0.36):
-    r = rng_of(name); L = n_of(BAR * 4 + tail)
-    gb, gm, gs, gc, gv, gk = gains
-    cres = lambda at: 1 if not swell else swell[0] + (swell[1] - swell[0]) * at / (BAR * 4)
-    mix = np.zeros(L)
-    if big:        # 큰북 세 사람
-        for p in range(3):
-            f0 = [66, 74, 82][p] * r.uniform(0.97, 1.03); late = r.normal(0, 0.005); g = [1.0, 0.8, 0.7][p]
-            for at, v in hits(big):
-                add(mix, drum(r, f0, 0.62, v * cres(at) * r.uniform(0.9, 1.08)), at + 0.012 + late + r.normal(0, 0.0055), 0.52 * g * gb * (0.45 + 0.55 * v) * cres(at))
-    if mid:        # 작은북 네 사람
-        for p in range(4):
-            f0 = [168, 181, 196, 212][p] * r.uniform(0.97, 1.03); late = r.normal(0, 0.006)
-            for at, v in hits(mid):
-                add(mix, drum(r, f0, 0.32, v * cres(at) * r.uniform(0.85, 1.1), slap=1.25, body=(420, 690), bright=0.62, dur=0.45), at + 0.012 + late + r.normal(0, 0.006), 0.27 * gm * (0.4 + 0.6 * v) * cres(at))
-    for pat, kind, g, people, sd in ((stick, 'balloon', gs, 85, 0.017), (clap, 'hand', gc, 110, 0.022)):
-        if not pat:
-            continue
-        pool = stick_pool(r, 70, kind); lates = r.normal(0.010, 0.010, people)
-        for at, v in hits(pat):
-            for p in range(people):
-                if r.random() < 0.9:
-                    add(mix, pool[(p * 7 + int(at * 97)) % 70], at + 0.012 + lates[p] + r.normal(0, sd), 0.085 * g * (0.5 + 0.5 * v) * cres(at))
-    if sing:
-        mix += choir(r, L, [(a * S16, l * S16, s, v, cres(a * S16), b) for a, l, s, v, b in sing], 46) * 0.66 * gv
-    if call:
-        notes = [(a * S16, 0.30, s, v, cres(a * S16), b) for a, s, v, b in call]
-        mix += choir(r, L, notes, 52, shout=1.0, girls=0.35) * 1.05 * gk
-    mix = stadium(mix, r, wet)
-    fade = n_of(0.35); mix[-fade:] *= np.linspace(1, 0, fade) ** 2
-    return finish(mix, peak=-1.5, rms=-20.5)
-
-
 # ---------- 진짜에 가까운 작은북 (아래쪽 울림줄이 떨리는 소리) ----------
 def snare(r, f0, vel=1.0, dur=0.42):
     """북면 울림은 짧고, 북 아래에 걸린 쇠줄이 '차르르' 떠는 소리가 0.1~0.2초 남음. 세게 칠수록 밝고 줄이 오래 떪"""
@@ -300,9 +268,17 @@ def whistles(r, L, times):
     return out
 
 
-def phrase2(name, big=None, mid=None, stick=None, clap=None, sing=(), harm=(), call=(), wh=(), swell=None, gains=None, tail=1.25, wet=0.30, bed=0.15):
-    """네 마디 응원 (풍성한 판). 북 구성은 그대로 두고 떼창·구호·막대풍선·손뼉을 앞으로 끌어냄. 좌우로 퍼지게 스테레오로 만듦"""
-    r = rng_of(name + '/2'); L = n_of(BAR * 4 + tail); G = {**dict(big=1, mid=1, stick=1, clap=1, sing=1, call=1), **(gains or {})}
+def phrase2(name, big=None, mid=None, stick=None, clap=None, sing=(), harm=(), call=(), wh=(), swell=None, gains=None, tail=1.25, wet=0.30, bed=0.15, up=False, key=0):
+    """네 마디 응원 (풍성한 판). 북 구성은 그대로 두고 떼창·구호·막대풍선·손뼉을 앞으로 끌어냄. 좌우로 퍼지게 스테레오로 만듦.
+    up: 같은 응원을 두 번째로 부를 때. 사람이 늘고 점점 커지며, 마지막 마디에 북이 몰아치고, 끝나면 함성과 박수로 마무리함 (뒤에는 잠깐 쉼)
+    key: 떼창의 높낮이를 반음 단위로 옮김"""
+    if key:
+        sing, harm = ([(a, l, s + key, v, b) for a, l, s, v, b in x] for x in (sing, harm))
+    if up:
+        swell = (swell[0] + 0.12, swell[1] + 0.06) if swell else (1.0, 1.14); tail = 2.4
+        big = up_fill(big, 'X...X...X.X.X.X.'); mid = up_fill(mid or ['................'] * 4, 'x.xxx.xxx.xxxxxx'); stick = up_fill(stick or clap, 'X...X...X.X.X.X.'); wh = [*wh, (44, 0.5), (58, 0.6), (66, 0.7)]
+    n_sing, n_harm, n_call = (125, 60, 140) if up else (90, 40, 110)
+    r = rng_of(name + ('/up' if up else '/2')); L = n_of(BAR * 4 + tail); G = {**dict(big=1, mid=1, stick=1, clap=1, sing=1, call=1), **(gains or {})}
     cres = lambda at: 1 if not swell else swell[0] + (swell[1] - swell[0]) * min(1, at / (BAR * 4))
     drums = np.zeros((2, L)); hand = np.zeros((2, L)); voice = np.zeros((2, L))
     if big:        # 큰북 세 사람
@@ -322,23 +298,42 @@ def phrase2(name, big=None, mid=None, stick=None, clap=None, sing=(), harm=(), c
                     add2(hand, pool[(p * 7 + int(at * 97)) % 90], at + 0.012 + lates[p] + r.normal(0, sd), 0.070 * g * (0.5 + 0.5 * v) * cres(at), pans[p])
     if sing:
         nt = [(a * S16, l * S16, s, v, cres(a * S16), b) for a, l, s, v, b in sing]
-        voice += crowd_choir(r, L, nt, 90) * 1.0 * G['sing']
+        voice += crowd_choir(r, L, nt, n_sing) * 1.0 * G['sing']
         if harm:   # 아래·위 화음을 따라 부르는 사람들
-            voice += crowd_choir(r, L, [(a * S16, l * S16, s, v, cres(a * S16), b) for a, l, s, v, b in harm], 40, girls=0.55) * 0.55 * G['sing']
+            voice += crowd_choir(r, L, [(a * S16, l * S16, s, v, cres(a * S16), b) for a, l, s, v, b in harm], n_harm, girls=0.55) * 0.55 * G['sing']
     if call:
-        voice += crowd_choir(r, L, [(a * S16, (0.30 if len(c) < 1 else c[0] * S16), s, v, cres(a * S16), b) for a, s, v, b, *c in [(*x, 2.6) if len(x) == 4 else x for x in call]], 110, shout=1.0, girls=0.36) * 1.25 * G['call']
+        voice += crowd_choir(r, L, [(a * S16, (0.30 if len(c) < 1 else c[0] * S16), s, v, cres(a * S16), b) for a, s, v, b, *c in [(*x, 2.6) if len(x) == 4 else x for x in call]], n_call, shout=1.0, girls=0.36) * 1.25 * G['call']
     if wh:
         voice += whistles(r, L, [(a * S16, l) for a, l in wh])
+    if up:         # 두 번째는 목소리가 앞장서게
+        voice *= 1.4; drums *= 0.95
     mix = drums + hand + voice
+    if up:         # 다 부른 뒤의 함성과 박수
+        t = np.arange(L) / SR; e = np.clip((t - S16 * 55) / 0.9, 0, 1) * np.clip((L / SR - t) / 1.7, 0, 1) ** 1.3; ref = np.sqrt((mix ** 2).mean()); pool = stick_pool(r, 70, 'hand')
+        for c in range(2):
+            b = hp(grains(r, [load('cheer1')[n_of(1):n_of(9)]], L / SR + 0.1)[:L], 300); mix[c] += b / np.sqrt((b ** 2).mean()) * ref * 0.62 * e
+        for p in range(130):
+            at = BAR * 4 - r.uniform(0, 0.5); per = r.uniform(0.17, 0.28); g = r.uniform(0.4, 1); pan = r.uniform(-1, 1)
+            while at < L / SR - 0.4:
+                add2(mix, pool[r.integers(70)], at, 0.05 * g * min(1, (L / SR - at) / 1.5), pan); at += per * r.uniform(0.92, 1.08)
     if bed:        # 늘 깔리는 관중의 웅성거림 (다음 묶음과 겹치는 자리에서 자연스럽게 이어지게 앞뒤를 흐림)
         t = np.arange(L) / SR; f = np.clip(t / 0.9, 0, 1) * np.clip((L / SR - t) / tail, 0, 1); ref = np.sqrt((mix ** 2).mean())
         for c in range(2):
-            b = grains(r, [load('cheer1')[n_of(1):n_of(9)], load('crowd')[n_of(10):n_of(80)]], L / SR + 0.1)[:L]; b = lp(hp(b, 250), 5000, 1); mix[c] += b / np.sqrt((b ** 2).mean()) * ref * bed * 2.4 * f * np.array([cres(x) for x in t[::4410]]).repeat(4410)[:L]
+            b = grains(r, [load('cheer1')[n_of(1):n_of(9)], load('crowd')[n_of(10):n_of(80)]], L / SR + 0.1)[:L]; b = lp(hp(b, 250), 5000, 1); mix[c] += b / np.sqrt((b ** 2).mean()) * ref * bed * 2.4 * f * np.array([cres(min(x, BAR * 4)) for x in t[::4410]]).repeat(4410)[:L]
     out = []
     for c in range(2):
         out.append(stadium(mix[c], np.random.default_rng(zlib.crc32(f'{name}{c}'.encode())), wet))
     mix = np.array(out); fade = n_of(0.35); mix[:, -fade:] *= np.linspace(1, 0, fade) ** 2
-    return finish2(mix, -20.5), dict(drums=drums, hand=hand, voice=voice)
+    mix = finish2(mix, -19.6 if up else -20.5)
+    lv = 10 * np.log10((np.array([hp(c, 260, 2) for c in mix])[:, :n_of(BAR * 4)] ** 2).mean()); mix *= db(min(0, (-18.3 if up else -19.3) - lv))   # 응원마다 크기가 들쭉날쭉하지 않게
+    return mix, dict(drums=drums, hand=hand, voice=voice)
+
+
+def up_fill(pat, last):
+    """마지막 마디만 몰아치는 박자로 바꿈 (이미 있던 세게 치는 자리는 남김)"""
+    if not pat:
+        return pat
+    return [*pat[:3], ''.join('X' if a == 'X' or b == 'X' else b if b != '.' else a for a, b in zip(pat[3], last))]
 
 
 def finish2(x, rms):
@@ -426,9 +421,81 @@ RICH = {
 }
 
 
-def rich(name):
-    base = {k: v for k, v in PHRASES[name].items() if k != 'gains'}
-    return phrase2(name, **{**base, **RICH[name]})
+def third(notes, minor=False):
+    """세 음 아래를 따라 부르는 화음 (으뜸음에서는 네 음 아래)"""
+    sc = [0, 2, 3, 5, 7, 8, 10] if minor else [0, 2, 4, 5, 7, 9, 11]; out = []
+    for a, l, s, v, b in notes:
+        o, d = divmod(s, 12); i = sc.index(d); j = i - 2 if i else -3
+        out.append((a, l, sc[j % 7] + 12 * (o + j // 7), v, b))
+    return out
+
+
+def song(*bars, end='a'):
+    """마디마다 [(칸, 길이, 음)…]. 마지막 음은 입을 벌려 마무리"""
+    L = [(i * 16 + a, l, s, 'o', 0) for i, b in enumerate(bars) for a, l, s in b]; a, l, s, v, b = L[-1]
+    return [*L[:-1], (a, l, s, (v, end) if l > 5 else end, b)]
+
+
+every = lambda bars, L: [(b * 16 + a, *x) for b in bars for a, *x in L]
+_a5 = song([(0, 3.6, 7), (4, 1.8, 9), (6, 1.8, 7), (8, 5.6, 4)], [], [(0, 3.6, 5), (4, 1.8, 7), (6, 1.8, 5), (8, 5.6, 2)])
+_a6 = song([(0, 2.7, 0), (3, 2.7, 3), (6, 1.8, 5), (8, 5.6, 7)], [(0, 2.7, 7), (3, 2.7, 5), (6, 1.8, 3), (8, 5.6, 5)], [(0, 2.7, 3), (3, 2.7, 5), (6, 1.8, 7), (8, 3.6, 10), (12, 3.6, 7)], [(0, 2.7, 5), (3, 2.7, 3), (6, 1.8, -2), (8, 5.8, 0)])
+_a7 = song([], [(0, 3.6, 0), (4, 3.6, 4), (8, 5.6, 7)], [], [(0, 3.6, 7), (4, 3.6, 4), (8, 5.6, 0)])
+_a8 = song([(0, 2.5, 7), (3, 2.5, 7), (6, 1.8, 9), (8, 1.8, 7), (10, 1.8, 5), (12, 3.4, 4)], [(0, 2.5, 5), (3, 2.5, 5), (6, 1.8, 7), (8, 1.8, 5), (10, 1.8, 4), (12, 3.4, 2)],
+           [(0, 2.5, 4), (3, 2.5, 4), (6, 1.8, 5), (8, 1.8, 7), (10, 1.8, 9), (12, 3.4, 11)], [(0, 2.5, 12), (3, 2.5, 9), (6, 1.8, 7), (8, 6.5, 12)])
+_a9 = song([(0, 7.6, 4), (8, 5.6, 7), (14, 1.8, 5)], [(0, 7.6, 4), (8, 5.6, 2)], [(0, 7.6, 5), (8, 5.6, 9), (14, 1.8, 7)], [(0, 3.7, 4), (4, 3.7, 2), (8, 5.8, 0)])
+_r3 = song(*[[(q + a, l, s) for q in (0, 8) for a, l, s in ((0, 1.8, x), (2, 1.8, x), (4, 3.6, y))] for x, y in ((0, 3), (3, 5), (5, 7))], [(0, 3.7, 7), (4, 3.7, 10), (8, 8, 12)])
+_r5 = song([(0, 7.4, 0), (8, 7.4, 7)], [(0, 7.4, 2), (8, 7.4, 9)], [(0, 3.7, 4), (4, 3.7, 7), (8, 3.7, 9), (12, 3.7, 12)], [(0, 3.7, 12), (4, 3.7, 14), (8, 8, 16)])
+# 12월 29일에 더 지은 응원. 가락과 구호는 모두 이 게임을 위해 새로 지은 것
+MORE = {
+    # 공격 5: 앞에서 부르면 북과 함께 외쳐서 받음
+    'ch-atk5': dict(big=['X...x...X.......', 'X...X...X...X...', 'X...x...X.......', 'X...X.X.X...X...'], mid=['....x.......x.oo', 'x...x...x...x...', '....x.......x.oo', 'x...x.x.x...xxxx'],
+                    stick=['....X.......X...', 'X...X...X.......', '....X.......X...', 'X...X.X.X.......'], clap=['....X.......X...', 'X...X...X.......', '....X.......X...', 'X...X.X.X.......'],
+                    sing=_a5, harm=third(_a5), call=[(16, 5, OH, 2, 2.6), (20, 5, OH, 2, 2.6), (24, 8, EI, 3, 3.6), (48, 5, OH, 2, 2.6), (52, 5, OH, 2, 1.8), (54, 5, OH, 2, 1.8), (56, 9, EI, 3, 3.8)], key=2, gains=dict(call=1.2, sing=1.05)),
+    # 공격 6: 단조 행진
+    'ch-atk6': dict(big=['X..X..X.X.......'] * 3 + ['X..X..X.X...X...'], mid=['x..x..x.x...x.oo', 'x..x..x.x...x...'] * 2, stick=['....X.......X...'] * 4, clap=['....X.......X...'] * 4,
+                    sing=_a6, harm=third(_a6, True), call=[(14, 5, OH, 2, 1.8), (30, 7, EI, 3, 2.0), (62, 9, EI, 3, 2.4)], key=1, gains=dict(call=0.95, stick=0.9)),
+    # 공격 7: 북이 한 마디 앞장서고 떼창이 한 마디 받음
+    'ch-atk7': dict(big=['X..X..X...X.X...', 'X.......X.......', 'X..X..X...X.X...', 'X...X...X.X.X...'], mid=['x.oxx.oxx.xx.xoo', '....x.......x.oo', 'x.oxx.oxx.xx.xoo', '....x.......xxxx'],
+                    stick=['X..X..X...X.X...', '....X.......X...'] * 2, clap=['X..X..X...X.X...', '....X.......X...'] * 2, sing=_a7, harm=third(_a7),
+                    call=every((0, 2), [(0, 4, OH, 2, 1.8), (3, 4, OH, 2, 1.8), (6, 4, OH, 2, 1.8), (10, 4, OH, 2, 1.4), (12, 7, EI, 3, 2.8)]) + [(62, 9, EI, 3, 2.4)], key=3, gains=dict(call=1.1, sing=1.1, mid=1.1)),
+    # 공격 8: 짧게 끊어 부르는 빠른 가락
+    'ch-atk8': dict(big=['X..X..X.X...X...'] * 3 + ['X..X..X.X.X.X...'], mid=['x..x..x.x.x.x.oo'] * 3 + ['x..x..x.x.x.xxxx'], stick=['....X.......X...'] * 4, clap=['X..X..X.....X...'] * 4,
+                    sing=_a8, harm=third(_a8), call=[(63, 9, EI, 3, 2.6)], key=-2, gains=dict(sing=1.1, call=0.9, mid=0.9)),
+    # 공격 9: 느리고 웅장하게
+    'ch-atk9': dict(big=['X.......X.X.....'] * 3 + ['X...X...X.X.X...'], mid=['x.oox.oox.oox.oo'] * 3 + ['x.oox.oox.xxx.xx'], stick=['........X.......'] * 3 + ['....X...X.X.X...'], clap=['....X.......X...'] * 4,
+                    sing=_a9, harm=third(_a9), call=[(30, 7, EI, 3, 2.2), (62, 9, EI, 3, 2.4)], key=4, gains=dict(mid=0.9, sing=0.95, call=0.8)),
+    # 득점 기회 3: 한 계단씩 올라가는 단조 떼창
+    'ch-rally3': dict(big=['X...X...X...X.X.'] * 3 + ['X...X...X.X.X.X.'], mid=['..x...x...x...xx'] * 2 + ['x.x.x.x.x.x.x.xx', 'xxx.xxx.xxxxxxxx'], stick=['X...X...X...X...'] * 2 + ['X.X.X.X.X.X.X.X.'] * 2, clap=['X...X...X...X...'] * 2 + ['X.X.X.X.X.X.X.X.'] * 2,
+                      sing=_r3, harm=third(_r3, True), call=[(b * 16 + a, 5, OH, 2, 1.8) for b in range(3) for a in (6, 14)] + [(62, 11, ('a', 'a'), 2, 3.0)], wh=[(30, 0.4), (52, 0.6)], swell=(0.76, 1.12), key=1, gains=dict(call=0.9)),
+    # 득점 기회 4: 말 달리는 박자에 세 번 외치고 어이
+    'ch-rally4': dict(big=['X.xxX.xxX.X.X...'] * 3 + ['X.xxX.xxX.X.X.X.'], mid=['....X.......X.oo'] * 3 + ['....X...xxxxxxxx'], stick=['X...X...X.X.X...'] * 3 + ['X.X.X.X.X.X.X...'], clap=['X...X...X.X.X...'] * 3 + ['X.X.X.X.X.X.X...'],
+                      sing=[(0, 15, 0, 'o', 0), (16, 15, 5, 'o', 0), (32, 15, 7, 'o', 0), (48, 7, 9, 'o', 0), (56, 8, 12, ('o', 'a'), 0)],
+                      call=every((0, 1, 2), [(8, 4, OH, 2, 1.8), (10, 5, OH, 2, 1.8), (12, 7, EI, 3, 3.4)]) + [(48, 5, OH, 2, 1.8), (50, 5, OH, 2, 1.8), (52, 6, OH, 2, 1.8), (54, 7, OH, 2, 1.8), (56, 11, EI, 3, 4.2)], wh=[(26, 0.4), (46, 0.5)], swell=(0.82, 1.1), key=2, gains=dict(call=1.25, sing=0.95)),
+    # 득점 기회 5: 길게 끌어 올리는 떼창
+    'ch-rally5': dict(big=['X...x...X...x...'] * 2 + ['X.x.X.x.X.x.X.x.', 'X.X.X.X.X.X.X.X.'], mid=['........oooooooo'] * 2 + ['xoxoxoxoxoxoxoxo', 'xxxxxxxxxxxxxxxx'], stick=['X...X...X...X...'] * 2 + ['X.X.X.X.X.X.X.X.'] * 2, clap=['....X.......X...'] * 2 + ['X...X...X...X...', 'X.X.X.X.X.X.X.X.'],
+                      sing=_r5, harm=third(_r5), call=[(46, 6, OH, 2, 2.0), (62, 11, ('a', 'a'), 2, 3.4)], wh=[(24, 0.5), (40, 0.6), (56, 0.6)], swell=(0.7, 1.14), key=-5, gains=dict(sing=1.1, call=0.9)),
+    # 수비 3: 두 번 치고 세 번 치는 박수에 낮은 떼창
+    'ch-def3': dict(big=['X.......x.......'] * 3 + ['X...X...X...X...'], clap=['X.X...X.X.X.....'] * 3 + ['X.X.X.X.X.X.X...'], stick=['X.X...X.X.X.....'] * 3 + ['X.X.X.X.X.X.X...'],
+                    sing=[(0, 14, 0, 'u', 0), (16, 14, 2, 'u', 0), (32, 14, 4, 'u', 0), (48, 11, 0, ('u', 'o'), 0)], call=every((0, 1, 2), [(6, 4, OH, 2, 1.8), (8, 4, OH, 2, 1.8), (10, 6, 'a', 2, 2.4)]) + [(60, 8, EI, 3, 2.8)], key=3, gains=dict(big=0.9, stick=0.6, clap=1.2, sing=0.6, call=1.0)),
+    # 수비 4: 느린 북과 단조 허밍, 두 박마다 박수
+    'ch-def4': dict(big=['X..x....X..x....'] * 4, mid=['....o.......o...'] * 4, clap=['....X.......X...'] * 3 + ['....X...X.X.X...'], stick=['....X.......X...'] * 3 + ['....X...X.X.X...'],
+                    sing=[(0, 7.4, 0, 'o', 0), (8, 5.6, 3, 'o', 0), (16, 7.4, 5, 'o', 0), (24, 5.6, 3, 'o', 0), (32, 7.4, 7, 'o', 0), (40, 5.6, 5, 'o', 0), (48, 7.4, 3, 'o', 0), (56, 5.8, 0, 'o', 0)], call=[(30, 7, EI, 3, 2.0), (62, 8, EI, 3, 2.4)], key=2, gains=dict(big=0.85, mid=0.7, stick=0.6, clap=1.25, sing=0.75, call=0.8)),
+    # 수비 5: 짝짝짝 다음에 두 번 외침
+    'ch-def5': dict(big=['X.......X...X...'] * 4, clap=['X.X.X...........'] * 3 + ['X.X.X...X.X.X...'], stick=['X.X.X...........'] * 3 + ['X.X.X...X.X.X...'], mid=['x.x.x.oo........'] * 4,
+                    call=every((0, 1, 2), [(8, 5, OH, 2, 2.4), (12, 6, OH, 4, 2.4)]) + [(56, 4, OH, 2, 1.8), (58, 4, OH, 2, 1.8), (60, 8, EI, 3, 3.0)], gains=dict(big=0.9, mid=0.7, stick=0.75, clap=1.25, call=1.1)),
+    # 투 스트라이크 2: 박수가 두 배씩 빨라지며 목소리가 올라감
+    'ch-two2': dict(big=['X...X...X...X...'] * 2 + ['X.X.X.X.X.X.X.X.'] * 2, mid=['........oooooooo', 'oooooooooooooooo', 'xoxoxoxoxoxoxoxo', 'xxxxxxxxxxxxxxxx'], clap=['X...X...X...X...', 'X.X.X.X.X.X.X.X.', 'X.X.X.X.X.X.X.X.', 'XxXxXxXxXxXxXxXx'], stick=['X...X...X...X...'] * 2 + ['X.X.X.X.X.X.X.X.'] * 2,
+                    sing=[(0, 15, 0, 'o', 0), (16, 15, 3, 'o', 0), (32, 15, 7, 'o', 0), (48, 15, 12, ('o', 'a'), 0)], call=[(62, 11, ('a', 'a'), 2, 3.0)], wh=[(34, 0.5), (52, 0.6)], swell=(0.72, 1.14), key=-3, gains=dict(big=0.9, mid=0.7, stick=0.6, clap=1.1, call=0.9)),
+    # 투 스트라이크 3: 쿵 짝에 맞춰 어이, 점점 촘촘하게
+    'ch-two3': dict(big=['X.......X.......'] * 2 + ['X...X...X...X...', 'X.X.X.X.X.X.X...'], clap=['....X.......X...'] * 2 + ['..X...X...X...X.', 'X.X.X.X.X.X.X...'], stick=['....X.......X...'] * 2 + ['..X...X...X...X.', 'X.X.X.X.X.X.X...'], mid=['....x.......x.oo'] * 2 + ['..x...x...x...xx', 'x.x.x.x.xxxxxxxx'],
+                    call=[(a, 5, EI, 3, 2.8) for a in (4, 12, 20, 28)] + [(a, 5, OH, 2, 2.0) for a in (32, 36, 40, 44)] + [(48, 4, OH, 2, 1.8), (50, 4, OH, 2, 1.8), (52, 4, OH, 2, 1.8), (54, 4, OH, 2, 1.8), (56, 10, EI, 3, 4.0)], wh=[(44, 0.5)], swell=(0.8, 1.12), gains=dict(big=0.95, clap=1.15, stick=0.8, call=1.15)),
+}
+SONGS = [*PHRASES, *MORE]      # 응원 이름. 이름 뒤에 b가 붙은 파일은 두 번째로 부르는 판
+
+
+def rich(name, up=False):
+    spec = MORE[name] if name in MORE else {**{k: v for k, v in PHRASES[name].items() if k != 'gains'}, **RICH[name]}
+    return phrase2(name, **spec, up=up)
 
 
 # ---------- 짧은 북 소리 ----------
@@ -441,7 +508,7 @@ def sting(name, seq, call=None, tail=1.6, wet=0.42):
                 add(mix, drum(r, [62, 70, 79][p], 0.8, v), at + 0.01 + r.normal(0, 0.005), 0.6 * (0.4 + 0.6 * v))
         elif k == 'M':
             for p in range(4):
-                add(mix, drum(r, [165, 178, 193, 209][p], 0.32, v, slap=1.25, body=(420, 690), bright=0.62, dur=0.45), at + 0.01 + r.normal(0, 0.006), 0.28 * (0.4 + 0.6 * v))
+                add(mix, snare(r, [188, 203, 219, 236][p], v), at + 0.01 + r.normal(0, 0.006), 0.42)
         else:
             for p in range(90):
                 add(mix, pool[r.integers(70)], at + 0.012 + r.normal(0.008, 0.018), 0.085 * v)
@@ -538,7 +605,7 @@ CATCH = {
     'scoop1': ('scoop1', 150, ((520, 1.0), (1000, 0.7)), 0.012, 0.25, 0.5, 0.08, -5.0),
     'scoop2': ('scoop2', 140, ((470, 1.0), (920, 0.8)), 0.013, 0.20, 0.6, 0.08, -5.0),
 }
-ALL = {**{k: (lambda k=k: rich(k)[0], 128) for k in PHRASES},
+ALL = {**{k + b: (lambda k=k, b=b: rich(k, b == 'b')[0], 128) for k in SONGS for b in ('', 'b')},
        'st-score': (st_score, 80), 'st-out': (st_out, 80), 'roar': (roar, 72), 'groan': (groan, 72), 'clap': (clap, 72),
        **{k: (lambda k=k: leather(*CATCH[k]), 80) for k in CATCH}}
 

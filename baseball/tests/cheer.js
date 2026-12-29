@@ -11,6 +11,7 @@ const tick = k => { cnt[k] = (cnt[k] || 0) + 1; };
 // 1) 대응표의 파일이 모두 있고, 오프라인 저장 목록(sw.js)에도 있는지
 const sw = fs.readFileSync(path.join(__dirname, '..', 'sw.js'), 'utf8');
 Object.values(CHEER_SND).flat().forEach(n => { if(!fs.existsSync(path.join(sfx, n + '.mp3'))) no('파일 없음', n); if(!sw.includes(`'${n}'`)) no('sw.js 목록에 없음', n); });
+['atk', 'rally', 'def', 'k2'].flatMap(k => CHEER_SND[k]).forEach(n => { if(!fs.existsSync(path.join(sfx, n + 'b.mp3'))) no('두 번째 판 파일 없음', n); });
 if(!sw.includes('./js/cheer.js')) no('sw.js에 cheer.js 없음');
 
 // 2) 경기를 돌리며 결과마다 확인. 내 팀이 원정·홈·없음인 세 경우 모두
@@ -47,10 +48,27 @@ for(let g = 0; g < N; g++) for(const mode of ['detail', 'simple']){
       if(A.res === 'inplay' && ps && ps.kind !== 'hr'){ tick('타구'); if(!L.length) no('타구인데 공 잡는 소리가 없음', ps); if(['go', 'dp'].includes(ps.kind) && !L.some(x => x.k === 'glove') && !(ps.ev || []).some(e => e.k === 'carry')) no('1루 송구 받는 소리가 없음', ps); }
       if(['take', 'whiff'].includes(A.res) && !evs.some(e => e.k === 'call' && e.c === 'foul') && L[0].k !== 'mitt') no('포수 미트 소리가 없음', L); }
     // 응원 고르기: 파일이 있는 이름만, 상대 공격이면 큰 응원은 멀리서
-    for(const me of [-1, 0, 1]){ if(G.over) break; const key = cheerKey(G, me), L = cheerPhrase(key, guard, []); tick(key); if(!L.length || L.some(p => !p.name)) no('응원이 비었음', key); if(me >= 0 && batIdx(G) !== me && !/k2/.test(key) && !L[0].far) no('상대 공격인데 응원이 가까이에서 남', key); }
+    for(const me of [-1, 0, 1]){ if(G.over) break; const key = cheerKey(G, me), L = cheerNext({ song:null, pass:0, n: guard, hist:{}, up:{} }, key).parts; tick(key); if(!L.length || L.some(p => !p.name)) no('응원이 비었음', key); if(me >= 0 && batIdx(G) !== me && !/k2/.test(key) && !L[0].far) no('상대 공격인데 응원이 가까이에서 남', key); }
   }
 }
 ['안타', '번트 안타', '장타', '도루 성공', '도루 실패', '아웃', '타구', 'n:atk', 'n:rally', 'f:atk', 'f:rally', 'f:atk+k2'].forEach(k => { if(!cnt[k]) no('시험에 나오지 않은 장면', k); });
+// 3) 응원 이어 부르기: 상황이 그대로면 하나를 두 번(두 번째는 b) 부르고 쉰 뒤 다른 응원으로. 모든 응원이 돌아가며 나오는지
+{
+  const st = { song:null, pass:0, n:0, hist:{}, up:{} }, seen = {}, keys = ['n:atk', 'n:rally', 'f:atk', 'f:rally', 'f:atk+k2']; let key = 'n:atk', prev = null, lastBy = {};
+  for(let i = 0; i < 6000; i++){
+    if(Math.random() < 0.25) key = keys[Math.floor(Math.random() * keys.length)];
+    ['atk', 'rally', 'def', 'k2'].forEach(k => { if(!st.up[k]) st.up[k] = cheerPick(k, st.hist); });
+    const x = cheerNext(st, key), nm = x.parts[0].name, base = nm.replace(/(\d)b$/, '$1'), cat = x.parts[0].cat; x.parts.forEach(p => { seen[p.name] = (seen[p.name] || 0) + 1; });
+    const cont = prev && prev.key === key && prev.pass === 1;
+    if(cont && nm !== prev.base + 'b') no('두 번째로 부르지 않음', [prev, nm]);
+    if(!cont){ if(nm !== base) no('처음부터 두 번째 판이 나옴', nm); if(lastBy[cat] === base) no('방금 나온 응원을 바로 다시 고름', base); }
+    if((x.rest > 0) !== !!cont) no('쉬는 자리가 다름', x);
+    lastBy[cat] = base; prev = { key, base, pass: cont ? 2 : 1 };
+  }
+  ['atk', 'rally', 'def', 'k2'].flatMap(k => CHEER_SND[k]).forEach(n => { if(!seen[n] || !seen[n + 'b']) no('한 번도 나오지 않은 응원', n); });
+  if(cheerNext({ song:null, pass:0, n:0, hist:{}, up:{ atk:'ch-atk3' } }, 'n:atk', () => false)) no('받지 못한 소리를 고름');
+  if(cheerNext({ song:null, pass:0, n:0, hist:{}, up:{ atk:'ch-atk3' } }, 'n:atk', n => n === 'ch-atk5').parts[0].name !== 'ch-atk5') no('받아 둔 응원으로 대신하지 못함');
+}
 console.log(Object.entries(cnt).map(([k, v]) => `${k} ${v}`).join(' · '));
 if(bad.length){ console.log('실패:\n- ' + bad.join('\n- ')); process.exit(1); }
 console.log('응원·관중 반응 시험 통과');
