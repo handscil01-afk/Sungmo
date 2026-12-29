@@ -540,7 +540,7 @@ html[data-view=sr] .radios.g2 .rad small{display:none}
 html[data-view=sr] .radios.g3 .rad{padding:.25rem .3rem;gap:.25rem}
 html[data-view=sr] .radios.g3 .rad input{width:20px;height:20px}
 
-/* ===================== 5판: 담당·휴대폰 번호 거르기 · 배분 · 번호 탭 · 자료 탭 ===================== */
+/* ===================== 5·6판: 담당·추가 연락처 거르기 · 배분 · 번호 탭 · 자료 탭 ===================== */
 .panel-head{flex-wrap:wrap}
 .phbtns2{display:flex;gap:.4rem;flex-wrap:wrap;justify-content:flex-end}
 .asgrow{display:flex;gap:.4rem;align-items:center;margin:.2rem 0}
@@ -590,7 +590,13 @@ html[data-view=visual] .t4{display:flex;flex-wrap:wrap;gap:.1rem .6rem;align-ite
 .phrow .btn.sm{min-height:44px;padding:.1rem .6rem}
 .phrow .item-main{min-height:44px;padding:.2rem .6rem}
 .pk{font-size:.82rem}
-.pk.mob{color:var(--ok);font-weight:800}
+.pk.ok{color:var(--ok);font-weight:800}
+.phn{font-size:.82rem;color:var(--muted);font-weight:700}
+.nvbox{margin:.3rem 0;padding:.35rem .6rem;border:2px solid var(--acc);border-radius:10px}
+.nvbox p{margin:0 0 .25rem;font-size:.92rem;word-break:keep-all;overflow-wrap:anywhere}
+.nvbox .row{margin:0;gap:.35rem}
+.nvbox .btn.sm{min-height:44px;width:auto;margin:0}
+html[data-view=sr] .nvbox .btn.sm{width:100%}
 .nosms{margin:.4rem 0}
 .phbtns{margin-top:.4rem}
 html[data-view=sr] .phrow{flex-wrap:wrap}
@@ -611,4 +617,11 @@ html[data-view=visual] .selw select{padding-left:1.8rem}
 .phrow .item-main{flex:1 1 7rem;padding:.2rem .5rem}
 .phrow .item-main .t1{font-size:.98rem;white-space:nowrap}
 .phrow .btn.sm{padding:.1rem .45rem;gap:.15rem;font-size:.84rem}
-.phrow .side{flex:none}
+.phrow .side{flex:none;margin-left:auto}
+.phrow{flex-wrap:wrap}
+.phrow .item-main{flex:1 1 11rem}
+.phrow .phn{display:block}
+.items.phones{display:block}
+html[data-view=sr] .phrow .phn{display:inline}
+html[data-view=sr] .phrow .item-main{flex-basis:100%}
+html[data-view=sr] .phrow .item-main .t1{white-space:normal}

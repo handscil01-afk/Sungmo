@@ -114,7 +114,7 @@ function agItem_visual(id, a){
   if(a.ver === 'gone') extra.push('폐업·없음 표시됨'); else if(a.ver === 'ok') extra.push('실재 확인됨');
   const due = agDueLabel(a), isDueNow = agDue(a);
   const d = distOf(a);
-  const t4 = `${a.asgN ? `<span class="asgn">${ico('assignee', 16)}<span class="sr">담당 </span><span>${esc(a.asgN)}</span></span>` : ''}${due ? (a.asgN ? srComma : '') + `<span class="duetag${isDueNow ? ' now' : ''}">${ico('date', 16)}<span>${esc(due)}</span></span>` : ''}${mobNums(a).length ? ((a.asgN || due) ? srComma : '') + `<span class="mobtag">${ico('sms', 16)}<span>휴대폰 번호 있음</span></span>` : ''}`;
+  const t4 = `${a.asgN ? `<span class="asgn">${ico('assignee', 16)}<span class="sr">담당 </span><span>${esc(a.asgN)}</span></span>` : ''}${due ? (a.asgN ? srComma : '') + `<span class="duetag${isDueNow ? ' now' : ''}">${ico('date', 16)}<span>${esc(due)}</span></span>` : ''}${smsNums(a).length ? ((a.asgN || due) ? srComma : '') + `<span class="mobtag">${ico('sms', 16)}<span>문자 가능</span></span>` : ''}`;
   return `<li class="item card${a.ver === 'gone' ? ' gone' : ''}"><button type="button" class="item-main" data-open="a:${esc(id)}"><span class="t1">${esc(a.name || '(이름 없음)')}</span>${srComma}<span class="t2"><span class="stb s-${esc(k)}">${ico(AG_ICO[k] || 'memo', 16)}<span>${esc(st)}</span></span>${srComma}<span class="where">${ico('center', 16)}<span class="dong">${esc(a.dong || '동 미상')}</span>${d != null ? srComma + `<span class="dist"><span class="sr">센터에서 </span>${esc(fmtDist(d))}</span>` : ''}</span></span>${srComma}<span class="t3">${esc(recentLine(a))}</span>${extra.length || t4 ? srComma + `<span class="t4">${esc(extra.join(' · '))}${extra.length && t4 ? srComma : ''}${t4}</span>` : ''}</button>${tel || map ? `<span class="side">${tel}${map}</span>` : ''}</li>`;
 }
 const agItem = (id, a) => isSR() ? agItem_sr(id, a) : agItem_visual(id, a);
@@ -190,7 +190,7 @@ function renderAgency(){
   paintStatusSelect($('#agStSel'), [{ k:'all', n:'전체' }, ...AG_ST.map(o => ({ k:o.k, n:labels[o.k] }))], counts, AG.st);
   paintAgList();
 }
-/* 담당·휴대폰 번호 거르기 select (보기 좋은 화면은 글자 앞에 "담당:" 같은 이름을 붙이고, 화면낭독기는 라벨이 따로 읽힘) */
+/* 담당·추가 연락처 거르기 select (보기 좋은 화면은 글자 앞에 "담당:" 같은 이름을 붙이고, 화면낭독기는 라벨이 따로 읽힘) */
 function paintAsgSelects(all, byAsg){
   const sr = isSR(), mine = all.filter(a => a.asg === S.uid).length, cn = n => sr ? ' ' + n + '곳' : '';
   const cnt = {}; all.forEach(a => { if(a.asg) cnt[a.asg] = (cnt[a.asg] || 0) + 1; });
@@ -199,7 +199,7 @@ function paintAsgSelects(all, byAsg){
   const a = $('#agAsg'), html = optHtml(items, AG.asg);
   if(a.dataset.sig !== html){ a.innerHTML = html; a.dataset.sig = html; } a.value = AG.asg;
   const mc = { all:byAsg.length }; MOB_ST.forEach(o => mc[o.k] = 0); byAsg.forEach(x => { mc[mobStat(x)]++; });
-  const mhtml = optHtml([['all', '전체' + cn(mc.all)], ...MOB_ST.map(o => [o.k, (o.k === 'none' ? '없음(확인함)' : o.n) + cn(mc[o.k])])], AG.mob), m = $('#agMob');
+  const mhtml = optHtml([['all', '전체' + cn(mc.all)], ...MOB_ST.map(o => [o.k, o.n + cn(mc[o.k])])], AG.mob), m = $('#agMob');
   if(m.dataset.sig !== mhtml){ m.innerHTML = mhtml; m.dataset.sig = mhtml; } m.value = AG.mob;
 }
 /* 화면낭독기 방식의 상태 거르기: 칩 대신 select 하나 ("상태: 전체") */

@@ -210,9 +210,9 @@ function rekey(){
 const lastNote = (kind, id) => notesOf(kind, id).map(n => n.n + ' ' + fullTime(n.at) + ': ' + n.t.replace(/\s+/g, ' ')).join(' / ');
 function exportAgencies(){
   const cfg = cfgLabels();
-  const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '휴대폰번호', '휴대폰찾기', '단체문자보낸날', '최근입력자', '최근입력시각', '메모']];
+  const rows = [['상호', '대표자', '주소', '동', '전화', '등록번호', '실재확인', '상태', '다시연락일', '담당자', '문자가능번호', '추가연락처', '추가연락처상태', '단체문자보낸날', '최근입력자', '최근입력시각', '메모']];
   Object.entries(S.agencies).sort((a, b) => String(a[1].dong || '').localeCompare(String(b[1].dong || ''), 'ko') || String(a[1].name).localeCompare(String(b[1].name), 'ko')).forEach(([id, a]) => {
-    rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, mobNums(a).join(' / '), (MOB_ST.find(o => o.k === mobStat(a)) || {}).n, a.smsAt || '', hasAct(a) ? a.act.n : '', hasAct(a) ? fullTime(a.act.at) : '', lastNote('a', id)]);
+    rows.push([a.name, a.rep, a.addr, a.dong, (a.phones || []).join(' / '), a.regno, a.ver === 'ok' ? '확인됨' : a.ver === 'gone' ? '폐업·없음' : '미확인', agStatusText(a, cfg), a.re, a.asgN, smsNums(a).join(' / '), extraNums(a).join(' / '), (MOB_ST.find(o => o.k === mobStat(a)) || {}).n, a.smsAt || '', hasAct(a) ? a.act.n : '', hasAct(a) ? fullTime(a.act.at) : '', lastNote('a', id)]);
   });
   download('부동산_' + ymd() + '.csv', toCSV(rows)); toast('부동산 ' + (rows.length - 1) + '곳을 CSV로 내보냈습니다');
 }

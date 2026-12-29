@@ -47,7 +47,7 @@ const ACT = {
   asgOff(){ if(D) saveAgency(D.id, { asg:null, asgN:null, asgB:null, asgRe:null }, '담당 해제', undefined, '담당 해제'); },
   assign(){ openAssign(); },
   mobManual(){ mobManualModal(); }, mobPaste(){ mobPasteModal(); }, mobNone(){ mobNone(); }, mobNoneUndo(){ mobNoneUndo(); },
-  mobDel(el){ mobDelete(el.dataset.num); },
+  mobDel(el){ mobDelete(el.dataset.num); }, nvWrong(){ naverWrong(); },
   ppDownload(){ ppDownload(); }, ppMark(){ ppMark(); },
   hlpSend5(){ helperSend(5); }, hlpSend50(){ helperSend(50); },
   agMore(){ agMore(); },

@@ -67,10 +67,12 @@ const dongFromAddr = a => { const m = /([가-힣]+[0-9]?동)(?![가-힣])/.exec(
 const normName = s => String(s || '').replace(/\s+/g, '').replace(/[()（）\-·]/g, '').toLowerCase();
 const agKey = a => a.regno ? 'r:' + String(a.regno).replace(/\s/g, '') : 'n:' + normName(a.name) + '|' + normName(a.addr);
 const seedId = a => 's' + hash36(agKey(a));
-/* ===================== 전화번호 종류 · 휴대폰 번호 =====================
+/* ===================== 전화번호 종류 · 추가 연락처 =====================
    번호 종류: 휴대폰(010·011·016·017·018·019) / 일반(02·지역번호) / 인터넷(070) / 안심(050x) / 대표(15xx·16xx·18xx) / 없음.
-   문자는 휴대폰 번호로만 갑니다(일반전화로는 문자가 가지 않음).
-   부동산 자료의 휴대폰 필드: mob = { nums:[…], src:'naver'|'paste'|'manual', at, n, url } , mobChk = 'found'|'none'|'check' (+ mobAt·mobN·mobNote) */
+   문자는 휴대폰(010…)과 인터넷전화(070)로만 갑니다(smsable). 일반전화(02)·안심번호(050x)·대표번호는 전화만.
+   부동산 자료의 "추가 연락처" 필드(이름은 예전 그대로 mob — 서버 규칙을 바꾸지 않으려고):
+     mob = { nums:[모든 종류, 최대 8개], srcs:[번호별 출처], src:마지막 출처('naver'|'paste'|'manual'), at, n, url, place:{ name, addr, note } }
+     mobChk = 'found'|'none'|'check' (+ mobAt·mobN·mobNote). 전화번호 칸(phones)에 있는 번호는 nums 에 다시 넣지 않음 */
 const toAscii = s => String(s == null ? '' : s).replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).replace(/[‐‑‒–—―−－]/g, '-');
 const digitsOf = s => toAscii(s).replace(/\D/g, '');
 function phoneKind(p){
@@ -84,6 +86,8 @@ function phoneKind(p){
   return { k:'other', n:'기타 번호' };
 }
 const isMobile = p => phoneKind(p).k === 'mobile';
+const smsable = p => ['mobile', 'internet'].includes(phoneKind(p).k);
+const MAX_EXTRA = 8;
 /* 숫자만 → 하이픈 모양 (010-1234-5678 · 02-815-6154 · 1588-1234) */
 function fmtPhone(p){
   const d = digitsOf(p), k = phoneKind(p).k;
@@ -94,7 +98,7 @@ function fmtPhone(p){
   if(k === 'safe') return d.replace(/^(050\d?)(\d{4})(\d{4})$/, '$1-$2-$3');
   return String(p).trim();
 }
-/* 글 속에서 휴대폰 번호 찾기. 전각 숫자·점·공백·하이픈·+82 모양도 인식, 다른 번호는 참고로만 돌려줌 */
+/* 글 속에서 번호 찾기. 전각 숫자·점·공백·하이픈·+82 모양도 인식. mobiles=휴대폰, others=일반·070·050x·대표 */
 function findPhones(text){
   let t = toAscii(text).replace(/[ㆍ·•]/g, '.');
   const mobiles = [], others = [];
@@ -109,22 +113,29 @@ function findPhones(text){
   });
   return { mobiles, others };
 }
-/* 한 곳의 휴대폰 번호(찾아 넣은 것 + 전화번호 칸에 적힌 휴대폰) · 전체 번호(전화번호 칸 먼저) */
-function mobNums(a){
-  const out = [];
-  [...((a && a.mob && a.mob.nums) || []), ...((a && a.phones) || [])].forEach(p => { if(isMobile(p) && !out.some(x => digitsOf(x) === digitsOf(p))) out.push(fmtPhone(p)); });
-  return out;
-}
+/* 한 곳의 전체 번호(전화번호 칸 먼저, 그 다음 추가 연락처. 숫자만 비교해 중복 제거) */
 function allNums(a){
-  const out = [];
-  [...((a && a.phones) || []), ...((a && a.mob && a.mob.nums) || [])].forEach(p => { if(digitsOf(p) && !out.some(x => digitsOf(x) === digitsOf(p))) out.push(isMobile(p) ? fmtPhone(p) : String(p).trim()); });
+  const out = [], add = (p, v) => { if(digitsOf(p) && !out.some(x => digitsOf(x) === digitsOf(p))) out.push(v); };
+  ((a && a.phones) || []).forEach(p => add(p, isMobile(p) ? fmtPhone(p) : String(p).trim()));
+  ((a && a.mob && a.mob.nums) || []).forEach(p => add(p, fmtPhone(p)));
   return out;
 }
-/* 휴대폰 번호 찾기 상태: found 있음 / none 없음(확인함) / check 확인 필요 / new 안 찾아봄 */
-function mobStat(a){ if(mobNums(a).length) return 'found'; return a && (a.mobChk === 'none' || a.mobChk === 'check') ? a.mobChk : 'new'; }
+/* 문자를 보낼 수 있는 번호(010·070). 휴대폰 먼저 */
+function smsNums(a){ return allNums(a).filter(smsable).sort((x, y) => isMobile(y) - isMobile(x)).map(fmtPhone); }
+/* 전화번호 칸에 없는 추가 연락처 */
+function extraNums(a){
+  const have = new Set(((a && a.phones) || []).map(digitsOf));
+  return ((a && a.mob && a.mob.nums) || []).filter(p => !have.has(digitsOf(p)));
+}
+/* 추가 연락처 상태: found 있음 / none 없음(확인함) / check 확인 필요 / new 안 찾아봄 */
+function mobStat(a){
+  if(a && a.mobChk === 'check') return 'check';
+  if(extraNums(a).length || ((a && a.phones) || []).some(isMobile)) return 'found';
+  return a && a.mobChk === 'none' ? 'none' : 'new';
+}
 const MOB_ST = [{ k:'new', n:'안 찾아봄' }, { k:'found', n:'있음' }, { k:'none', n:'없음(확인함)' }, { k:'check', n:'확인 필요' }];
-const PHONE_CLS = [{ k:'mobile', n:'휴대폰 있음' }, { k:'local', n:'일반전화만' }, { k:'none', n:'번호 없음' }];
-function phoneCls(a){ if(mobNums(a).length) return 'mobile'; return allNums(a).length ? 'local' : 'none'; }
+const PHONE_CLS = [{ k:'mobile', n:'문자 가능 번호 있음(010·070)' }, { k:'local', n:'전화만 되는 번호만' }, { k:'none', n:'번호 없음' }];
+function phoneCls(a){ if(smsNums(a).length) return 'mobile'; return allNums(a).length ? 'local' : 'none'; }
 const telHref = p => 'tel:' + String(p || '').replace(/[^0-9+*#]/g, '');
 function smsHref(p, body){
   const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

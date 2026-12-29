@@ -174,7 +174,7 @@ function agRegions(a){
   const asg = a.asgN ? `<p>담당: <b>${esc(a.asgN)}</b></p>` : '<p class="muted">담당자가 없습니다.</p>';
   const mineAsg = a.asg === S.uid;
   const asgBtn = mineAsg ? '<button type="button" class="btn" data-act="asgOff">담당 해제</button>' : `<button type="button" class="btn" data-act="asgMe">${ico('assignee', 20)}내가 갈게요${a.asg ? ' (담당 바꾸기)' : ''}</button>`;
-  const m0 = mobNums(a)[0];
+  const m0 = smsNums(a)[0];
   const sms = m0 ? `<a class="btn" href="${esc(smsHref(m0, condText()))}">${ico('sms', 20)}조건 문자 보내기<span class="sr"> (${esc(m0)}로 문자 앱이 열립니다)</span></a>` : `<span class="muted small">${NO_SMS_MSG}</span>`;
   const lsl = Object.entries(S.listings).filter(([, l]) => l.agency === D.id).map(([id, l]) => `<li class="item"><button type="button" class="item-main" data-open="l:${esc(id)}"><span class="t1">${esc(lsTitle(l))}</span>${srComma}<span class="t3">${esc([l.rent != null ? '월세 ' + won(l.rent) : '', l.deposit != null ? '보증금 ' + won(l.deposit) : ''].filter(Boolean).join(', ') || '금액 미입력')}</span></button></li>`).join('');
   return { title:esc(a.name || '부동산'), dong:esc(a.dong || '동 미상'), info:agInfoHtml(a, D.id), acts:agActs(a), phone:agPhoneHtml(a), asg:asg + `<div class="row">${asgBtn}</div>`, sms, listings: lsl ? `<ul class="items">${lsl}</ul>` : '<p class="muted">아직 받은 매물이 없습니다.</p>' };
@@ -330,7 +330,7 @@ function conditionHtml(text){
 function openConditions(){
   const text = condText(), c = conditionHtml(text);
   const a = D && D.kind === 'a' ? S.agencies[D.id] : null;
-  const mobs = a ? mobNums(a) : [];
+  const mobs = a ? smsNums(a) : [];
   const sms = a ? (mobs.length ? mobs.map((p, i) => `<a class="btn" href="${esc(smsHref(p, text))}">${i ? esc(p) + '로 문자 보내기' : '이 부동산에 문자로 보내기'}</a>`).join('') : `<span class="muted small">${NO_SMS_MSG}</span>`) : '';
   const meta = S.cfg.conditions ? `마지막으로 고친 사람: ${esc(S.cfg.conditions.n)} · ${esc(fullTime(S.cfg.conditions.at))}` : '기본 문구입니다.';
   openModal(`<h2>${esc(c.title)}</h2><div class="mbody cond">${c.html}</div><p class="muted small">${meta}</p>

@@ -1,101 +1,152 @@
 'use strict';
-/* ===================== 전화번호 · 휴대폰 번호 (부동산 상세의 "번호" 탭) =====================
-   번호 종류 구분은 data.js(phoneKind). 휴대폰 번호는 mob/mobChk 칸에 저장(구조는 data.js 머리 주석).
-   문자 보내기는 휴대폰 번호가 있을 때만. 일반전화(02)로는 문자가 가지지 않음. */
+/* ===================== 전화번호 · 추가 연락처 (부동산 상세의 "번호" 탭) =====================
+   번호 종류·문자 가능 여부는 data.js(phoneKind·smsable). 추가 연락처는 mob/mobChk 칸에 저장(구조는 data.js 머리 주석).
+   문자 보내기는 휴대폰(010…)·인터넷전화(070) 번호가 있을 때만. */
 const MOB_SRC = { naver:'네이버 도우미', paste:'붙여 넣기', manual:'직접 입력' };
-const NO_SMS_MSG = '휴대폰 번호가 없어 문자를 보낼 수 없습니다. 일반전화(02)로는 문자가 가지 않습니다.';
+const NO_SMS_MSG = '문자를 보낼 수 있는 번호(010·070)가 없습니다. 일반전화(02)와 안심번호(0507)로는 문자가 가지 않습니다.';
 
-/* 조건 문자 보내기 단추 (휴대폰 번호가 있을 때만 켜짐) */
+/* 조건 문자 보내기 단추 (문자 가능 번호가 있을 때만 켜짐) */
 function smsAct(a, cls, label, icoName){
-  const m = mobNums(a);
+  const m = smsNums(a);
   if(m.length) return `<a class="${cls}" href="${esc(smsHref(m[0], condText()))}" aria-label="조건 문자 보내기 (${esc(m[0])})">${icoName ? ico(icoName, 26) : ''}<span>${label}</span></a>`;
-  return `<button type="button" class="${cls}" disabled>${icoName ? ico(icoName, 26) : ''}<span>${isSR() ? '문자 보낼 수 없음 (휴대폰 번호 없음)' : '문자 없음'}</span></button>`;
+  return `<button type="button" class="${cls}" disabled>${icoName ? ico(icoName, 26) : ''}<span>${isSR() ? '문자 보낼 수 없음 (010·070 번호 없음)' : '문자 없음'}</span></button>`;
+}
+/* 추가 연락처 번호별 출처 (예전 자료는 srcs 가 없어 mob.src) */
+function mobEntries(a){
+  const m = (a && a.mob) || {};
+  return (m.nums || []).map((num, i) => ({ num, src:(m.srcs && m.srcs[i]) || m.src || 'paste' }));
+}
+/* 번호 탭 목록: 연락처 1, 2 … (전화번호 칸 먼저, 중복 제거) */
+function contactList(a){
+  const own = new Set(((a && a.phones) || []).map(digitsOf)), extra = mobEntries(a);
+  return allNums(a).map(num => {
+    const d = digitsOf(num), e = extra.find(x => digitsOf(x.num) === d);
+    return { num, kind:phoneKind(num), src:own.has(d) ? (a.src === 'seed' ? '공공데이터' : '등록 정보') : MOB_SRC[e && e.src] || '', extra:!!e && !own.has(d) };
+  });
+}
+const fromNaver = a => !!(a && a.mob && (a.mob.place || mobEntries(a).some(e => e.src === 'naver')));
+/* 네이버에서 찾은 곳: 직원이 맞는 곳인지 눈으로 확인 */
+function naverBoxHtml(a){
+  if(!fromNaver(a)) return '';
+  const p = a.mob.place || {}, url = safeUrl(a.mob.url);
+  const where = [p.name || '상호 정보 없음', p.addr || '주소 정보 없음'].join(' · ');
+  return `<div class="nvbox"><p>네이버에서 찾은 곳: <b>${esc(where)}</b>${p.note ? ` <span class="muted small">(${esc(p.note)})</span>` : ''}</p>
+    <div class="row wrap">${url ? `<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">네이버에서 보기<span class="sr"> (새 창)</span></a>` : ''}<button type="button" class="btn sm ghost" data-act="nvWrong">네이버 결과가 틀림(지우기)</button></div></div>`;
 }
 
 function mobStatusLine(a){
-  const st = mobStat(a);
+  const st = mobStat(a), m = a.mob || {};
   if(st === 'found'){
-    const m = a.mob || {};
-    const who = m.src ? [MOB_SRC[m.src] || '', m.n || '', m.at ? fullTime(m.at) : ''].filter(Boolean).join(' · ') : '전화번호 칸에 적힌 번호';
-    const url = safeUrl(m.url);
-    return `휴대폰 번호: <b>있음</b> <span class="muted small">(${esc(who)})</span>${url ? ` <a class="lnk" href="${esc(url)}" target="_blank" rel="noopener">근거 보기<span class="sr"> (새 창)</span></a>` : ''}`;
+    const who = extraNums(a).length ? [MOB_SRC[m.src] || '', m.n || '', m.at ? fullTime(m.at) : ''].filter(Boolean).join(' · ') : '전화번호 칸에 적힌 번호';
+    return `추가 연락처: <b>있음</b> <span class="muted small">(${esc(who)})</span>`;
   }
-  if(st === 'none') return `휴대폰 번호: <b>없음(확인함)</b> <span class="muted small">(${esc([a.mobN, a.mobAt ? dateKo(a.mobAt) : '', a.mobNote || ''].filter(Boolean).join(' · '))})</span>`;
-  if(st === 'check') return `휴대폰 번호: <b>확인 필요</b> <span class="muted small">(${esc(a.mobNote || '도우미가 확인하지 못함')})</span>`;
-  return '휴대폰 번호: <b>아직 안 찾아봄</b>';
+  if(st === 'none') return `추가 연락처: <b>없음(확인함)</b> <span class="muted small">(${esc([a.mobN, a.mobAt ? dateKo(a.mobAt) : '', a.mobNote || ''].filter(Boolean).join(' · '))})</span>`;
+  if(st === 'check') return `추가 연락처: <b>확인 필요</b> <span class="muted small">(${esc(a.mobNote || '도우미가 확인하지 못함')})</span>`;
+  return '추가 연락처: <b>아직 안 찾아봄</b>';
 }
 function agPhoneHtml(a){
-  const nums = allNums(a), own = new Set(((a.mob && a.mob.nums) || []).map(digitsOf)), mobs = mobNums(a);
-  const rows = nums.map(p => {
-    const k = phoneKind(p), mob = k.k === 'mobile', d = digitsOf(p);
-    const tel = `<a class="btn sm" href="${esc(telHref(p))}" aria-label="${esc(p)}로 전화">${ico('call', 20)}<span>전화</span></a>`;
-    const sms = mob ? `<a class="btn sm" href="${esc(smsHref(p, condText()))}" aria-label="${esc(p)}로 조건 문자 보내기">${ico('sms', 20)}<span>문자</span></a>` : '';
-    const del = own.has(d) ? `<button type="button" class="btn sm ghost" data-act="mobDel" data-num="${esc(p)}" aria-label="${esc(p)} 번호 지우기">지우기</button>` : '';
-    return `<li class="item phrow"><div class="item-main plain"><span class="t1">${esc(p)}</span>${srComma}<span class="t3 pk${mob ? ' mob' : ''}">${esc(k.n)}${mob ? '' : ' · 문자 안 감'}</span></div><span class="side row">${tel}${sms}${del}</span></li>`;
+  const list = contactList(a), sms = smsNums(a), st = mobStat(a);
+  const rows = list.map((c, i) => {
+    const p = c.num, ok = smsable(p), label = `연락처 ${i + 1}`;
+    const tel = `<a class="btn sm" href="${esc(telHref(p))}" aria-label="${label} ${esc(p)}로 전화">${ico('call', 20)}<span>전화</span></a>`;
+    const smsBtn = ok ? `<a class="btn sm" href="${esc(smsHref(p, condText()))}" aria-label="${label} ${esc(p)}로 조건 문자 보내기">${ico('sms', 20)}<span>문자</span></a>` : '';
+    const del = c.extra ? `<button type="button" class="btn sm ghost" data-act="mobDel" data-num="${esc(p)}" aria-label="${label} ${esc(p)} 번호 지우기">지우기</button>` : '';
+    return `<li class="item phrow"><div class="item-main plain"><span class="t1"><span class="phn">${label}</span> ${esc(p)}</span>${srComma}<span class="t3 pk${ok ? ' ok' : ''}">${esc(c.kind.n)} · ${ok ? '문자 가능' : '전화만'}${c.src ? ' · ' + esc(c.src) : ''}</span></div><span class="side row">${tel}${smsBtn}${del}</span></li>`;
   }).join('');
-  const st = mobStat(a);
-  const none = st === 'none' ? `<button type="button" class="btn" data-act="mobNoneUndo">없음 표시 풀기</button>` : mobs.length ? '' : `<button type="button" class="btn" data-act="mobNone">휴대폰 번호 없음(확인함)</button>`;
+  const none = st === 'none' ? `<button type="button" class="btn" data-act="mobNoneUndo">없음 표시 풀기</button>` : st === 'found' ? '' : `<button type="button" class="btn" data-act="mobNone">추가 연락처 없음(확인함)</button>`;
   return `<p class="mobst">${mobStatusLine(a)}</p>
+    ${naverBoxHtml(a)}
     ${rows ? `<ul class="items phones">${rows}</ul>` : '<p class="muted">등록된 전화번호가 없습니다.</p>'}
-    ${mobs.length ? '' : `<p class="notice nosms" role="note">${NO_SMS_MSG}</p>`}
+    ${sms.length ? '' : `<p class="notice nosms" role="note">${NO_SMS_MSG}</p>`}
     <div class="mapbtns phbtns"><button type="button" class="btn" data-act="mobManual">${ico('memo', 20)}직접 입력</button><button type="button" class="btn" data-act="mobPaste">${ico('search', 20)}붙여넣어 번호 찾기</button>${none}${mapAnchor({ web:naverMap(a), app:null }, ico('map', 20) + '네이버 지도에서 보기', 'btn')}</div>`;
 }
 
 /* ---------- 저장 ---------- */
-function saveMobiles(id, nums, src, url, okMsg){
-  const a = S.agencies[id] || {}, merged = [...((a.mob && a.mob.nums) || [])];
-  nums.forEach(n => { if(isMobile(n) && !merged.some(x => digitsOf(x) === digitsOf(n))) merged.push(fmtPhone(n)); });
-  if(!merged.length) return Promise.resolve(false);
-  const mob = { nums:merged.slice(0, 6), src, at:DB.ts(), n:S.name }; if(url) mob.url = String(url).slice(0, 300);
-  const what = src === 'naver' ? '네이버에서 휴대폰 번호 찾음(도우미)' : '휴대폰 번호 찾음';
-  return saveAgency(id, { mob, mobChk:'found', mobAt:null, mobN:null, mobNote:null }, what, okMsg, what);
+const hasNum = (list, n) => list.some(x => digitsOf(x) === digitsOf(n));
+/* 기존 추가 연락처에 새 번호를 합친 mob. 전화번호 칸에 이미 있는 번호는 넣지 않음 */
+function mergeContacts(a, nums, src){
+  const cur = mobEntries(a), own = (a && a.phones) || [], added = [];
+  (nums || []).forEach(n => {
+    if(['none', 'other'].includes(phoneKind(n).k) || hasNum(own, n) || hasNum(cur.map(e => e.num), n) || cur.length + added.length >= MAX_EXTRA) return;
+    added.push({ num:fmtPhone(n), src });
+  });
+  return { list:[...cur, ...added], added };
+}
+/* 번호 목록·새 정보 → 저장할 mob 객체 */
+function mobObj(a, list, src, extra){
+  const old = (a && a.mob) || {}, e = extra || {};
+  const mob = { src, at:DB.ts(), n:S.name };
+  if(list.length){ mob.nums = list.map(x => x.num); mob.srcs = list.map(x => x.src); }
+  const url = e.url || old.url, place = e.place || old.place;
+  if(url) mob.url = String(url).slice(0, 300);
+  if(place) mob.place = place;
+  return mob;
+}
+function saveContacts(id, nums, src, okMsg){
+  const a = S.agencies[id] || {}, m = mergeContacts(a, nums, src);
+  if(!m.added.length){ if(okMsg !== false) toast('이미 있는 번호라 새로 넣은 번호가 없습니다'); return Promise.resolve(false); }
+  return saveAgency(id, { mob:mobObj(a, m.list, src), mobChk:'found', mobAt:null, mobN:null, mobNote:null }, '추가 연락처 넣음', okMsg, '추가 연락처 넣음');
 }
 function mobDelete(num){
-  if(!D || D.kind !== 'a') return; const id = D.id, a = S.agencies[id]; if(!a) return;
+  if(!D || D.kind !== 'a') return; const id = D.id; if(!S.agencies[id]) return;
   confirmModal('이 번호를 지울까요?', `<p>${esc(num)}</p>`, '지우기', () => {
-    const left = ((a.mob && a.mob.nums) || []).filter(x => digitsOf(x) !== digitsOf(num));
-    saveAgency(id, left.length ? { mob:{ ...a.mob, nums:left, at:DB.ts(), n:S.name } } : { mob:null, mobChk:null }, '휴대폰 번호 지움', undefined, '휴대폰 번호 지움');
+    const a = S.agencies[id]; if(!a) return;
+    const left = mobEntries(a).filter(e => digitsOf(e.num) !== digitsOf(num));
+    const keep = left.length || (a.mob && a.mob.place);
+    const f = { mob:keep ? mobObj(a, left, left.length ? left[left.length - 1].src : a.mob.src) : null };
+    if(!left.length) f.mobChk = null;
+    saveAgency(id, f, '연락처 지움', undefined, '연락처 지움');
+  }, { danger:true, fallback:'#dph-phone' });
+}
+function naverWrong(){
+  if(!D || D.kind !== 'a') return; const id = D.id; if(!S.agencies[id]) return;
+  confirmModal('네이버 결과가 틀렸나요?', '<p>네이버 도우미가 넣은 번호와 찾은 곳 정보를 지우고, 이 곳을 <b>확인 필요</b>로 표시합니다.</p>', '지우기', () => {
+    const a = S.agencies[id]; if(!a) return;
+    const left = mobEntries(a).filter(e => e.src !== 'naver'), name = a.mob && a.mob.place && a.mob.place.name;
+    const mob = left.length ? { nums:left.map(e => e.num), srcs:left.map(e => e.src), src:left[left.length - 1].src, at:DB.ts(), n:S.name } : null;
+    saveAgency(id, { mob, mobChk:'check', mobAt:ymd(), mobN:S.name, mobNote:('네이버 결과가 틀림(직원 확인)' + (name ? ': ' + name : '')).slice(0, 200) }, '네이버 결과가 틀려 지움', '네이버에서 온 정보를 지웠습니다', '네이버 결과가 틀려 지움');
   }, { danger:true, fallback:'#dph-phone' });
 }
 function mobManualModal(){
   if(!D || D.kind !== 'a') return; const id = D.id;
-  openModal(`<h2>휴대폰 번호 직접 입력</h2><form class="stack"><div class="field"><label for="mmTa">휴대폰 번호 (여러 개면 한 줄에 하나씩)</label><textarea id="mmTa" rows="3" placeholder="010-1234-5678"></textarea></div><p id="mmMsg" class="msg" role="alert" hidden></p>
+  openModal(`<h2>연락처 직접 입력</h2><form class="stack"><div class="field"><label for="mmTa">전화번호 (여러 개면 한 줄에 하나씩, 지역번호까지)</label><textarea id="mmTa" rows="3" placeholder="010-1234-5678"></textarea></div><p class="muted small">010·070 번호만 문자를 보낼 수 있습니다.</p><p id="mmMsg" class="msg" role="alert" hidden></p>
     <div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary" type="submit">저장</button></div></form>`,
     { focus:'#mmTa', fallback:'#dph-phone', onSubmit(e, box){
-      const raw = box.querySelector('#mmTa').value, found = findPhones(raw).mobiles, msg = box.querySelector('#mmMsg');
-      if(!found.length){ msg.hidden = false; msg.textContent = '휴대폰 번호(010·011 등)를 찾지 못했습니다. 02 같은 일반전화는 정보 고치기에서 넣어 주세요.'; box.querySelector('#mmTa').focus(); return; }
-      closeModal(); saveMobiles(id, found, 'manual', '', found.length + '개 번호를 저장했습니다');
+      const r = findPhones(box.querySelector('#mmTa').value), found = [...r.mobiles, ...r.others], msg = box.querySelector('#mmMsg');
+      if(!found.length){ msg.hidden = false; msg.textContent = '전화번호를 찾지 못했습니다. 지역번호까지 넣어 주세요.'; box.querySelector('#mmTa').focus(); return; }
+      closeModal(); saveContacts(id, found, 'manual', '연락처를 저장했습니다');
     } });
 }
 function mobPasteModal(){
   if(!D || D.kind !== 'a') return; const id = D.id;
-  openModal(`<h2>붙여넣어 번호 찾기</h2><form class="stack"><p class="muted small">네이버 지도 가게 '정보' 탭의 소개 글이나 명함 글을 복사해 붙여 넣으면 휴대폰 번호(010 등)를 찾아 드립니다.</p>
+  openModal(`<h2>붙여넣어 번호 찾기</h2><form class="stack"><p class="muted small">네이버 지도 가게 '홈'·'정보' 탭의 글이나 명함 글을 복사해 붙여 넣으면 전화번호를 찾아 드립니다.</p>
     <div class="field"><label for="ppTa">붙여 넣을 글</label><textarea id="ppTa" rows="4"></textarea></div>
     <div id="ppRes" aria-live="polite"></div>
     <div class="row end"><button type="button" class="btn" data-close>취소</button><button class="btn primary" id="ppSave" type="submit" disabled>선택한 번호 저장</button></div></form>`,
     { focus:'#ppTa', fallback:'#dph-phone', onSubmit(e, box){
-      const picked = $$('#ppRes input:checked', box).map(i => i.value); if(!picked.length) return;
-      closeModal(); saveMobiles(id, picked, 'paste', '', picked.length + '개 번호를 저장했습니다');
+      const picked = $$('#ppRes input:checked:not(:disabled)', box).map(i => i.value); if(!picked.length) return;
+      closeModal(); saveContacts(id, picked, 'paste', '연락처를 저장했습니다');
     } });
   const ta = $('#ppTa'), res = $('#ppRes'), sv = $('#ppSave');
+  const sync = () => { sv.disabled = !$$('#ppRes input:checked:not(:disabled)').length; };
   const upd = () => {
-    const r = findPhones(ta.value);
+    const r = findPhones(ta.value), all = [...r.mobiles, ...r.others], have = allNums(S.agencies[id] || {});
     if(!ta.value.trim()){ res.innerHTML = ''; sv.disabled = true; return; }
-    res.innerHTML = (r.mobiles.length ? `<fieldset class="fs tight"><legend>찾은 휴대폰 번호 (저장할 것을 고르세요)</legend>${r.mobiles.map(n => `<label class="chk"><input type="checkbox" value="${esc(n)}" checked><span>${esc(n)}</span></label>`).join('')}</fieldset>`
-      : '<p class="msg">휴대폰 번호를 찾지 못했습니다.</p>')
-      + (r.others.length ? `<p class="muted small">참고로 찾은 번호(문자는 가지 않음): ${r.others.map(n => esc(n) + ' (' + esc(phoneKind(n).n) + ')').join(', ')}</p>` : '');
-    sv.disabled = !r.mobiles.length;
+    res.innerHTML = all.length ? `<fieldset class="fs tight"><legend>찾은 번호 (저장할 것을 고르세요)</legend>${all.map(n => { const dup = hasNum(have, n); return `<label class="chk"><input type="checkbox" value="${esc(n)}"${dup ? ' disabled' : ' checked'}><span>${esc(n)} <small class="muted">${esc(phoneKind(n).n)} · ${smsable(n) ? '문자 가능' : '전화만'}${dup ? ' · 이미 있음' : ''}</small></span></label>`; }).join('')}</fieldset>`
+      : '<p class="msg">전화번호를 찾지 못했습니다.</p>';
+    sync();
   };
   ta.addEventListener('input', upd);
-  res.addEventListener('change', () => { sv.disabled = !$$('#ppRes input:checked').length; });
+  res.addEventListener('change', sync);
 }
 function mobNone(){
   if(!D || D.kind !== 'a') return; const id = D.id;
-  confirmModal('휴대폰 번호가 없다고 표시할까요?', '<p>네이버 지도 등을 확인했는데 휴대폰 번호가 없을 때 누릅니다. 확인한 사람과 날짜가 남습니다.</p>', '없음으로 표시', () => {
-    saveAgency(id, { mobChk:'none', mobAt:ymd(), mobN:S.name, mobNote:null }, '휴대폰 번호 없음(확인함)', undefined, '휴대폰 번호 없음 확인');
+  confirmModal('추가 연락처가 없다고 표시할까요?', '<p>네이버 지도 등을 확인했는데 더 넣을 번호가 없을 때 누릅니다. 확인한 사람과 날짜가 남습니다.</p>', '없음으로 표시', () => {
+    saveAgency(id, { mobChk:'none', mobAt:ymd(), mobN:S.name, mobNote:null }, '추가 연락처 없음(확인함)', undefined, '추가 연락처 없음 확인');
   }, { fallback:'#dph-phone' });
 }
 function mobNoneUndo(){
-  if(!D || D.kind !== 'a') return;
-  saveAgency(D.id, { mobChk:null, mobAt:null, mobN:null, mobNote:null }, '휴대폰 번호 찾기 다시 하기', undefined, '휴대폰 번호 찾기 다시 함');
+  if(!D || D.kind !== 'a') return; const a = S.agencies[D.id] || {}, f = { mobChk:null, mobAt:null, mobN:null, mobNote:null };
+  if(a.mob && !(a.mob.nums || []).length) f.mob = null;
+  saveAgency(D.id, f, '연락처 찾기 다시 하기', undefined, '연락처 찾기 다시 함');
 }

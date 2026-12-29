@@ -82,7 +82,7 @@ function asgTargetHtml(){
       <div class="field"><label for="asgSt">상태</label><select id="asgSt" data-asg="st">${optHtml([['all', '모두'], ...AG_ST.map(o => [o.k, agLabel(o.k, cfgLabels())])], ASG.st)}</select></div>
       <div class="field"><label for="asgWho">담당</label><select id="asgWho" data-asg="who">${optHtml([['free', '담당 없는 곳만'], ['all', '모두']], ASG.who)}</select></div>
       <div class="field"><label for="asgPh">전화 종류</label><select id="asgPh" data-asg="phone">${optHtml([['all', '모두'], ...PHONE_CLS.map(o => [o.k, o.n])], ASG.phone)}</select></div>
-      <div class="field"><label for="asgMob">휴대폰 번호 찾기</label><select id="asgMob" data-asg="mob">${optHtml([['all', '모두'], ...MOB_ST.map(o => [o.k, o.n])], ASG.mob)}</select></div>
+      <div class="field"><label for="asgMob">추가 연락처</label><select id="asgMob" data-asg="mob">${optHtml([['all', '모두'], ...MOB_ST.map(o => [o.k, o.n])], ASG.mob)}</select></div>
       <div class="field"><label for="asgSort">정렬</label><select id="asgSort" data-asg="sort">${optHtml([['near', '센터에서 가까운 순'], ['dong', '동별로'], ['name', '상호 가나다순']], ASG.sort)}</select></div>
     </div>`;
 }
