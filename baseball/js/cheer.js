@@ -1,8 +1,9 @@
 'use strict';
 /* ===================== 응원과 관중 반응 =====================
-   1) 응원 배경: 경기 내내 북·막대풍선·응원단 소리를 네 마디(7.5초)씩 이어 틂. 응원 하나를 두 번 부르고(두 번째는 더 크게 부르고 함성으로 마무리) 한두 마디 쉰 뒤 다른 응원으로.
-      내 팀 공격이면 우리 응원단이 가까이에서, 상대 공격이면 상대 응원단이 멀리서 들리고 우리 쪽은 북과 박수만.
-      득점권·후반 접전이면 몰아치고, 수비에서 투 스트라이크면 박수가 빨라짐.
+   1) 응원 배경: 공격하는 팀의 응원가(노래 두 곡을 잘라 만든 CH_SONG 열두 조각)를 한 조각씩 무작위로 틀고, 박수로 마무리한 뒤 조금 쉬었다가 다른 조각으로.
+      내 팀 공격이면 우리 응원단이 가까이에서, 상대 공격이면 상대 응원단이 멀리서 들리고, 그사이 우리 쪽은 북과 박수만(네 마디 7.5초를 두 번).
+      홈 팀 응원은 크게, 원정 팀 응원은 작게(CH_VENUE): 내가 홈이면 우리 노래가 구장을 채우고, 원정이면 한쪽 구석에서 작게 들림.
+      득점권·후반 접전이면 마무리 구간(srally)으로 갈아타고, 수비에서 투 스트라이크면 박수가 빨라짐. 노래를 아직 못 받았으면 북 응원(atk·rally)으로 대신함.
    2) 관중 반응: 안타·장타·홈런·득점·도루·아웃·삼진·실책을 내 팀 기준으로. 좋은 일이면 가까이에서 크게, 상대에게 좋은 일이면 멀리서 환호(가까이에서는 탄식).
       2루타·3루타는 타자가 베이스를 지날 때마다 함성이 한 단계씩 커지고, 다 달릴 때까지 이어짐.
    3) 공 잡는 소리: 뜬공 잡기, 땅볼 집기, 베이스에서 송구 받기를 플레이 계산(playsim.js)의 시각에 맞춰.
@@ -11,6 +12,8 @@
    ---------- 소리 파일 대응표 ----------
    소리를 바꾸려면 sfx/에 같은 이름으로 넣거나, 여기 이름을 바꾸면 됨 (docs/SOUND-MAP.md). 여럿이면 그때그때 하나를 고름 */
 const CHEER_SND = {
+  // 응원가 (bgm/ 폴더, 만드는 법은 tools/cheer_song.py): 공격 · 득점권이나 후반 접전
+  satk:['song-a1', 'song-a2', 'song-a3', 'song-b1', 'song-b2', 'song-b3', 'song-b4', 'song-b6'], srally:['song-a4', 'song-a5', 'song-b5', 'song-b7'],
   // 네 마디짜리 응원 (1분에 128박, 7.5초 + 울림)
   // 이름마다 파일이 둘: 처음 부르는 판(ch-atk1.mp3)과 두 번째로 부르는 판(ch-atk1b.mp3)
   atk:['ch-atk1', 'ch-atk2', 'ch-atk3', 'ch-atk4', 'ch-atk5', 'ch-atk6', 'ch-atk7', 'ch-atk8', 'ch-atk9'],
@@ -26,6 +29,13 @@ const CHEER_SND = {
 // 공 잡는 소리의 크기: 방망이 소리(speech.js)보다 확실히 작게. 보통으로 맞은 소리와 5~6dB(들리는 크기로 한 배 반쯤) 차이
 const CATCH_VOL = { mitt:0.48, glove:0.52, scoop:0.55 };
 const CH_BAR = 60 / 128 * 4, CH_LEN = CH_BAR * 4;
+// 응원가 조각: len 다음 소리로 넘어가도 되는 길이(초, 뒤의 울림은 뺌), bar 한 마디(초). 중간에 그칠 때는 마디에 맞춤
+const CH_SONG = {
+  'song-a1':{ len:30, bar:1.875 }, 'song-a2':{ len:30, bar:1.875 }, 'song-a3':{ len:30.4, bar:1.875 }, 'song-a4':{ len:30, bar:1.875 }, 'song-a5':{ len:24.4, bar:1.875 },
+  'song-b1':{ len:28.4, bar:2 }, 'song-b2':{ len:14.6, bar:1.6 }, 'song-b3':{ len:14.3, bar:1.846 }, 'song-b4':{ len:30.8, bar:1.846 }, 'song-b5':{ len:15.6, bar:1.846 }, 'song-b6':{ len:14.3, bar:1.846 }, 'song-b7':{ len:25, bar:1.846 },
+};
+// 응원 크기: 원정 팀 · 홈 팀 (관중이 적은 2군 구장은 둘의 가운데)
+const CH_VENUE = [0.5, 1.25], CH_MINOR = 0.8;
 const CHEER_LV = { big:1.5, mid:1, low:0.5, off:0 }, CHEER_NAME = { big:'크게', mid:'보통', low:'작게', off:'끔' };
 // 처음 값: 화면 보며 하기는 보통, 소리와 글로 하기는 끔 (화면 낭독기를 덮지 않게. 설정에서 켤 수 있음)
 const cheerSet = () => CHEER_LV[SET.cheer] != null ? SET.cheer : VIEW.gfx ? 'mid' : 'off';
@@ -153,33 +163,57 @@ function cheerParts(key, n){
   if(/k2/.test(st)) return [{ cat:'k2', far:false, g:0.95 }];
   return [{ cat: main, far:true, g:0.85 }, ...(n % 2 === 0 ? [{ cat:'def', far:false, g:0.6 }] : [])];
 }
+// 그 응원을 부르는 팀(0 원정 · 1 홈). 북과 박수(def·k2)는 내 팀, 나머지는 공격 팀. 내 팀이 없으면(관전) 지금 공격하는 팀
+const cheerTeam = (cat, key, me, top) => me < 0 ? (top ? 0 : 1) : cat === 'def' || cat === 'k2' || key[0] === 'n' ? me : 1 - me;
+const cheerVenue = (ti, G) => G && G.career && G.career.minor ? CH_MINOR : CH_VENUE[ti];
+// 상황이 key로 바뀌었을 때 부르던 것을 그치고 갈아탈지. 노래는 웬만하면 끝까지: 공격이 바뀌거나, 수비에서 투 스트라이크가 되거나 풀리거나, 우리 쪽에 기회가 왔을 때만
+function cheerSwap(cur, key){
+  if(!cur || cur.key === key) return false;
+  if(!cur.song || cur.key[0] !== key[0] || /k2/.test(cur.key) !== /k2/.test(key)) return true;
+  return key === 'n:rally' && cur.parts[0].cat === 'satk';
+}
 // 갈래에서 다음 응원 고르기: 최근에 나온 것(갈래의 절반까지)은 빼고 무작위로
 function cheerPick(cat, hist){
   const L = CHEER_SND[cat], h = (hist[cat] || []).slice(-Math.floor(L.length / 2) || L.length), a = L.length > 1 ? L.filter(x => !h.includes(x)) : L;
   return a[Math.floor(Math.random() * a.length)];
 }
-/* 다음 네 마디: 같은 상황이면 같은 응원을 한 번 더(두 번째 판), 두 번 불렀거나 상황이 바뀌었으면 새 응원.
-   st: { song, pass 몇 번 불렀는지, n 몇 번째 응원, hist 갈래마다 최근 응원, up 갈래마다 미리 골라 둔 응원 }, has(이름): 소리가 준비됐는지
-   돌려주는 것: { parts:[{ name, far, g }], rest 끝나고 쉴 마디 수 }. 아직 받지 못했으면 null */
+/* 다음에 낼 응원. 노래(satk·srally)는 한 조각을 한 번, 북과 박수는 같은 상황이면 한 번 더(두 번째 판). 다 불렀거나 상황이 바뀌었으면 새 응원.
+   상대 공격이면 상대 노래와 우리 쪽 북·박수를 번갈아 냄(빠르기가 달라 겹치지 않음). 노래가 없을 때는 북 응원끼리 겹침.
+   st: { song, pass 몇 번 불렀는지, n 몇 번째 응원, hist 갈래마다 최근 응원, up 갈래마다 미리 골라 둔 응원, cut 부르다 만 노래 { side, name, pos } }, has(이름): 소리가 준비됐는지
+   돌려주는 것: { parts:[{ cat, name, far, g, from 노래의 몇 초부터 }], len 다음 응원까지 몇 초, rest 그 가운데 쉬는 시간(초) }. 아직 받지 못했으면 null */
 function cheerNext(st, key, has = () => true){
-  if(!st.song || st.song.key !== key || st.pass >= 2){
-    const parts = cheerParts(key, st.n).map(p => {
+  const S = st.song, songOf = p => CHEER_SND['s' + p.cat] && CHEER_SND['s' + p.cat].some(x => has(x));
+  // 북 응원으로 대신하던 중에 노래가 준비됐으면 바로 노래로
+  const late = S && !S.song && S.parts[0].cat !== 'def' && songOf(S.parts[0]);
+  if(!S || S.key !== key || S.song || late || st.pass >= 2){
+    let L = cheerParts(key, st.n), from = 0, song = false;
+    const cut = st.cut;
+    if(songOf(L[0])){
+      song = true; st.cut = null; L = [{ ...L[0], cat:'s' + L[0].cat }];
+      if(cut && cut.side === key[0] && has(cut.name)) from = cut.pos;
+      else if(key[0] === 'f' && S && S.song && S.key[0] === 'f'){ L = [{ cat:'def', far:false, g:0.7 }]; song = false; }   // 상대 노래 하나가 끝나면 우리 쪽 북과 박수
+    }
+    const parts = L.map(p => {
+      if(from) return { ...p, name: cut.name, from };
       const last = (st.hist[p.cat] || []).slice(-1)[0], up = st.up[p.cat];
       const name = up && has(up) ? up : CHEER_SND[p.cat].find(x => x !== last && has(x));   // 미리 고른 것을 아직 못 받았으면 받아 둔 다른 것으로
       return name && { ...p, name };
     });
     if(!parts[0]) return null;
-    st.song = { key, parts: parts.filter(Boolean) }; st.pass = 0; st.n++;
-    st.song.parts.forEach(p => { (st.hist[p.cat] = st.hist[p.cat] || []).push(p.name); st.hist[p.cat] = st.hist[p.cat].slice(-8); st.up[p.cat] = cheerPick(p.cat, st.hist); });
+    st.song = { key, song, parts: parts.filter(Boolean) }; st.pass = 0; st.n++;
+    if(!from) st.song.parts.forEach(p => { (st.hist[p.cat] = st.hist[p.cat] || []).push(p.name); st.hist[p.cat] = st.hist[p.cat].slice(-8); st.up[p.cat] = cheerPick(p.cat, st.hist); });
   }
   st.pass++;
-  return { parts: st.song.parts.map(p => ({ ...p, name: st.pass === 2 && has(p.name + 'b') ? p.name + 'b' : p.name })), rest: st.pass === 2 ? 1 + st.n % 2 : 0 };
+  const N = st.song;
+  if(N.song){ const p = N.parts[0], rest = 2.2 + st.n % 3 * 0.7; return { parts:[p], len: CH_SONG[p.name].len - (p.from || 0) + rest, rest }; }
+  const rest = st.pass === 2 ? (1 + st.n % 2) * CH_BAR : 0;
+  return { parts: N.parts.map(p => ({ ...p, name: st.pass === 2 && has(p.name + 'b') ? p.name + 'b' : p.name })), len: CH_LEN + rest, rest };
 }
 
 /* ---------- 소리 내기 ---------- */
-const CHEER = { bed:null, near:null, far:null, src:[], now:[], next:0, st:{ song:null, pass:0, n:0, hist:{}, up:{} }, key:'', quiet:[0, 0], srUntil:0, bad:{} };
+const CHEER = { bed:null, near:null, far:null, src:[], now:[], next:0, st:{ song:null, pass:0, n:0, hist:{}, up:{}, cut:null }, key:'', quiet:[0, 0], srUntil:0, bad:{} };
 const chPick = k => { const L = CHEER_SND[k]; return L[Math.floor(Math.random() * L.length)]; };
-// 소리 길: 가까운 응원 · 멀리서(높은 소리를 깎고 메아리를 더함) → 응원 전체 크기(bed) → 스피커. 관중 반응은 크기 조절(bed)을 거치지 않음
+// 소리 길: 가까운 응원 · 원정 응원석(near와 같되 조금 먹먹하게) · 멀리서(높은 소리를 깎고 메아리를 더함) → 응원 전체 크기(bed) → 스피커. 관중 반응은 크기 조절(bed)을 거치지 않음
 function cheerBus(c){
   if(CHEER.ctx === c) return CHEER;
   const farTo = dest => {
@@ -189,15 +223,17 @@ function cheerBus(c){
     return inp;
   };
   const bed = c.createGain(); bed.gain.value = 0; bed.connect(c.destination);
+  const away = c.createBiquadFilter(); away.type = 'lowpass'; away.frequency.value = 3800; away.Q.value = 0.3; away.connect(bed);
   const react = c.createGain(); react.gain.value = 1; react.connect(c.destination);
-  Object.assign(CHEER, { ctx: c, bed, near: bed, far: farTo(bed), react, reactFar: farTo(react) });
+  Object.assign(CHEER, { ctx: c, bed, near: bed, away, far: farTo(bed), react, reactFar: farTo(react) });
   return CHEER;
 }
 function cheerLoad(names){ names.forEach(n => { if(!RECBUF[n] && !RECLOAD[n] && !(CHEER.bad[n] > Date.now())){ CHEER.bad[n] = Date.now() + 8000; recLoad(n); } }); }   // 못 받으면 8초 뒤에 다시
-function chPlay(c, name, t, gain, dest, list){
+function chPlay(c, name, t, gain, dest, list, from = 0){
   const buf = RECBUF[name]; if(!buf){ cheerLoad([name]); return null; }
-  const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = gain; s.connect(g); g.connect(dest); s.start(Math.max(c.currentTime, t));
-  const x = { s, g, t0: t, t1: t + buf.duration, name }; list.push(x); s.onended = () => { const i = list.indexOf(x); if(i >= 0) list.splice(i, 1); };
+  const s = c.createBufferSource(), g = c.createGain(); s.buffer = buf; g.gain.value = gain; s.connect(g); g.connect(dest); s.start(Math.max(c.currentTime, t), from);
+  if(from){ g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(gain, t + 0.4); }   // 부르다 만 자리부터는 서서히
+  const x = { s, g, t0: t, t1: t + buf.duration - from, name }; list.push(x); s.onended = () => { const i = list.indexOf(x); if(i >= 0) list.splice(i, 1); };
   return x;
 }
 // 관중 반응을 부드럽게 줄이며 끝냄 (다음 공을 던질 때)
@@ -241,16 +277,23 @@ function cheerResult(c, o){
 
 // 응원 배경이 나야 하는 때인지
 const cheerWant = () => SET.snd !== false && SET.sndKind !== 'synth' && CHEER_LV[cheerSet()] > 0 && !document.hidden && !!(UI.S && UI.S.board) && typeof G !== 'undefined' && !!G && !G.over && !G.pre;
-function cheerStop(){ const c = CHEER.ctx; if(!CHEER.src.length && !CHEER.next) return; CHEER.src.splice(0).forEach(x => { try{ x.g.gain.setTargetAtTime(0, c.currentTime, 0.25); x.s.stop(c.currentTime + 1.2); }catch(e){} }); CHEER.next = 0; CHEER.key = ''; CHEER.st.song = null; }
-// 메모리를 아끼려고, 지금 부르는 응원과 갈래마다 다음에 부를 것만 풀어 두고 나머지는 비움 (하나가 약 3MB)
+function cheerStop(){ const c = CHEER.ctx; if(!CHEER.src.length && !CHEER.next) return; cheerCut(c.currentTime); CHEER.src.splice(0).forEach(x => { try{ x.g.gain.setTargetAtTime(0, c.currentTime, 0.25); x.s.stop(c.currentTime + 1.2); }catch(e){} }); CHEER.next = 0; CHEER.key = ''; CHEER.st.song = null; }
+// 노래를 중간에 그칠 때 자리를 적어 둠: 곧 같은 팀이 다시 부르면 거기부터 이어 감 (투 스트라이크 박수나 잠깐 연 메뉴 뒤에 첫머리만 되풀이되지 않게)
+function cheerCut(t){
+  const S = CHEER.st.song, p = S && S.song && S.parts[0], pos = p ? t - CHEER.start + (p.from || 0) : 0;
+  CHEER.st.cut = p && pos > 2 && pos < CH_SONG[p.name].len - 6 ? { side: S.key[0], team: CHEER.team, name: p.name, pos, at: t } : null;
+}
+// 메모리를 아끼려고, 지금 부르는 응원과 갈래마다 다음에 부를 것만 풀어 두고 나머지는 비움 (북 하나가 약 3MB, 노래 한 조각이 6~12MB)
 function cheerStock(){
-  const st = CHEER.st, now = st.song ? st.song.parts.map(p => p.name) : [];
-  ['atk', 'rally', 'def', 'k2'].forEach(k => { if(!st.up[k]) st.up[k] = cheerPick(k, st.hist); });
-  const want = [...now, ...now.map(n => n + 'b'), ...Object.values(st.up)], keep = new Set([...want, ...CHEER.src.map(x => x.name)]);
-  Object.keys(RECBUF).forEach(n => { if(/^ch-/.test(n) && !keep.has(n)){ delete RECBUF[n]; delete RECLOAD[n]; delete CHEER.bad[n]; } });
+  const st = CHEER.st, now = st.song ? st.song.parts.map(p => p.name) : [], song = n => !!CH_SONG[n];
+  Object.keys(CHEER_SND).filter(k => /^(s?atk|s?rally|def|k2)$/.test(k)).forEach(k => { if(!st.up[k]) st.up[k] = cheerPick(k, st.hist); });
+  // 노래가 준비됐으면 그 갈래의 북 응원은 풀지 않음
+  const up = Object.keys(st.up).filter(k => !(k === 'atk' || k === 'rally') || !RECBUF[st.up['s' + k]]).map(k => st.up[k]);
+  const want = [...now, ...now.filter(n => !song(n)).map(n => n + 'b'), ...(st.cut ? [st.cut.name] : []), ...up], keep = new Set([...want, ...CHEER.src.map(x => x.name)]);
+  Object.keys(RECBUF).forEach(n => { if(/^(ch|song)-/.test(n) && !keep.has(n)){ delete RECBUF[n]; delete RECLOAD[n]; delete CHEER.bad[n]; } });
   cheerLoad(want);
 }
-// 0.15초마다: 다음 네 마디를 미리 걸어 두고, 중계·안내·함성이 나는 동안 배경을 줄임
+// 0.15초마다: 다음 응원을 미리 걸어 두고, 중계·안내·함성이 나는 동안 배경을 줄임
 function cheerTick(){
   const c = SFX.ctx;
   if(!c || c.state !== 'running' || !cheerWant()){ cheerStop(); return; }
@@ -261,20 +304,36 @@ function cheerTick(){
   const guide = (typeof GUIDE !== 'undefined' && !!GUIDE.src) || (typeof speechSynthesis !== 'undefined' && speechSynthesis.speaking) || CHEER.srUntil > now, call = typeof VC !== 'undefined' && VC.on;
   const lv = CHEER_LV[cheerSet()] * 0.42 * (now >= CHEER.quiet[0] - 0.1 && now < CHEER.quiet[1] ? 0.2 : 1) * (talk ? 0.45 : 1) * (guide ? 0.3 : 1) * (wait ? 0.6 : 1) * (call ? 0.35 : 1);
   if(Math.abs(lv - (CHEER.lv || 0)) > 0.004 || CHEER.lvCtx !== c){ B.bed.gain.cancelScheduledValues(now); B.bed.gain.setTargetAtTime(lv, now, lv < (CHEER.lv || 0) ? 0.07 : 0.45); CHEER.lv = lv; CHEER.lvCtx = c; }
+  // 경기 밖 배경음악이 다 사그라든 뒤에 시작 (노래 둘이 겹치지 않게)
+  if(!CHEER.next && typeof BGM !== 'undefined' && (BGM.v || BGM.offAt > now + 0.9)) return;
   // 상황이 바뀌면 다음 마디에서 갈아탐 (결과가 다 보인 뒤에)
-  const key = cheerKey(G, cheerSide()), free = !(CHEER.holdKey > now);
-  if(CHEER.next && free && key !== CHEER.key && CHEER.start != null){
-    const bar = CHEER.start + Math.ceil((now + 0.12 - CHEER.start) / CH_BAR) * CH_BAR;
-    if(bar < CHEER.next - 0.05){ if(bar < CHEER.start + CH_LEN) CHEER.src.forEach(x => { try{ if(x.t0 >= bar - 0.02) x.s.stop(); else { x.g.gain.setTargetAtTime(0, bar, 0.12); x.s.stop(bar + 1); } }catch(e){} }); CHEER.next = bar; }
-    CHEER.key = key;
+  const st = CHEER.st, me = cheerSide(), key = cheerKey(G, me), free = !(CHEER.holdKey > now), team = cheerTeam('', key, me, G.top);
+  if(CHEER.next && free && (key !== CHEER.key || team !== CHEER.team) && CHEER.start != null){
+    if(team !== CHEER.team || cheerSwap(st.song, key)){
+      const p = st.song && st.song.song ? st.song.parts[0] : null, len = p ? CH_SONG[p.name].bar : CH_BAR, t0 = CHEER.start - (p && p.from || 0);
+      const bar = t0 + Math.ceil((now + 0.12 - t0) / len) * len;
+      if(bar < CHEER.next - 0.05){
+        if(/k2/.test(key)) cheerCut(bar);   // 투 스트라이크가 끝나면 부르던 자리부터 다시
+        CHEER.src.forEach(x => { try{ if(x.t0 >= bar - 0.02) x.s.stop(); else if(x.t1 > bar){ x.g.gain.setTargetAtTime(0, bar, CH_SONG[x.name] ? 0.3 : 0.12); x.s.stop(bar + 2); } }catch(e){} });
+        CHEER.next = bar + (p && team !== CHEER.team ? 1 : 0);   // 공격이 바뀌면 한숨 돌리고
+      }
+      if(team !== CHEER.team) st.cut = null;
+      if(st.song) st.song = { ...st.song, key:'' };   // 다음 것은 새로 고름
+    }
+    CHEER.key = key; CHEER.team = team;
   }
-  if(!CHEER.next || CHEER.next < now){ CHEER.next = now + 0.2; CHEER.key = key; }
+  if(!CHEER.next || CHEER.next < now){ CHEER.next = now + 0.2; CHEER.key = key; CHEER.team = team; }
   if(CHEER.next < now + 0.5){
-    if(free) CHEER.key = key;
-    const x = cheerNext(CHEER.st, CHEER.key, n => !!RECBUF[n]);
+    if(free){ CHEER.key = key; CHEER.team = team; }
+    if(st.cut && (now - st.cut.at > 40 || st.cut.team !== CHEER.team)) st.cut = null;
+    const x = cheerNext(st, CHEER.key, n => !!RECBUF[n]);
     if(!x){ CHEER.next = now + 0.6; return; }   // 아직 받는 중
-    x.parts.forEach(p => chPlay(c, p.name, CHEER.next, p.g, p.far ? B.far : B.near, CHEER.src));
-    CHEER.start = CHEER.next; CHEER.next += CH_LEN + x.rest * CH_BAR;   // 두 번 부르고 나면 한두 마디 쉼
+    x.parts.forEach(p => {
+      const ti = me < 0 ? CHEER.team : cheerTeam(p.cat, CHEER.key, me, G.top), v = p.g * cheerVenue(ti, G), dest = p.far ? B.far : ti === 0 ? B.away : B.near;
+      chPlay(c, p.name, CHEER.next, v, dest, CHEER.src, p.from);
+      if(CH_SONG[p.name] && RECBUF.clap) chPlay(c, 'clap', CHEER.next + x.len - x.rest - 0.25, v * 0.5, dest, CHEER.src);   // 노래가 끝나면 박수
+    });
+    CHEER.start = CHEER.next; CHEER.next += x.len;
   }
 }
 if(typeof window !== 'undefined' && window.setInterval) setInterval(() => { try{ cheerTick(); }catch(e){} }, 150);

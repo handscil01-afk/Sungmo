@@ -15,7 +15,7 @@ const BGM_FR = 384, BGM_FS = 0.024, BGM_PRE = 3, BGM_N = 640, BGM_SL = BGM_N * B
 // n: 파일의 프레임 수 · len: 반복 길이(초) = 마디 × 4박 × 60 ÷ 빠르기
 const BGM_SONG = { main:{ n:6963, len: 76 * 4 * 60 / 110 }, career:{ n:6863, len: 60 * 4 * 60 / 88 } };
 const BGM_LV = { big:0.5, mid:0.3, low:0.15, off:0 }, BGM_NAME = { big:'크게', mid:'보통', low:'작게', off:'끔' };
-const BGM = { v:null, area:'main', data:{}, pos:{}, bus:null, lv:0, why:'', overG:null, overAt:0, hear:null, hearAt:0, lastWhy:'' };
+const BGM = { v:null, offAt:0, area:'main', data:{}, pos:{}, bus:null, lv:0, why:'', overG:null, overAt:0, hear:null, hearAt:0, lastWhy:'' };
 const bgmSet = () => BGM_LV[SET.bgm] != null ? SET.bgm : 'mid';
 // 노래가 아니라 연주곡을 쓰는 때
 const bgmInst = () => VIEW.a11y || SET.voice !== 'off';
@@ -124,6 +124,7 @@ function bgmStart(song, pos, fade){
 }
 function bgmStop(fade){
   const v = BGM.v, c = SFX.ctx; if(!v) return; BGM.v = null;
+  BGM.offAt = c.currentTime + fade;   // 응원가(cheer.js)가 이때를 기다림
   const now = c.currentTime, g = v.g.gain, x = g.value;
   BGM.pos[bgmKey(v.song)] = { p: bgmPos(v), at: Date.now() };
   g.cancelScheduledValues(now); g.setValueAtTime(x, now); g.setTargetAtTime(0, now, fade / 4);
@@ -160,14 +161,16 @@ if(typeof window !== 'undefined' && window.setInterval && typeof document !== 'u
   document.addEventListener('visibilitychange', () => { if(document.hidden) hush(); else run(); });
   window.addEventListener('pagehide', hush);
 }
-/* 시험 주소(?dbg=1&bgm=1): 지금 트는 곡·자리·크기와 실제로 나가는 소리의 세기를 왼쪽 위에 적음. 세기는 소리 장치에서 재므로 귀 없이도 끊김과 사그라듦을 확인할 수 있음 */
+/* 시험 주소(?dbg=1&bgm=1): 지금 트는 곡·응원가·자리·크기와 실제로 나가는 소리의 세기를 왼쪽 위에 적음. 세기는 소리 장치에서 재므로 귀 없이도 끊김과 사그라듦을 확인할 수 있음 */
 (function(){
   if(typeof location === 'undefined' || !/[?&]dbg=1/.test(location.search) || !/[?&]bgm=1/.test(location.search)) return;
-  let an = null, box = null; const his = [], db = () => { const a = new Float32Array(an.fftSize); an.getFloatTimeDomainData(a); let s = 0; a.forEach(x => { s += x * x; }); return Math.max(-99, Math.round(10 * Math.log10(s / a.length + 1e-10))); };
+  let an = null, an2 = null, box = null; const his = [], hi2 = [], db = an => { const a = new Float32Array(an.fftSize); an.getFloatTimeDomainData(a); let s = 0; a.forEach(x => { s += x * x; }); return Math.max(-99, Math.round(10 * Math.log10(s / a.length + 1e-10))); };
   setInterval(() => {
     const c = SFX.ctx; if(!box && document.body){ box = document.createElement('div'); box.id = 'bgmDbg'; box.style.cssText = 'position:fixed;left:0;top:0;max-width:100%;z-index:99999;background:#000;color:#ff0;font:11px/1.3 monospace;padding:2px 4px;pointer-events:none'; document.body.appendChild(box); }
     if(c && BGM.bus && !an){ an = c.createAnalyser(); an.fftSize = 8192; BGM.bus.connect(an); }
-    if(an){ his.push(db()); if(his.length > 40) his.shift(); }
-    if(box) box.textContent = `BGM ${BGM.v ? BGM.v.song + ' ' + bgmPos(BGM.v).toFixed(1) : '-' + BGM.why} 크기${BGM.lv.toFixed(2)} ctx:${c ? c.state + c.sampleRate : 'X'} dB ${his.join(' ')}`;
+    if(an){ his.push(db(an)); if(his.length > 40) his.shift(); }
+    if(c && CHEER.bed && !an2){ an2 = c.createAnalyser(); an2.fftSize = 8192; CHEER.bed.connect(an2); }
+    if(an2){ hi2.push(db(an2)); if(hi2.length > 24) hi2.shift(); }
+    if(box) box.textContent = `BGM ${BGM.v ? BGM.v.song + ' ' + bgmPos(BGM.v).toFixed(1) : '-' + BGM.why} 크기${BGM.lv.toFixed(2)} ctx:${c ? c.state + c.sampleRate : 'X'} dB ${his.join(' ')} | 응원 ${c ? CHEER.src.filter(x => x.t0 <= c.currentTime).map(x => `${x.name}@${(c.currentTime - x.t0).toFixed(0)}×${x.g.gain.value.toFixed(2)}`).join('+') : ''} ${CHEER.key} 내팀${typeof G !== 'undefined' && G ? cheerSide() : '-'} dB ${hi2.join(' ')}`;
   }, 250);
 })();

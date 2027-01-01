@@ -178,7 +178,7 @@ const batKind = (k, A) => {
 };
 function recLoad(name){
   const c = audio(); if(!c || RECBUF[name] || RECLOAD[name]) return;
-  RECLOAD[name] = fetch(new URL(`sfx/${name}.mp3`, document.baseURI).href).then(r => r.arrayBuffer())
+  RECLOAD[name] = fetch(new URL(`${/^song-/.test(name) ? 'bgm' : 'sfx'}/${name}.mp3`, document.baseURI).href).then(r => r.arrayBuffer())
     .then(ab => new Promise((ok, no) => { const p = c.decodeAudioData(ab, ok, no); if(p && p.then) p.then(ok, no); }))
     .then(buf => { RECBUF[name] = buf; }).catch(() => { delete RECLOAD[name]; });
 }
