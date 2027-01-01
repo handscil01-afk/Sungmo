@@ -19,7 +19,7 @@ function homeScreen(){
       { n:5, t:'선수 육성', s: (() => { const L = peekL('career'); return L && L.career && !L.career.retired ? `${(L.career.p || findPlayer(L, L.career.id)?.p || {}).name}, ${L.season}시즌` : '내 선수 한 명을 키워 명예의 전당까지'; })(), act: v => go(careerHome, v) },
       { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
       { n:7, t:'이어하기', hide: !sv && !cont, s: sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : cont ? cont.s : '', act: v => sv ? resumeGame(v) : go(cont.fn, v) },
-      { n:8, t:'설정과 게임 방법', s:'화면 방식, 글자 크기, 화면 색, 읽어 주기, 효과음, 관중 소리, 게임 방법과 키 안내', act: v => go(() => settingsScreen(() => go(homeScreen, 'click')), v) },
+      { n:8, t:'설정과 게임 방법', s:'화면 방식, 글자 크기, 화면 색, 읽어 주기, 배경음악, 효과음, 게임 방법과 키 안내', act: v => go(() => settingsScreen(() => go(homeScreen, 'click')), v) },
       { n:9, t:'홈 화면에 설치하기', hide: !canInstall(), s:'아이콘으로 바로 열고 화면을 넓게 씁니다.', act: () => doInstall() },
       { n:10, t:'미니게임', s:'타격 연습장, 번트 챌린지, 도루 챌린지', act: v => mgOpen('home', v) },
       { n:11, t:'내 구단', s: typeof CLUB !== 'undefined' && CLUB ? `${CLUB.name}, 코인 ${coins()}개. 선수 뽑기와 이적시장` : '2026 KBO 선수 카드를 뽑아 내 구단을 꾸립니다.', act: v => clubOpen(v) },
@@ -191,7 +191,7 @@ function viewScreen(after){
 }
 /* 설정: 탭마다 번호 1~8은 그 탭의 항목, 9번은 다음 탭. 좌우 화살표·탭 단추로도 탭을 옮김.
    탭: 경기(내가 고르는 방법) · 규칙(경기 규칙) · 소리 · 화면 · 접근성(소리와 글로 하기만) · 기타(팀·온라인·저장·도움말)
-   화면 보며 하기에서는 낭독기·키보드용 항목(접근성 탭)을 보이지 않음. 한 탭에 보이는 항목은 8개까지(진동은 화면 보며 하기면 소리 탭, 소리와 글로 하기면 접근성 탭). 설정 값 이름(SET.*)은 그대로 */
+   화면 보며 하기에서는 낭독기·키보드용 항목(접근성 탭)을 보이지 않음. 한 탭에 보이는 항목은 8개까지(진동은 화면 보며 하기면 기타 탭, 소리와 글로 하기면 접근성 탭). 설정 값 이름(SET.*)은 그대로 */
 const setTabs = () => VIEW.gfx ? ['경기', '규칙', '소리', '화면', '기타'] : ['경기', '규칙', '소리', '화면', '접근성', '기타'];
 const DELIVER = { both:'소리와 글', sound:'소리만', text:'글만' };
 let SET_TAB = 0;
@@ -236,6 +236,7 @@ function settingsScreen(backTo, tab){
     cine: { t:`큰 장면 영상: ${onOff(SET.cine !== false)}`, hide: !VIEW.gfx, s:'우승, 처음 1군 승격, 끝내기, 은퇴식 때 3초 영상을 보여 줍니다. 기기의 동작 줄이기가 켜져 있으면 멈춘 그림만 보여 줍니다.', act: ch(() => { SET.cine = SET.cine === false; }, () => `큰 장면 영상 ${onOff(SET.cine !== false)}`) },
     install: { t:'홈 화면에 설치하기', hide: !canInstall(), act: () => doInstall() },
     snd: { t:`효과음: ${sndName()}`, s:'야구장 소리(피칭, 타격, 스트라이크, 안타, 홈런, 공수교대 등) · 간단한 소리 · 끄기 순서로 바뀝니다.', act: ch(() => { if(!SET.snd){ SET.snd = true; SET.sndKind = 'rec'; } else if(SET.sndKind !== 'synth') SET.sndKind = 'synth'; else SET.snd = false; crowdSync(); }, () => `효과음 ${sndName()}`) },
+    bgm: { t:`배경음악: ${BGM_NAME[bgmSet()]}`, s:`처음 화면과 리그, 선수 육성 같은 경기 밖 화면에서 음악을 틉니다. 경기가 시작되면 서서히 사라지고, 읽어 주는 동안에는 작아집니다.${VIEW.a11y ? ' 이 방식에서는 가사 없는 연주곡이 작게 나옵니다.' : ''} 크게, 보통, 작게, 끔 순서로 바뀝니다.`, act: ch(() => { SET.bgm = cycle(['big', 'mid', 'low', 'off'], bgmSet()); }, () => `배경음악 ${BGM_NAME[bgmSet()]}`) },
     cast: { t:`중계 음성: ${castName()}${SET.deliver === 'text' ? ' (결과 전달이 글만이라 쉬는 중)' : ''}`, s:'캐스터 목소리로 경기를 중계하고, 해설위원이 맞장구와 한마디를 합니다. 끔 → 캐스터만 → 해설 가끔 → 해설 자주 순서로 바뀝니다.',
         act: ch(() => { const k = ['off', 'c', 'some', 'often'], i = (k.indexOf(castKey()) + 1) % k.length; SET.cast = k[i] !== 'off'; SET.analyst = k[i] === 'c' ? 'off' : k[i] === 'off' ? (SET.analyst || 'some') : k[i]; if(SET.cast){ SET.snd = true; castSample(); } }, () => `중계 음성 ${castName()}`) },
     castStyle: { t:`해설 스타일: ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`, hide: !Object.keys((typeof CAST !== 'undefined' && CAST.styles) || {}).length, s:'녹음이 준비된 해설 스타일을 고릅니다. 스타일에 없는 말은 차분한 녹음으로 나옵니다.', act: ch(() => { SET.castStyle = SET.castStyle === 'hype' ? 'calm' : 'hype'; if(typeof castPreload === 'function') castPreload(); }, () => `해설 스타일 ${SET.castStyle === 'hype' ? '신나게' : '차분하게'}`) },
@@ -254,10 +255,10 @@ function settingsScreen(backTo, tab){
   const ORDER = {
     '경기':[I.easy, I.picks, I.fine, I.timing, I.pickThrow, I.throwSec, I.watch],
     '규칙':[I.rev, I.mercy, I.weather, I.dice],
-    '소리':[I.snd, I.crowd, I.cheer, I.cast, I.castStyle, I.castCount, I.duck, I.rate, ...(VIEW.gfx ? [I.vib] : []), I.test],
+    '소리':[I.bgm, I.snd, I.crowd, I.cheer, I.cast, I.castStyle, I.castCount, I.rate, I.test],
     '화면':[I.view, I.fs, I.lowvis, I.night, I.cine, I.theme, I.fsBtn, I.autoFS, I.install],
-    '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.vib, I.vibInfo],
-    '기타':[I.center, I.chat, I.away, I.del, I.help],
+    '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.duck, I.vib, I.vibInfo],
+    '기타':[I.center, ...(VIEW.gfx ? [I.vib] : []), I.chat, I.away, I.del, I.help],
   };
   const tabs = TABS.map(t => ORDER[t]);
   const opts = tabs[T].filter(o => !o.hide).map((o, i) => ({ ...o, n: i + 1 }));
@@ -476,6 +477,7 @@ const HELP = {
     '화면 보며 하기(비장애인 모드): 옛날 오락기처럼 도트 그림으로 투수가 던지고, 공이 구종에 따라 휘어 들어오고, 타자가 휘두르는 모습을 보여 줍니다. 공을 치면 위에서 본 야구장으로 바뀌어 타구와 야수가 움직입니다. 관중 소리가 깔리고, 글은 읽어 주지 않습니다.',
     '소리와 글로 하기(시각장애인 모드): 보이스오버·톡백, 점자 단말기, 숫자판 키보드로 합니다. 모든 상황을 말과 글로 알려 줍니다.',
     '효과음은 두 방식 모두 같습니다. 타격음과 헛스윙 소리는 세게 쳤는지, 맞히려 했는지, 잘 맞았는지에 따라 달라집니다.',
+    '배경음악: 처음 화면과 경기 준비, 리그, 내 구단, 선수 육성 화면에서 나오고, 경기가 시작되면 서서히 사라졌다가 경기가 끝나면 돌아옵니다. 소리와 글로 하기에서는 읽는 말과 겹치지 않게 가사 없는 연주곡이 작게 나옵니다. 설정의 소리 탭 1번에서 크기를 바꾸거나 끕니다.',
   ],
   '앞으로 만들 것': [
     '그다음: 우리 센터 이름으로 팀과 선수 만들기, 장내 아나운서, 올스타전과 홈런 더비.',
