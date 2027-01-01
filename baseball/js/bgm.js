@@ -1,7 +1,7 @@
 'use strict';
 /* ===================== 배경음악 =====================
    경기 밖에서만 틂: 처음 화면·경기 준비·온라인 대기실·리그·내 구단·미니게임 목록은 main(Play Ball), 선수 육성은 career(Late Practice).
-   경기(관전·상황 도전·미니게임 한 판 포함)가 시작되면 2~3초에 걸쳐 사그라들고, 끝나면 중계가 말을 마친 뒤 천천히 돌아옴.
+   경기(관전·상황 도전·미니게임 한 판 포함)가 시작되면 3초쯤에 걸쳐 사그라들고, 끝나면 중계가 말을 마친 뒤 천천히 돌아옴.
    - 화면 보며 하기는 노래(-vocal), 소리와 글로 하기이거나 읽어 주기를 켰으면 가사가 읽는 말과 겹치지 않게 연주곡(-inst). 두 판은 박자가 같아 바꿔도 이어짐
    - 안내·중계·음성 대화가 나오는 동안 작아짐. 화면 낭독기가 언제 읽는지는 다 알 수 없어서, 소리와 글로 하기는 늘 절반 크기
    - 무엇을 틀지(bgmWant)는 지금 상태(G·UI.S)만 보고 정함: 경기로 들어가는 길이 여럿이어도 따로 부를 필요가 없음
@@ -126,7 +126,7 @@ function bgmStop(fade){
   const v = BGM.v, c = SFX.ctx; if(!v) return; BGM.v = null;
   const now = c.currentTime, g = v.g.gain, x = g.value;
   BGM.pos[bgmKey(v.song)] = { p: bgmPos(v), at: Date.now() };
-  g.cancelScheduledValues(now); g.setValueAtTime(x, now); g.setTargetAtTime(0, now, fade / 4.5);
+  g.cancelScheduledValues(now); g.setValueAtTime(x, now); g.setTargetAtTime(0, now, fade / 4);
   v.src.forEach(s => { try{ s.stop(now + fade); }catch(e){} });
   setTimeout(() => { try{ v.g.disconnect(); }catch(e){} }, fade * 1000 + 800);
   const D = BGM.data[v.song]; if(D) D.bufs = {};
@@ -139,7 +139,7 @@ function bgmFrom(song){
 function bgmTick(){
   const c = SFX.ctx; if(!c || c.state !== 'running') return;   // 첫 터치 전에는 소리를 만들지 않음
   const w = bgmWant(), v = BGM.v;
-  if(!w){ if(v) bgmStop(BGM.why === 'match' ? 2.8 : 0.5); BGM.lastWhy = BGM.why; return; }
+  if(!w){ if(v) bgmStop(BGM.why === 'match' ? 3.2 : 0.5); BGM.lastWhy = BGM.why; return; }
   const lv = BGM_LV[bgmSet()] * (VIEW.a11y ? 0.5 : 1) * bgmDuck(), B = bgmBus(c);
   if(Math.abs(lv - BGM.lv) > 0.002){ B.gain.cancelScheduledValues(c.currentTime); B.gain.setTargetAtTime(lv, c.currentTime, v && lv < BGM.lv ? 0.1 : v ? 0.6 : 0.01); BGM.lv = lv; }
   if(v && v.song === w){ bgmFeed(v); return; }
