@@ -5,7 +5,7 @@
    - 공 하나의 중계는 경기에서 쓰는 caster.js의 castResult를 그대로 씀. 다만 소리를 트는 대신 CAST.cap이 [조각, 시각]을 받아 적음
    - 그 앞뒤의 라디오다운 말(구종과 구속, 공이 온 곳, 볼카운트, 주자, 타순과 수비 위치, 오늘 성적, 점수 다시 부르기, 이닝 정리)은 여기서 붙임
      자세한 말은 문자 중계 녹음(voice/guide/x_*.mp3, 같은 캐스터 목소리) 가운데 그 공에 맞는 문장을 찾아 씀 (rdMatch)
-   - 선수 이름은 녹음이 없어 '4번 타자, 1루수'로 부름. 성 녹음(sn_01~30)이 생기면 '김 선수'까지 말함
+   - 선수는 '4번 타자, 1루수, 김 선수'처럼 성까지 부름 (성 녹음 sn_01~30)
    - 같은 씨앗(seed)이면 경기도 말도 똑같음: 멈춘 자리를 다시 만들 수 있게. 그래서 짜는 동안 Math.random도 씨앗 있는 것으로 바꿈
    - 짜는 동안 게임이 쓰는 전역(G·SET·CAST·HL)을 잠깐 바꿔 쓰고, 한 도막이 끝날 때마다 되돌림 (rdSwap). 하던 경기와 섞이지 않음
 
@@ -83,7 +83,7 @@ const rdCap = P => ({
 
 /* ---------- 팀·점수·상황을 부르는 말 ---------- */
 // 우리 센터 팀과 내 구단은 팀 이름 녹음이 없으면 '우리 팀'
-function rdTeam(T, long){ const id = `team_${T.key}${long ? '' : '_s'}`; return CAST.idx[id] ? id : rdHas('guide/g_t_center') ? 'guide/g_t_center' : null; }
+function rdTeam(T, long){ const id = teamClip(T, long); return CAST.idx[id] ? id : rdHas('guide/g_t_center') ? 'guide/g_t_center' : null; }
 function rdScore(P){
   const X = P.X, r = X.teams.map(runsOf); P.saidPA = X.pa;
   if(r[0] === r[1]) return ['j_score', numClip(r[0]), 'j_vs', numClip(r[1]), 'j_tie'];

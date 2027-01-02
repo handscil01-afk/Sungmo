@@ -105,7 +105,7 @@ const anaRate = () => ({ often:1.7, some:1, off:0 })[SET.analyst || 'some'];
 const ana = (p, ...ids) => Math.random() < Math.min(0.95, p * anaRate()) ? pick1(...ids) : null;
 const numClip = n => n >= 0 && n <= 20 ? `num_${n}` : null;   // 녹음: 영~이십
 const runClip = b => { const k = [0, 1, 2].filter(i => b[i] != null).map(i => i + 1).join(''); return ({ '':'run_none', 1:'run_1', 2:'run_2', 3:'run_3', 12:'run_12', 13:'run_13', 23:'run_23', 123:'run_full' })[k]; };
-const teamClip = (T, long) => `team_${T.key}${long ? '' : '_s'}`;
+const teamClip = (T, long) => { const id = `team_${T.key}`; return long || (CAST.idx && !CAST.idx[id + '_s'] && CAST.idx[id]) ? id : id + '_s'; };   // 짧은 이름 녹음이 없으면 긴 이름
 
 // 이닝 끝 해설: inningLog의 한 줄(e)에서 상황을 가려 말함. 실점한 이닝에는 '깔끔하게'를 말하지 않음.
 // 새 녹음이 아직 없으면(a_inn_*) 맞는 옛 녹음(a_inning1 깔끔하게, a_inning2 실점 없이)만 쓰고, 둘 다 안 맞으면 말하지 않음

@@ -75,3 +75,8 @@ html[data-fs="3"].skin .rd-t small{ font-size:.58rem; } html[data-fs="3"].skin .
 }
 /* 처음 화면: 가로 + 가장 큰 글씨에서 마지막 줄이 잘리지 않게 다섯 칸으로 */
 @media (orientation:landscape) and (max-height:430px){ html.skin.sk-menu[data-fs="3"] .sk-body.f3 .cards.home{ grid-template-columns:repeat(5, minmax(0, 1fr)); gap:6px; } html.skin.sk-menu[data-fs="3"] .sk-body.f3 .cards.home .card{ grid-column:auto; } }
+/* 작은 휴대폰 + 가장 큰 글씨: '지금 상황'이 잘리지 않게, 긴 중계 말 세 줄이 상자 안에 들게 */
+html.skin .rd-pl .hb-b{ container-type:inline-size; } html.skin .rd .rd-pl .hb-b b, html.skin .rd.rd-pl .hb-b b{ font-size:min(1rem, 23cqi); }
+html.skin .rd .rd-cp.s2 p{ line-height:1.18; } html.skin .rd .rd-cp.s2{ padding:2px 6px; }
+/* 칸이 가장 낮을 때(f3)도 글자 줄이기 단계가 듣게 */
+html.skin .sk-body.f3 .rd-cp.s1 p{ font-size:.92rem; line-height:1.18; } html.skin .sk-body.f3 .rd-cp.s2 p{ font-size:.84rem; } html.skin .sk-body.f3 .rd-cp.s3 p{ font-size:.74rem; } html.skin .sk-body.f3 .rd-cp.s4 p{ font-size:.66rem; } html.skin .sk-body.f3 .rd-cp.s1{ padding:2px 8px; }

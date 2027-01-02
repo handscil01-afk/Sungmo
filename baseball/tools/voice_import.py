@@ -11,7 +11,7 @@ if not args: print(__doc__ or '사용법: python3 baseball/tools/voice_import.py
 z = zipfile.ZipFile(args[0]); info = json.loads(z.read('manifest.json'))
 ids = [l['id'] for l in info['lines']]
 known = set()
-for f in ('script.txt', 'script2.txt', 'script3.txt', 'script4.txt'):
+for f in ('script.txt', 'script2.txt', 'script3.txt', 'script4.txt', 'script5.txt'):
     for l in open(os.path.join(V, f), encoding='utf-8'):
         p = l.rstrip('\n').split('\t'); known.add(p[1] if f == 'script.txt' else p[2])
 bad = [i for i in ids if i not in known or not re.fullmatch(r'(hype/)?[A-Za-z0-9_]+(-\d+)?', i)]
@@ -27,9 +27,10 @@ report, made_now = [], []
 for i in ids:
     raw = z.read(i + '.wav'); x = load(raw)
     w = 160; e = np.array([np.sqrt((x[k*w:(k+1)*w] ** 2).mean()) for k in range(len(x) // w)]) if len(x) >= w else np.zeros(1)
-    on = np.where(e > max(0.004, np.percentile(e, 20) * 4))[0]
+    on = np.where(e > max(0.004, min(np.percentile(e, 20) * 4, e.max() * 0.04)))[0]   # 빈 곳이 거의 없는 짧은 녹음에서 첫소리를 잡음으로 보고 자르지 않게 위를 막음
     if not len(on): report.append(f'{i}: 소리가 없어 넣지 않음'); continue
-    s = max(0, on[0] / 100 - 0.06); t = min(len(x) / 16000, (on[-1] + 1) / 100 + 0.3); d = t - s
+    big = np.where(e > e.max() * 0.16)[0][0]; lead = on[0] if big - on[0] < 20 else big - 12   # 말 앞의 긴 숨소리(0.2초 넘게 작은 소리)는 잘라 냄. 'ㅅ'처럼 작게 시작하는 첫소리는 0.12초 남김
+    s = max(0, lead / 100 - 0.06); t = min(len(x) / 16000, (on[-1] + 1) / 100 + 0.3); d = t - s
     y = x[int(s * 16000):int(t * 16000)]; loud = y[np.abs(y) > 0.02]
     rms = np.sqrt((loud ** 2).mean()) if len(loud) else 0.05; db = 20 * np.log10(min(0.16 / rms, 0.89 / (np.abs(y).max() or 1)))
     if dry: made_now.append(i); continue

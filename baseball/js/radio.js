@@ -9,7 +9,7 @@
    화면 낭독기가 중계와 겹쳐 떠들지 않게, 듣는 동안 바뀌는 글은 알림으로 읽히지 않고 자리만 바꿈(점자 단말기로 그 줄에 두면 따라 읽을 수 있음) */
 const RAD = { cfg:null, segs:[], X:null, i:0, at:0, url:{}, gen:0, vol:'mid', rate:1, a:null, on:false, want:false, wait:false, busy:false, rec:null, until:null, ret:null, max:[0, 0], msg:'', saved:0, sil:'', sess:'', job:0 };
 const RAD_KEY = 'bb_radio', RAD_SET = 'bb_radio_set';
-const RAD_MIN = { pitch:{ 3:15, 5:25, 7:35, 9:45 }, pa:{ 3:9, 5:14, 7:19, 9:25 } };   // 듣는 시간 어림 (분, tests/radio.js가 잼)
+const RAD_MIN = { pitch:{ 3:15, 5:25, 7:35, 9:45 }, pa:{ 3:10, 5:15, 7:20, 9:25 } };   // 듣는 시간 어림 (분, tests/radio.js가 잼)
 const RAD_RATE = [[0.85, '느리게'], [1, '보통'], [1.2, '빠르게'], [1.4, '아주 빠르게']];
 const radSet = () => { const x = ls.get(RAD_SET, null) || {}, ok = k => k && (k === 'center' ? typeof CENTER !== 'undefined' && !!CENTER : TEAMS.some(t => t.key === k));
   const any = not => { const L = TEAMS.map(t => t.key).filter(k => k !== not); return L[Math.floor(Math.random() * L.length)]; };

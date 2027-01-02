@@ -28,6 +28,7 @@ for(let g = 0; g < N; g++){
       if((m = /^cnt_b(\d)$/.exec(b))){ chk.cnt++; if(+m[1] !== after.b && !s.snap.some(y => y[1].b === +m[1])) bad(at, `볼 ${m[1]}인데 ${after.b} @${t.toFixed(1)}`); }
       if((m = /^cnt_s(\d)$/.exec(b)) && /^cnt_b/.test(base(s.voice[k - 1][0]))){ chk.cnt++; if(pace === 'pitch' && +m[1] !== after.s) bad(at, `스트라이크 ${m[1]}인데 ${after.s} @${t.toFixed(1)}`); }
       if((m = /^out_(\d)$/.exec(b)) && /^(run_|out_)/.test(base((s.voice[k + 1] || ['run_'])[0]))){ chk.out++; if(+m[1] !== after.o && +m[1] !== 3) bad(at, `${m[1]}아웃인데 ${after.o} @${t.toFixed(1)}`); }
+      if((m = /^sn_(\d+)$/.exec(b))){ chk.name = (chk.name || 0) + 1; const nm = after.bn || ''; if(nm && SURNAMES[+m[1] - 1] !== nm[0]) bad(at, `${SURNAMES[+m[1] - 1]} 선수인데 ${nm} @${t.toFixed(1)}`); if(!nm) bad(at, '이름을 모름'); }
       if((m = /^bat_(\d)$/.exec(b))){ chk.bat++; if(+m[1] !== after.n) bad(at, `${m[1]}번 타자인데 ${after.n} @${t.toFixed(1)}`); }
       if((m = /^inn_(\d+)([tb])$/.exec(b)) && s.kind !== 'open'){ chk.inn++; if(+m[1] !== Math.min(12, s.inn) || (m[2] === 't') !== s.top) bad(at, `${b}인데 ${s.inn}${s.top}`); }
       if(b === 'j_vs'){ chk.score++; const a1 = s.voice.slice(0, k).reverse().find(v => base(v[0]) in NUM), a2 = s.voice[k + 1]; const q = [NUM[base(a1[0])], NUM[base(a2[0])]].sort().join(), r = after.r.slice().sort().join(); if(after.r.every(z => 'num_' + z in NUM) && q !== r) bad(at, `점수 ${q}인데 ${r} @${t.toFixed(1)}`); }
@@ -43,8 +44,8 @@ for(let g = 0; g < N; g++){
   // 소리 섞기: 가짜 소리로 시간과 크기(찢어짐 없음)만 확인
   if(g < 2){ const s = P.segs[2], f = new Float32Array(24000 * 8).map((_, i) => Math.sin(i / 9) * 0.5); let n = 0, pk = 0; for(const p of rdMix(s, () => f, 1)){ n += p.length; for(const v of p) pk = Math.max(pk, Math.abs(v)); } if(Math.abs(n / 24000 - s.len) > 0.05) bad(id, `섞은 길이 ${n / 24000} / ${s.len}`); if(pk > 32400) bad(id, '소리가 찢어짐 ' + pk); }
 }
-/* 5차 녹음(성 부르기·라디오 인사)이 들어왔을 때: 가짜 길이를 넣고, 겹치지 않는지와 실제로 쓰이는지 */
-{ const add = {}; fs.readFileSync(path.join(B, 'voice/script5.txt'), 'utf8').trim().split('\n').forEach(l => { const [, , id, t] = l.split('\t'), m = /^(.*)-(\d)$/.exec(id); CAST.idx[m ? m[1] : id] = m ? +m[2] : 1; tab[id] = [0.5 + t.length * 0.12, 0.06, 0.3, t]; add[id] = 0; });
+/* 5차 녹음(성 부르기·라디오 인사): 들어온 녹음은 그대로, 없는 것은 가짜 길이를 넣고, 겹치지 않는지와 실제로 쓰이는지 */
+{ const add = {}; fs.readFileSync(path.join(B, 'voice/script5.txt'), 'utf8').trim().split('\n').forEach(l => { const [, , id, t] = l.split('\t'), m = /^(.*)-(\d)$/.exec(id); CAST.idx[m ? m[1] : id] = m ? +m[2] : 1; tab[id] = tab[id] || [0.5 + t.length * 0.12, 0.06, 0.3, t]; add[id] = 0; });
   for(let g = 0; g < 6; g++) play({ a:keys[g], b:keys[g + 2], inn:5, pace:'pitch', ana:'some', style:null, seed:g * 71 + 3 }).segs.forEach((s, i) => { let e = 0; s.voice.forEach(([n, t]) => { const x = tab[n]; if(t + x[1] < e - 0.01) bad('새 녹음', i, '겹침', n); e = t + x[0] - x[2]; if(n in add) add[n]++; }); });
   const no = Object.keys(add).filter(k => !add[k] && !/center|-2$/.test(k)); if(no.length > 6) bad('새 녹음이 쓰이지 않음', no.join(' ')); Object.keys(add).forEach(k => { delete tab[k]; delete CAST.idx[k.replace(/-\d$/, '')]; }); }
 /* 짧은 문장 */

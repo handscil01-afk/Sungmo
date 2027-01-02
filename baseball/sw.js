@@ -1,4 +1,4 @@
-const CACHE = 'baseball-v265';
+const CACHE = 'baseball-v266';
 // 배경음악(bgm/*.mp3, 한 곡 2.6MB)과 응원가 조각(bgm/song-*.mp3, 모두 4.8MB)은 미리 받지 않고 처음 틀 때 받아 따로 저장: 게임이 새 판이 되어도 다시 받지 않음. 노래를 바꾸면 이 이름을 올림
 const BGM = 'baseball-bgm-1';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
