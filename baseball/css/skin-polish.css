@@ -787,3 +787,16 @@ html.skin .clc.mini.leg .clc-yrm{ font-size:6.6cqi; right:calc(50% + 12.6cqi); t
 /* v241: 레전드 카드 종합 숫자를 등급 색으로 (위쪽 흰 연도와 한눈에 구별, 어두운 종합 칸 위 명암 대비 7:1 넘게) */
 html.skin .clc.lt3 .clc-ovr b{ color:#ffe27a; } html.skin .clc.lt2 .clc-ovr b{ color:#d9c2ff; }
 html.skin .clc.lt1 .clc-ovr b{ color:#8fe8c6; } html.skin .clc.lt0 .clc-ovr b{ color:#9cc8ff; }
+
+/* 처음 화면이 좁은 폰·큰 글씨에서 넘칠 때: 그림 없는 한 줄 목록으로 무너지지 않게 3칸 그림 단추를 작게 유지 (2027-01) */
+@media (orientation:portrait){
+  html.skin.sk-menu .sk-body.f3 .hero{ display:block; height:4.2rem; min-height:0; } html.skin.sk-menu .sk-body.f3 .hero .kick{ display:none; }
+  html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home{ grid-template-columns:repeat(6, minmax(0, 1fr)); gap:6px; }
+  html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home .card.hero-c:not(.cont){ flex-direction:column; flex-wrap:nowrap; align-items:center; justify-content:center; text-align:center; min-height:0; padding:.3rem .15rem; gap:2px; }
+  html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home .card.hero-c:not(.cont) :is(.mico, .gico){ display:block; width:clamp(1.9rem, 46cqi, 2.7rem); height:clamp(1.9rem, 46cqi, 2.7rem); border-radius:10px; }
+  html.skin.sk-menu .sk-body.f3 .cards.home .card.hero-c:not(.cont) :is(.mico, .gico){ width:clamp(1.5rem, 34cqi, 2.1rem); height:clamp(1.5rem, 34cqi, 2.1rem); }
+  html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home .card.hero-c:not(.cont) b{ font-size:.76rem; letter-spacing:-.05em; }
+  html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home .card.hero-c.solo{ flex-direction:row; gap:8px; }
+  html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home .card.cont{ min-height:2.9rem; padding:.3rem .8rem; } html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home .card.cont :is(.mico, .gico){ display:block; width:2.1rem; height:2.1rem; } html.skin.sk-menu .sk-body:is(.f2, .f3) .cards.home .card.cont b{ font-size:1.1rem; }
+}
+html.skin[data-fs="2"] .cards.home .card b .lf{ display:none; } html.skin[data-fs="2"] .cards.home .card b .sh{ display:inline; }   /* 아주 크게에서도 짧은 이름 */

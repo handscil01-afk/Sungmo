@@ -267,7 +267,7 @@ function tdHomeSkin(S){
   return `<div class="tdy">${S.msg ? `<div class="toast">${esc(S.msg)}</div>` : ''}
     <div class="tdy-hd d${tdDow(S.d)}">${tdPic(T.ico, 'tdy-hp')}<span><small>${esc(tdDateText(S.d))}</small><b>${esc(T.k)}</b>${n ? '' : `<em>${esc(T.d)}</em>`}</span>${n ? `<strong>${tot}<i>/300</i></strong>` : ''}</div>
     <div class="tdy-cs">${cards}</div>
-    ${g ? `<button type="button" class="crplay tdy-go" data-sk="opt" data-n="${g.n}"><span class="pp">▶</span><span><b>${esc(g.t)}</b></span></button>` : `<p class="tdy-gr"><b>${esc(tdGrade(tot))}</b><small>내일은 ${esc(tdTheme(tdAdd(S.d, 1)).k)}입니다</small></p>`}
+    ${g ? `<button type="button" class="crplay tdy-go" data-sk="opt" data-n="${g.n}"><span class="pp">▶</span><span><b>${esc(g.t.replace(/ 하기$/, ' 시작'))}</b></span></button>` : `<p class="tdy-gr"><b>${esc(tdGrade(tot))}</b><small>내일은 ${esc(tdTheme(tdAdd(S.d, 1)).k)}입니다</small></p>`}
     ${rk}
     <div class="tdy-wk" role="group" aria-label="이번 주 점수"><span class="tdy-sk"><b>${st}</b><small>일 연속</small></span>${wk}</div>
     <div class="hb c${opt('share') ? 4 : 3} act">${tdBtn(opt('share'), ['icons-life', 12], '결과 보내기', 'pri')}${tdBtn(opt('party'), ['icons-ui', 2], ptLoad() ? '대회 잇기' : '모임 대회')}${tdBtn(opt('recv'), ['icons-saga', 4], '받은 결과')}${tdBtn(opt('name'), ['icons-saga', 5], tdCleanName(SET.name) || '내 이름')}</div></div>`;

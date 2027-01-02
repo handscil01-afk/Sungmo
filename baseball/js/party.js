@@ -154,7 +154,7 @@ const ptShareText = P => `손잡다 야구, 모임 대회 결과\n${PT_KIND[P.ki
 /* ---------- 화면 보며 하기 ---------- */
 function ptSetupSkin(S){
   const o = k => (S.opts || []).find(x => x.key === k && !x.hide), s = S.set;
-  const pl = s.ps.map((p, i) => `<button type="button" class="pty-p${s.team ? ' t' + i % 2 : ''}${p.n.length > 5 ? ' lg' : ''}" data-sk="opt" data-n="${o('p' + i).n}" aria-label="${esc(`${o('p' + i).t}, ${o('p' + i).s}`)}">${tdPic(PT_MODE[p.m].ico, 'pty-i')}<span><b>${esc(p.n)}</b><small>${esc(PT_MODE[p.m].sh)} · ${esc(PT_LV[p.d])}</small></span></button>`).join('');
+  const pl = s.ps.map((p, i) => `<button type="button" class="pty-p${s.team ? ' t' + i % 2 : ''}${p.n.length > 5 ? ' lg' : ''}" data-sk="opt" data-n="${o('p' + i).n}" aria-label="${esc(`${o('p' + i).t}, ${o('p' + i).s}`)}">${tdPic(PT_MODE[p.m].ico, 'pty-i')}<span><b>${esc(p.n)}</b><small><span class="pty-m">${esc(PT_MODE[p.m].sh)} · </span>${esc(PT_LV[p.d])}</small></span></button>`).join('');
   const add = o('add') ? `<button type="button" class="pty-p add" data-sk="opt" data-n="${o('add').n}">${tdPic(['icons-op', 13], 'pty-i')}<span><b>사람 더하기</b></span></button>` : '';
   const pick = (k, ico, lab, val) => `<button type="button" class="pty-o" data-sk="opt" data-n="${o(k).n}">${tdPic(ico, 'pty-i')}<span><small>${esc(lab)}</small><b>${esc(val)}</b></span></button>`;
   return `<div class="tdy pty"><p class="pty-in">사람을 누르면 이름과 화면 방식을 바꿉니다</p><div class="pty-ps">${pl}${add}</div>
@@ -167,14 +167,14 @@ function ptTurnSkin(S){
   return `<div class="tdy tdy-in"><div class="pty-who${S.P.team ? ' t' + S.t.p % 2 : ''}">${tdPic(m.ico, 'tdy-hp')}<span><small>${esc(`${TD_ORD[S.t.r]} 승부 · ${S.P.i % S.P.ps.length + 1}/${S.P.ps.length}${S.P.team ? ' · ' + PT_TEAM[S.t.p % 2] : ''}`)}</small><b>${esc(S.p.n)} 님 차례</b></span></div>
     <p class="tdy-sy"><b>${esc(T.full)}, ${esc(S.def.n)}</b> ${esc(S.def.st)}</p>${tdSitHTML(S.sit)}${tdRuleHTML(S.def.ty)}
     <button type="button" class="crplay tdy-go" data-sk="opt" data-n="1"><span class="pp">▶</span><span><b>${esc(o('go').t)}</b></span></button>${mini}
-    <div class="hb c3 act">${tdBtn(o('skip'), ['icons-op', 9], '건너뛰기')}${tdBtn(o('quit'), ['icons-op', 8], '대회 끝내기')}${tdBtn(o('home'), ['icons-ui', 0], '처음 화면')}</div></div>`;
+    <div class="hb c3 act">${tdBtn(o('skip'), ['icons-op', 9], '건너뛰기')}${tdBtn(o('quit'), ['icons-op', 8], '끝내기')}${tdBtn(o('home'), ['icons-ui', 0], '처음 화면')}</div></div>`;
 }
 function ptBoardSkin(S){
-  const o = k => (S.opts || []).find(x => x.key === k && !x.hide), P = S.P, T = S.T, top = T && T[0].v !== T[1].v ? (T[0].v > T[1].v ? 0 : 1) : -1;
+  const o = k => (S.opts || []).find(x => x.key === k && !x.hide), P = S.P, T = S.T, top = T && T[0].v !== T[1].v ? (T[0].v > T[1].v ? 0 : 1) : -1, wn = S.L.filter(x => x.r === 1);
   const tm = T ? `<div class="pty-tm">${T.map(x => `<span class="t${x.t}${x.t === top ? ' w' : ''}"><small>${x.n} ${x.c}명</small><b>${x.v}</b><small>한 사람 평균</small></span>`).join('')}</div>` : '';
   const rows = S.L.map(x => `<li class="${x.r === 1 ? 'top' : ''}${P.team ? ' t' + x.t : ''}"><i>${x.r}</i><b>${esc(x.n)}</b><span>${P.defs.map((_, j) => `<small>${x.s[j] == null ? '·' : x.s[j]}</small>`).join('')}</span><em>${x.v}</em></li>`).join('');
   const act = S.live ? `<button type="button" class="crplay tdy-go" data-sk="opt" data-n="1"><span class="pp">▶</span><span><b>${esc(o('go').t)}</b><small>${esc(o('go').s)}</small></span></button>`
     : `<div class="hb c3 act">${tdBtn(o('again'), ['icons-op', 14], '한 번 더', 'pri')}${tdBtn(o('share'), ['icons-life', 12], '결과 보내기')}${tdBtn(o('edit'), ['icons-op', 11], '명단 고치기')}</div>`;
-  return `<div class="tdy pty"><div class="pty-hd">${tdPic(S.live ? ['icons-ui', 2] : ['awards', 0], 'tdy-hp')}<b>${esc(S.live ? '지금 순위' : S.q)}</b></div>${tm}<ol class="pty-rk n${S.L.length}">${rows}</ol>${act}</div>`;
+  return `<div class="tdy pty"><div class="pty-hd">${tdPic(S.live ? ['icons-ui', 2] : ['awards', 0], 'tdy-hp')}<b>${esc(S.live ? '지금 순위' : top >= 0 ? `${T[top].n} 승리!` : wn.length > 1 ? `공동 우승 ${wn.length}명!` : `${wn[0].n} 우승!`)}</b></div>${tm}<ol class="pty-rk n${S.L.length}">${rows}</ol>${act}</div>`;
 }
 if(typeof CAREER_SK !== 'undefined') Object.assign(CAREER_SK, { 'pt-setup':ptSetupSkin, 'pt-turn':ptTurnSkin, 'pt-board':ptBoardSkin });
