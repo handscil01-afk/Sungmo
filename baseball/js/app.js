@@ -611,6 +611,7 @@ voiceUI();
     if(tde != null){ const k = +tde; G = tdBuild(tdDayDef(tdToday(), k), 1, 7 + k, { m:'day', d:tdToday(), k, title:'시험', short:`${TD_ORD[k]} 승부` }); GS.opts = {}; flush(G); while(!G.over){ const r = G.review ? resolveReview(G, aiChallenge(G)) : G.pendingThrow ? resolveThrow(G, null) : playStep(G, aiDefChoice(G), aiOffChoice(G)); tdJudge(r); } UI.lastFx = []; go(endScreen, 'click'); return; }
     // tmki=번호: 가짜 시장의 그 물건을 봄, tmkp=sell|swap|loan(&tmkw=1): 내놓는 조건 화면, tmkm=1: 내 거래 몇 건 (시험)
     const tmki = (q.match(/[?&]tmki=(\d+)/) || [])[1], tmkp = (q.match(/[?&]tmkp=(\w+)/) || [])[1];
+    const tmks = (q.match(/[?&]tmks=(\w+)/) || [])[1]; if(tmks && typeof TMK === 'object') TMK.st = tmks;   // tmks=wait|other: 시장이 닫힌 안내 (시험)
     if(typeof TMK === 'object' && (tmki != null || tmkp || /[?&]tmkm=1/.test(q))){ TMK_FAKE.db(); if(tmki != null) TMK.cur = TMK_FAKE.db().items['f' + tmki] && { id:'f' + tmki, ...TMK_FAKE.db().items['f' + tmki] };
       if(tmkp){ const id = Object.keys(CLUB.cards).find(x => !tmkNoGo(x) && CARD[x].gr !== 'N'); tmkPutStart(id, 'key'); const T = TMK.put; T.k = tmkp; if(tmkp === 'swap'){ T.dir = 'more'; T.p = 500; if(/tmkw=1/.test(q)) T.wc = CARD_LEG[3]; } if(tmkp === 'loan') T.p = 350; }
       if(/[?&]tmkm=1/.test(q)){ const l = Object.keys(CLUB.cards).filter(x => !tmkNoGo(x)).slice(0, 5), T = Date.now(), d = TMK_FAKE.db(), add = (k, o) => { d.items[k] = { by:'me', n:'정성모', v:0, p:0, g:0, at:T - 864e5, dur:7, ...o }; };
