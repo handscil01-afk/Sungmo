@@ -359,12 +359,19 @@ function tmkHomeSkin(S){
   return `${tmkLine(S, TMK.items && TMK.items.length ? `물건 ${TMK.items.length}개` : '')}${tmkChips(S, 'f', Object.entries(S.fn), S.f)}${cells ? `<div class="tmk-gal">${cells}</div>` : `<p class="dx-empty panel">올라온 물건이 없습니다.<br>내 카드를 먼저 내놓아 보세요.</p>`}${tmkNav(S)}
     ${hubBtns([[hubOpt(S, 'put'), 'shop', '내놓기'], [hubOpt(S, 'mine'), 'list', `내 거래${S.mine ? ` ${S.mine}` : ''}`], [hubOpt(S, 'again'), 'syn', '새로 고침'], [hubOpt(S, 'back'), 'home', '구단으로']], 4)}`;
 }
+// 카드 한 장과 능력치를 나란히 (큰 카드 그림은 조건까지 함께 놓기에 너무 길어서)
+function tmkInfo(id, lv){
+  const c = CARD[id], s = cardStats(c, lv), b = (k, v, max = 99, min = 0) => `<span class="tmk-b"><i>${k}</i><em><u style="width:${Math.max(4, Math.min(100, Math.round((v - min) / (max - min) * 100)))}%"></u></em><b>${v}</b></span>`;
+  const l = c.kind === 'b' ? [b('컨택', s.con), b('파워', s.pow), b('선구안', s.eye), b('스피드', s.spd), b('수비', s.def)] : [b('구속', s.vel, 160, 130), b('제구', s.ctl), b('구위', s.stf), b('체력', s.sta, c.starter ? 115 : 45)];
+  return `<div class="tmk-inf">${clCardHTML(id, { mini:true, lv, raw:true })}<div class="tmk-st"><b class="nm">${esc(cardName(c, 1))}</b><small>${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)} · ${esc(cardGrade(c))}${/등급$/.test(cardGrade(c)) ? '' : '등급'}</small>${l.join('')}</div></div>`;
+}
+const tmkFoot = (S, t, go, off) => `<div class="tmk-foot">${hubBtns([[hubOpt(S, 'back'), 'back', t]], 1)}<button type="button" class="crplay tmk-go${off ? ' off' : ''}" data-sk="opt" data-n="${go.n}"><span class="pp">${off ? '·' : '▶'}</span><span><b>${esc(go.t.replace(/^이대로 /, '시장에 '))}</b></span></button></div>`;
 function tmkItemSkin(S){
   const r = S.r, c = CARD[r.c], t = tmkTag(r), o = hubOpt(S, 'do'), own = CLUB.cards[r.c];
   const ask = r.k === 'swap' ? `<div class="tmk-want">${r.wc ? clCardHTML(r.wc, { mini:true, lv:0, raw:true }) : `<span class="tmk-wg" style="--gc:${(LETTER[r.wg] || LETTER.C).color}"><b>${esc(tmkWgName(r.wg))}</b><small>등급 1장</small></span>`}<span class="tmk-wl"><small>받고 싶은 것</small><b>${esc(tmkWant(r))}</b>${r.p ? `<em>+ ${tmkN(r.p)}코인</em>` : r.g ? `<em class="g">${tmkN(r.g)}코인을 얹어 줌</em>` : ''}</span></div>`
     : `<div class="tmk-want big">${tmkPic(TMK_KIND[r.k].ico, 'tmk-bi')}<span class="tmk-wl"><small>${r.k === 'loan' ? '빌려주는 기간과 값' : '파는 값'}</small><b>${esc(t[0])}${r.k === 'sell' ? '코인' : ''}</b>${r.k === 'loan' ? `<em>${esc(t[1])}</em>` : ''}</span></div>`;
-  return `<div class="tmk-view"><div class="tmk-c">${clCardHTML(r.c, { big:true, lv:r.v, raw:true })}</div><div class="tmk-r">${ask}<p class="tmk-by"><b>${esc(r.n)}</b> 님 · ${esc(tmkLeft(r.at + r.dur * TMK_DAY))} 남음</p>${S.why ? `<p class="tmk-why">${esc(S.why)}</p>` : own ? '<p class="tmk-by">이미 가진 카드라 강화 재료가 됩니다</p>' : `<p class="tmk-by">가진 코인 ${tmkN(coins())}개</p>`}</div></div>
-    <button type="button" class="crplay tmk-go${S.why ? ' off' : ''}" data-sk="opt" data-n="${o.n}"><span class="pp">${S.why ? '·' : '▶'}</span><span><b>${esc(o.t)}</b></span></button>${hubBtns([[hubOpt(S, 'back'), 'back', '시장으로']], 1)}`;
+  return `<div class="tmk-view">${tmkInfo(r.c, r.v)}<div class="tmk-r">${ask}<p class="tmk-by"><b>${esc(r.n)}</b> 님 · ${esc(tmkLeft(r.at + r.dur * TMK_DAY))} 남음</p>${S.why ? `<p class="tmk-why">${esc(S.why)}</p>` : own ? '<p class="tmk-by">이미 가진 카드라 강화 재료가 됩니다</p>' : `<p class="tmk-by">가진 코인 ${tmkN(coins())}개</p>`}</div></div>
+    ${tmkFoot(S, '시장으로', o, S.why)}`;
 }
 function tmkPickSkin(S){
   const cells = S.cards.map((id, i) => { const o = hubOpt(S, 'c' + i), sp = !S.raw && tmkSpare(id); return `<button type="button" class="tmk-it pk" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}">${clCardHTML(id, { mini:true, i, raw:!!S.raw, ...(S.raw || sp ? { lv:0 } : {}) })}${sp ? '<span class="tmk-sp">모아 둔 1장</span>' : ''}</button>`; }).join('');
@@ -374,8 +381,8 @@ function tmkTermSkin(S){
   const T = S.T, step = S.hasP ? `<div class="tmk-box"><h3>${esc(S.coinName)}</h3><div class="tmk-step">${[-1000, -100].map(d => `<button type="button" data-sk="set" data-k="p" data-v="${d}" aria-label="${-d} 내리기">${d === -1000 ? '−1천' : '−100'}</button>`).join('')}<button type="button" class="tmk-p" data-sk="opt" data-n="${hubOpt(S, 'p').n}" aria-label="${esc(hubOpt(S, 'p').t)}. 눌러서 숫자 적기"><b>${tmkN(T.p)}</b><small>눌러서 적기</small></button>${[100, 1000].map(d => `<button type="button" data-sk="set" data-k="p" data-v="${d}" aria-label="${d} 올리기">${d === 1000 ? '+1천' : '+100'}</button>`).join('')}</div></div>` : '';
   const swap = T.k === 'swap' ? `<div class="tmk-box"><h3>받고 싶은 카드</h3>${tmkChips(S, 'wg', TMK_WG, T.wc ? '' : T.wg, 'g5')}<button type="button" class="tmk-wc${T.wc ? ' on' : ''}" data-sk="opt" data-n="${hubOpt(S, 'wc').n}">${tmkPic(['icons-op', 15], 'tmk-ti')}<span>${T.wc ? esc(cardName(CARD[T.wc], 1)) + ` <small>${esc(cardGrade(CARD[T.wc]))}</small>` : '선수를 정해서 받기'}</span></button></div><div class="tmk-box">${tmkChips(S, 'dir', Object.entries(TMK_DIR), T.dir)}</div>` : '';
   const loan = T.k === 'loan' ? `<div class="tmk-box"><h3>빌려주는 기간</h3>${tmkChips(S, 'd', TMK_DAYS.map(d => [d, d + '일']), T.d)}</div>` : '', go = hubOpt(S, 'go');
-  return `<div class="tmk-term"><div class="tmk-tc">${clCardHTML(T.c, { mini:true, lv:S.lv, raw:true })}<p>${S.sp ? '모아 둔 같은 카드 한 장을 내놓습니다. 내 카드는 그대로입니다.' : `${TMK_DUR}일 동안 시장이 맡아 둡니다. 거래되기 전에는 언제든 내릴 수 있습니다.`}</p></div><div class="tmk-tr">${tmkChips(S, 'k', Object.entries(TMK_KIND).map(([k, x]) => [k, x.n]), T.k, 'big')}${swap}${loan}${step}</div></div>
-    <button type="button" class="crplay tmk-go" data-sk="opt" data-n="${go.n}"><span class="pp">▶</span><span><b>시장에 내놓기</b></span></button>${hubBtns([[hubOpt(S, 'back'), 'back', '다른 카드 고르기']], 1)}`;
+  return `<div class="tmk-term"><div class="tmk-tc">${clCardHTML(T.c, { mini:true, lv:S.lv, raw:true })}<p class="panel">${S.sp ? '모아 둔 같은 카드 한 장을 내놓습니다. 내 카드는 그대로입니다.' : `${TMK_DUR}일 동안 시장이 맡아 둡니다. 거래되기 전에는 언제든 내릴 수 있습니다.`}</p></div><div class="tmk-tr">${tmkChips(S, 'k', Object.entries(TMK_KIND).map(([k, x]) => [k, x.n]), T.k, 'big')}${swap}${loan}${step}</div></div>
+    ${tmkFoot(S, '다른 카드', go)}`;
 }
 function tmkMineSkin(S){
   const rows = S.rows.map((x, i) => { const o = hubOpt(S, 'r' + i); return `<li class="${x.old ? 'old' : ''}"><span class="tmk-k">${esc(x.tag)}</span><span class="tmk-rt"><b>${esc(x.t)}</b><small>${esc(x.s)}</small></span>${x.b ? `<button type="button" data-sk="opt" data-n="${o.n}" aria-label="${esc(o.t)}">${esc(x.b.replace('먼저 돌려주기', '돌려주기'))}</button>` : ''}</li>`; }).join('');
