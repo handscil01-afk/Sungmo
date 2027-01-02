@@ -27,6 +27,7 @@ function homeScreen(){
       { n:12, t:'상황 도전', hide: typeof scnHomeScreen !== 'function', s: typeof sceneSub === 'function' ? sceneSub() : '', act: v => go(scnHomeScreen, v) },
       { n:13, t:'오늘의 승부', hide: typeof tdHomeScreen !== 'function', s: typeof tdSub === 'function' ? tdSub() : '', act: v => go(tdHomeScreen, v) },
       { n:14, t:'모임 대회', hide: typeof ptEntry !== 'function', s: (() => { const P = typeof ptLoad === 'function' ? ptLoad() : null; return P ? ptSub(P) : '한 기기로 2명에서 8명까지, 저마다 편한 화면 방식으로 돌아가며 겨룹니다.'; })(), act: v => go(ptEntry, v) },
+      { n:15, t:'라디오 중계', hide: typeof radioScreen !== 'function', s:'컴퓨터 두 팀의 경기를 라디오처럼 이어 듣습니다. 화면을 꺼도 들립니다.', act: v => go(radioScreen, v) },
     ] };
 }
 
@@ -249,6 +250,7 @@ function settingsScreen(backTo, tab){
     crowd: { t:`관중 소리: ${onOff(SET.crowd)}`, hide: !VIEW.gfx, s:'화면 보며 하기에서 경기 내내 야구장 관중 소리를 작게 깔아 줍니다. 효과음이 꺼져 있으면 나지 않습니다.', act: ch(() => { SET.crowd = !SET.crowd; crowdSync(); }, () => `관중 소리 ${onOff(SET.crowd)}`) },
     cheer: { t:`응원 소리: ${CHEER_NAME[cheerSet()]}`, s:'경기 내내 응원가와 북소리를 깔아 줍니다. 내 팀이 공격하면 가까이에서, 상대가 공격하면 멀리서 들립니다. 홈 팀 응원은 크게, 원정 팀 응원은 작게 들립니다. 중계나 안내가 나오는 동안에는 저절로 작아집니다. 크게, 보통, 작게, 끔 순서로 바뀝니다.', act: ch(() => { SET.cheer = cycle(['big', 'mid', 'low', 'off'], cheerSet()); }, () => `응원 소리 ${CHEER_NAME[cheerSet()]}`) },
     rate: { t:`기기 음성 빠르기: ${SET.rate}배`, hide: VIEW.gfx || (SET.voice !== 'tts' && SET.voice !== 'rec'), s:'읽어 주기가 기기 음성일 때만 씁니다.', act: ch(() => { SET.rate = cycle([0.8, 1, 1.2, 1.5, 2], SET.rate); }, () => `음성 빠르기 ${SET.rate}배`) },
+    brief: { t:`짧은 문장: ${onOff(SET.brief)}`, hide: VIEW.gfx, s: SET.voice === 'rec' ? '녹음한 안내 목소리로 읽을 때는 쓰지 않습니다.' : '점자 단말기용입니다. 경기 결과, 질문, 상황을 짧게 줄이고 선택지 설명을 뺍니다. 볼카운트는 2-1처럼 볼, 스트라이크 차례입니다.', act: ch(() => { SET.brief = !SET.brief; }, () => `짧은 문장 ${onOff(SET.brief)}`) },
     test: { t:'소리 시험', s:'읽어 주기, 효과음, 중계 음성, 진동을 시험합니다.', act: v => { SFX.ev = [{ k:'pa', r:'b1' }]; playFx(['pitch', 'bat', 'hit']); if(castOn()) castSample(); speak('소리 시험입니다. 딱! 잘 맞은 타구, 안타!'); if(v === 'click' && SET.voice === 'sr') note(['소리 시험입니다. 딱! 잘 맞은 타구, 안타!'], v); } },
     del: { t:'저장된 경기 지우기', hide: !loadSaved(), act: () => openDlg('저장된 경기 지우기', ['이어 하던 경기를 지울까요? 되돌릴 수 없습니다.'], [
         { label:'지우기', act: () => { ls.del('bb_game'); stay('저장된 경기를 지웠습니다.'); } }, { label:'그만두기' }]) },
@@ -260,7 +262,7 @@ function settingsScreen(backTo, tab){
     '규칙':[I.rev, I.mercy, I.weather, I.dice],
     '소리':[I.bgm, I.snd, I.crowd, I.cheer, I.cast, I.castStyle, I.castCount, I.rate, I.test],
     '화면':[I.view, I.fs, I.lowvis, I.night, I.cine, I.theme, I.fsBtn, I.autoFS, I.install],
-    '접근성':[I.voice, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.duck, I.vib, I.vibInfo],
+    '접근성':[I.voice, I.brief, I.optRead, I.deliver, I.pad, I.padDir, I.quick, I.duck, I.vib, I.vibInfo],
     '기타':[I.center, ...(VIEW.gfx ? [I.vib] : []), I.chat, I.away, I.del, I.help],
   };
   const tabs = TABS.map(t => ORDER[t]);

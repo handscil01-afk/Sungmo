@@ -6,7 +6,7 @@
 const CAST = { idx:null, styles:{}, buf:{}, loading:{}, until:0, last:{}, said:[], src:[] };
 // 중계 음성: 설정의 '중계 음성'이 켜져 있고 효과음이 켜져 있을 때 (두 모드 모두 기본 켬)
 // 결과 전달이 '글만'이면 캐스터 목소리로 결과를 말하지 않음
-function castOn(){ return SET.cast !== false && SET.snd !== false && SET.deliver !== 'text'; }
+function castOn(){ if(CAST.cap) return true; return SET.cast !== false && SET.snd !== false && SET.deliver !== 'text'; }
 // 설정을 켤 때 들려 주는 예시
 function castSample(){ castLoadIndex().then(() => {
   const ids = CAST.idx && CAST.idx.c_hello ? ['c_hello', anaRate() && CAST.idx.a_hello ? 'a_hello' : null, 'playball'].filter(Boolean) : ['intro', 'playball'];
@@ -67,6 +67,7 @@ function castUnduck(){
 // 조각들을 at초 뒤부터 이어서 틂 (앞 중계가 아직 나오는 중이면 끝난 뒤에). 끝나는 시각을 돌려줌
 // late(초)를 주면: 앞 조각 때문에 정한 시각보다 late초 넘게 늦어지면 말하지 않음 (화면보다 밀린 말은 빼서 중계가 늦어지지 않게)
 function castPlay(ids, at = 0, late = null){
+  if(CAST.cap) return CAST.cap.play(ids, at, late);   // 라디오 중계가 소리를 내지 않고 차례와 시각만 받아 적는 중 (radio-plan.js)
   const c = audio(); if(!c || !castOn()) return 0;
   if(c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});   // 멈춰 있으면(음성 대화·다른 앱 소리 뒤) 다시 켬
   let t = Math.max(c.currentTime + at, CAST.until);
@@ -83,10 +84,10 @@ function castPlay(ids, at = 0, late = null){
   return t - c.currentTime;
 }
 // 지난 중계가 아직 남아 있으면 끊고 지금 장면부터 (빠르게 진행해도 중계가 밀리지 않게)
-function castDur(id){ const b = CAST.buf[id]; return b ? b.duration + 0.08 : 0.7; }
+function castDur(id){ if(CAST.cap) return CAST.cap.dur(id); const b = CAST.buf[id]; return b ? b.duration + 0.08 : 0.7; }
 // 중계하지 않은 결과(건너뛰기·중계 끔)도 '이미 본 것'으로 적어 둠: 나중에 옛 견제·판독을 말하지 않게
 function castSeen(){}   // 예전에는 본 공·플레이 번호를 적어 뒀지만, 이제 결과마다 사건 목록이 따로 오므로 할 일이 없음 (호출하는 곳은 그대로 둠)
-function castStop(){ CAST.src.splice(0).forEach(s => { try{ s.stop(); }catch(e){} }); CAST.until = 0; }
+function castStop(){ if(CAST.cap) return; CAST.src.splice(0).forEach(s => { try{ s.stop(); }catch(e){} }); CAST.until = 0; }
 // 녹음이 있는 조각만 골라서 (아직 녹음하지 않은 새 말은 건너뜀)
 // 최근에 고른 말은 피함: 요즘 24번 안에 안 쓴 것 가운데 고르고, 다 썼으면 오래된 절반 가운데서 고름 (같은 말이 연달아 나오지 않게)
 const pick1 = (...ids) => {
@@ -291,7 +292,7 @@ function castResult(res, opt = {}){
     else if(pl && (pl.kind === 'dp' || pl.kind === 'ldp')) line = ana(0.9, 'a_dp1', 'a_dp2');
     else if(pl && pl.kind === 'err') line = ana(0.9, 'a_error1', 'a_error2', 'a_ah');
     else if(has('k')) line = A.res === 'whiff' ? ana(0.65, 'a_k1', 'a_k2', 'a_k4', brk ? 'a_whiff1' : 'a_k1') : ana(0.65, 'a_k1', 'a_k3', 'a_k4', 'a_pitch_good');   // 코너워크는 지켜본 삼진, 따라 나간 방망이는 변화구 헛스윙
-    else if(has('ball')) line = ana(0.7, 'a_walk1', 'a_walk2', 'a_walk3', 'a_ball2', 'a_ball1');
+    else if(has('ball') && A.res !== 'hbp') line = ana(0.7, 'a_walk1', 'a_walk2', 'a_walk3', 'a_ball2', 'a_ball1');
     else if(has('out') && A.res === 'inplay'){
       // 잘 맞은 타구가 잡히면 '잘 맞았는데요·정면으로', 빗맞은 타구면 '급했어요', 땅볼·뜬공 말은 그 타구일 때만
       const t = A.bb && A.bb.type, hard = has('batBig') || t === 'ld';
@@ -376,7 +377,7 @@ function castResult(res, opt = {}){
   // 새로 말할 것이 없으면(온라인에서 차례만 바뀐 상태 따위) 하던 중계를 끊지 않음
   if(!plan.length && !after.length) return null;
   castStop();
-  if(typeof shutUp === 'function' && typeof selfVoice === 'function' && selfVoice()) shutUp();   // 안내를 읽던 중이면 멈추고 중계부터 (겹치지 않게)
+  if(!CAST.cap && typeof shutUp === 'function' && typeof selfVoice === 'function' && selfVoice()) shutUp();   // 안내를 읽던 중이면 멈추고 중계부터 (겹치지 않게)
   if(after.length) plan.push([plan.length ? plan[plan.length - 1][0] : resAt, after.flat(3).filter(Boolean), null]);
   let end = 0;
   plan.forEach(([t, ids, late]) => { end = castPlay(ids, t, late); });

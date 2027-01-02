@@ -776,7 +776,8 @@ function stopAutoPlay(say){
 }
 
 /* ---------- 경기 끝 ---------- */
-function endScreen(){
+const endScreen = () => resultOpt(endScreen0());   // 결과를 글로 보내기를 더함 (result.js)
+function endScreen0(){
   const o = GS.opts;
   if(G.scene && typeof sceneEnd === 'function') return sceneEnd();   // 상황 도전 끝 화면 (scene.js)
   if(G.duo) return duoEndScreen();   // 한 팀으로 둘이 (duo.js)

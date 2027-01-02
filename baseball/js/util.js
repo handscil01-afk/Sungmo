@@ -38,7 +38,7 @@ function migrate(kind, obj){
 // cheer: 응원 소리 크기(big·mid·low·off, 없으면 화면 보며 하기는 보통·소리와 글로 하기는 끔: cheer.js)
 // bgm: 배경음악 크기(big·mid·low·off, 없으면 보통: bgm.js)
 // awaySec: 온라인 방장이 끊긴 상대 차례를 컴퓨터가 대신 고르기까지 초(0이면 끔) · duck: 안내를 읽는 동안 중계 소리 줄이기 · watch: 관전 자동 재생 간격(초) · autoFS: 자동 전체화면 · installDismissed: 설치 안내 배너를 닫았는지
-const SET_DEF = { fs:1, theme:'dark', voice:'sr', dice:false, pad:'phone', snd:true, vib:true, quick:true, watch:4, autoFS:true, installDismissed:false, rate:1, name:'', chatRead:true, vmode:'call', mgrAsk:'key', mgrPitch:false, revOdds:'num', sndKind:'rec', view:null, crowd:true, easy:1, cast:true, duck:true, awaySec:60, pickThrow:true, throwSec:0, deliver:'both', rev:2,
+const SET_DEF = { fs:1, brief:false, theme:'dark', voice:'sr', dice:false, pad:'phone', snd:true, vib:true, quick:true, watch:4, autoFS:true, installDismissed:false, rate:1, name:'', chatRead:true, vmode:'call', mgrAsk:'key', mgrPitch:false, revOdds:'num', sndKind:'rec', view:null, crowd:true, easy:1, cast:true, duck:true, awaySec:60, pickThrow:true, throwSec:0, deliver:'both', rev:2,
   // 직접 고르기(정밀 모드)에서 사람이 고를 항목. 고르지 않는 항목은 컴퓨터가 정함
   picks:{ pt:true, loc:'full', edge:true, pow:true, bat:'full', guess:true } };
 const SET = { ...SET_DEF, ...migrate('set', ls.get('bb_set', {})) };

@@ -36,7 +36,9 @@ function suspend(lines){
   const out = lines.map((l, j) => j < i ? l : j === i ? { ...l, s: sp.head, tail: sp.tail } : { ...l, after:true });
   return { lines: out, ms, tail: [sp.tail, ...lines.slice(i + 1).map(l => l.s || l)] };
 }
+const uiBrief = S => typeof briefS === 'function' ? briefS(S) : S;
 function go(make, via = 'init', lines = []){
+  if(typeof briefLines === 'function') lines = briefLines(lines);   // 짧은 문장 (점자 단말기, brief.js)
   // 화면이 넘어가면 앞 화면에서 읽던 안내는 멈춤 (녹음 안내 목소리·기기 음성). 새 화면의 안내는 아래에서 다시 읽음
   if(selfVoice()) shutUp();
   if(UI.holdT){ clearTimeout(UI.holdT); UI.holdT = 0; document.documentElement.classList.remove('hold'); }
@@ -45,7 +47,7 @@ function go(make, via = 'init', lines = []){
   if(UI.castT){ clearTimeout(UI.castT); UI.castT = 0; document.documentElement.classList.remove('castwait'); }
   const sus = suspend(lines || []);
   UI.make = make; UI.say = sus ? sus.lines : lines || []; UI.note = null;
-  UI.S = duoTell(make()); if(UI.say.length || !UI.S.say) UI.S.say = UI.say;
+  UI.S = uiBrief(duoTell(make())); if(UI.say.length || !UI.S.say) UI.S.say = UI.say;
   if(typeof SWU !== 'undefined' && SWU.pending) setTimeout(swAsk, 600);   // 경기가 끝난 뒤 새 판 알림 (shell.js)
   if(typeof badgeFlush === 'function') badgeFlush(UI.S);   // 새 배지 알림 (awards-show.js)
   addStatusOpt(UI.S);
@@ -82,11 +84,11 @@ function go(make, via = 'init', lines = []){
   } else if(via === 'key' || via === 'auto') speakGame(say, q2);
 }
 // 같은 화면을 다시 그림 (설정을 바꿨을 때, 설치 단추가 생겼을 때). 초점은 그대로
-function rerender(){ if(!UI.make) return; UI.S = duoTell(UI.make()); if(UI.say.length || !UI.S.say) UI.S.say = UI.say; if(typeof badgeFlush === 'function') badgeFlush(UI.S, true); addStatusOpt(UI.S); render(); }
+function rerender(){ if(!UI.make) return; UI.S = uiBrief(duoTell(UI.make())); if(UI.say.length || !UI.S.say) UI.S.say = UI.say; if(typeof badgeFlush === 'function') badgeFlush(UI.S, true); addStatusOpt(UI.S); render(); }
 // 경기 화면에는 언제나 "지금 상황 확인" 단추(0번)를 둠: 아웃·볼카운트·주자·점수를 한 번에 들음
 function addStatusOpt(S){
   if(!S.board || typeof G === 'undefined' || !G || S.input) return;
-  S.opts = [...(S.opts || []), { n:0, key:'status', t:'지금 상황 확인', s:'점수, 아웃, 볼카운트, 주자 위치, 타자와 투수를 알려 줍니다. 0번 키와 같습니다.', act: v => note(gameStatus(), v, 'status') }];
+  S.opts = [...(S.opts || []), { n:0, key:'status', t:'지금 상황 확인', s: typeof briefOn === 'function' && briefOn() ? '' : '점수, 아웃, 볼카운트, 주자 위치, 타자와 투수를 알려 줍니다. 0번 키와 같습니다.', act: v => note(gameStatus(), v, 'status') }];
 }
 function stay(msg){ rerender(); speak(msg); }
 
@@ -241,6 +243,7 @@ function back(via){
 // 메모: 상황·점수판 같은 정보를 결과 글 아래에 보여 주고 읽어 줌
 // kind: 화면 보며 하기에서 정보를 그림으로 보여 줄 때 쓰는 종류 (score 점수판 · who 타자와 투수 · status 지금 상황 · recent 최근 기록)
 function note(lines, via, kind){
+  if(typeof briefNote === 'function') lines = briefNote(lines);
   UI.note = lines;
   if(VIEW.gfx && typeof skinNote === 'function'){ skinNote(lines, null, null, kind); if(via !== 'click') speak(lines.join(' ')); else if(selfVoice()) selfSay(lines.join(' ')); return; }
   const nt = $('#note');

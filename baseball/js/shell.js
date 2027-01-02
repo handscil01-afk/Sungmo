@@ -64,7 +64,8 @@ document.addEventListener('click', e => {
 }, true);
 ['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => { if(typeof rerender === 'function') rerender(); }));
 let wakeLock = null;
-async function keepAwake(){ try{ if('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }catch(e){ wakeLock = null; } }
+async function keepAwake(){ if(typeof RAD !== 'undefined' && RAD.on) return;   // 라디오 중계를 듣는 동안은 화면이 꺼져도 됨 (radio.js)
+  try{ if('wakeLock' in navigator && document.visibilityState === 'visible' && !wakeLock){ wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } }catch(e){ wakeLock = null; } }
 document.addEventListener('visibilitychange', keepAwake);
 document.addEventListener('click', keepAwake, { once:true });
 document.addEventListener('keydown', keepAwake, { once:true });
@@ -72,7 +73,7 @@ document.addEventListener('keydown', keepAwake, { once:true });
    다시 화면으로 돌아올 때마다 새 판이 있는지 확인하고, 새 판이 깔리면 경기 중이 아닐 때 다시 열지 묻는 창을 띄움 */
 const SWU = { pending:false, reg:null };
 function swAsk(){
-  if(!SWU.pending || (typeof G !== 'undefined' && G && !G.over) || (typeof dlgOpen === 'function' && dlgOpen())) return;
+  if(!SWU.pending || (typeof RAD !== 'undefined' && RAD.on) || (typeof G !== 'undefined' && G && !G.over) || (typeof dlgOpen === 'function' && dlgOpen())) return;
   SWU.pending = false;
   openDlg('새 판이 나왔습니다', ['게임이 새로 바뀌었습니다. 다시 열면 새 판으로 합니다. 저장한 경기와 구단은 그대로입니다.'], [{ label:'지금 다시 열기', act: () => location.reload() }, { label:'나중에' }]);
 }

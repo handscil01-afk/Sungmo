@@ -92,3 +92,5 @@ ffmpeg -i 받은파일.wav -ac 2 -ar 44100 -af "loudnorm=I=-19:TP=-2" -b:a 128k 
 ## 언제 나는지 고치기
 
 `js/cheer.js`의 `crowdPlan`(관중 반응), `catchPlan`(공 잡는 소리), `cheerKey`·`cheerParts`·`cheerPick`·`cheerNext`(응원 고르기와 두 번 부르기). 고친 뒤 `node baseball/tests/cheer.js`로 시각과 편을 확인합니다.
+
+라디오 중계(`js/radio-plan.js`)도 같은 `crowdPlan`·`catchPlan`·응원가를 씁니다. 크기와 말할 때 줄이는 정도는 `js/radio-mix.js`의 `RD_LV`·`RD_DUCK`에서 고칩니다.

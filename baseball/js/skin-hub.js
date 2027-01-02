@@ -48,7 +48,7 @@ const HUB_PIC = {
 };
 // 글자로 고르는 그림: 메뉴 카드처럼 이름표가 없는 단추는 단추 글로 그림을 찾음 (선 아이콘보다 먼저)
 const TXT_PIC = [
-  [/^한 팀 방/, 'icons-op', 12],
+  [/^라디오 중계/, 'icons-ext', 2], [/^한 팀 방/, 'icons-op', 12],
   [/^간단 모드|^타석 한 번/, 'icons-play', 0], [/^정밀 모드|코스/, 'icons-play', 6], [/^감독 모드/, 'icons-play', 7], [/^공 하나씩|^새 경기|^지금 경기 이어/, 'icons-play', 11],
   [/팀 바꾸기|센터 팀|트레이드|드래프트|FA/, 'icons-op', 12], [/지난번 설정/, 'icons-play', 10], [/게임 방법|키 안내|도움/, 'icons-saga', 5], [/난이도/, 'icons-life', 6],
   [/판정 과정|주사위|^아무 팀/, 'icons-life', 15], [/지우기|나가기|은퇴/, 'icons-op', 8], [/일정|지난 결과|포스트시즌/, 'icons-life', 11],
@@ -167,9 +167,9 @@ function endDeckHTML(S){
   if(S.kind === 'td-end' && typeof tdDeckHTML === 'function') return tdDeckHTML(S);   // 오늘의 승부·모임 대회의 점수 (today.js)
   if(S.kind === 'du-end') return duoEndDeck(S);   // 한 팀으로 둘이 (duo.js)
   const want = (S.opts || []).filter(o => !o.hide);
-  const ico = t => /명장면/.test(t) ? 'rec' : /순위표/.test(t) ? 'stand' : /대기실/.test(t) ? 'home' : /다시|한 판 더/.test(t) ? 'again' : /점수판/.test(t) ? 'score' : /기록 전체/.test(t) ? 'list' : /채팅/.test(t) ? 'chat' : /나가기/.test(t) ? 'exit' : /상황/.test(t) ? 'list' : /처음/.test(t) ? 'home' : /육성|리그|올스타/.test(t) ? 'home' : 'go';
+  const ico = t => /^결과를 글로/.test(t) ? 'chat' : /명장면/.test(t) ? 'rec' : /순위표/.test(t) ? 'stand' : /대기실/.test(t) ? 'home' : /다시|한 판 더/.test(t) ? 'again' : /점수판/.test(t) ? 'score' : /기록 전체/.test(t) ? 'list' : /채팅/.test(t) ? 'chat' : /나가기/.test(t) ? 'exit' : /상황/.test(t) ? 'list' : /처음/.test(t) ? 'home' : /육성|리그|올스타/.test(t) ? 'home' : 'go';
   const main = want.filter(o => o.key !== 'status');
-  return `${lineScoreHTML()}<div class="hb c${main.length <= 3 ? main.length : main.length === 4 ? 2 : 3} end">${main.map(o => `<button type="button" class="hb-b${o.n === 1 ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(ico(o.t))}<b>${esc(o.t.replace('같은 설정으로 다시 하기', '다시 하기').replace(' 돌아가기', '').replace('으로 돌아가기', ''))}</b></button>`).join('')}</div>`;
+  return `${lineScoreHTML()}<div class="hb c${main.length <= 3 ? main.length : main.length === 4 ? 2 : 3} end">${main.map(o => `<button type="button" class="hb-b${o.n === 1 ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${hubIco(ico(o.t))}<b>${esc(o.t.replace('같은 설정으로 다시 하기', '다시 하기').replace(' 돌아가기', '').replace('으로 돌아가기', '').replace('결과를 글로 보내기', '결과 보내기').replace('같은 설정으로 한 판 더', '한 판 더').replace('경기 기록 전체', '경기 기록').replace('명장면 다시 보기', '명장면').replace('채팅과 음성 대화', '채팅·음성').replace('처음 화면으로', '처음 화면').replace('내 구단으로', '내 구단'))}</b></button>`).join('')}</div>`;
 }
 
 Object.assign(CAREER_SK, { 'lg-home':lgHomeSkin, 'ar-home':arHomeSkin, 'ar-show':arShowSkin });

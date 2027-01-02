@@ -37,6 +37,7 @@ function bgmWant(){
   if(!S || !SET.view || bgmSet() === 'off'){ BGM.why = 'off'; return ''; }
   const a = bgmArea(S), k = S.kind || '', g = typeof G !== 'undefined' ? G : null;
   if(document.hidden){ BGM.why = 'hide'; return ''; }
+  if(typeof RAD !== 'undefined' && RAD.on){ BGM.why = 'match'; return ''; }   // 라디오 중계를 듣는 동안 (radio.js)
   // 경기 중: 더 보기·설정을 열어도 경기 중. 감독 모드의 경기 전 준비(G.pre)는 아직 시작 전이라 그대로 틂
   if(g && !g.over && !g.pre && !S.hero) BGM.why = 'match';
   else if(k === 'mg-play' || (k === 'as-derby' && S.D && !S.D.champ) || (typeof hlScreen === 'function' && UI.make === hlScreen)) BGM.why = 'match';   // 미니게임 한 판·홈런 더비·명장면 다시 보기
