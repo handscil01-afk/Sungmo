@@ -177,7 +177,7 @@ const tmkLeft = t => { const h = Math.ceil((t - tmkNow()) / 36e5); if(h <= 0) re
 const tmkWant = r => r.wc ? `${cardName(CARD[r.wc], 1)}` : `${tmkWgName(r.wg)}등급 1장`;
 const tmkAsk = r => r.k === 'sell' ? `${tmkN(r.p)}코인에 팝니다` : r.k === 'loan' ? `${r.d}일 동안 ${r.p ? `${tmkN(r.p)}코인에` : '코인 없이'} 빌려줍니다` : `${r.wc ? `${cardLabel(CARD[r.wc], true, true)} 카드와` : `${tmkWgName(r.wg)}등급 카드 1장과`} 바꿉니다.${r.p ? ` 코인 ${tmkN(r.p)}개를 더 받습니다` : r.g ? ` 코인 ${tmkN(r.g)}개를 얹어 드립니다` : ''}`;
 // 그림 화면의 짧은 표: [종류, 큰 글, 작은 글]
-const tmkTag = r => r.k === 'sell' ? [tmkN(r.p), '코인'] : r.k === 'loan' ? [`${r.d}일`, r.p ? `${tmkN(r.p)}코인` : '무료'] : [r.wc ? CARD[r.wc].pname || CARD[r.wc].name : `${tmkWgName(r.wg)}등급`, r.p ? `+${tmkN(r.p)}코인` : r.g ? `${tmkN(r.g)}코인 얹음` : '카드와 교환'];
+const tmkTag = r => r.k === 'sell' ? [tmkN(r.p), '코인'] : r.k === 'loan' ? [`${r.d}일`, r.p ? `${tmkN(r.p)}코인` : '무료'] : [r.wc ? CARD[r.wc].pname || CARD[r.wc].name : `${tmkWgName(r.wg)}등급`, r.p ? `+${tmkN(r.p)}코인` : r.g ? `${tmkN(r.g)} 얹음` : '카드와 교환'];
 const tmkBase = (id, v) => { const c = CARD[id]; return Math.round(GRADE[c.gr].buy * (c.leg ? 1 + c.lgr : 1) * (1 + (v || 0) * .2) / 50) * 50; };
 // 이 카드를 내줄 수 있는지: 안 되면 이유, 되면 ''. 재료로 모아 둔 같은 카드가 있으면 그것을 먼저 씀
 const tmkSpare = id => !!CLUB.cards[id] && CLUB.cards[id].mat > 0 && !CLUB.cards[id].loan;
