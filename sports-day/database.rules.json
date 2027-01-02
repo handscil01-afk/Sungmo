@@ -359,6 +359,83 @@
             ".validate": false
           }
         }
+      },
+      "market": {
+        "items": {
+          ".read": "auth != null",
+          ".indexOn": [
+            "st",
+            "by",
+            "to"
+          ],
+          "$id": {
+            ".write": "auth != null && auth.provider !== 'anonymous' && newData.exists() && ((!data.exists() && newData.child('by').val() === auth.uid && newData.child('st').val() === 'open' && newData.child('at').val() === now && !newData.child('to').exists() && !newData.child('tn').exists() && !newData.child('pc').exists() && !newData.child('pv').exists() && !newData.child('ps').exists() && !newData.child('ta').exists()) || (data.child('st').val() === 'open' && data.child('by').val() !== auth.uid && now < data.child('at').val() + data.child('dur').val() * 86400000 && newData.child('to').val() === auth.uid && newData.child('tn').exists() && newData.child('ta').val() === now && ((data.child('k').val() === 'loan' && newData.child('st').val() === 'lent') || (data.child('k').val() !== 'loan' && newData.child('st').val() === 'sold')) && ((data.child('k').val() === 'swap' && newData.child('pc').exists() && newData.child('pv').exists() && (!data.child('wc').exists() || newData.child('pc').val() === data.child('wc').val())) || (data.child('k').val() !== 'swap' && !newData.child('pc').exists() && !newData.child('pv').exists() && !newData.child('ps').exists())) && newData.child('by').val() === data.child('by').val() && newData.child('n').val() === data.child('n').val() && newData.child('k').val() === data.child('k').val() && newData.child('c').val() === data.child('c').val() && newData.child('v').val() === data.child('v').val() && newData.child('sp').val() === data.child('sp').val() && newData.child('p').val() === data.child('p').val() && newData.child('g').val() === data.child('g').val() && newData.child('wc').val() === data.child('wc').val() && newData.child('wg').val() === data.child('wg').val() && newData.child('d').val() === data.child('d').val() && newData.child('at').val() === data.child('at').val() && newData.child('dur').val() === data.child('dur').val()) || (data.child('st').val() === 'open' && data.child('by').val() === auth.uid && newData.child('st').val() === 'off' && newData.child('by').val() === data.child('by').val() && newData.child('n').val() === data.child('n').val() && newData.child('k').val() === data.child('k').val() && newData.child('c').val() === data.child('c').val() && newData.child('v').val() === data.child('v').val() && newData.child('sp').val() === data.child('sp').val() && newData.child('p').val() === data.child('p').val() && newData.child('g').val() === data.child('g').val() && newData.child('wc').val() === data.child('wc').val() && newData.child('wg').val() === data.child('wg').val() && newData.child('d').val() === data.child('d').val() && newData.child('at').val() === data.child('at').val() && newData.child('dur').val() === data.child('dur').val() && newData.child('to').val() === data.child('to').val() && newData.child('tn').val() === data.child('tn').val() && newData.child('pc').val() === data.child('pc').val() && newData.child('pv').val() === data.child('pv').val() && newData.child('ps').val() === data.child('ps').val() && newData.child('ta').val() === data.child('ta').val()) || (data.child('st').val() === 'lent' && data.child('to').val() === auth.uid && newData.child('st').val() === 'back' && newData.child('by').val() === data.child('by').val() && newData.child('n').val() === data.child('n').val() && newData.child('k').val() === data.child('k').val() && newData.child('c').val() === data.child('c').val() && newData.child('v').val() === data.child('v').val() && newData.child('sp').val() === data.child('sp').val() && newData.child('p').val() === data.child('p').val() && newData.child('g').val() === data.child('g').val() && newData.child('wc').val() === data.child('wc').val() && newData.child('wg').val() === data.child('wg').val() && newData.child('d').val() === data.child('d').val() && newData.child('at').val() === data.child('at').val() && newData.child('dur').val() === data.child('dur').val() && newData.child('to').val() === data.child('to').val() && newData.child('tn').val() === data.child('tn').val() && newData.child('pc').val() === data.child('pc').val() && newData.child('pv').val() === data.child('pv').val() && newData.child('ps').val() === data.child('ps').val() && newData.child('ta').val() === data.child('ta').val()))",
+            ".validate": "newData.hasChildren(['by', 'n', 'k', 'c', 'v', 'p', 'g', 'at', 'dur', 'st']) && (newData.child('k').val() === 'loan') === newData.child('d').exists() && (newData.child('k').val() === 'swap') === (newData.child('wc').exists() || newData.child('wg').exists()) && !(newData.child('wc').exists() && newData.child('wg').exists()) && (newData.child('k').val() === 'swap' || newData.child('g').val() === 0) && (newData.child('k').val() !== 'sell' || newData.child('p').val() >= 1) && (newData.child('p').val() === 0 || newData.child('g').val() === 0)",
+            "by": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+            },
+            "n": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+            },
+            "k": {
+              ".validate": "newData.val() === 'sell' || newData.val() === 'swap' || newData.val() === 'loan'"
+            },
+            "c": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+            },
+            "v": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 === 0"
+            },
+            "sp": {
+              ".validate": "newData.val() === true"
+            },
+            "p": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+            },
+            "g": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000 && newData.val() % 1 === 0"
+            },
+            "wc": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+            },
+            "wg": {
+              ".validate": "newData.isString() && newData.val().matches(/^(SS|S|A|B|C|D|LG0|LG1|LG2|LG3)$/)"
+            },
+            "d": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 14 && newData.val() % 1 === 0"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "dur": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 7 && newData.val() % 1 === 0"
+            },
+            "st": {
+              ".validate": "newData.val() === 'open' || newData.val() === 'sold' || newData.val() === 'lent' || newData.val() === 'off' || newData.val() === 'back'"
+            },
+            "to": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 128"
+            },
+            "tn": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 20"
+            },
+            "pc": {
+              ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60"
+            },
+            "pv": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5 && newData.val() % 1 === 0"
+            },
+            "ps": {
+              ".validate": "newData.val() === true"
+            },
+            "ta": {
+              ".validate": "newData.isNumber()"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
       }
     },
     "goldenbell1": {

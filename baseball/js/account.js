@@ -35,6 +35,7 @@ function accSync(user){
 // 로그인한 사람이 바뀌면 순위표·내 전적에 남은 예전 사람의 값을 비움
 function accAfterSwitch(uid){
   if(FB) FB.uid = uid;
+  if(typeof tmkReset === 'function') tmkReset();   // 트레이드 시장에서 보던 예전 계정의 거래를 비움
   if(typeof RK === 'object'){
     RK.uid = null; RK.vs = {}; RK.vsAt = {}; RK.done = {};
     ['n', 'c'].forEach(b => Object.assign(RK.bd[b], { me:null, meAt:0, rank:0, top:null, topAt:0 }));

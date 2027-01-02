@@ -608,6 +608,14 @@ voiceUI();
     if(pts && typeof ptNew === 'function'){ const nm = ['정성모', '조원석센터장님', '함수민', '이소흔', '박진해', '김지혜팀장', '민수', '가나다라마바사아'], S = { kind: +((q.match(/[?&]ptk=(\d)/) || [])[1] || 0), team: /[?&]ptt=1/.test(q), ps: nm.slice(0, pts).map((n, i) => ({ n, m:['gfx', 'sr', 'rec'][i % 3], d: i % 3 })) }; ptSetSave(S);
       const pti = (q.match(/[?&]pti=(\d+)/) || [])[1]; if(pti != null){ const P = ptNew(S); while(P.i < +pti){ const t = ptTurn(P); P.ps[t.p].s[t.r] = [64, 100, 8, 35, 52, 77, 20, 90][t.p]; P.i++; } ls.set('bb_party', P); ls.set('bb_party_last', P); } }
     if(tde != null){ const k = +tde; G = tdBuild(tdDayDef(tdToday(), k), 1, 7 + k, { m:'day', d:tdToday(), k, title:'시험', short:`${TD_ORD[k]} 승부` }); GS.opts = {}; flush(G); while(!G.over){ const r = G.review ? resolveReview(G, aiChallenge(G)) : G.pendingThrow ? resolveThrow(G, null) : playStep(G, aiDefChoice(G), aiOffChoice(G)); tdJudge(r); } UI.lastFx = []; go(endScreen, 'click'); return; }
+    // tmki=번호: 가짜 시장의 그 물건을 봄, tmkp=sell|swap|loan(&tmkw=1): 내놓는 조건 화면, tmkm=1: 내 거래 몇 건 (시험)
+    const tmki = (q.match(/[?&]tmki=(\d+)/) || [])[1], tmkp = (q.match(/[?&]tmkp=(\w+)/) || [])[1];
+    if(typeof TMK === 'object' && (tmki != null || tmkp || /[?&]tmkm=1/.test(q))){ TMK_FAKE.db(); if(tmki != null) TMK.cur = TMK_FAKE.db().items['f' + tmki] && { id:'f' + tmki, ...TMK_FAKE.db().items['f' + tmki] };
+      if(tmkp){ const id = Object.keys(CLUB.cards).find(x => !tmkNoGo(x) && CARD[x].gr !== 'N'); tmkPutStart(id, 'key'); const T = TMK.put; T.k = tmkp; if(tmkp === 'swap'){ T.dir = 'more'; T.p = 500; if(/tmkw=1/.test(q)) T.wc = CARD_LEG[3]; } if(tmkp === 'loan') T.p = 350; }
+      if(/[?&]tmkm=1/.test(q)){ const l = Object.keys(CLUB.cards).filter(x => !tmkNoGo(x)).slice(0, 5), T = Date.now(), d = TMK_FAKE.db(), add = (k, o) => { d.items[k] = { by:'me', n:'정성모', v:0, p:0, g:0, at:T - 864e5, dur:7, ...o }; };
+        add('m1', { k:'sell', c:l[0], p:1200, st:'open' }); add('m2', { k:'swap', c:l[1], wg:'SS', p:300, st:'open' }); add('m3', { k:'loan', c:l[2], d:7, p:200, st:'lent', to:'x', tn:'함수민', ta:T - 4e7 }); add('m4', { k:'sell', c:l[3], p:900, st:'sold', to:'x', tn:'조원석 센터장', ta:T - 5e7 });
+        add('m5', { by:'x', n:'민수', k:'loan', c:CARD_LEG.find(x => CARD[x].lgr === 3 && !CLUB.cards[x]), d:3, p:0, st:'lent', to:'me', tn:'정성모', ta:T - 9e7 }); add('m6', { by:'x', n:'이소흔', k:'swap', c:CARD_IDS.find(x => !CLUB.cards[x]), wg:'S', pc:l[4], pv:0, st:'sold', to:'me', tn:'정성모', ta:T - 6e7 }); ls.set('bb_tmkfake', d); tmkSync().then(() => go(window[(q.match(/[?&]fn=(\w+)/) || [])[1]] || tmkMine, 'click')); return; }
+    }
     const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
   } catch(e){ console.error(e); } }, 600));
   // scr=thr: 안타 때 송구 선택 화면 (주자가 멈추는 곳이 있는 장면을 찾음, 시험)

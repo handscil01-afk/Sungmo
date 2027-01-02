@@ -16,14 +16,14 @@ const GL_CELL = { SS:[0, 0], S:[1, 0], A:[2, 0], B:[3, 0], C:[0, 1], D:[1, 1], '
 (function glLoad(){ if(typeof Image === 'undefined' || typeof document === 'undefined') return; const im = new Image(); im.onload = () => document.documentElement.classList.add('gl-img'); im.src = 'img/grade-letters.webp'; })();
 function clCardHTML(id, o = {}){
   const c = CARD[id]; if(!c) return '';
-  const lv = CLUB && CLUB.cards[id] ? CLUB.cards[id].lv : 0, s = cardStats(c, lv), L = LETTER[c.letter] || LETTER.C;
+  const lv = o.lv != null ? o.lv : CLUB && CLUB.cards[id] ? CLUB.cards[id].lv : 0, s = cardStats(c, lv), L = LETTER[c.letter] || LETTER.C;
   const bar = (k, v, max = 99, min = 0) => `<span class="clb"><i>${esc(k)}</i><em><u style="width:${Math.max(4, Math.min(100, Math.round((v - min) / (max - min) * 100)))}%"></u></em><b>${v}</b></span>`;
   const bars = c.kind === 'b' ? [bar('컨택', s.con), bar('파워', s.pow), bar('선구안', s.eye), bar('스피드', s.spd), bar('수비', s.def)]
     : [bar('구속', s.vel, 160, 130), bar('제구', s.ctl), bar('구위', s.stf), bar('체력', s.sta, c.starter ? 115 : 45, 0)];
   return `<div class="clc l-${c.letter} k-${c.kind}${c.leg ? ' leg lt' + c.lgr : ''}${c.year && c.year !== KBO_YEAR ? ' yr' : ''}${o.flip ? ' flip' : ''}${o.hold ? ' hold' : ''}${o.big ? ' big' : ''}${o.mini ? ' mini' : ''}"${o.di != null ? ` data-i="${o.di}"` : ''} style="--gc:${L.color};--fd:${(o.d0 || 0) + (o.i || 0) * 0.12}s" aria-hidden="true">${o.flip ? '<span class="clc-bk"></span>' : ''}
     <div class="clc-in">${c.leg ? '<span class="clc-shine"></span>' : ''}
       <div class="clc-stage"><span class="clc-plate"><b class="clc-ltr${c.leg ? ' lg' : ''}">${esc(c.leg ? c.grade : c.letter)}${c.sign ? `<i class="clc-sg">${c.sign === '-' ? '−' : '+'}</i>` : ''}</b>${GL_CELL[c.letter] ? `<span class="clc-gi" style="--gx:${GL_CELL[c.letter][0]};--gy:${GL_CELL[c.letter][1]}"></span>` : ''}${c.sign ? `<span class="clc-gs" style="--gx:${GL_CELL[c.sign][0]};--gy:${GL_CELL[c.sign][1]}"></span>` : ''}<small>${c.kind === 'p' ? '투수' : '타자'}</small></span>${clFig(c.kind)}
-        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${c.leg ? `<em class="clc-legm">${esc(c.grade)}</em>` : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.leg ? `${String(c.year).slice(-2)}’` : c.year}</em><em class="clc-rib"><b>${String(c.year).slice(-2)}’</b><span>${esc(c.leg ? c.grade : '시즌')}</span>${c.leg ? `<i class="clc-rr">${c.kind === 'p' ? '투수' : '타자'}</i>` : ''}</em>` : ''}</div>
+        <span class="clc-ovr"><b>${cardOvr(c, lv)}</b><i>종합</i></span><span class="clc-tr">${clTeam(c)}${lv ? `<span class="clc-lv">+${lv}</span>` : ''}</span>${!o.raw && CLUB && CLUB.cards[id] && CLUB.cards[id].loan ? '<em class="clc-loan">빌림</em>' : ''}${c.leg ? `<em class="clc-legm">${esc(c.grade)}</em>` : ''}${c.year && c.year !== KBO_YEAR ? `<em class="clc-yrm">${c.leg ? `${String(c.year).slice(-2)}’` : c.year}</em><em class="clc-rib"><b>${String(c.year).slice(-2)}’</b><span>${esc(c.leg ? c.grade : '시즌')}</span>${c.leg ? `<i class="clc-rr">${c.kind === 'p' ? '투수' : '타자'}</i>` : ''}</em>` : ''}</div>
       <div class="clc-id"><b class="clc-nm">${c.year && c.pname && cardName(c, o.big).endsWith(c.pname) ? `<i class="clc-ny">${esc(cardName(c, o.big).slice(0, -c.pname.length))}</i>${esc(c.pname)}` : esc(cardName(c, o.big))}</b><small class="clc-tm">${esc(c.fic ? '가상 유망주' : c.team)} · ${esc(POS_SHORT[c.pos] || c.pos)}</small></div>
       ${o.mini ? '' : `<div class="clc-bars">${bars.join('')}</div>`}
       ${o.dup ? '<em class="clc-dup">같은 카드</em>' : ''}${o.pity ? `<em class="clc-dup pity">${o.lp ? '확정' : '보장'}</em>` : ''}</div></div>`;
@@ -34,7 +34,7 @@ const PACK_IMG = { one:'img/pack-one.webp', ten:'img/pack-ten.webp', pos:'img/pa
 
 /* ---------- 구단 첫 화면 ---------- */
 // 도전의 탑·임무·카드 도감·구단 키우기 (CLUB_ADD)
-const CL_ADD_PIC = { tower:['icons-op', 6], quest:['icons-saga', 3], dex:['icons-ui', 5], town:['icons-play', 8] };
+const CL_ADD_PIC = { tmk:['icons-op', 12], tower:['icons-op', 6], quest:['icons-saga', 3], dex:['icons-ui', 5], town:['icons-play', 8] };
 function clAddTiles(S){
   const l = CLUB_ADD.map(x => [x, clOpt(S, x.key)]).filter(x => x[1]);
   return l.length ? `<div class="cl-add">${l.map(([x, o]) => `<button type="button" class="cl-tile t-${x.key}" data-sk="opt" data-n="${o.n}" aria-label="${esc(`${o.t}. ${o.s || ''}`)}">${sheetPic(CL_ADD_PIC[x.key][0], CL_ADD_PIC[x.key][1], 'gico')}<span><b>${esc(o.t)}</b><small>${esc(o.s || '')}</small></span>${x.dot() ? '<i class="cl-dot" aria-hidden="true"></i>' : ''}</button>`).join('')}</div>` : '';
