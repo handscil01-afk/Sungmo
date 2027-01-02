@@ -4,6 +4,7 @@
 /* ---------- 처음 화면 ---------- */
 function homeScreen(){
   NEW.quick = false;
+  if(typeof ptRestore === 'function') ptRestore();   // 모임 대회에서 나오면 기기의 원래 화면 방식으로 (party.js)
   const sv = loadSaved();
   // 화면 보며 하기: 저장된 경기가 없어도 하던 육성·리그가 있으면 바로 이어 하기 (화면낭독기 방식은 그대로)
   const cont = (() => { if(sv || !VIEW.gfx) return null; const c = peekL('career'), l = peekL('league');
@@ -18,12 +19,14 @@ function homeScreen(){
       { n:4, t:'리그', s: peekL('league') ? `${teamInfo(peekL('league').my).name}, ${peekL('league').season}시즌` : '10개 팀 정규 시즌과 포스트시즌, 기록과 시상식', act: v => go(leagueHome, v) },
       { n:5, t:'선수 육성', s: (() => { const L = peekL('career'); return L && L.career && !L.career.retired ? `${(L.career.p || findPlayer(L, L.career.id)?.p || {}).name}, ${L.season}시즌` : '내 선수 한 명을 키워 명예의 전당까지'; })(), act: v => go(careerHome, v) },
       { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
-      { n:7, t:'이어하기', hide: !sv && !cont, s: sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : cont ? cont.s : '', act: v => sv ? resumeGame(v) : go(cont.fn, v) },
+      { n:7, t:'이어하기', hide: !sv && !cont, s: sv && sv.G.scene && sv.G.scene.td ? `${sv.G.scene.td.m === 'party' ? '모임 대회' : '오늘의 승부'}, ${situation(sv.G)}` : sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : cont ? cont.s : '', act: v => sv ? resumeGame(v) : go(cont.fn, v) },
       { n:8, t:'설정과 게임 방법', s:'화면 방식, 글자 크기, 화면 색, 읽어 주기, 배경음악, 효과음, 게임 방법과 키 안내', act: v => go(() => settingsScreen(() => go(homeScreen, 'click')), v) },
       { n:9, t:'홈 화면에 설치하기', hide: !canInstall(), s:'아이콘으로 바로 열고 화면을 넓게 씁니다.', act: () => doInstall() },
       { n:10, t:'미니게임', s:'타격 연습장, 번트 챌린지, 도루 챌린지', act: v => mgOpen('home', v) },
       { n:11, t:'내 구단', s: typeof CLUB !== 'undefined' && CLUB ? `${CLUB.name}, 코인 ${coins()}개. 선수 뽑기와 이적시장` : '2026 KBO 선수 카드를 뽑아 내 구단을 꾸립니다.', act: v => clubOpen(v) },
       { n:12, t:'상황 도전', hide: typeof scnHomeScreen !== 'function', s: typeof sceneSub === 'function' ? sceneSub() : '', act: v => go(scnHomeScreen, v) },
+      { n:13, t:'오늘의 승부', hide: typeof tdHomeScreen !== 'function', s: typeof tdSub === 'function' ? tdSub() : '', act: v => go(tdHomeScreen, v) },
+      { n:14, t:'모임 대회', hide: typeof ptEntry !== 'function', s: (() => { const P = typeof ptLoad === 'function' ? ptLoad() : null; return P ? ptSub(P) : '한 기기로 2명에서 8명까지, 저마다 편한 화면 방식으로 돌아가며 겨룹니다.'; })(), act: v => go(ptEntry, v) },
     ] };
 }
 
@@ -479,6 +482,13 @@ const HELP = {
     '효과음은 두 방식 모두 같습니다. 타격음과 헛스윙 소리는 세게 쳤는지, 맞히려 했는지, 잘 맞았는지에 따라 달라집니다.',
     '배경음악: 처음 화면과 경기 준비, 리그, 내 구단, 선수 육성 화면에서 나오고, 경기가 시작되면 서서히 사라졌다가 경기가 끝나면 돌아옵니다. 소리와 글로 하기에서는 읽는 말과 겹치지 않게 가사 없는 연주곡이 작게 나옵니다. 설정의 소리 탭 1번에서 크기를 바꾸거나 끕니다.',
   ],
+  '오늘의 승부와 모임 대회': [
+    '오늘의 승부는 날마다 바뀌는 짧은 승부 셋입니다. 공격 한 이닝, 한 타석, 수비 한 이닝을 하고 승부마다 100점, 모두 300점으로 셉니다. 같은 날에는 누구에게나 같은 상황과 같은 상대가 나옵니다.',
+    '공격은 10점에서 시작해 1득점에 20점, 안타와 볼넷에 10점, 홈런은 10점을 더 줍니다. 한 타석은 홈런 100점, 3루타 80점, 2루타 70점, 안타 50점, 볼넷 35점에 들어온 주자마다 15점, 공 하나를 볼 때마다 2점입니다. 수비는 70점에서 시작해 삼진마다 10점을 더하고 안타 10점, 볼넷 5점, 1실점 20점을 뺍니다.',
+    '처음 끝낸 점수만 그날의 기록이 되고, 그 뒤에는 연습으로 몇 번이고 다시 할 수 있습니다. 셋을 모두 마치면 코인 100개와 점수의 절반을 받고, 7일을 이어서 할 때마다 500개를 더 받습니다.',
+    '결과 보내기를 누르면 점수와 도전 링크를 카카오톡이나 문자로 보냅니다. 받은 사람이 링크를 열면 내 점수가 그 기기의 오늘의 순위에 보입니다. 홈 화면 앱으로 쓰는 분은 받은 결과 넣기에 글을 붙여 넣으면 됩니다.',
+    '모임 대회는 한 기기로 2명에서 8명까지 돌아가며 겨룹니다. 사람마다 화면 보며 하기, 화면 낭독기로 하기, 목소리 안내로 하기 가운데 고르고 상대 수준도 따로 정합니다. 차례가 되면 기기가 그 사람의 방식으로 바뀌고, 대회가 끝나면 원래대로 돌아옵니다. 청백전은 한 사람 평균 점수로 겨룹니다.',
+  ],
   '앞으로 만들 것': [
     '그다음: 우리 센터 이름으로 팀과 선수 만들기, 장내 아나운서, 올스타전과 홈런 더비.',
   ],
@@ -499,6 +509,7 @@ voiceUI();
   // 처음 쓰는 기기는 화면 방식부터 고름 (고르지 않으면 소리와 글로 하기로 시작해 버림)
   const join = via => go(() => nameScreen(() => startJoin(room, 'click')), via, [`방 ${spaced(room)}에 초대받았습니다.`]);
   if(room && /^[0-9]{4}$/.test(room)){ if(SET.view) join('init'); else go(() => viewScreen(v => join(v)), 'init', [`방 ${spaced(room)}에 초대받았습니다. 먼저 화면 방식을 골라 주세요.`]); }
+  else if(typeof tdParse === 'function' && tdParse(location.search)){ const x = tdParse(location.search); if(SET.view) tdOpenLink(x, 'init'); else go(() => viewScreen(v => tdOpenLink(x, v)), 'init', [`${x.n} 님이 오늘의 승부에 초대했습니다. 먼저 화면 방식을 골라 주세요.`]); }   // 결과 링크(?td=…)로 열었을 때 (today.js)
   else if(!SET.view) go(() => viewScreen(v => go(homeScreen, v)), 'init');
   else go(homeScreen, 'init');
 })();
@@ -591,6 +602,12 @@ voiceUI();
       return; } }
     const ac = (q.match(/[?&]acc=(\w+)/) || [])[1];   // acc=id|pw|pw2|in|find|mail|on|off|pick(구단 고르기, fn=cloudPickScreen과 함께): 계정 화면 시험 (on은 '조원석'으로 들어와 있는 것처럼, off는 계정 없음)
     if(ac && typeof ACC === 'object'){ if(ac === 'pick' && typeof CLOUD === 'object' && CLUB){ CLOUD.conflict = { uid:'test', sv:{ club: JSON.stringify({ ...CLUB, name:'폰 구단', cards: Object.fromEntries(Object.keys(CLUB.cards).slice(0, 40).map(k => [k, CLUB.cards[k]])) }), coin:'{"n":12500}', at: Date.now() - 864e5 } }; } else if(ac === 'on') ls.set('bb_acc', { id:'조원석' }); else if(ac === 'off') ls.set('bb_acc', null); else Object.assign(ACC, { mode: ac === 'in' ? 'in' : ac === 'find' ? 'find' : ac === 'mail' ? 'mail' : 'new', step: ac === 'in' ? 'pw' : ac === 'find' || ac === 'mail' ? 'mail' : ac, id:'조원석' }); }
+    // tds=0~3: 오늘의 승부를 그만큼 마친 것처럼(받은 결과 셋 포함), tde=0~2: 그 승부를 컴퓨터가 끝까지 한 끝 화면, pts=2~8(&ptk=0~2&ptt=1&pti=끝난 차례 수): 모임 대회 (시험)
+    const tds = (q.match(/[?&]tds=(\d)/) || [])[1], tde = (q.match(/[?&]tde=(\d)/) || [])[1], pts = +((q.match(/[?&]pts=(\d)/) || [])[1] || 0);
+    if(tds != null && typeof tdSave0 === 'function'){ const d = tdToday(), sv = tdSave0(); [1, 2, 3, 5].forEach(i => { sv.days[tdAdd(d, -i)] = [60, 52, 100]; }); sv.days[d] = [100, 64, 80].map((v, i) => i < +tds ? v : null); sv.run = { cur: +tds === 3 ? 4 : 3, best:12, last: +tds === 3 ? d : tdAdd(d, -1), total:31 }; if(+tds) sv.fr[d] = [{ n:'조원석 센터장', s:[100, 82, 90] }, { n:'민수', s:[30, 52, 70] }, { n:'함수민', s:[100, 100, 100] }]; SET.name = '정성모'; ls.set('bb_today', sv); }
+    if(pts && typeof ptNew === 'function'){ const nm = ['정성모', '조원석센터장님', '함수민', '이소흔', '박진해', '김지혜팀장', '민수', '가나다라마바사아'], S = { kind: +((q.match(/[?&]ptk=(\d)/) || [])[1] || 0), team: /[?&]ptt=1/.test(q), ps: nm.slice(0, pts).map((n, i) => ({ n, m:['gfx', 'sr', 'rec'][i % 3], d: i % 3 })) }; ptSetSave(S);
+      const pti = (q.match(/[?&]pti=(\d+)/) || [])[1]; if(pti != null){ const P = ptNew(S); while(P.i < +pti){ const t = ptTurn(P); P.ps[t.p].s[t.r] = [64, 100, 8, 35, 52, 77, 20, 90][t.p]; P.i++; } ls.set('bb_party', P); ls.set('bb_party_last', P); } }
+    if(tde != null){ const k = +tde; G = tdBuild(tdDayDef(tdToday(), k), 1, 7 + k, { m:'day', d:tdToday(), k, title:'시험', short:`${TD_ORD[k]} 승부` }); GS.opts = {}; flush(G); while(!G.over){ const r = G.review ? resolveReview(G, aiChallenge(G)) : G.pendingThrow ? resolveThrow(G, null) : playStep(G, aiDefChoice(G), aiOffChoice(G)); tdJudge(r); } UI.lastFx = []; go(endScreen, 'click'); return; }
     const fn = window[(q.match(/[?&]fn=(\w+)/) || [])[1]]; if(typeof fn === 'function') go(fn, 'click');
   } catch(e){ console.error(e); } }, 600));
   // scr=thr: 안타 때 송구 선택 화면 (주자가 멈추는 곳이 있는 장면을 찾음, 시험)

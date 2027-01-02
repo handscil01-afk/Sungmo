@@ -41,6 +41,7 @@ function startGame(opts, via){
 }
 function resumeGame(via){
   const s = loadSaved(); if(!s) return;
+  { const D = s.G.scene && s.G.scene.td, P = D && D.m === 'party' && typeof ptLoad === 'function' ? ptLoad() : null; if(P && P.seed === D.pid && P.i === D.i) ptApply(P.ps[ptTurn(P).p].m); }   // 모임 대회: 차례인 사람의 화면 방식으로 (party.js)
   G = s.G; G.out = []; G.fx = [];
   GS.opts = s.opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
   UI.logG = null;
@@ -705,8 +706,8 @@ function moreScreen(){
       act: () => { SET.mgrAsk = SET.mgrAsk === 'every' ? 'key' : 'every'; saveSet(); stay(`작전을 묻는 때: ${SET.mgrAsk === 'every' ? '매 타석' : '중요한 순간만'}`); } },
     { n:7, t:`중계: ${SET.mgrPitch ? '공 하나하나' : '타석 결과만'}`, hide: G.mode !== 'manager',
       act: () => { SET.mgrPitch = !SET.mgrPitch; saveSet(); stay(`중계: ${SET.mgrPitch ? '공 하나하나 읽기' : '타석 결과만 읽기'}`); } },
-    { n:6, key:'pa', t:'이번 타석 맡기기', hide: !playing || G.over || G.mode === 'manager', s:'이번 타석이 끝날 때까지 컴퓨터가 대신 고릅니다.', act: v => delegate('pa', v) },
-    { n:7, key:'half', t:'이번 이닝 맡기기', hide: !playing || twoP() || G.over || G.mode === 'manager', s: NET.on ? '이번 이닝이 끝날 때까지 컴퓨터가 내 팀을 대신 고릅니다.' : '이번 이닝이 끝날 때까지 컴퓨터가 대신 고르고, 결과만 알려 줍니다.', act: v => delegate('half', v) },
+    { n:6, key:'pa', t:'이번 타석 맡기기', hide: !!(G.scene && G.scene.td && G.scene.td.m === 'day') || !playing || G.over || G.mode === 'manager', s:'이번 타석이 끝날 때까지 컴퓨터가 대신 고릅니다.', act: v => delegate('pa', v) },
+    { n:7, key:'half', t:'이번 이닝 맡기기', hide: !!(G.scene && G.scene.td && G.scene.td.m === 'day') || !playing || twoP() || G.over || G.mode === 'manager', s: NET.on ? '이번 이닝이 끝날 때까지 컴퓨터가 내 팀을 대신 고릅니다.' : '이번 이닝이 끝날 때까지 컴퓨터가 대신 고르고, 결과만 알려 줍니다.', act: v => delegate('half', v) },
     { n:8, t:'설정', act: v => go(() => settingsScreen(() => go(moreScreen, 'click')), v) },
     NET.on ? { n:9, t:'방에서 나가기', s:'경기를 그만두고 방에서 나갑니다.', act: () => leaveRoomAsk() }
       : { n:9, t:'경기 그만하기', s:'경기는 저장되어 처음 화면에서 이어 할 수 있습니다.', act: v => { saveGame(); G = null; go(homeScreen, v, ['경기를 저장했습니다. 이어하기로 다시 시작할 수 있습니다.']); } },

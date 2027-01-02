@@ -204,13 +204,14 @@ function sceneBuild(def, diff, seed){
   G.scene = { id: def.id, diff, me, r0:[runs[0], runs[1]], half0: G.half, slot: bi, hid: B.bat[bi].id, outs0: s.outs, snap: null };
   // 시작 알림 (beginGame과 같은 일)
   const dm = SC_DIFF[diff];
-  emit(G, `상황 도전 ${def.n}. ${dm} 난이도입니다.`, 'i');
+  emit(G, def.head || `상황 도전 ${def.n}. ${dm} 난이도입니다.`, 'i');   // head: 오늘의 승부·모임 대회 (today.js)
   emit(G, `${halfName(G)}, ${A.short} ${runs[0]} 대 ${H.short} ${runs[1]}. ${G.outs}아웃, ${basesText(G.bases)}.`, 'i');
   emit(G, `목표: ${def.g}.`, 'i');
   fx(G, 'start'); ev(G, { k:'game', e:'start' });
   G.inningLog = []; halfBegin(G);
   G.scene.snap = scSnap(G);
   startPA(G);
+  if(s.cnt){ G.balls = s.cnt[0]; G.strikes = s.cnt[1]; }   // startPA가 볼카운트를 0으로 되돌리므로 다시 맞춤
   G.scene.pa0 = B.bat[bi].st.pa;
   return G;
 }
@@ -284,6 +285,7 @@ function sceneStars(G, def, win){
 // gameNext가 부름: 목표가 정해졌으면 그 자리에서 끝냄
 function sceneJudge(res){
   const g = G; if(!g || !g.scene || g.scene.res) return res;
+  if(g.scene.td) return typeof tdJudge === 'function' ? tdJudge(res) : res;   // 오늘의 승부·모임 대회는 점수로 셈 (today.js)
   const def = scDef(g.scene.id); if(!def) return res;
   let v = null; try{ v = sceneEval(g, def); }catch(e){ console.warn('상황 도전 판정 실패', e); }
   if(!v) return res;
@@ -381,6 +383,7 @@ function sceneStart(id, diff, via){
 }
 // 끝 화면 (game.js endScreen이 부름)
 function sceneEnd(){
+  if(G.scene.td) return tdEnd();   // 오늘의 승부·모임 대회 (today.js)
   const S = G.scene, d = scDef(S.id), res = S.res || { ok:false, why:'경기가 끝났습니다.', mask:0 }, sv = scSave(), list = scChOf(d.ch), nxt = list[list.indexOf(d) + 1];
   const best = scRec(sv, d.id), stars = scStars(res.mask), n = res.ok ? stars : 0;
   const exLine = d.ex.map((k, i) => `${res.mask & (2 << i) ? '달성' : '못 이룸'}: ${SC_EX[k].t}`).join(', ');
