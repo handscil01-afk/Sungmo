@@ -150,9 +150,10 @@ const arBack = S => { const o = (S.opts || []).find(x => !x.hide); return o ? `<
 /* ---------- 경기 끝: 그림 위 점수 카드 + 같은 크기 단추 ---------- */
 function finalCardHTML(){
   if(!G || !G.over) return '';
+  if(G.scene && G.scene.td && typeof tdFinHTML === 'function') return tdFinHTML();   // 오늘의 승부·모임 대회: 경기 승패 대신 별 (today.js)
   const r = G.teams.map(runsOf), mine = typeof NET !== 'undefined' && NET.on ? NET.side : G.focusTeam != null ? G.focusTeam : myTeam();
   const win = r[0] === r[1] ? -1 : r[0] > r[1] ? 0 : 1;
-  const ban = win < 0 ? 'draw' : mine >= 0 ? (mine === win ? 'win' : 'lose') : 'win';
+  const ban = G.scene && G.scene.res ? (G.scene.res.ok ? 'win' : 'lose') : win < 0 ? 'draw' : mine >= 0 ? (mine === win ? 'win' : 'lose') : 'win';
   const wl = (G.log || []).map(l => l.s).reverse().find(s => /^승리 투수/.test(s || ''));
   const pit = wl ? wl.replace(/\.$/, '').split(', ').map(x => { const m = /^(승리 투수|패전 투수|세이브|홀드) (.+)$/.exec(x); return m ? `<span><em>${{ '승리 투수':'승', '패전 투수':'패', '세이브':'세', '홀드':'홀' }[m[1]]}</em>${esc(m[2])}</span>` : ''; }).join('') : '';
   const tm = (i) => `<span class="fin-t${win === i ? ' w' : ''}">${emb(G.teams[i], 'big')}<b>${esc(G.teams[i].short)}</b></span>`;

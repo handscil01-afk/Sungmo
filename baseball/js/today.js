@@ -287,6 +287,11 @@ function tdInfoSkin(S){
     <button type="button" class="crplay tdy-go" data-sk="opt" data-n="${g.n}"><span class="pp">▶</span><span><b>${esc(g.t)}</b></span></button>
     <p class="tdy-nt">${S.done ? `오늘 기록은 ${S.rec}점. 연습은 기록하지 않습니다.` : '처음 끝낸 점수가 오늘의 기록이 됩니다.'}</p></div>`;
 }
+// 경기 끝 그림 위 (skin-hub.js finalCardHTML이 부름): 점수가 뒤진 채 끝나도 '패배'로 보이지 않게 별로
+function tdFinHTML(){
+  const D = G.scene.td, r = D.res; if(!r) return '';
+  return `<div class="fin tdy-fin" role="status"><span class="fin-h">${esc(D.short)} 끝</span><strong aria-hidden="true">${tdStarTxt(r.v)}</strong><b>${r.v}점</b></div>`;
+}
 // 경기 끝 아래쪽 (skin-hub.js endDeckHTML이 부름)
 function tdDeckHTML(S){
   const r = S.res, w = (S.opts || []).filter(o => !o.hide && o.key !== 'status');
@@ -295,7 +300,7 @@ function tdDeckHTML(S){
   return `<div class="tdy-rs"><div class="tdy-rh"><span><small>${esc(S.head)}</small><b>${esc(S.td.def.n)}</b></span><strong>${r.v}<i>점</i></strong><span class="tdy-st" aria-hidden="true">${tdStarTxt(r.v)}</span></div>
     <div class="tdy-ru">${r.parts.map(([t, v]) => `<span${v < 0 ? ' class="mi"' : ''}><small>${esc(t)}</small><b>${v < 0 ? '−' + -v : v}</b></span>`).join('') || '<span><small>더한 점수</small><b>0</b></span>'}</div>
     ${S.line ? `<p class="tdy-al">${S.line}</p>` : S.all ? `<p class="tdy-al"><b>오늘 ${S.tot}점</b> ${esc(tdGrade(S.tot))}</p>` : ''}</div>
-    <div class="hb c${w.length <= 3 ? w.length : w.length === 4 ? 2 : 3} end">${w.map((o, i) => `<button type="button" class="hb-b${i === 0 ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${tdPic(ico(o), 'gico')}<b>${esc(short(o))}</b></button>`).join('')}</div>`;
+    <div class="hb c2 end tdy-eb">${w.map((o, i) => `<button type="button" class="hb-b${i === 0 ? ' pri' : ''}" data-sk="opt" data-n="${o.n}">${tdPic(ico(o), 'gico')}<b>${esc(short(o))}</b></button>`).join('')}</div>`;
 }
 if(typeof CAREER_SK !== 'undefined') Object.assign(CAREER_SK, { 'td-home':tdHomeSkin, 'td-info':tdInfoSkin });
 if(typeof TXT_PIC !== 'undefined') TXT_PIC.unshift([/^오늘의 승부/, 'icons-life', 11], [/^모임 대회|^하던 모임 대회/, 'icons-ui', 2]);
