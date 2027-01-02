@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>규칙 확인 (읽기만)</title><pre id="o" style="font:16px/1.6 monospace">확인 중</pre>
+<script src="js/net.js"></script>
+<script type="module">
+// 읽기만 하는 확인 쪽. 손님으로 들어가 읽히는지와 개수만 적고, 마지막에 이 손님을 지움
+const out = [], show = () => document.getElementById('o').textContent = out.join('\n');
+try {
+  const A = await import('./vendor/firebase-app.js'), AU = await import('./vendor/firebase-auth.js');
+  const app = A.initializeApp(FIREBASE_CONFIG, 'chk'), auth = AU.initializeAuth(app, { persistence: AU.inMemoryPersistence });
+  const u = (await AU.signInAnonymously(auth)).user, tk = await u.getIdToken();
+  const rd = async (name, path, q = '') => { try { const r = await fetch(`${RTDB_URL.replace(/\/$/, '')}/${path}.json?${q}${q ? '&' : ''}auth=${tk}`), j = await r.json(); out.push(`${name}: ${r.status} ${r.ok ? (j === null ? '비어 있음' : typeof j === 'object' ? Object.keys(j).length + '개' : '값 있음') : j.error}`); } catch(e){ out.push(name + ': 오류 ' + e.message); } show(); };
+  const q = (k, v) => `orderBy=${encodeURIComponent(JSON.stringify(k))}&equalTo=${encodeURIComponent(JSON.stringify(v))}&limitToLast=50`;
+  await rd('시장 열린 물건', 'baseball/market/items', q('st', 'open')); await rd('시장 내가 올린 것', 'baseball/market/items', q('by', u.uid)); await rd('시장 내가 산 것', 'baseball/market/items', q('to', u.uid));
+  await rd('야구 순위', 'baseball/players', 'shallow=true'); await rd('야구 커스텀 순위', 'baseball/players_c', 'shallow=true');
+  await rd('운동회 점수판', 'undonghoe5/roles', 'shallow=true'); await rd('운동회 방송', 'undonghoe5/cast', 'shallow=true'); await rd('골든벨 진행', 'goldenbell1/live', 'shallow=true'); await rd('골든벨 자리', 'goldenbell1/seats', 'shallow=true'); await rd('자막 로비', 'caption1/lobby', 'shallow=true'); await rd('사무실 찾기', 'office1/meta', 'shallow=true');
+  await rd('막혀야 하는 곳 1', 'baseball/market', 'shallow=true'); await rd('막혀야 하는 곳 2', 'goldenbell1/secret', 'shallow=true');
+  await u.delete(); out.push('손님 지움');
+} catch(e){ out.push('오류 ' + (e.code || e.message)); }
+out.push('끝'); show();
+</script>
