@@ -149,6 +149,7 @@ function skinBody(){
   const body = $('#skBody');
   body.className = 'sk-body ' + (game ? 'deck' + (S.kind ? ' k-' + S.kind : '') + (S.sub ? ' sub' : '') : 'menu' + (S.kind ? ' k-' + S.kind : ''));
   body.innerHTML = game ? deckHTML(S) : menuHTML(S);
+  if(game) duoBarRefresh();   // 한 팀으로 둘이: 받은 귀띔을 질문 자리에 (duo.js)
   if(SK.tm && SK.tm.pad && !SK.tm.done) body.appendChild(SK.tm.pad);   // 타이밍을 재는 중에 다시 그려도 스윙 단추는 그대로
   skFit(); requestAnimationFrame(() => skFit());   // 그림판·글꼴 크기가 자리 잡은 뒤 한 번 더 맞춤
   if(!game && (S.focusCmd || (S.onText && !S.input)) && !('ontouchstart' in window)) setTimeout(() => { const i = $('#skIn'); if(i) i.focus(); }, 30);
@@ -305,10 +306,13 @@ function playLogHTML(S){
   if(!lines.length) return '<div class="dk-log"></div>';
   return `<div class="dk-log" aria-hidden="true">${lines.map(l => `<p class="k-${l.k}">${esc(l.s)}</p>`).join('')}</div>`;
 }
-function deckHTML(S){
+function deckHTML(S){ return duoBarHTML() + deckHTML0(S); }   // 한 팀으로 둘이면 맨 위에 두 사람과 차례 띠 (duo.js)
+function deckHTML0(S){
   const notes = S.note ? `<div class="dk-note">${S.note.map(l => `<p>${esc(l)}</p>`).join('')}</div>` : '';
   if(S.kind === 'pitch' && !G.over) return deckHead(S, true) + pitchDeck(S);
   if((S.kind === 'bat' || S.kind === 'bat-sub') && !G.over) return deckHead(S, true) + batDeck(S);   // 화면 보며 하기는 글 중계 기록을 따로 두지 않음 (결과는 위 한 줄과 그림으로)
+  if(S.kind === 'du-wait') return duoWaitDeck(S);
+  if(S.kind === 'du-pass') return duoPassDeck(S);
   if(S.kind === 'roster') return deckHead(S) + rosterHTML(S.ti) + optsHTML(S, true);
   if(S.kind === 'log') return deckHead(S) + listHTML(S.say || [], 'log') + optsHTML(S, true);
   // 그 밖의 경기 화면: 위에 질문, 가운데 지난 기록(남는 자리), 아래쪽 엄지 닿는 곳에 단추

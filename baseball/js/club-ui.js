@@ -524,6 +524,7 @@ function clubStartGame(via){
 function clubOnGameEnd(G){
   const out = [], line = s => s && out.push({ s, k:'i' });
   try{
+    if(G.duo){ line(duoOver()); return out; }   // 한 팀으로 둘이 (duo.js)
     if(NET.on){
       const my = NET.side; if(my !== 0 && my !== 1) return out;
       const a = runsOf(G.teams[my]), b = runsOf(G.teams[1 - my]), res = a > b ? 'W' : a < b ? 'L' : 'D';

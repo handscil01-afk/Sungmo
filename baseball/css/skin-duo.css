@@ -1,0 +1,167 @@
+/* ===================== 한 팀으로 둘이 하기 (duo.js) =====================
+   메뉴 화면: .du · 경기 중 위쪽 띠: .du-bar · 기다리는 조작판: .du-hs · 기기 넘기기: .du-pass · 경기 끝: .du-cards
+   색은 모두 공통 변수(--cd-*)라 어두운 화면에서도 그대로 씀 */
+html.sk-game body{ --cd-pri:#2563eb; --cd-pri2:#1d4fc4; --cd-acc:#1d5fd1; --cd-soft:#e3eefe; }   /* 경기 화면에는 없는 메뉴 색 */
+@media (prefers-color-scheme:dark){ html.sk-game body{ --cd-pri:#3b7bff; --cd-pri2:#2f66d8; --cd-acc:#8ab4ff; --cd-soft:rgba(59,123,255,.2); } }
+html.skin .du{ display:flex; flex-direction:column; gap:10px; flex:1; min-height:0; min-width:0; }
+html.skin .du b, html.skin .du small{ overflow-wrap:anywhere; }
+html.skin .du .gico.pic, html.skin .du .pic{ flex:none; }
+html.skin .du-l{ display:flex; flex-direction:column; gap:10px; min-height:0; min-width:0; }
+html.skin .du-l:last-child{ flex:1 0 auto; }
+html.skin .du-su > .du-l:first-child{ flex:2 0 auto; } html.skin .du-su .du-ps{ flex:1 0 auto; align-items:stretch; max-height:12rem; } html.skin .du-su .du-mid{ align-self:center; } html.skin .du-su .du-rs{ flex:1 0 auto; max-height:10rem; }
+html.skin .du-t{ margin:0; font-size:.86rem; font-weight:900; color:var(--cd-ink2); }
+html.skin .du .su-go{ margin-top:auto; } html.skin .du .su-go small{ white-space:normal; line-height:1.25; }
+
+/* 첫 화면: 둘이 하기 */
+html.skin .du-home{ gap:12px; }
+html.skin .du-g{ display:flex; flex-direction:column; gap:8px; padding:10px; border-radius:18px; background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin .du-g:first-child{ flex:0 1 22rem; }
+html.skin .du-g h2{ display:flex; flex-wrap:wrap; align-items:center; gap:2px 7px; margin:0; font-size:1.1rem; font-weight:900; color:var(--cd-ink); }
+html.skin .du-g h2 small{ font-size:.76rem; font-weight:700; color:var(--cd-ink2); }
+html.skin .du-h2i{ width:1.9rem; height:1.9rem; }
+html.skin .du-g2{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; flex:1 0 auto; }
+html.skin .du-hc{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; padding:10px 6px; border-radius:16px; border:2px solid var(--cd-line); background:var(--cd-soft); color:var(--cd-ink); text-align:center; }
+html.skin .du-hc > span{ display:grid; gap:1px; min-width:0; }
+html.skin .du-hc b{ font-size:1.02rem; font-weight:900; line-height:1.2; }
+html.skin .du-hc small{ font-size:.74rem; font-weight:700; line-height:1.25; color:var(--cd-ink2); }
+html.skin .du-hp{ width:clamp(3rem, 11vh, 5.4rem); height:clamp(3rem, 11vh, 5.4rem); }
+html.skin .du-hc.a{ border-color:#f0b64a; background:var(--cd-hi); } html.skin .du-hc.b{ border-color:#7fb0f7; }
+html.skin .du-hc.c{ flex-direction:row; justify-content:flex-start; gap:12px; padding:8px 12px; text-align:left; background:transparent; }
+html.skin .du-hc.c .du-hp{ width:3.2rem; height:3.2rem; }
+html.skin .du-g3{ display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:8px; }
+html.skin .du-g3 .hb-b{ grid-auto-flow:column; justify-content:center; align-items:center; gap:7px; min-height:3rem; padding:.3rem .5rem; }
+html.skin .du-g3 .hb-b .gico.pic{ width:1.9rem; height:1.9rem; } html.skin .du-g3 .hb-b b{ font-size:.86rem; line-height:1.2; text-align:left; }
+html.skin .du-log{ display:flex; align-items:center; justify-content:center; gap:6px; margin:0; font-size:.82rem; font-weight:800; color:var(--cd-ink2); }
+html.skin .du-si{ width:1.6rem; height:1.6rem; flex:none; }
+
+/* 두 사람 칸 */
+html.skin .du-ps{ display:grid; grid-template-columns:minmax(0, 1fr) 2.6rem minmax(0, 1fr); align-items:center; gap:4px; }
+html.skin .du-pc{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; min-height:6.6rem; padding:8px 4px; border-radius:18px; border:1px solid var(--cd-line); background:var(--cd-card); box-shadow:var(--cd-shadow); color:var(--cd-ink); text-align:center; }
+html.skin .du-pci{ width:3.2rem; height:3.2rem; } html.skin .du-mid{ width:2.6rem; height:2.6rem; }
+html.skin .du-pc b{ font-size:1.12rem; font-weight:900; line-height:1.2; } html.skin .du-pc.lg b{ font-size:.95rem; }
+html.skin .du-pc small{ font-size:.76rem; font-weight:700; color:var(--cd-ink2); line-height:1.2; }
+html.skin .du-pc.empty{ border:2px dashed var(--cd-ink2); background:transparent; box-shadow:none; } html.skin .du-pc.empty b{ font-size:.92rem; }
+html.skin .du-q{ display:grid; place-items:center; width:2.8rem; height:2.8rem; border-radius:50%; background:var(--cd-track); font-size:1.5rem; font-weight:900; color:var(--cd-ink2); }
+
+/* 역할 나누기 */
+html.skin .du-rs{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; }
+html.skin .du-r{ display:flex; flex-direction:column; align-items:stretch; gap:5px; padding:8px 6px 7px; border-radius:16px; border:2px solid var(--cd-line); background:var(--cd-card); color:var(--cd-ink); min-width:0; }
+html.skin .du-r.on{ border-color:var(--cd-pri); background:var(--cd-soft); box-shadow:0 0 0 1px var(--cd-pri); }
+html.skin .du-r i{ display:flex; align-items:center; gap:4px; font-style:normal; min-width:0; } html.skin .du-r i.w{ flex:1; justify-content:center; }
+html.skin .du-r i span{ font-size:.8rem; font-weight:800; line-height:1.15; min-width:0; overflow-wrap:anywhere; text-align:left; }
+html.skin .du-ri{ width:1.7rem; height:1.7rem; flex:none; } html.skin .du-r i.w .du-ri{ width:2.6rem; height:2.6rem; }
+html.skin .du-r > b{ margin-top:auto; text-align:center; font-size:.9rem; font-weight:900; line-height:1.2; }
+
+@media (orientation:portrait){ html.skin .k-du-setup .du-su > .du-l:first-child{ flex:1 0 auto; } html.skin .k-du-setup .du-su > .du-l:last-child{ flex:0 0 auto; } html.skin .k-du-setup .du-su .du-ps{ flex:3 0 auto; max-height:15rem; } html.skin .k-du-setup .du-su .du-rs{ flex:2 0 auto; max-height:12rem; } }
+
+/* 경기 설정 한 줄 */
+html.skin .du-rule{ display:flex; align-items:center; gap:7px; width:100%; min-height:3.4rem; padding:7px 10px; border-radius:16px; border:1px solid var(--cd-line); background:var(--cd-card); box-shadow:var(--cd-shadow); color:var(--cd-ink); text-align:left; }
+html.skin .du-rule > i{ font-style:normal; font-size:.76rem; font-weight:800; color:var(--cd-ink2); }
+html.skin .du-rule > span:not(.emb){ flex:1; display:grid; min-width:0; } html.skin .du-rule b{ font-size:.95rem; font-weight:900; } html.skin .du-rule small{ font-size:.76rem; font-weight:700; color:var(--cd-ink2); line-height:1.25; }
+html.skin .du-rule em{ flex:none; color:var(--cd-ink2); } html.skin .du-rule em svg{ width:1.3rem; height:1.3rem; display:block; }
+
+/* 한 사람 정하기 */
+html.skin .du-nm{ display:flex; align-items:center; gap:10px; min-height:3.6rem; padding:8px 14px; border-radius:16px; border:1px solid var(--cd-line); background:var(--cd-card); box-shadow:var(--cd-shadow); color:var(--cd-ink); text-align:left; }
+html.skin .du-nm small{ color:var(--cd-ink2); font-size:.8rem; font-weight:800; flex:none; } html.skin .du-nm b{ flex:1; font-size:1.2rem; font-weight:900; min-width:0; } html.skin .du-nm em{ font-style:normal; font-size:.8rem; font-weight:900; color:var(--cd-acc); flex:none; }
+html.skin .du-ms{ display:grid; gap:8px; grid-auto-rows:1fr; flex:0 1 19rem; min-height:min-content; }
+html.skin .du-m{ display:flex; align-items:center; gap:12px; min-height:4.2rem; padding:8px 12px; border-radius:16px; border:2px solid var(--cd-line); background:var(--cd-card); color:var(--cd-ink); text-align:left; }
+html.skin .du-m.on{ border-color:var(--cd-pri); background:var(--cd-soft); box-shadow:0 0 0 1px var(--cd-pri); }
+html.skin .du-m > span:last-child{ display:grid; min-width:0; } html.skin .du-m b{ font-size:1.02rem; font-weight:900; } html.skin .du-m small{ font-size:.78rem; font-weight:700; color:var(--cd-ink2); line-height:1.3; }
+html.skin .du-mi{ width:3rem; height:3rem; }
+
+/* 대기실 */
+html.skin .du-code{ display:flex; align-items:center; gap:10px; padding:8px 12px; border-radius:18px; background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin .du-code b{ white-space:nowrap; } html.skin .du-code small{ font-size:.78rem; font-weight:800; color:var(--cd-ink2); flex:none; } html.skin .du-code b{ flex:1; font-size:1.9rem; font-weight:900; letter-spacing:.12em; line-height:1.1; font-variant-numeric:tabular-nums; }
+html.skin .du-code button{ display:flex; align-items:center; gap:6px; min-height:2.9rem; padding:.3rem .8rem; border-radius:14px; border:0; background:var(--cd-pri); color:#fff; font-size:.92rem; font-weight:900; flex:none; }
+html.skin .du-vi{ width:1.7rem; height:1.7rem; filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)); }
+html.skin .du-msg{ margin:0; padding:7px 12px; border-radius:12px; background:var(--cd-hi); border:1px solid var(--cd-hi-line); color:var(--cd-ink); font-size:.84rem; font-weight:800; line-height:1.3; }
+html.skin .du-waitp{ display:flex; align-items:center; justify-content:center; gap:10px; margin-top:auto; min-height:3.6rem; padding:.5rem 1rem; border-radius:18px; border:2px dashed var(--cd-line); color:var(--cd-ink2); font-size:.95rem; font-weight:800; text-align:center; }
+html.skin .du-waitp i{ width:.7rem; height:.7rem; border-radius:50%; background:var(--cd-pri); flex:none; animation:duPulse 1.4s ease-in-out infinite; }
+@keyframes duPulse{ 50%{ opacity:.25; transform:scale(.7); } }
+html.skin .du-fb .hb-b{ min-height:3.4rem; padding:.3rem .2rem; gap:2px; } html.skin .du-fb .gico.pic{ width:1.9rem; height:1.9rem; } html.skin .du-fb .hb-b b{ font-size:.8rem; }
+
+/* 경기 중: 위쪽 띠 (두 사람과 차례) */
+html.skin .du-bar{ display:flex; align-items:stretch; gap:6px; flex:none; }
+html.skin .du-p{ flex:1 1 0; display:flex; align-items:center; justify-content:center; gap:5px; min-width:0; min-height:1.9rem; padding:2px 8px; border-radius:999px; background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink2); }
+html.skin .du-p b{ font-size:.84rem; font-weight:800; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; } html.skin .du-i{ width:1.4rem; height:1.4rem; flex:none; }
+html.skin .du-p.on{ background:var(--cd-pri); border-color:var(--cd-pri2); color:#fff; } html.skin .du-p.on b{ font-weight:900; } html.skin .du-p.on .du-i{ filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)); }
+html.skin .du-s{ flex:none; display:flex; align-items:center; gap:3px; font-size:.78rem; font-weight:800; color:var(--cd-ink); } html.skin .du-s b{ font-size:.95rem; font-weight:900; }
+html.skin .du-h{ display:inline-flex; align-items:center; gap:5px; max-width:100%; padding:3px 12px 3px 7px; border-radius:999px; background:#ffd84d; border:1px solid #c98e00; animation:duHint .5s ease-out 2; }
+html.skin .dk-q .du-h b{ color:#3a2600; font-size:.98rem; font-weight:900; line-height:1.2; }
+html.skin .du-wh{ min-height:1.9rem; flex:none; } html.skin .du-wh .dk-q b{ font-size:var(--fs-m); }
+html.skin .du-wn{ margin:0; padding:6px 12px; border-radius:12px; background:var(--cd-card); border:1px solid var(--cd-line); color:var(--cd-ink); font-size:.84rem; font-weight:700; line-height:1.35; flex:none; }
+@keyframes duHint{ 50%{ transform:scale(1.07); } }
+html.skin .sk-body.f2 .du-p, html.skin .sk-body.f3 .du-p{ min-height:1.5rem; } html.skin .sk-body.f3 .du-i{ display:none; }
+
+/* 기다리는 동안: 귀띔 */
+html.skin .du-hs{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; flex:1 0 auto; max-height:15rem; grid-auto-rows:minmax(min-content, 1fr); }
+html.skin .du-hs.n4{ grid-template-columns:repeat(2, minmax(0, 1fr)); }
+html.skin .du-hs.n5{ grid-template-columns:repeat(6, minmax(0, 1fr)); } html.skin .du-hs.n5 > *{ grid-column:span 2; } html.skin .du-hs.n5 > :nth-child(n+4){ grid-column:span 3; }
+html.skin .du-hb{ display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:3.6rem; padding:5px 4px; border-radius:16px; border:2px solid var(--cd-line); background:var(--cd-card); color:var(--cd-ink); box-shadow:var(--cd-shadow); min-width:0; }
+html.skin .du-hb b{ font-size:.9rem; font-weight:900; line-height:1.15; text-align:center; overflow-wrap:anywhere; } html.skin .du-hi{ width:2.3rem; height:2.3rem; flex:none; }
+html.skin .du-hb.on{ border-color:#c98e00; background:#ffe48a; color:#3a2600; }
+html.skin .du-big{ display:flex; align-items:center; gap:10px; flex:none; min-height:3.8rem; padding:8px 12px; border-radius:16px; border:2px solid var(--cd-pri2); background:var(--cd-pri); color:#fff; text-align:left; }
+html.skin .du-big > span:last-child{ display:grid; min-width:0; } html.skin .du-big b{ font-size:1.05rem; font-weight:900; } html.skin .du-big small{ font-size:.76rem; font-weight:700; line-height:1.3; color:#e4edff; }
+html.skin .du-bi{ width:2.4rem; height:2.4rem; flex:none; filter:drop-shadow(0 0 1.5px rgba(255,255,255,.95)); }
+html.skin .du-idle{ flex:1 1 auto; display:grid; place-items:center; min-height:0; overflow:hidden; } html.skin .du-idi{ width:min(6rem, 16vh); height:min(6rem, 16vh); }
+html.skin .sk-body.f1 .du-hi{ width:1.8rem; height:1.8rem; } html.skin .sk-body.f1 .du-hb{ min-height:3rem; }
+html.skin .sk-body.f2 .du-hb{ flex-direction:row; min-height:2.6rem; gap:4px; padding:3px; } html.skin .sk-body.f2 .du-hi{ width:1.5rem; height:1.5rem; } html.skin .sk-body.f2 .du-hb b{ font-size:.82rem; } html.skin .sk-body.f2 .du-big small, html.skin .sk-body.f2 .du-idle{ display:none; } html.skin .sk-body.f2 .du-big{ min-height:3rem; }
+html.skin .sk-body.f3 .du-hi, html.skin .sk-body.f3 .du-bi{ display:none; }
+
+html.skin .sk-body.f3 .du-wn{ padding:3px 9px; font-size:.78rem; line-height:1.25; }
+/* 낮은 화면이나 큰 글씨: 내가 고르는 동안은 띠를 접음 (질문 앞에 내 차례라고 나옴) */
+@media (max-height:700px){ html.skin .sk-body.deck:not(.k-du-wait) .du-bar{ display:none; } }
+html.skin .sk-body.deck.f2:not(.k-du-wait) .du-bar{ display:none; } html[data-fs="3"].skin .sk-body.deck:not(.k-du-wait) .du-bar{ display:none; }
+/* 큰 글씨의 정밀 타격 화면: 단추 설명이 이름 위로 겹치던 것 (혼자 하기도 같음). 설명은 화면 낭독기만 읽음 */
+@media (orientation:portrait) and (max-width:480px){ html[data-fs="3"].skin .sk-body.deck .bt-grid .bt small{ position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); } }
+
+/* 기기 넘기기 */
+html.skin .du-pass{ display:flex; align-items:center; justify-content:center; gap:14px; flex:1 1 auto; min-height:5.4rem; max-height:16rem; padding:10px 14px; border-radius:20px; background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin .du-pass > span:last-child{ display:grid; gap:2px; min-width:0; } html.skin .du-pi{ width:clamp(3.4rem, 12vh, 6rem); height:clamp(3.4rem, 12vh, 6rem); flex:none; }
+html.skin .du-pass small{ font-size:.86rem; font-weight:800; color:var(--cd-ink2); } html.skin .du-pass b{ font-size:1.35rem; font-weight:900; line-height:1.2; overflow-wrap:anywhere; } html.skin .du-pass em{ font-style:normal; font-size:.82rem; font-weight:700; color:var(--cd-acc); }
+html.skin .sk-body.f2 .du-pi{ width:2.8rem; height:2.8rem; } html.skin .sk-body.f2 .du-pass{ min-height:4rem; padding:6px 10px; } html.skin .sk-body.f3 .du-pi{ display:none; }
+
+/* 경기 끝 */
+html.skin .du-cards{ display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:7px; flex:none; }
+html.skin .du-c{ display:grid; grid-template-columns:auto minmax(0, 1fr); align-items:center; gap:4px 7px; padding:7px 8px; border-radius:16px; background:var(--cd-card); border:1px solid var(--cd-line); box-shadow:var(--cd-shadow); color:var(--cd-ink); }
+html.skin .du-ci{ width:2.2rem; height:2.2rem; } html.skin .du-cn{ display:grid; min-width:0; } html.skin .du-cn b{ font-size:.98rem; font-weight:900; line-height:1.15; overflow-wrap:anywhere; } html.skin .du-cn small{ font-size:.74rem; font-weight:700; color:var(--cd-ink2); }
+html.skin .du-cs{ grid-column:1 / -1; display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:3px; } html.skin .du-cs span{ display:grid; justify-items:center; padding:2px 0; border-radius:10px; background:var(--cd-track); } html.skin .du-cs b{ font-size:1.05rem; font-weight:900; line-height:1.15; } html.skin .du-cs small{ font-size:.7rem; font-weight:800; color:var(--cd-ink2); white-space:nowrap; }
+html.skin .du-sync{ display:flex; align-items:center; justify-content:center; gap:5px; margin:0; font-size:.88rem; font-weight:800; color:var(--cd-ink); } html.skin .du-sync b{ font-weight:900; }
+html.skin .du-eb{ flex:1 1 auto; min-height:0; max-height:13rem; grid-auto-rows:minmax(0, 1fr); } html.skin .hb.du-eb .hb-b{ grid-auto-flow:row; justify-items:center; align-content:center; min-height:3rem; padding:.25rem .15rem; gap:1px; text-align:center; } html.skin .du-eb.w1 > :first-child{ grid-column:span 2; } html.skin .du-eb .hb-b .gico.pic{ width:1.9rem; height:1.9rem; } html.skin .du-eb .hb-b b{ font-size:.8rem; line-height:1.15; }
+html.skin .sk-body.f1 .du-eb .hb-b .gico.pic{ width:1.5rem; height:1.5rem; } html.skin .sk-body.f2 .du-ci, html.skin .sk-body.f2 .du-cn small{ display:none; } html.skin .sk-body.f2 .du-eb .hb-b{ min-height:2.5rem; } html.skin .sk-body.f3 .du-eb .gico.pic, html.skin .sk-body.f3 .du-si{ display:none; }
+
+/* 넘칠 때 (큰 글꼴·작은 화면) */
+html.skin .sk-body.f1 .du, html.skin .sk-body.f1 .du-l{ gap:7px; }
+html.skin .sk-body.f1 .du-hp{ width:2.9rem; height:2.9rem; } html.skin .sk-body.f1 .du-g{ padding:8px; gap:6px; } html.skin .sk-body.f1 .du-hc{ padding:6px 5px; gap:3px; }
+html.skin .sk-body.f1 .du-pc{ min-height:0; padding:5px 4px; } html.skin .sk-body.f1 .du-pci{ width:2.3rem; height:2.3rem; } html.skin .sk-body.f1 .du-q{ width:2.1rem; height:2.1rem; font-size:1.1rem; }
+html.skin .sk-body.f1 .du-mi{ width:2.3rem; height:2.3rem; } html.skin .sk-body.f1 .du-m{ min-height:3.4rem; padding:6px 10px; } html.skin .sk-body.f1 .du-fb .gico.pic{ display:none; } html.skin .sk-body.f1 .du-fb .hb-b{ min-height:2.6rem; }
+html.skin .sk-body.f2 .du-hc small, html.skin .sk-body.f2 .du-g h2 small, html.skin .sk-body.f2 .du-h2i, html.skin .sk-body.f2 .du-log .du-si{ display:none; } html.skin .sk-body.f2 .du-hc .du-hp{ width:2.3rem; height:2.3rem; }
+html.skin .sk-body.f2 .du-pci, html.skin .sk-body.f2 .du-q, html.skin .sk-body.f2 .du-t{ display:none; } html.skin .sk-body.f2 .du-r{ padding:4px; gap:2px; } html.skin .sk-body.f2 .du-ri{ width:1.3rem; height:1.3rem; } html.skin .sk-body.f2 .du-r i.w .du-ri{ width:1.7rem; height:1.7rem; }
+html.skin .sk-body.f2 .du-m small{ font-size:.7rem; } html.skin .sk-body.f2 .du-rule{ min-height:2.7rem; padding:4px 8px; } html.skin .sk-body.f2 .du-g3 .hb-b{ min-height:2.5rem; } html.skin .sk-body.f2 .du-code{ padding:4px 10px; } html.skin .sk-body.f2 .du-code b{ font-size:1.5rem; }
+html.skin .sk-body.f3 .du-hp, html.skin .sk-body.f3 .du-g3 .gico.pic, html.skin .sk-body.f3 .du-log, html.skin .sk-body.f3 .du-mid, html.skin .sk-body.f3 .du-vi, html.skin .sk-body.f3 .du-m small{ display:none !important; } html.skin .sk-body.f3 .du-ps{ grid-template-columns:repeat(2, minmax(0, 1fr)); } html.skin .sk-body.f3 .du-g{ padding:5px; gap:4px; } html.skin .sk-body.f3 .du-m{ min-height:2.2rem; padding:3px 10px; } html.skin .sk-body.f3 .du-ms{ flex:1 0 auto; gap:5px; } html.skin .sk-body.f3 .du-nm{ min-height:2.6rem; padding:3px 12px; }
+html[data-fs="3"].skin .du-p{ padding:2px 6px; } html[data-fs="3"].skin .du-p b{ font-size:.7rem; } html[data-fs="3"].skin .du-i, html[data-fs="3"].skin .du-code small{ display:none; } html[data-fs="3"].skin .du-s{ font-size:.64rem; } html[data-fs="3"].skin .du-s b{ font-size:.8rem; } html[data-fs="3"].skin .du-code b{ font-size:1.5rem; }
+@media (max-width:340px){ html.skin .du-p b{ font-size:.74rem; } html.skin .du-i{ display:none; } }
+html[data-fs="3"].skin .du-g3 .hb-b b, html[data-fs="3"].skin .du-hb b{ font-size:.78rem; }
+
+html.skin .sk-body.f2 .du-wh .chip{ display:none; } html.skin .sk-body.f2 .du-code small{ display:none; } html.skin .sk-body.f3 .du-fb .hb-b{ min-height:2.1rem; } html.skin .sk-body.f3 .du-waitp{ min-height:2.6rem; font-size:.82rem; padding:.2rem .6rem; } html.skin .sk-body.f3 .du-msg{ padding:3px 9px; font-size:.76rem; } html.skin .sk-body.f3 .du .su-go{ min-height:2.8rem; } html.skin .sk-body.f3 .du-rule{ min-height:2.4rem; } html.skin .sk-body.f3 .du-rule small{ font-size:.68rem; } html.skin .sk-body.f3 .du-r i span{ font-size:.72rem; } html.skin .sk-body.f3 .du, html.skin .sk-body.f3 .du-l{ gap:5px; }
+/* 팀과 경기 설정 */
+html.skin .sk-body.k-du-rule.f1 .su-t .emb.big{ width:2.6rem; height:2.6rem; } html.skin .sk-body.k-du-rule.f1 .su{ gap:5px; padding:7px; }
+html.skin .sk-body.k-du-rule.f2 .su-t small{ display:none; } html.skin .sk-body.k-du-rule.f2 .su-t .emb.big{ width:2.1rem; height:2.1rem; } html.skin .sk-body.k-du-rule.f2 .su-row > span{ font-size:.66rem; } html.skin .sk-body.k-du-rule.f2 .su .seg button{ min-height:2rem; }
+html.skin .sk-body.k-du-rule.f3 .su .seg button small{ display:block; font-size:.56rem; line-height:1.1; } /* '간단'이 둘이라 아래 글이 있어야 구별됨 */ html.skin .sk-body.k-du-rule.f3{ gap:4px; } html.skin .sk-body.k-du-rule.f3 .su-t{ grid-template-columns:auto auto; align-items:center; gap:6px; padding:3px 6px; } html.skin .sk-body.k-du-rule.f3 .su-t .emb.big{ width:1.6rem; height:1.6rem; } html.skin .sk-body.k-du-rule.f3 .su{ gap:2px; padding:5px; } html.skin .sk-body.k-du-rule.f3 .su-row{ gap:1px; } html.skin .sk-body.k-du-rule.f3 .su .seg button{ min-height:1.55rem; font-size:.74rem; padding:.1rem; } html.skin .sk-body.k-du-rule.f3 .su-go{ min-height:2.5rem; }
+
+/* 가로 화면 */
+@media (orientation:landscape) and (min-width:600px){
+  html.skin .sk-body.k-du-rule{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); align-items:stretch; column-gap:10px; }
+  html.skin .k-du-rule .su-l > .su-vs{ flex:1 1 auto; align-items:stretch; max-height:14rem; } html.skin .k-du-rule .su-vs .vs-x{ align-self:center; } html.skin .sk-body.k-du-rule .su-t.su-t{ grid-template-columns:none; align-content:center; gap:3px; padding:8px 6px; } html.skin .sk-body.k-du-rule .su-t .emb.big{ width:clamp(2.6rem, 16vh, 5rem) !important; height:clamp(2.6rem, 16vh, 5rem) !important; }
+  html.skin .du-su{ flex-direction:row; } html.skin .du-su > .du-l, html.skin .du-su > .du-l:first-child{ flex:1 1 0; }
+  html.skin .du-home{ display:grid; grid-template-columns:1.5fr 1fr; grid-template-rows:minmax(min-content, 1fr) auto; } html.skin .du-home .du-log{ grid-column:1 / -1; } html.skin .du-home .du-g:first-child{ max-height:26rem; }
+  html.skin .du-home .du-hc.c{ flex:1; max-height:16rem; flex-direction:column; justify-content:center; text-align:center; }
+}
+@media (orientation:landscape) and (max-height:500px){
+  html.skin .du{ gap:6px; } html.skin .du-l{ gap:6px; } html.skin .du-pc{ min-height:0; padding:4px; } html.skin .du-pci{ width:2rem; height:2rem; }
+  html.skin .du-r{ padding:5px; } html.skin .du-rule{ min-height:2.8rem; padding:4px 9px; } html.skin .du .su-go, html.skin .du-waitp{ min-height:2.8rem; }
+  html.skin .du-ms{ grid-template-columns:repeat(3, minmax(0, 1fr)); flex:1 1 auto; } html.skin .du-m{ flex-direction:column; justify-content:center; text-align:center; }
+  html.skin .du-m{ padding:4px 8px; gap:4px; min-height:0; } html.skin .du-mi{ width:2.2rem; height:2.2rem; } html.skin .du-nm{ min-height:2.6rem; padding:3px 12px; } html[data-fs="3"].skin .du-mi{ display:none; } html[data-fs="3"].skin .du-m small{ font-size:.66rem; line-height:1.2; }
+  html.skin .du-hp{ width:2.8rem; height:2.8rem; } html.skin .du-hs{ max-height:none; } html.skin .du-pass{ min-height:4rem; } html.skin .du-pi{ width:3rem; height:3rem; }
+}
+@media (prefers-reduced-motion:reduce){ html.skin .du-h, html.skin .du-waitp i{ animation:none; } }

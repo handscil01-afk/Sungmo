@@ -26,7 +26,8 @@ const PORT = 8769, URL0 = `http://localhost:${PORT}/baseball/?emu=1`;
   };
   const q = p => p.$eval('#q', e => e.textContent);
   const waitQ = (p, re, ms = 15000) => p.waitForFunction(r => new RegExp(r).test(document.querySelector('#q').textContent), re.source, { timeout:ms });
-  const say = async (p, t) => { await p.fill('#cmd', t); await p.press('#cmd', 'Enter'); };
+  const say = async (p, t) => { if(await p.evaluate(t => { if(!UI.S.onText || $('#cmd').offsetParent) return false; UI.S.onText(t, 'key'); return true; }, t)) return;   // 화면 보며 하기에는 명령 칸이 숨어 있음
+    await p.fill('#cmd', t); await p.press('#cmd', 'Enter'); };
   const shot = async (p, n) => { if(shots) await p.screenshot({ path: path.join(shots, n + '.png') }); };
 
   // 방장: 온라인 대전 → 방 만들기 → 이름 → 바로 대기실 (경기 방식·이닝은 대기실의 경기 설정에서 바꿈)

@@ -10,16 +10,16 @@ const GS = { pend:{ def:null, off:null }, sel:null, auto:null, holder:-1, guess:
 
 const isHuman = ti => G.ctrl[ti] === 'human';
 // local: 이 기기에서 고르는 팀 (온라인에서는 내 팀만)
-const local = ti => !NET.on || ti === NET.side;
+const local = ti => !NET.on || (ti === NET.side && (!duoOn() || duoMine()));   // 한 팀으로 둘이: 우리 팀이어도 내 차례일 때만 (duo.js)
 const twoP = () => isHuman(0) && isHuman(1) && !NET.on;
 // 선수 육성: 내 선수(G.focus)가 타석에 있거나 마운드에 있을 때만 직접 고름
 const focusTurn = ti => !!G.focus && (batIdx(G) === ti ? curBatter(G).id === G.focus : curPitcher(G).id === G.focus);
 const needs = ti => (isHuman(ti) || focusTurn(ti)) && local(ti) && !(GS.auto && GS.auto.side === ti);
 // 상대 기기에서 선택이 와야 하는 팀
-const remote = ti => NET.on && !local(ti);
+const remote = ti => NET.on && !local(ti) && !(duoOn() && ti !== NET.side);   // 한 팀으로 둘이에서 상대 팀은 컴퓨터라 기다리지 않음
 // 능력치를 숫자로 보여 줄 팀 (내 팀, 관전이면 모두)
 const ownTeam = ti => NET.on ? ti === NET.side : G.focusTeam != null ? ti === G.focusTeam : (isHuman(ti) || G.ctrl.every(c => c === 'cpu'));
-const whoLabel = ti => twoP() ? `${G.who[ti] || G.teams[ti].short}, ` : '';
+const whoLabel = ti => duoOn() ? (ti === G.duo.ti ? duoLabel() : '') : twoP() ? `${G.who[ti] || G.teams[ti].short}, ` : '';
 // 사람이 응원하는 팀 (혼자 하기) · 둘 다 사람이면 지금 공격 팀
 const myTeam = () => isHuman(0) && !isHuman(1) ? 0 : isHuman(1) && !isHuman(0) ? 1 : -1;
 
@@ -30,6 +30,7 @@ function loadSaved(){ const s = ls.get('bb_game', null); if(s && s.G) migrate('g
 const nightPick = () => SET.night === 'night' || (SET.night !== 'day' && ((h => h >= 18 || h < 6)(new Date().getHours())));
 function startGame(opts, via){
   G = newGame(opts);
+  if(opts.duo) duoAttach(G, opts.duo);   // 한 팀으로 둘이 (duo.js)
   if(opts.custom) G.custom = true;
   if(opts.keyOnly) G.keyOnly = true;   // 직접 하되 중요한 순간만 (내 구단 경기)
   if(opts.club) G.club = { ...opts.club, done:false };   // 내 구단 경기 (club-ui.js)   // 온라인 커스텀 대전 (상태와 함께 손님 기기에도 감)
@@ -43,7 +44,7 @@ function resumeGame(via){
   const s = loadSaved(); if(!s) return;
   { const D = s.G.scene && s.G.scene.td, P = D && D.m === 'party' && typeof ptLoad === 'function' ? ptLoad() : null; if(P && P.seed === D.pid && P.i === D.i) ptApply(P.ps[ptTurn(P).p].m); }   // 모임 대회: 차례인 사람의 화면 방식으로 (party.js)
   G = s.G; G.out = []; G.fx = [];
-  GS.opts = s.opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null;
+  GS.opts = s.opts; GS.pend = { def:null, off:null }; GS.auto = null; GS.holder = -1; GS.sel = null; if(G.duo) duoReset();
   UI.logG = null;
   gameNext(via, { lines:[{ s:'저장한 경기를 이어 합니다. ' + situation(G), k:'i' }], fx:[] });
 }
@@ -89,6 +90,7 @@ function gameStatus(){
     const F = fieldTeam(G);
     out.push(`수비 위치: 내야 ${ALIGN_IN[F.align.inf]}, 외야 ${ALIGN_OUT[F.align.of]}. 날씨: ${windText(G)}.`);
   }
+  out.push(...duoStatus());
   out.push(`지금 질문: ${UI.S.q}`);
   return out;
 }
@@ -110,6 +112,7 @@ function suspenseMs(fx){
 
 // 결과(res)를 보여 주고, 다음에 누가 무엇을 골라야 하는지 정함
 function gameNext(via, res){
+  if(G.duo){ if(!(NET.on && NET.role === 'guest')) res = duoTally(res); duoClock(); }   // 한 팀으로 둘이: 사람마다 기록과 호흡 (duo.js)
   // 감독 모드: 묻지 않는 타석은 바로 진행하고 결과를 모음 (온라인 손님은 방장이 계산)
   if(G.mode === 'manager' && !(NET.on && NET.role === 'guest')) res = mgrAuto(res);
   if(G.scene && typeof sceneJudge === 'function') res = sceneJudge(res);   // 상황 도전: 목표가 정해지면 그 자리에서 끝 (scene.js)
@@ -128,11 +131,12 @@ function gameNext(via, res){
     if(!G.coinDone && typeof clubOnGameEnd === 'function'){ G.coinDone = true; lines.push(...clubOnGameEnd(G)); }   // 코인 · 내 구단 기록 (club-ui.js)
     ls.del('bb_game'); go(endScreen, via, lines); return;
   }
-  if(G.pre){ const ti = [0, 1].find(t => !G.pre.ready[t] && needs(t)); go(() => pregameScreen(ti), via, lines); return; }
+  if(G.pre){ if(duoPassNeed()){ duoPass(via, lines); return; } const ti = [0, 1].find(t => !G.pre.ready[t] && needs(t)); go(() => pregameScreen(ti), via, lines); return; }
   // 송구 선택: 수비하는 사람이 던질 곳을 고름. 컴퓨터가 수비하거나 맡긴 쪽이면 컴퓨터가 고른 곳으로 바로 진행
   if(G.pendingThrow){
     const def = 1 - batIdx(G);
     if(needs(def)){
+      if(duoPassNeed()){ duoPass(via, lines); return; }
       if(twoP() && GS.holder !== def){ go(() => handoffScreen(def), via, lines); return; }
       GS.holder = def; go(throwScreen, via, lines); return;
     }
@@ -155,6 +159,7 @@ function gameNext(via, res){
       const r = resolveReview(G, needs(side) ? false : aiChallenge(G));
       gameNext(via, { lines:[...(res ? res.lines : []), ...r.lines], fx: r.fx, events: r.events }); return;
     }
+    if(duoPassNeed()){ duoPass(via, lines); return; }
     if(twoP() && GS.holder !== side){ go(() => handoffScreen(side), via, lines); return; }
     GS.holder = side; go(reviewScreen, via, lines); return;
   }
@@ -193,6 +198,7 @@ function gameNext(via, res){
   }
   if(!needs(off) && !needs(def)){ go(watchScreen, via, lines); return; }
   const turn = (needs(def) && !GS.pend.def) ? def : off;
+  if(duoPassNeed()){ duoPass(via, lines); return; }
   if(twoP() && GS.holder !== turn){ go(() => handoffScreen(turn), via, lines); return; }
   GS.holder = turn;
   go(turn === def ? defMain : offMain, via, lines);
@@ -236,6 +242,7 @@ function submit(side, choice, via){
   GS.sel = null; GS.tm = null;
   // 온라인 손님: 방장에게 보내고 결과를 기다림
   if(NET.on && NET.role === 'guest'){ NET.sent = true; netSendAct({ k:'choice', role:side, c:choice }); gameNext(via, null); return; }
+  if(G.duo) DUO.actor = NET.on ? 0 : null;   // 방장 기기에서 고름 (손님이 고른 것은 duoAct가 1로 적음)
   GS.pend[side] = choice;
   if(!tryResolve(via)) gameNext(via, null);
 }
@@ -257,6 +264,7 @@ function tryResolve(via){
   }
   const D = GS.pend.def || aiDefChoice(G);
   const O = GS.pend.off || aiOffChoice(G);
+  if(G.duo) duoChose(D, O);
   GS.pend = { def:null, off:null };
   const res = playStep(G, D, O);
   if(pre){ res.lines = [...pre.lines, ...res.lines]; res.fx = [...pre.fx, ...res.fx]; res.events = [...pre.events, ...res.events]; }
@@ -707,7 +715,7 @@ function moreScreen(){
     { n:7, t:`중계: ${SET.mgrPitch ? '공 하나하나' : '타석 결과만'}`, hide: G.mode !== 'manager',
       act: () => { SET.mgrPitch = !SET.mgrPitch; saveSet(); stay(`중계: ${SET.mgrPitch ? '공 하나하나 읽기' : '타석 결과만 읽기'}`); } },
     { n:6, key:'pa', t:'이번 타석 맡기기', hide: !!(G.scene && G.scene.td && G.scene.td.m === 'day') || !playing || G.over || G.mode === 'manager', s:'이번 타석이 끝날 때까지 컴퓨터가 대신 고릅니다.', act: v => delegate('pa', v) },
-    { n:7, key:'half', t:'이번 이닝 맡기기', hide: !!(G.scene && G.scene.td && G.scene.td.m === 'day') || !playing || twoP() || G.over || G.mode === 'manager', s: NET.on ? '이번 이닝이 끝날 때까지 컴퓨터가 내 팀을 대신 고릅니다.' : '이번 이닝이 끝날 때까지 컴퓨터가 대신 고르고, 결과만 알려 줍니다.', act: v => delegate('half', v) },
+    { n:7, key:'half', t:'이번 이닝 맡기기', hide: !!(G.scene && G.scene.td && G.scene.td.m === 'day') || !playing || twoP() || (duoOne() && G.duo.sp === 'pa') || G.over || G.mode === 'manager', s: NET.on ? '이번 이닝이 끝날 때까지 컴퓨터가 내 팀을 대신 고릅니다.' : '이번 이닝이 끝날 때까지 컴퓨터가 대신 고르고, 결과만 알려 줍니다.', act: v => delegate('half', v) },
     { n:8, t:'설정', act: v => go(() => settingsScreen(() => go(moreScreen, 'click')), v) },
     NET.on ? { n:9, t:'방에서 나가기', s:'경기를 그만두고 방에서 나갑니다.', act: () => leaveRoomAsk() }
       : { n:9, t:'경기 그만하기', s:'경기는 저장되어 처음 화면에서 이어 할 수 있습니다.', act: v => { saveGame(); G = null; go(homeScreen, v, ['경기를 저장했습니다. 이어하기로 다시 시작할 수 있습니다.']); } },
@@ -771,6 +779,7 @@ function stopAutoPlay(say){
 function endScreen(){
   const o = GS.opts;
   if(G.scene && typeof sceneEnd === 'function') return sceneEnd();   // 상황 도전 끝 화면 (scene.js)
+  if(G.duo) return duoEndScreen();   // 한 팀으로 둘이 (duo.js)
   if(G.career) return { board:true, q:'경기가 끝났습니다. 무엇을 할까요?', opts:[
     { n:1, t:'육성 화면으로', act: v => { G = null; go(careerHome, v); } },
     { n:2, t:'점수판', act: v => note(scoreboard(G), v, 'score') },

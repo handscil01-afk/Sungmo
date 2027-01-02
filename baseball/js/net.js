@@ -63,11 +63,12 @@ const spaced = c => String(c).split('').join(' ');
 function netSave(){ if(NET.on) ls.set('bb_net', { code: NET.code, role: NET.role, side: NET.side }); }
 function netUnsub(){ NET.subs.forEach(f => { try{ f(); }catch(e){} }); NET.subs = []; }
 
+const netGuestSide = c => c.duo ? c.hostSide : 1 - c.hostSide;   // 손님이 맡는 팀: 한 팀으로 둘이면 방장과 같은 팀
 async function netCreate(cfg){
   const F = await fbInit(), { R } = F;
   for(let i = 0; i < 12; i++){
     const code = String(1000 + Math.floor(Math.random() * 9000));
-    cfg = { ...cfg, ver: RULES_VER };
+    cfg = { ...cfg, ver: roomVer(cfg) };
     const room = { host:{ uid:F.uid, name:SET.name, at:F.TS }, cfg };
     try{ await R.set(F.ref(code), room); }
     catch(e){ if(/PERMISSION/i.test(String(e.code || e.message))) { if(i < 11) continue; } throw e; }
@@ -79,7 +80,9 @@ async function netCreate(cfg){
 }
 // 규칙 버전: 방(cfg.ver)을 만든 기기와 내 기기의 계산·화면 규칙이 같아야 함. ver가 없는 방은 이 칸을 넣기 전의 첫 버전(1)
 const verOf = x => (x && x.ver) || 1;
-const verMismatch = x => verOf(x) !== RULES_VER;
+// 한 팀으로 둘이 방은 이것을 모르는 기기가 대전 방으로 잘못 들어오지 않게 다른 번호를 씀. 보통 대전 방의 번호는 그대로라 예전 판끼리도 계속 됨
+const roomVer = c => c && c.duo ? DUO_VER : RULES_VER;
+const verMismatch = (x, c = x) => verOf(x) !== roomVer(c);
 const verText = x => { NET.verBad = true; return `두 기기의 버전이 다릅니다 (이 기기 ${RULES_VER}, 방 ${verOf(x)}). 새로 고침한 뒤 다시 들어와 주세요.`; };
 // 손님으로 들어가기. 이미 내가 손님인 방이면 그대로 다시 들어감
 async function netJoin(code){
@@ -90,7 +93,7 @@ async function netJoin(code){
   if(h.uid === F.uid) return '내가 만든 방입니다. 온라인 대전 화면의 방 다시 열기를 써 주세요.';
   if(g && g.uid !== F.uid) return '이미 두 사람이 들어가 있는 방입니다.';
   await R.set(F.ref(code + '/guest'), { uid:F.uid, name:SET.name, at:F.TS });
-  Object.assign(NET, { on:true, role:'guest', code, cfg:c, side: 1 - c.hostSide, peer:h, stN:0, log:[], chats:[], sent:false, pend:{}, peerOn:true });
+  Object.assign(NET, { on:true, role:'guest', code, cfg:c, side: netGuestSide(c), peer:h, stN:0, log:[], chats:[], sent:false, pend:{}, peerOn:true });
   netSave(); netListen();
   return '';
 }
@@ -112,15 +115,15 @@ function netListen(){
   // 접속 표시: 연결이 끊기면 서버가 on:false로 바꿔 둠
   const hb = F.ref(NET.code + '/hb/' + me);
   NET.subs.push(R.onValue(R.ref(F.db, '.info/connected'), s => {
-    F.st.connected = !!s.val();
+    F.st.connected = !!s.val(); duoLink();
     if(s.val()){ R.onDisconnect(hb).set({ on:false, at:F.TS }).then(() => R.set(hb, { on:true, at:F.TS })).catch(() => {}); }
   }));
   NET.subs.push(R.onValue(F.ref(NET.code + '/hb/' + other), s => {
     const v = s.val(), was = NET.peerOn;
     NET.peerOn = !!(v && v.on);
-    clearTimeout(NET.offT);
+    clearTimeout(NET.offT); if(NET.peerOn && !was) setTimeout(duoLink, 0);
     // 잠깐 끊겼다 바로 붙는 경우와 방에서 나가는 경우는 알리지 않음
-    if(was && !NET.peerOn) NET.offT = setTimeout(() => { if(NET.on && NET.peer && !NET.peerOn){ NET.peerWasOff = true; netNotice(`${NET.peer.name}님의 연결이 끊겼습니다. 다시 들어오기를 기다립니다.`); } }, 4000);
+    if(was && !NET.peerOn) NET.offT = setTimeout(() => { if(NET.on && NET.peer && !NET.peerOn){ NET.peerWasOff = true; netNotice(`${NET.peer.name}님의 연결이 끊겼습니다. 다시 들어오기를 기다립니다.`); duoLink(); } }, 4000);
     if(!was && NET.peerOn && NET.peerWasOff && NET.peer){ NET.peerWasOff = false; netNotice(`${NET.peer.name}님이 다시 연결되었습니다.`); }
   }, () => {}));
   NET.subs.push(R.onChildAdded(R.query(F.ref(NET.code + '/chat'), R.limitToLast(30)), s => onChat(s.val() || {}), () => {}));
@@ -132,7 +135,7 @@ function netListen(){
     NET.subs.push(R.onValue(F.ref(NET.code + '/state'), s => { const v = s.val(); if(v) onState(v); }, () => {}));
     NET.subs.push(R.onValue(F.ref(NET.code + '/host'), s => { const v = s.val(); if(!v) onRoomClosed(); else NET.peer = v; }, () => {}));
     NET.subs.push(R.onValue(F.ref(NET.code + '/guest'), s => { const v = s.val(); if(NET.on && (!v || v.uid !== F.uid)) onKicked(); }, () => {}));
-    NET.subs.push(R.onValue(F.ref(NET.code + '/cfg'), s => { const v = s.val(); if(v){ const prev = NET.cfg; NET.cfg = v; NET.side = 1 - v.hostSide; if(typeof onCfg === 'function') onCfg(prev); } }, () => {}));
+    NET.subs.push(R.onValue(F.ref(NET.code + '/cfg'), s => { const v = s.val(); if(v){ const prev = NET.cfg; NET.cfg = v; NET.side = netGuestSide(v); if(typeof onCfg === 'function') onCfg(prev); } }, () => {}));
   }
 }
 async function netLeave(){
@@ -149,6 +152,19 @@ async function netLeave(){
   ls.del('bb_net'); ls.del('bb_netg');
 }
 
+// 기다리지 않고 바로 나감 (인터넷이 끊겨 있어도 이 기기는 곧바로 방에서 벗어남. 한 팀으로 둘이에서 혼자 이어 할 때)
+function netLeaveNow(){
+  if(!NET.on) return;
+  const F = FB, { R } = F, code = NET.code, role = NET.role, q = f => { try{ f().catch(() => {}); }catch(e){} };
+  if(typeof voiceOff === 'function') voiceOff();
+  netUnsub(); clearTimeout(NET.offT);
+  q(() => R.onDisconnect(F.ref(code + '/hb/' + role)).cancel());
+  if(role === 'host') q(() => R.remove(F.ref(code)));
+  else { q(() => R.set(F.ref(code + '/hb/guest'), { on:false, at:F.TS })); q(() => R.remove(F.ref(code + '/guest'))); }
+  Object.assign(NET, { on:false, role:null, code:null, peer:null, side:-1 });
+  ls.del('bb_net'); ls.del('bb_netg');
+}
+
 /* ---------- 보내기 ---------- */
 // 방장: 경기 상태를 보냄. pend: 팀마다 이미 고른 선택이 방장 기기에 있는지(무엇을 골랐는지는 보내지 않음)
 function netPushState(res){
@@ -156,7 +172,7 @@ function netPushState(res){
   if(NET.gidPushed !== G.at){ NET.gidPushed = G.at; NET.pushedN = 0; }
   const F = FB, { R } = F;
   const c = JSON.parse(JSON.stringify(G, (k, v) => (k === 'log' || k === 'rng' || k === 'out' || k === 'fx' || k === 'evs' || k === 'names' || k === 'prevTypes') ? undefined : v));
-  c.teams[NET.side].lastSel = null;   // 방장이 겨냥했던 곳은 보내지 않음
+  c.teams[G.duo ? 1 - NET.side : NET.side].lastSel = null;   // 방장이 겨냥했던 곳은 보내지 않음 (한 팀으로 둘이면 우리 팀 것은 짝에게 보내고 컴퓨터 것을 뺌)
   const g = JSON.stringify(c);
   const pend = {};
   const off = batIdx(G), def = 1 - off;
@@ -167,14 +183,14 @@ function netPushState(res){
   const from = Math.min(NET.pushedN || 0, recent);
   const tail = G.log.filter(l => l.n > from).slice(-300);
   NET.pushedN = G.log.length ? G.log[G.log.length - 1].n : 0;
-  const st = { n: NET.stN, ver: RULES_VER, gid: G.at, g, tail: JSON.stringify(tail), fx: JSON.stringify(res ? res.fx : []), ev: JSON.stringify(res && res.events ? res.events : []), pend, at: F.TS };
+  const st = { n: NET.stN, ver: roomVer(NET.cfg), gid: G.at, g, tail: JSON.stringify(tail), fx: JSON.stringify(res ? res.fx : []), ev: JSON.stringify(res && res.events ? res.events : []), pend, at: F.TS };
   R.set(F.ref(NET.code + '/state'), st).catch(e => netNotice(netErr(e)));
   ls.set('bb_netg', { code: NET.code, G, opts: GS.opts });
 }
 // 손님: 선택·작전을 방장에게 보냄
 function netSendAct(a){
   const F = FB, { R } = F;
-  return R.push(F.ref(NET.code + '/act'), { c: JSON.stringify({ ...a, n: NET.stN }), at: F.TS }).catch(e => netNotice(netErr(e)));
+  return R.push(F.ref(NET.code + '/act'), { c: JSON.stringify({ ...a, n: NET.stN, ...(duoOn() && !G.over ? { d: duoKey(), ...(duoTurn() !== 1 ? { cv:1 } : {}), ...(GS.auto ? { au:1 } : {}) } : {}) }), at: F.TS }).catch(e => netNotice(netErr(e)));
 }
 function netChat(t){
   t = String(t || '').trim().slice(0, 300); if(!t || !NET.on) return;
@@ -186,7 +202,7 @@ function netSig(t, d){
   const F = FB, { R } = F;
   R.push(F.ref(NET.code + '/sig/' + peerRole()), d === undefined ? { t, at:F.TS } : { t, d: JSON.stringify(d), at:F.TS }).catch(() => {});
 }
-async function netSetCfg(cfg){ const F = FB; cfg = { ...cfg, ver: RULES_VER }; NET.cfg = cfg; if(NET.role === 'host'){ NET.side = cfg.hostSide; netSave(); } await F.R.set(F.ref(NET.code + '/cfg'), cfg); }   // 방장은 대기실에서 공격 순서를 바꿀 수 있어 내 쪽(side)도 함께 바꿈
+async function netSetCfg(cfg){ const F = FB; cfg = { ...cfg, ver: roomVer(cfg) }; NET.cfg = cfg; if(NET.role === 'host'){ NET.side = cfg.hostSide; netSave(); } await F.R.set(F.ref(NET.code + '/cfg'), cfg); }   // 방장은 대기실에서 공격 순서를 바꿀 수 있어 내 쪽(side)도 함께 바꿈
 async function netKick(){ const F = FB; await F.R.remove(F.ref(NET.code + '/guest')).catch(() => {}); }
 
 /* ---------- 받기 ---------- */
@@ -194,9 +210,10 @@ function onChat(m){
   if(!m.t) return;
   const mine = FB && m.uid === FB.uid;
   NET.chats.push({ name: m.name, t: m.t, mine });
+  const hint = duoHintGot(m, mine);   // 한 팀으로 둘이의 귀띔 (duo.js): 아래에서 채팅으로 다시 읽지 않음
   if(NET.chats.length > 50) NET.chats.shift();
   if(typeof renderChat === 'function') renderChat();
-  if(!mine && Date.now() > NET.quietUntil){
+  if(!mine && !hint && Date.now() > NET.quietUntil){
     playFx(['chat']);
     if(SET.chatRead) speak(`채팅, ${m.name}: ${m.t}`);
   }

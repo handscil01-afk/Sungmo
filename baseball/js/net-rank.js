@@ -99,7 +99,7 @@ const RKDB = {
 
 /* ---------- 경기가 끝났을 때 (online.js netNext가 부름) ---------- */
 function rankOnOver(){
-  if(!NET.on || !G || !G.over || !NET.peer || !NET.peer.uid || !NET.code || G.at == null) return;
+  if(!NET.on || !G || !G.over || G.duo || !NET.peer || !NET.peer.uid || !NET.code || G.at == null) return;
   const id = `${NET.code}/${G.at}`;
   if(RK.seen[id]) return;
   RK.seen[id] = 1;
@@ -238,7 +238,7 @@ async function rkLoadVs(opp){
 function rkRefresh(loaded){
   if(typeof UI === 'undefined' || !UI.make) return;
   const mk = UI.make;
-  if(typeof endScreen === 'function' && mk === endScreen && G && G.over && NET.on){
+  if(typeof endScreen === 'function' && mk === endScreen && G && G.over && !G.duo && NET.on){
     const d = RK.done[`${NET.code}/${G.at}`];
     rerender();
     if(d && !RK.said[`${NET.code}/${G.at}`]){ RK.said[`${NET.code}/${G.at}`] = 1; speak(rkDoneText(d)); }

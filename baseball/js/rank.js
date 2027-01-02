@@ -72,14 +72,14 @@ function rankVsNote(){
 }
 // 경기 끝 (game.js endScreen, 소리와 글로 하기)
 function rankEndNote(){
-  const p = NET.peer; if(!NET.on || !G || !G.over || !p || !p.uid) return [];
+  const p = NET.peer; if(!NET.on || !G || !G.over || G.duo || !p || !p.uid) return [];
   const v = rkVsOf(p.uid), d = RK.done[`${NET.code}/${G.at}`];
   return [`${p.name}님과의 상대 전적: ${rkGames(v) ? rkWLD(v) : '없음'}.`, d ? rkDoneText(d) : `${rkCustomGame() ? '커스텀' : '일반'} 순위표 전적을 서버에 올리는 중입니다.`];
 }
 // 경기 끝 점수 카드 아래 한 줄 (skin-hub.js finalCardHTML, 화면 보며 하기)
 function rankFinTag(){
   const p = typeof NET !== 'undefined' && NET.on ? NET.peer : null;
-  if(!p || !p.uid || !G || !G.over) return '';
+  if(!p || !p.uid || !G || !G.over || G.duo) return '';
   const v = rkVsOf(p.uid), d = RK.done[`${NET.code}/${G.at}`];
   return `<span class="fin-rk">${rkCustomGame() ? '커스텀 · ' : ''}상대 전적 <b>${esc(rkGames(v) ? rkWLD(v) : '없음')}</b>${d ? ` · <b>${d.r}</b>점 <em class="${d.dr >= 0 ? 'up' : 'dn'}">${d.dr >= 0 ? '+' : ''}${d.dr}</em>` : ''}</span>`;
 }

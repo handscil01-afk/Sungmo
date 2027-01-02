@@ -14,12 +14,12 @@ function homeScreen(){
     note:['공 하나하나를 고르며 진행하는 확률 야구입니다.', '번호 키, 화면 단추, 명령 칸 가운데 편한 방법으로 고릅니다.', '0은 지금 상황, 점(.)은 뒤로, 곱하기(*)는 키 안내입니다. 게임 방법은 8번 설정에 있습니다.'],
     opts:[
       { n:1, t:'혼자 하기', s:'컴퓨터 팀과 대결합니다.', act: v => { NEW.kind = '1p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
-      { n:2, t:'둘이 하기', s:'한 기기를 번갈아 쓰며 대결합니다.', act: v => { NEW.kind = '2p'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
+      { n:2, t:'둘이 하기', s:'한 팀이 되어 컴퓨터와 겨루거나, 둘이 대결합니다. 한 기기로도, 각자 휴대폰으로도 됩니다.', act: v => go(duoHomeScreen, v) },
       { n:3, t:'온라인 대전', s:'각자 휴대폰으로 만나 대결합니다. 채팅, 음성 대화, 순위표가 있습니다.', act: v => go(onlineHome, v) },
       { n:4, t:'리그', s: peekL('league') ? `${teamInfo(peekL('league').my).name}, ${peekL('league').season}시즌` : '10개 팀 정규 시즌과 포스트시즌, 기록과 시상식', act: v => go(leagueHome, v) },
       { n:5, t:'선수 육성', s: (() => { const L = peekL('career'); return L && L.career && !L.career.retired ? `${(L.career.p || findPlayer(L, L.career.id)?.p || {}).name}, ${L.season}시즌` : '내 선수 한 명을 키워 명예의 전당까지'; })(), act: v => go(careerHome, v) },
       { n:6, t:'컴퓨터끼리 관전', s:'컴퓨터 두 팀의 경기를 듣습니다.', act: v => { NEW.kind = 'watch'; go(VIEW.gfx ? matchSetupScreen : modeScreen, v); } },
-      { n:7, t:'이어하기', hide: !sv && !cont, s: sv && sv.G.scene && sv.G.scene.td ? `${sv.G.scene.td.m === 'party' ? '모임 대회' : '오늘의 승부'}, ${situation(sv.G)}` : sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : cont ? cont.s : '', act: v => sv ? resumeGame(v) : go(cont.fn, v) },
+      { n:7, t:'이어하기', hide: !sv && !cont, s: sv && sv.G.duo ? `한 팀으로 둘이, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : sv && sv.G.scene && sv.G.scene.td ? `${sv.G.scene.td.m === 'party' ? '모임 대회' : '오늘의 승부'}, ${situation(sv.G)}` : sv ? `${MODE_NAME[sv.G.mode]}, ${sv.G.pre ? '경기 전 준비 중' : situation(sv.G)}` : cont ? cont.s : '', act: v => sv ? resumeGame(v) : go(cont.fn, v) },
       { n:8, t:'설정과 게임 방법', s:'화면 방식, 글자 크기, 화면 색, 읽어 주기, 배경음악, 효과음, 게임 방법과 키 안내', act: v => go(() => settingsScreen(() => go(homeScreen, 'click')), v) },
       { n:9, t:'홈 화면에 설치하기', hide: !canInstall(), s:'아이콘으로 바로 열고 화면을 넓게 씁니다.', act: () => doInstall() },
       { n:10, t:'미니게임', s:'타격 연습장, 번트 챌린지, 도루 챌린지', act: v => mgOpen('home', v) },
@@ -41,7 +41,7 @@ function lastNew(){ const x = (ls.get('bb_lastnew', {}) || {})[NEW.kind]; if(!x 
 function lastNewText(x){ return `${MODE_NAME[x.mode]}${x.mode === 'simple' ? (x.unit === 'pa' ? ' 타석 한 번에' : ' 공 하나씩') : ''}, ${x.innings}이닝, ${teamInfo(x.a).name} 대 ${teamInfo(x.b).name}`; }
 function modeScreen(){
   const last = NEW.kind === 'league' || NEW.kind === 'online' ? null : lastNew();
-  return { q: NEW.kind === 'league' ? '내 팀 경기를 어떤 방식으로 할까요? 나중에 리그 설정에서 바꿀 수 있습니다.' : '어떤 방식으로 할까요?', back: v => go(NEW.kind === 'online' ? onlineHome : NEW.kind === 'league' ? leagueHome : homeScreen, v), opts:[
+  return { q: NEW.kind === 'league' ? '내 팀 경기를 어떤 방식으로 할까요? 나중에 리그 설정에서 바꿀 수 있습니다.' : '어떤 방식으로 할까요?', back: v => go(NEW.kind === 'online' ? onlineHome : NEW.kind === 'league' ? leagueHome : NEW.kind === '2p' ? duoHomeScreen : homeScreen, v), opts:[
     { n:1, t:'간단 모드', s:'주사위로 결과를 정하는 쉬운 야구입니다. 처음 해 보는 분께 알맞습니다.', act: v => { NEW.mode = 'simple'; go(unitScreen, v); } },
     { n:2, t:'정밀 모드 (직접 고르기)', s:`공 하나마다 무엇을 직접 고를지 정합니다 (지금: ${pickName()}). 선수 능력치, 컨디션, 바람, 수비 위치가 결과를 바꿉니다.`,
       act: v => { NEW.mode = 'detail'; if(NEW.kind === 'watch') go(() => teamScreen(0), v); else go(() => picksScreen(w => go(() => teamScreen(0), w), v2 => go(modeScreen, v2)), v); } },
@@ -157,7 +157,7 @@ function matchSetupScreen(){
   const who = k === '2p' ? ['첫째 사람 팀', '둘째 사람 팀'] : k === 'watch' ? ['원정 팀', '홈 팀'] : ['내 팀', '상대 팀'];
   const pickTeam = which => v => go(() => teamScreen(which), v);
   return { kind:'setup', q: k === '2p' ? '둘이 하기 경기를 정하세요.' : k === 'watch' ? '관전할 경기를 정하세요.' : k === 'online' ? '온라인 대전 방을 정하세요.' : '혼자 하기 경기를 정하세요.',
-    back: v => { NEW.quick = false; go(k === 'online' ? onlineHome : homeScreen, v); }, opts:[
+    back: v => { NEW.quick = false; go(k === 'online' ? onlineHome : k === '2p' ? duoHomeScreen : homeScreen, v); }, opts:[
     { n:1, key:'a', t:`${who[0]}: ${A.name}`, act: pickTeam(0) },
     { n:2, key:'b', t:`${who[1]}: ${B.name}`, act: pickTeam(1) },
     { n:3, key:'mode', t:`경기 방식: ${m[2]}`, act: () => { const x = SETUP_MODES[(setupModeIdx() + 1) % SETUP_MODES.length]; NEW.mode = x[0]; if(x[1]) NEW.unit = x[1]; stay(`경기 방식 ${x[2]}`); } },
@@ -341,7 +341,7 @@ function picksFine(after, back, direct){
 const HELP = {
   '게임 방법': [
     '손잡다 야구는 말과 글로 진행하는 확률 야구입니다. 화면을 보지 않고 듣거나 점자로 읽으며 할 수 있습니다.',
-    '혼자 하기는 컴퓨터 팀과, 둘이 하기는 한 기기를 번갈아 쓰며 대결합니다. 컴퓨터끼리 관전도 할 수 있습니다.',
+    '혼자 하기는 컴퓨터 팀과 겨룹니다. 둘이 하기는 둘이 한 팀이 되어 컴퓨터와 겨루거나, 한 기기를 번갈아 쓰며 서로 대결합니다. 컴퓨터끼리 관전도 할 수 있습니다.',
     '수비할 때는 투수가 되어 공을 고르고, 공격할 때는 타자가 되어 어떻게 칠지 고릅니다. 상대가 무엇을 골랐는지는 결과가 나와야 압니다.',
     '간단 모드는 1부터 100까지의 주사위로 결과를 정합니다. 공 하나씩 방식은 한 번 고를 때마다 공 하나를 던지고 치며(스트라이크로 승부·유인구 / 강하게·보통·맞히기·지켜보기), 볼카운트가 쌓입니다. 타석 한 번에 방식은 타석마다 한 번만 고르면 결과가 바로 나옵니다. 선택지마다 확률이 함께 나옵니다.',
     '정밀 모드는 공 하나마다 구종, 코스, 붙이는 정도, 세기를 고릅니다. 선수 능력치와 컨디션, 바람, 수비 위치가 결과에 영향을 줍니다.',
@@ -416,6 +416,15 @@ const HELP = {
     '통화 방식은 마이크가 계속 켜져 있고, 위쪽의 마이크 끄기 단추로 잠시 끌 수 있습니다. 무전기 방식은 위쪽 말하기 단추를 누르고 있는 동안 말합니다. 화면 낭독기에서는 두 번 탭으로 말하기를 켜고, 다시 두 번 탭해서 끕니다. 말을 시작하면 삑 소리가 납니다.',
     '음성이 연결되지 않으면(일부 휴대폰 데이터망) 와이파이로 바꾸거나 채팅을 써 주세요.',
     '연결이 끊기면 같은 기기에서 다시 열고 온라인 대전의 방 다시 들어가기를 누르면 이어 합니다. 경기는 방장 기기가 계산하므로, 방장이 나가면 경기가 멈춥니다.',
+  ],
+  '한 팀으로 둘이 하기': [
+    '처음 화면의 둘이 하기에서 엽니다. 두 사람이 같은 팀이 되어 컴퓨터와 겨룹니다. 한 기기를 주고받으며 하거나, 각자 휴대폰으로 만나서 합니다.',
+    '역할 나누기: 한 사람이 공격을, 한 사람이 수비를 맡습니다. 한 타석씩 번갈아 하기를 고르면 공격도 수비도 둘이 모두 합니다.',
+    '한 기기로: 사람마다 이름과 화면 방식을 정합니다. 차례가 바뀌면 기기를 넘겨 달라고 알려 주고, 그 사람의 화면 방식으로 바뀝니다.',
+    '각자 휴대폰으로: 방을 만들어 초대 링크나 방 코드 네 자리를 짝에게 보냅니다. 한 사람은 화면을 보고, 한 사람은 소리와 글로 해도 됩니다.',
+    '귀띔: 짝의 차례에는 강하게 쳐요, 낮게 던져요 같은 귀띔을 보낼 수 있습니다. 따를지는 짝이 정합니다. 귀띔대로 해서 잘되면 호흡이 한 번 오릅니다. 호흡은 기록일 뿐이고 경기 결과를 바꾸지 않습니다.',
+    '짝의 연결이 끊기면 방장은 돌아올 때까지 대신 고를 수 있습니다. 방장의 연결이 끊기면 기다리거나, 지금 점수 그대로 혼자 이어서 할 수 있습니다. 짝이 1분 넘게 고르지 않으면 그 공만 대신 고를 수 있습니다.',
+    '이기면 혼자 하기와 같은 코인을 받습니다. 온라인 순위표 점수는 바뀌지 않습니다.',
   ],
   '온라인 대전 팀 고르기와 순위표': [
     '방을 만들면 바로 대기실로 갑니다. 방장과 손님은 대기실에서 각자 내 팀을 고릅니다. 상대가 먼저 고른 팀은 고를 수 없습니다.',

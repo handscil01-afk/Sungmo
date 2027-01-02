@@ -9,7 +9,7 @@ const src = fs.readFileSync(path.join(dir, 'online.js'), 'utf8');
 const i0 = src.indexOf('function netAwayTick'), i1 = src.indexOf('setInterval(() => { try{ netAwayTick');
 if(i0 < 0 || i1 < 0) throw new Error('netAwayTick을 찾지 못함');
 vm.runInThisContext(`var G = null, GS = { pend:{ def:null, off:null } }, SET = { awaySec:60 }, NET = { on:true, role:'host', side:0, peer:{ name:'손님' }, peerOn:false };
-var CALLS = [], PUSH = 0; function tryResolve(via){ CALLS.push('resolve'); const off = batIdx(G), def = 1 - off; if(!GS.pend.def || !GS.pend.off) return false; GS.pend = { def:null, off:null }; return true; }
+var duoOn = () => false, CALLS = [], PUSH = 0; function tryResolve(via){ CALLS.push('resolve'); const off = batIdx(G), def = 1 - off; if(!GS.pend.def || !GS.pend.off) return false; GS.pend = { def:null, off:null }; return true; }
 function gameNext(via, res){ CALLS.push('next'); } function netPushState(){ PUSH++; }
 ${src.slice(i0, i1)}`);
 for(const mode of ['simple', 'detail', 'manager']){

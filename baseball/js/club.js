@@ -226,13 +226,13 @@ function coinDaily(){
 }
 // 혼자 하기에서 이김 (하루 5번까지). 돌려주는 값: 안내 문장
 // 혼자 하기·내 구단 경기가 끝남: 이기면 더, 지거나 비겨도 조금 (둘을 합쳐 하루 soloMax번까지)
-function coinSolo(res = 'W', club = false){
+function coinSolo(res = 'W', club = false, name = ''){
   coinDaily();
   const c = coinState();
   if(c.solo >= COIN_RULE.soloMax) return `오늘 경기 코인은 ${COIN_RULE.soloMax}번 모두 받았습니다. 내일 다시 받습니다.`;
   c.solo++; ls.set('bb_coin', c);
   const win = res === 'W', d = club ? (win ? COIN_RULE.clubWin : COIN_RULE.clubOther) : (win ? COIN_RULE.soloWin : COIN_RULE.soloOther);
-  const n = coinAdd(d, `${club ? '내 구단 경기' : '혼자 하기'} ${win ? '승리' : res === 'L' ? '패배' : '무승부'}`);
+  const n = coinAdd(d, `${name || (club ? '내 구단 경기' : '혼자 하기')} ${win ? '승리' : res === 'L' ? '패배' : '무승부'}`);
   return `${win ? '승리' : '경기'} 코인 ${d}개를 받았습니다 (오늘 ${c.solo}/${COIN_RULE.soloMax}번째). 가진 코인 ${n}.`;
 }
 function coinMini(){

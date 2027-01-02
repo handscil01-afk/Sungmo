@@ -23,7 +23,7 @@ function pregameScreen(ti){
     `선발 투수 ${P.name}, 최고 구속 ${P.vel}킬로, 제구 ${P.ctl}, 구위 ${P.stf}, 체력 약 ${P.sta}구.`,
     `벤치: ${T.bench.map(b => `${b.name}(${b.role})`).join(', ')}.`];
   return { board:true, sub:true, q:'타순과 선발 투수를 정하세요. 다 되면 1번을 누르세요.', say, opts:[
-    { n:1, t:'준비 완료', s: NET.on ? '상대도 준비를 마치면 경기가 시작됩니다.' : '경기를 시작합니다.', act: v => mgrDo({ k:'ready' }, () => {
+    { n:1, t:'준비 완료', s: NET.on && !duoOn() ? '상대도 준비를 마치면 경기가 시작됩니다.' : '경기를 시작합니다.', act: v => mgrDo({ k:'ready' }, () => {
       G.pre.ready[ti] = true; if(G.pre.ready.every(Boolean)) beginGame(G); return flush(G); }, v, (vv, lines) => gameNext(vv, { lines, fx:[] })) },
     { n:2, t:'추천 타순으로 바꾸기', s:'발 빠른 타자를 1번에, 힘 있는 타자를 3번과 4번에 둡니다.', act: v => mgrDo({ k:'lineup', a:'rec' }, () => recommendLineup(G, ti), v, back) },
     { n:3, t:'두 타자 순서 바꾸기', act: v => go(() => swapScreen(ti, -1), v) },
@@ -133,7 +133,7 @@ function mgrAuto(res){
     const D = GS.pend.def || (human(def) ? { k:'normal' } : aiOrderDef(G));
     const O = GS.pend.off || (human(off) ? { k:'normal' } : aiOrderOff(G));
     GS.pend = { def:null, off:null };
-    const r = playManager(G, D, O);
+    let r = playManager(G, D, O); if(G.duo) r = duoTally(r);
     acc.lines.push(...r.lines); acc.fx.push(...r.fx); acc.events.push(...r.events);
   }
   return acc;

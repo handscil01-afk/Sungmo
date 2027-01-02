@@ -22,6 +22,7 @@ function onlineHome(){
       { n:7, t:`음성 대화 방식: ${SET.vmode === 'ptt' ? '무전기 (누르는 동안 말하기)' : '통화 (계속 켜 두기)'}`, s:'목소리는 기기끼리 직접 오가서 서버 한도를 쓰지 않습니다.',
         act: () => { SET.vmode = SET.vmode === 'ptt' ? 'call' : 'ptt'; saveSet(); applyMic(); voiceUI(); stay(`음성 대화 방식 ${SET.vmode === 'ptt' ? '무전기' : '통화'}`); } },
       { n:8, t: acc ? `계정: ${acc}` : '계정 만들기·들어가기', hide: typeof accHome !== 'function', s: acc ? '어느 기기에서든 이 아이디로 들어가면 같은 기록이 이어집니다.' : '아이디와 비밀번호를 정하면 다른 기기에서도 같은 기록이 이어집니다.', act: v => go(accHome, v) },
+      { n:9, t:'한 팀 방 만들기', s:'둘이 같은 편이 되어 컴퓨터와 겨룹니다.', act: v => needName(v, () => duoRoom('click')) },
     ] };
 }
 function needName(via, next){ if(SET.name) next(); else go(() => nameScreen(next), via); }
@@ -78,7 +79,8 @@ async function startJoin(code, via){
     if(err){ UI.codeBuf = ''; go(codeScreen, 'click', [err]); return; }
     G = null;
     if(!NET.cfg.guestTeam){ go(guestTeamScreen, 'click', [`${NET.peer.name}님의 방에 들어왔습니다. 먼저 내 팀을 고르세요.`]); return; }
-    go(lobbyScreen, 'click', [`${NET.peer.name}님의 방에 들어왔습니다.`]);
+    if(duoNet()) duoReset();
+    go(lobbyScreen, 'click', [duoNet() ? `${NET.peer.name} 님과 한 팀이 되었습니다.` : `${NET.peer.name}님의 방에 들어왔습니다.`]);
   }catch(e){ UI.codeBuf = ''; go(codeScreen, 'click', [netErr(e)]); }
 }
 async function resumeOnline(via){
@@ -91,12 +93,12 @@ async function resumeOnline(via){
     if(err){ ls.del('bb_net'); go(onlineHome, 'click', [err]); return; }
     const g = ls.get('bb_netg', null);
     if(sv.role === 'host' && g && g.code === sv.code && g.G && !g.G.over){
-      G = migrate('game', g.G); G.out = []; G.fx = []; GS.opts = g.opts; GS.pend = { def:null, off:null }; GS.auto = null;
+      G = migrate('game', g.G); G.out = []; G.fx = []; GS.opts = g.opts; GS.pend = { def:null, off:null }; GS.auto = null; if(G.duo) duoReset();
       UI.logG = null;
       gameNext('click', { lines:[{ s:'방을 다시 열고 경기를 이어 합니다. ' + situation(G), k:'i' }], fx:[] });
       return;
     }
-    G = null;
+    G = null; if(duoNet()) duoReset();
     go(lobbyScreen, 'click', ['방에 다시 들어왔습니다.']);
   }catch(e){ go(onlineHome, 'click', [netErr(e)]); }
 }
@@ -118,6 +120,7 @@ function cfgSummary(){
     ...(c.hostSide === 1 || c.guestTeam ? [`경기장: ${parkInfo(c.hostSide === 1 ? c.hostTeam : c.guestTeam).name}.`] : [])];
 }
 function lobbyScreen(){
+  if(duoNet()) return duoLobby();   // 한 팀으로 둘이 방 (duo.js)
   const host = NET.role === 'host', peer = NET.peer, c = NET.cfg || {};
   const myTeam = host ? c.hostTeam : c.guestTeam;
   const q = host ? (peer ? (c.guestTeam ? `${peer.name}님이 들어왔습니다. 경기를 시작할까요?` : `${peer.name}님이 들어왔습니다. ${peer.name}님이 팀을 고르면 시작할 수 있습니다.`) : `방 코드는 ${spaced(NET.code)}입니다. 상대에게 알려 주고, 들어오기를 기다립니다.`)
@@ -170,14 +173,15 @@ function guestTeamScreen(){
 }
 async function shareRoom(via){
   const url = `${location.origin}${location.pathname}?room=${NET.code}`;
-  const text = `손잡다 야구 같이 해요! 방 코드 ${NET.code}`;
+  const text = duoNet() ? `손잡다 야구, 저와 한 팀으로 해요! 방 코드 ${NET.code}` : `손잡다 야구 같이 해요! 방 코드 ${NET.code}`;
   try{ if(navigator.share){ await navigator.share({ title:'손잡다 야구', text, url }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
   try{ await navigator.clipboard.writeText(`${text} ${url}`); note(['초대 링크를 복사했습니다. 카카오톡이나 문자에 붙여 넣어 보내세요.'], via); }
   catch(e){ note([`이 주소를 보내 주세요: ${url}`], via); }
 }
 function leaveRoomAsk(){
   const host = NET.role === 'host';
-  openDlg(host ? '방 닫기' : '방에서 나가기', [host ? '방을 닫으면 상대도 나가게 됩니다. 닫을까요?' : '방에서 나갈까요? 경기 중이면 경기가 멈춥니다.'], [
+  const duo = duoNet(), pal = NET.peer ? NET.peer.name + ' 님' : '짝';
+  openDlg(host ? '방 닫기' : '방에서 나가기', [duo ? (G && !G.over ? (host ? `방을 닫을까요? 하던 경기는 끝나고, ${pal}은 혼자 이어 할 수 있습니다.` : `방에서 나갈까요? ${pal}이 혼자 이어서 합니다. 같은 방 코드로 다시 들어올 수 있습니다.`) : host ? '방을 닫을까요? 짝도 나가게 됩니다.' : '방에서 나갈까요?') : host ? '방을 닫으면 상대도 나가게 됩니다. 닫을까요?' : '방에서 나갈까요? 경기 중이면 경기가 멈춥니다.'], [
     { label: host ? '닫기' : '나가기', act: async () => { await netLeave(); G = null; go(onlineHome, 'click', [host ? '방을 닫았습니다.' : '방에서 나왔습니다.']); } },
     { label:'그만두기' }]);
 }
@@ -204,6 +208,7 @@ function netNext(via, res, lines){
     rerender(); if(lines.length) speak(lines.map(l => l.s || l).join(' ')); return;
   }
   NET.key = key;
+  if(duoOn()){ duoNext(via, res, lines); return; }   // 한 팀으로 둘이 (아래)
   if(G.over){ GS.auto = null; if(typeof rankOnOver === 'function') rankOnOver(); if(!G.coinDone && typeof clubOnGameEnd === 'function'){ G.coinDone = true; lines.push(...clubOnGameEnd(G)); } go(endScreen, via, lines); return; }
   if(G.pendingThrow){   // 던질 곳은 수비하는 팀의 기기에서 고름
     if(1 - batIdx(G) === NET.side && !NET.sent){ go(throwScreen, via, lines); return; }
@@ -233,7 +238,26 @@ function netNext(via, res, lines){
   }
   go(role === 'def' ? defMain : offMain, via, lines);
 }
+// 한 팀으로 둘이: 두 기기가 같은 팀을 맡고, 지금 차례인 기기만 고름. 상대 팀(컴퓨터)의 판독은 방장이 바로 정함
+function duoNext(via, res, lines){
+  const ti = NET.side, off = batIdx(G), role = off === ti ? 'off' : 'def', host = NET.role === 'host';
+  if(G.over){ GS.auto = null; clearTimeout(DUO.timer); if(!G.coinDone){ G.coinDone = true; const s = duoOver(); if(s) lines.push({ s, k:'i' }); } go(endScreen, via, lines); return; }
+  if(G.review && host && (G.review.side !== ti || reviewLeft(G, ti) <= 0)){ const r = resolveReview(G, G.review.side !== ti ? aiChallenge(G) : false); gameNext(via, { lines:[...(res ? res.lines : []), ...r.lines], fx:[...(res ? res.fx : []), ...r.fx], events:[...((res && res.events) || []), ...r.events] }); return; }
+  if(GS.auto && autoDone()) GS.auto = null;
+  if(NET.sent || !duoMine() || (G.review && G.review.side !== ti)){ go(waitScreen, via, lines); return; }
+  if(G.pre){ go(() => pregameScreen(ti), via, lines); return; }
+  if(G.pendingThrow){ go(throwScreen, via, lines); return; }
+  if(G.review){ go(reviewScreen, via, lines); return; }
+  if(GS.auto){   // 맡기기: 내 차례만 컴퓨터가 고름
+    const k = duoKey(), c = role === 'def' ? aiDefChoice(G) : aiOffChoice(G);
+    go(waitScreen, via, lines);
+    setTimeout(() => { if(G && G.duo && !G.over && NET.on && GS.auto && duoKey() === k && !NET.sent) submit(role, c, 'auto'); }, 300);
+    return;
+  }
+  go(role === 'def' ? defMain : offMain, via, lines);
+}
 function waitScreen(){
+  if(duoOn()) return duoWaitScreen();
   const who = NET.peer ? NET.peer.name + '님' : '상대';
   return { board:true, q: G.pendingThrow ? `${who}이 던질 곳을 고르는 중입니다.` : G.review ? `${who}이 비디오 판독 신청 여부를 고르는 중입니다.` : GS.auto ? '맡겨 둔 동안 컴퓨터가 고르고 있습니다.' : `${who}이 고르는 중입니다. 결과가 나오면 읽어 드립니다.`,
     note: NET.peerOn ? [] : NET.role === 'host' ? [`${who}의 연결이 끊겼습니다. 다시 들어오기를 기다립니다.${SET.awaySec ?? 60 ? ` ${SET.awaySec ?? 60}초가 지나면 컴퓨터가 대신 고릅니다.` : ''}`] : [`방장 기기와 연결이 끊겼습니다. 경기 계산은 방장 기기가 하므로 방장이 돌아올 때까지 멈춥니다. 다시 들어오기를 기다립니다.`],
@@ -268,6 +292,7 @@ function onGuest(v){
   if(v && (!NET.peer || NET.peer.uid !== v.uid)){
     NET.peer = v; NET.peerOn = true;
     netNotice(`${v.name}님이 들어왔습니다.`);
+    if(G && G.duo) duoPeerMove(v);
     if(G && !G.over) netPushState(null);
     if(UI.make === lobbyScreen) rerender();
   } else if(!v && NET.peer){
@@ -275,7 +300,8 @@ function onGuest(v){
     if(VC.pc || VC.peerOn){ VC.peerOn = false; closePC(); voiceUI(); }
     netNotice(`${n}님이 방에서 나갔습니다.`);
     // 다음에 들어오는 사람이 자기 팀을 고르게 손님 팀을 비움 (경기 중에는 그대로)
-    if(NET.cfg && NET.cfg.guestTeam && (!G || G.over)) netSetCfg({ ...NET.cfg, guestTeam:null, gr:null }).catch(() => {});
+    if(duoNet()) duoPeerMove(null);
+    else if(NET.cfg && NET.cfg.guestTeam && (!G || G.over)) netSetCfg({ ...NET.cfg, guestTeam:null, gr:null }).catch(() => {});
     if(UI.make === lobbyScreen) rerender();
   }
 }
@@ -289,6 +315,7 @@ function onAct(v){
   if(NET.role !== 'host') return;
   let a; try{ a = JSON.parse(v.c); }catch(e){ return; }
   // 경기 전(대기실): 손님이 자기 팀을 고름. 방장 팀과 같은 팀·없는 팀은 받지 않음 (우리 센터 팀은 상대 기기에 자료가 없어 뺌)
+  if(duoNet() && duoAct(a)) return;   // 한 팀으로 둘이: 차례와 순간이 맞는 것만 아래로 (duo.js)
   if(typeof onRosterPart === 'function' && onRosterPart(a)) return;   // 손님의 키운 팀 명단 조각 (net-team.js)
   if(a.k === 'team'){
     if(G && !G.over) return;
@@ -297,7 +324,7 @@ function onAct(v){
     return;
   }
   if(!G || G.over) return;
-  const side = 1 - NET.side, def = 1 - batIdx(G), role = side === def ? 'def' : 'off';
+  const side = duoOn() ? NET.side : 1 - NET.side, def = 1 - batIdx(G), role = side === def ? 'def' : 'off';
   if(G.review){   // 판독이 걸려 있으면 그 판독 여부만 받음
     if(a.k === 'review' && G.review.side === side){ const r = resolveReview(G, !!a.yes); gameNext('auto', r); }
     return;
@@ -371,7 +398,7 @@ function onAct(v){
 // 손님: 방장이 보낸 경기 상태
 function onState(st){
   if(!NET.on || NET.role !== 'guest' || !st || !st.g) return;
-  if(verMismatch(st)){ const msg = `방장 기기의 버전이 다릅니다 (이 기기 ${RULES_VER}, 방장 ${verOf(st)}). 새로 고침한 뒤 다시 들어와 주세요.`; netLeave(); G = null; go(() => versionScreen(msg), 'auto'); return; }
+  if(verMismatch(st, NET.cfg)){ const msg = `방장 기기의 버전이 다릅니다 (이 기기 ${RULES_VER}, 방장 ${verOf(st)}). 새로 고침한 뒤 다시 들어와 주세요.`; netLeave(); G = null; go(() => versionScreen(msg), 'auto'); return; }
   if(st.gid !== NET.gid){ NET.gid = st.gid; NET.log = []; NET.stN = 0; UI.logG = null; GS.auto = null; GS.guess = null; NET.key = ''; }
   if(st.n <= NET.stN) return;
   let g, tail = [], fxs = [], evs = [];
@@ -385,11 +412,12 @@ function onState(st){
   G = g;
   gameNext('auto', { lines: fresh, fx: fxs, events: evs });
 }
-function onRoomClosed(){ if(!NET.on) return; netLeave(); G = null; go(homeScreen, 'auto', ['방장이 방을 닫았습니다.']); }
-function onKicked(){ if(!NET.on) return; netLeave(); G = null; go(homeScreen, 'auto', ['방에서 나오게 되었습니다.']); }
+function onRoomClosed(){ if(!NET.on) return; if(duoRoomGone('방장이 방을 닫았습니다.')) return; netLeave(); G = null; go(homeScreen, 'auto', ['방장이 방을 닫았습니다.']); }
+function onKicked(){ if(!NET.on) return; if(duoRoomGone('방이 닫혔습니다.')) return; netLeave(); G = null; go(homeScreen, 'auto', ['방에서 나오게 되었습니다.']); }
 function onCfg(prev){
   const c = NET.cfg;
-  if(NET.role === 'guest' && prev && c && (!G || G.over)){
+  if(c && c.duo){ if(prev && prev.duo && prev.duo.sp !== c.duo.sp && (!G || G.over)) netNotice(`역할이 바뀌었습니다. ${duoSpText(c.duo.sp, duoNames())}`); }
+  else if(NET.role === 'guest' && prev && c && (!G || G.over)){
     const said = [];
     if(prev.hostTeam !== c.hostTeam) said.push(`방장 팀 ${teamInfo(c.hostTeam).name}`);
     if(prev.mode !== c.mode || prev.unit !== c.unit) said.push(`경기 방식 ${MODE_NAME[c.mode] || ''}`);
@@ -409,7 +437,8 @@ function netAwayTick(now = Date.now()){
   const lim = (SET.awaySec ?? 60) * 1000; if(!lim) return false;
   if(!NET.offAt){ NET.offAt = now; return false; }
   if(now - NET.offAt < lim) return false;
-  const side = 1 - NET.side, def = 1 - batIdx(G), role = side === def ? 'def' : 'off';
+  const side = duoOn() ? NET.side : 1 - NET.side, def = 1 - batIdx(G), role = side === def ? 'def' : 'off';
+  if(duoOn()){ if(duoTurn() !== 1 || DUO.cover) return false; DUO.actor = -1; }   // 한 팀으로 둘이: 짝의 차례만, 내가 대신 고르는 중이면 그대로 둠
   const say = () => { emit(G, NET.awayAI ? '컴퓨터가 대신 골랐습니다.' : '상대 연결이 끊겨 컴퓨터가 대신 골랐습니다.', 'c'); NET.awayAI = true; };
   if(G.review){
     if(G.review.side !== side) return false;

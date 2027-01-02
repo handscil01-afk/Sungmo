@@ -10,7 +10,7 @@ const PICK_PIC = [
   [/^쉬움/, 'icons-life', 2], [/^보통$/, 'icons-life', 6], [/^어려움/, 'icons-op', 6],
   [/^화면 보며/, 'icons-play', 3], [/^소리와 글로|화면 낭독기|다시 듣기/, 'icons-ext', 0],
   [/^게임 방법/, 'icons-saga', 5], [/^키 안내/, 'icons-ext', 1], [/^투수가 되었을|^투수$/, 'icons-ui', 15], [/^타자가 되었을|^타자$/, 'icons-menu', 0],
-  [/^결과를 바꾸는/, 'icons-life', 15], [/팀 고르기와 순위표|^순위표/, 'icons-ui', 2], [/^온라인 대전/, 'icons-menu', 2],
+  [/^한 팀으로/, 'icons-op', 12], [/^결과를 바꾸는/, 'icons-life', 15], [/팀 고르기와 순위표|^순위표/, 'icons-ui', 2], [/^온라인 대전/, 'icons-menu', 2],
   [/^내 구단과 선수 뽑기/, 'img:img/pack-one.webp'], [/^감독 모드/, 'icons-play', 7], [/^리그$/, 'icons-menu', 3], [/^선수 육성/, 'icons-saga', 1],
   [/^화면 방식/, 'icons-play', 3], [/^앞으로 만들/, 'icons-ui', 9],
   [/^선발 투수/, 'icons-life', 11], [/^불펜 투수/, 'icons-op', 6],
