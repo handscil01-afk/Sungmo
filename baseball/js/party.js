@@ -154,7 +154,7 @@ const ptShareText = P => `손잡다 야구, 모임 대회 결과\n${PT_KIND[P.ki
 /* ---------- 화면 보며 하기 ---------- */
 function ptSetupSkin(S){
   const o = k => (S.opts || []).find(x => x.key === k && !x.hide), s = S.set;
-  const pl = s.ps.map((p, i) => `<button type="button" class="pty-p${s.team ? ' t' + i % 2 : ''}${p.n.length > 5 ? ' lg' : ''}" data-sk="opt" data-n="${o('p' + i).n}" aria-label="${esc(`${o('p' + i).t}, ${o('p' + i).s}`)}">${tdPic(PT_MODE[p.m].ico, 'pty-i')}<span><b>${esc(p.n)}</b><small><span class="pty-m">${esc(PT_MODE[p.m].sh)} · </span>${esc(PT_LV[p.d])}</small></span></button>`).join('');
+  const pl = s.ps.map((p, i) => `<button type="button" class="pty-p${s.team ? ' t' + i % 2 : ''}${p.n.length > 5 ? ' lg' : p.n.length > 4 ? ' md' : ''}" data-sk="opt" data-n="${o('p' + i).n}" aria-label="${esc(`${o('p' + i).t}, ${o('p' + i).s}`)}">${tdPic(PT_MODE[p.m].ico, 'pty-i')}<span><b>${esc(p.n)}</b><small><span class="pty-m">${esc(PT_MODE[p.m].sh)} · </span>${esc(PT_LV[p.d])}</small></span></button>`).join('');
   const add = o('add') ? `<button type="button" class="pty-p add" data-sk="opt" data-n="${o('add').n}">${tdPic(['icons-op', 13], 'pty-i')}<span><b>사람 더하기</b></span></button>` : '';
   const pick = (k, ico, lab, val) => `<button type="button" class="pty-o" data-sk="opt" data-n="${o(k).n}">${tdPic(ico, 'pty-i')}<span><small>${esc(lab)}</small><b>${esc(val)}</b></span></button>`;
   return `<div class="tdy pty"><p class="pty-in">사람을 누르면 이름과 화면 방식을 바꿉니다</p><div class="pty-ps">${pl}${add}</div>
