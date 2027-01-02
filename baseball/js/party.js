@@ -16,7 +16,7 @@ const PT_LV = ['쉬움', '보통', '어려움'];
 const PT_TEAM = ['청팀', '백팀'];
 
 /* ---------- 명단 ---------- */
-const ptName = n => tdCleanName(n).slice(0, 8);
+const ptName = n => tdCleanName(n).slice(0, 7);
 function ptSet(){
   const v = ls.get('bb_party_set', null);
   if(v && Array.isArray(v.ps) && v.ps.length >= PT_MIN) return { kind: clamp(v.kind || 0, 0, 2), team: !!v.team, ps: v.ps.slice(0, PT_MAX).map(p => ({ n: ptName(p.n) || '선수', m: PT_MODE[p.m] ? p.m : 'gfx', d: clamp(p.d == null ? 1 : p.d, 0, 2) })) };
@@ -73,7 +73,7 @@ function ptRestore(){
 if(typeof document !== 'undefined') ptRestore();   // 대회 도중에 앱이 꺼졌으면 원래 화면 방식으로 시작
 
 /* ---------- 화면 ---------- */
-const ptEntry = () => ptLoad() ? ptTurnScreen() : ptSetupScreen();
+function ptEntry(){ return ptLoad() ? ptTurnScreen() : ptSetupScreen(); }
 function ptSub(P){ const t = ptTurn(P); return `${P.ps.length}명, ${TD_ORD[t.r]} 승부, ${P.ps[t.p].n} 차례`; }
 const ptPlText = p => `${PT_MODE[p.m].t}, 상대 ${PT_LV[p.d]}`;
 function ptSetupScreen(){
@@ -100,7 +100,7 @@ function ptPlayerScreen(i){
 }
 function ptNameScreen(i){
   const S = ptSet(), p = S.ps[i], back = v => go(() => ptPlayerScreen(i), v);
-  return { q:`이름을 적어 주세요. 여덟 글자까지입니다. 지금은 ${p.n}입니다.`, skTitle:'이름', focusCmd:true, back,
+  return { q:`이름을 적어 주세요. 일곱 글자까지입니다. 지금은 ${p.n}입니다.`, skTitle:'이름', focusCmd:true, back,
     onText: (t, v) => { t = ptName(t); if(!t) return; if(S.ps.some((x, j) => j !== i && x.n === t)) return stay('같은 이름이 있습니다. 다른 이름을 적어 주세요.'); p.n = t; ptSetSave(S); back(v || 'key'); },
     opts:[{ n:1, t:'지금 이름 그대로 쓰기', act: back }] };
 }
@@ -154,7 +154,7 @@ const ptShareText = P => `손잡다 야구, 모임 대회 결과\n${PT_KIND[P.ki
 /* ---------- 화면 보며 하기 ---------- */
 function ptSetupSkin(S){
   const o = k => (S.opts || []).find(x => x.key === k && !x.hide), s = S.set;
-  const pl = s.ps.map((p, i) => `<button type="button" class="pty-p${s.team ? ' t' + i % 2 : ''}" data-sk="opt" data-n="${o('p' + i).n}" aria-label="${esc(`${o('p' + i).t}, ${o('p' + i).s}`)}">${tdPic(PT_MODE[p.m].ico, 'pty-i')}<span><b>${esc(p.n)}</b><small>${esc(PT_MODE[p.m].sh)} · ${esc(PT_LV[p.d])}</small></span></button>`).join('');
+  const pl = s.ps.map((p, i) => `<button type="button" class="pty-p${s.team ? ' t' + i % 2 : ''}${p.n.length > 5 ? ' lg' : ''}" data-sk="opt" data-n="${o('p' + i).n}" aria-label="${esc(`${o('p' + i).t}, ${o('p' + i).s}`)}">${tdPic(PT_MODE[p.m].ico, 'pty-i')}<span><b>${esc(p.n)}</b><small>${esc(PT_MODE[p.m].sh)} · ${esc(PT_LV[p.d])}</small></span></button>`).join('');
   const add = o('add') ? `<button type="button" class="pty-p add" data-sk="opt" data-n="${o('add').n}">${tdPic(['icons-op', 13], 'pty-i')}<span><b>사람 더하기</b></span></button>` : '';
   const pick = (k, ico, lab, val) => `<button type="button" class="pty-o" data-sk="opt" data-n="${o(k).n}">${tdPic(ico, 'pty-i')}<span><small>${esc(lab)}</small><b>${esc(val)}</b></span></button>`;
   return `<div class="tdy pty"><p class="pty-in">사람을 누르면 이름과 화면 방식을 바꿉니다</p><div class="pty-ps">${pl}${add}</div>

@@ -20,7 +20,7 @@ html.skin .tdy-hp{ width:3rem; height:3rem; }
 html.skin .tdy-cs{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:7px; }
 html.skin .tdy-c{ display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 5px; border-radius:16px; border:3px solid var(--cd-line, #cfd9ea); background:var(--cd-card, #fff); color:var(--cd-ink, #151b28); font:inherit; text-align:center; min-width:0; }
 html.skin .tdy-c.now{ border-color:#e2701a; box-shadow:0 3px 0 #b04a00; } html.skin .tdy-c.done{ border-color:#2e9b56; }
-html.skin .tdy-ic{ width:2.5rem; height:2.5rem; } html.skin .tdy-c.wait .tdy-ic{ opacity:.55; }
+html.skin .tdy-ic{ width:3rem; height:3rem; } html.skin .tdy-c.wait .tdy-ic{ opacity:.55; }
 html.skin .tdy-c small{ font-size:.74rem; font-weight:800; color:var(--cd-ink2, #4a5568); }
 html.skin .tdy-c b{ font-size:.86rem; font-weight:900; line-height:1.2; min-height:2.4em; display:grid; place-items:center; word-break:keep-all; }
 html.skin .tdy-c strong{ font-size:1.5rem; font-weight:900; line-height:1; } html.skin .tdy-c strong i{ font-size:.76rem; }
@@ -68,8 +68,9 @@ html.skin .pty-rk.n7 li, html.skin .pty-rk.n8 li, html.skin .pty-rk.n6 li{ paddi
 /* 처음 화면 칸 */
 html.skin .cards.home .card.m13{ background:linear-gradient(180deg, #ff9a5a, #d84a12 60%); border-color:#842600; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #842600; }
 html.skin .cards.home .card.m14{ background:linear-gradient(180deg, #5fd0e8, #16849e 60%); border-color:#0a4f60; box-shadow:inset 0 2px 0 rgba(255,255,255,.45), 0 3px 0 #0a4f60; }
+html.skin .pty-p.lg{ gap:5px; padding-left:6px; padding-right:5px; } html.skin .pty-p.lg .pty-i{ width:1.7rem; height:1.7rem; } html.skin .pty-p.lg b{ font-size:.8rem; letter-spacing:-.03em; }
 /* 자리가 모자랄 때 (skFit 단계) */
-html.skin .sk-body.f1 .tdy{ gap:6px; } html.skin .sk-body.f1 .tdy-hp{ width:2.3rem; height:2.3rem; } html.skin .sk-body.f1 .tdy-sy{ font-size:.86rem; line-height:1.35; padding:7px 10px; } html.skin .sk-body.f1 .tdy-nt, html.skin .sk-body.f1 .pty-in{ display:none; }
+html.skin .sk-body.f1 .tdy{ gap:6px; } html.skin .sk-body.f1 .tdy-ic{ width:2.4rem; height:2.4rem; } html.skin .sk-body.f1 .tdy-hp{ width:2.3rem; height:2.3rem; } html.skin .sk-body.f1 .tdy-sy{ font-size:.86rem; line-height:1.35; padding:7px 10px; } html.skin .sk-body.f1 .tdy-nt, html.skin .sk-body.f1 .pty-in{ display:none; }
 html.skin .sk-body.f2 .tdy-hd em{ display:none; } html.skin .sk-body.f2 .tdy-ic{ width:1.9rem; height:1.9rem; } html.skin .sk-body.f2 .tdy .sc-board{ padding:4px 10px; } html.skin .sk-body.f2 .tdy .sc-dia{ transform:scale(.8); margin:-6px; } html.skin .sk-body.f2 .tdy-op{ display:none; } html.skin .sk-body.f2 .tdy-c{ padding:5px 4px; } html.skin .sk-body.f2 .pty-rk li{ padding-top:3px; padding-bottom:3px; }
 html.skin .sk-body.f3 .tdy{ gap:4px; } html.skin .sk-body.f3 .tdy-hd, html.skin .sk-body.f3 .tdy-hh, html.skin .sk-body.f3 .pty-who{ padding:5px 10px; } html.skin .sk-body.f3 .tdy-sy{ font-size:.78rem; line-height:1.3; } html.skin .sk-body.f3 .tdy-rk li:nth-child(n+3){ display:none; } html.skin .sk-body.f3 .tdy-c b{ font-size:.78rem; min-height:0; } html.skin .sk-body.f3 .pty-p{ min-height:2.7rem; padding-top:3px; padding-bottom:3px; }
 /* 가로 화면 */

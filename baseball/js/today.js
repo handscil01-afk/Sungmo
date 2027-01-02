@@ -265,7 +265,7 @@ function tdHomeSkin(S){
   const rk = S.rank.length > 1 ? `<ol class="tdy-rk">${tdTop(S.rank).map(x => `<li class="${x.me ? 'me' : ''}"><i>${x.r}</i><b>${esc(x.n)}</b><em>${x.v}점</em></li>`).join('')}</ol>` : '';
   const g = opt('go');
   return `<div class="tdy">${S.msg ? `<div class="toast">${esc(S.msg)}</div>` : ''}
-    <div class="tdy-hd d${tdDow(S.d)}">${tdPic(T.ico, 'tdy-hp')}<span><small>${esc(tdDateText(S.d))}</small><b>${esc(T.k)}</b><em>${esc(T.d)}</em></span>${n ? `<strong>${tot}<i>/300</i></strong>` : ''}</div>
+    <div class="tdy-hd d${tdDow(S.d)}">${tdPic(T.ico, 'tdy-hp')}<span><small>${esc(tdDateText(S.d))}</small><b>${esc(T.k)}</b>${n ? '' : `<em>${esc(T.d)}</em>`}</span>${n ? `<strong>${tot}<i>/300</i></strong>` : ''}</div>
     <div class="tdy-cs">${cards}</div>
     ${g ? `<button type="button" class="crplay tdy-go" data-sk="opt" data-n="${g.n}"><span class="pp">▶</span><span><b>${esc(g.t)}</b></span></button>` : `<p class="tdy-gr"><b>${esc(tdGrade(tot))}</b><small>내일은 ${esc(tdTheme(tdAdd(S.d, 1)).k)}입니다</small></p>`}
     ${rk}
