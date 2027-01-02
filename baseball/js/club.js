@@ -17,12 +17,14 @@ const CLUB_HOOK = { boost:[], after:[], event:[], news:{}, end:[], act:[] };
 const clubFire = (ev, d) => CLUB_HOOK.act.forEach(f => { try{ f(ev, d); }catch(e){ console.warn('구단 기록 실패', ev, e); } });
 
 /* ---------- 등급 ---------- */
+// 2027-01-02 사용자: "확률 더 낮춰도 될듯. 보통 게임보다는 조금 더 잘나오는 수준으로" → 70·22·7·1에서 75·19·5.3·0.7로, 보장은 50장에서 70장으로 (보장까지 더한 SS 비율 2.5% → 1.8%).
+//   견준 값: 원신 5성 0.6%(보장 포함 1.6%)·4성 5.1%, MLB 더 쇼 25 기본 팩 다이아몬드 약 2%(팩 하나). 이미 가진 카드는 그대로
 // p: 뽑기 확률(%) · dupe: 같은 카드를 코인으로 바꿀 때 · buy: 이적시장 값 · up: 코인 강화 한 번 값(단계마다 곱함)
 const GRADE = {
-  N:{ name:'B·C·D',  p:70, dupe:30,   buy:400,  up:150,  color:'#94a3b8' },
-  R:{ name:'A',      p:22, dupe:100,  buy:1200, up:300,  color:'#38bdf8' },
-  E:{ name:'S',      p:7,  dupe:300,  buy:3500, up:600,  color:'#c084fc' },
-  L:{ name:'SS',     p:1,  dupe:1000, buy:9000, up:1000, color:'#fbbf24' },
+  N:{ name:'B·C·D',  p:75, dupe:30,   buy:400,  up:150,  color:'#94a3b8' },
+  R:{ name:'A',      p:19, dupe:100,  buy:1200, up:300,  color:'#38bdf8' },
+  E:{ name:'S',      p:5.3,  dupe:300,  buy:3500, up:600,  color:'#c084fc' },
+  L:{ name:'SS',     p:0.7,  dupe:1000, buy:9000, up:1000, color:'#fbbf24' },
 };
 const GR_ORDER = ['N', 'R', 'E', 'L'];
 // 화면에는 글자 등급만 씀(사용자 요청 12-22: 일반·레어 같은 이름 없이). GRADE의 N·R·E·L은 뽑기 확률과 값을 나누는 속 구분: L은 SS, E는 S, R은 A, N은 능력에 따라 B·C·D, 글자마다 +와 -
@@ -30,17 +32,17 @@ const GR_ORDER = ['N', 'R', 'E', 'L'];
 const LETTER = { SS:{ color:'#f5c542', name:'SS' }, S:{ color:'#d9a21b', name:'S' }, A:{ color:'#b3122e', name:'A' }, B:{ color:'#0f9fa8', name:'B' }, C:{ color:'#ea7a1a', name:'C' }, D:{ color:'#7c8796', name:'D' } };
 const GR_CAP = { N:75, R:82, E:90, L:99 };
 const cardCap = c => c.leg && typeof LEG_TIER !== 'undefined' && LEG_TIER[c.lgr] ? LEG_TIER[c.lgr].cap : GR_CAP[c.gr];   // 레전드 카드는 불멸 99 · 전설 95 · 명예 90 · 영웅 85   // 등급별 능력치 최고값 (강화 한도, 온라인에서 방장 기기가 확인)
-const PITY_N = 50;                            // 50장 동안 레전드가 없으면 50번째는 레전드
+const PITY_N = 70;                            // 70장 동안 SS가 없으면 70번째는 SS
 const UP_MAX = 5;                             // 강화 단계 0~5
 const MARKET_EVERY = 10;                      // 이적시장은 경기 10번마다
 const PACKS = {
   one:   { name:'기본 팩', price:200,  n:1,  desc:'카드 1장' },
   ten:   { name:'묶음 팩', price:1800, n:10, desc:'카드 10장, 그 가운데 A등급 이상 1장은 꼭 나옵니다' },
   pos:   { name:'포지션 팩', price:400, n:1, desc:'고른 포지션의 카드 1장' },
-  // 새 팩: 시즌별·레전드 카드 자료가 비어 있으면 안 보임. 50장 보장(pity) 셈에는 넣지 않음
+  // 새 팩: 시즌별·레전드 카드 자료가 비어 있으면 안 보임. 보장(pity) 셈에는 넣지 않음
   season:   { name:'시즌 팩', price:300, n:1, desc:'연도가 무작위인 옛 시즌 카드 1장', extra:true },
   seasonyr: { name:'시즌 팩 (연도 고르기)', price:500, n:1, desc:'고른 연도의 시즌 카드 1장', extra:true },
-  legend:   { name:'레전드 팩', price:1200, n:1, desc:'레전드 10%, 5팩째에는 레전드 확정', extra:true },
+  legend:   { name:'레전드 팩', price:1200, n:1, desc:'레전드 5%, 10팩째에는 레전드 확정', extra:true },
 };
 const packOn = k => k === 'legend' ? CARD_LEG.length > 0 : (k === 'season' || k === 'seasonyr') ? CARD_SEASON.length > 0 : true;
 const PACK_POS = [['C', '포수'], ['1B', '1루수'], ['2B', '2루수'], ['3B', '3루수'], ['SS', '유격수'], ['OF', '외야수'], ['SP', '선발 투수'], ['RP', '불펜 투수']];
@@ -359,7 +361,9 @@ function clubFixRoster(){
   if(ch) CLUB.bench = bench;
   return ch;
 }
-function clubLoad(){ const c = ls.get(CLUB_KEY, null); CLUB = c && c.v === 1 && c.cards && Array.isArray(c.bat) ? c : null; if(CLUB && Array.isArray(CLUB.bench) && Array.isArray(CLUB.pit) && clubFixRoster()) ls.set(CLUB_KEY, CLUB); clubRegister(); }
+// 보장까지 남은 수가 늘어나지 않게: 보장이 50장·5팩이던 때의 셈에 늘어난 만큼(20장·5팩)을 한 번 더해 줌. 저장은 다음에 구단이 바뀔 때 (불러오기만 해서는 계정 저장과 달라지지 않게)
+const clubRates2 = () => { if(CLUB && CLUB.rv !== 2){ CLUB.rv = 2; CLUB.pity = (CLUB.pity || 0) + 20; CLUB.legp = (CLUB.legp || 0) + 5; } };
+function clubLoad(){ const c = ls.get(CLUB_KEY, null); CLUB = c && c.v === 1 && c.cards && Array.isArray(c.bat) ? c : null; clubRates2(); if(CLUB && Array.isArray(CLUB.bench) && Array.isArray(CLUB.pit) && clubFixRoster()) ls.set(CLUB_KEY, CLUB); clubRegister(); }
 function clubSave(){ if(CLUB){ ls.set(CLUB_KEY, CLUB); clubRegister(); } }
 // 팀 정보(teamInfo('club'))를 다른 화면에서도 쓰게 등록 (data.js TEAM_EXTRA)
 function clubRegister(){ if(typeof TEAM_EXTRA !== 'undefined' && CLUB) TEAM_EXTRA.club = clubInfo(); }
@@ -373,7 +377,7 @@ function clubGive(id){ if(!CLUB.cards[id]) CLUB.cards[id] = { lv:0, mat:0, got:D
 // 처음 시작: 이름·줄인 이름·색을 정해 만들고, 선물 묶음 팩 3개(카드 30장)를 직접 열어 명단을 꾸림
 const FREE_PACKS = 3;
 function clubNew(o = {}){
-  CLUB = { v:1, name: o.name || '내 구단', short: o.short || (o.name || '구단').slice(0, 3), color: o.color || CLUB_COLORS[0][1], made:Date.now(), cards:{}, bat:[], bench:[], pit:[], free: FREE_PACKS,
+  CLUB = { v:1, name: o.name || '내 구단', short: o.short || (o.name || '구단').slice(0, 3), color: o.color || CLUB_COLORS[0][1], made:Date.now(), rv:2, cards:{}, bat:[], bench:[], pit:[], free: FREE_PACKS,
     games:0, w:0, l:0, d:0, pity:0, nextMarket: MARKET_EVERY, st:{}, news:[], log:[], market:null, play:{ mode:'simple', unit:'pitch', inn:3, diff:1, first:1 } };
   CLUB.log.unshift(`${new Date().toLocaleDateString('ko-KR')} ${josa(CLUB.name, "을", "를")} 만들었습니다. 선물 카드팩 ${FREE_PACKS}개를 받았습니다.`);
   clubSave();
@@ -436,10 +440,10 @@ function openPack(kind, pos, free){
   return { cards: out };
 }
 /* ---------- 레전드 팩 (12-23 사용자 요청: 확률로, 몇 번 열면 확정, 갖고 싶은 선수 3명은 두 배) ----------
-   한 팩에 1장. 레전드 10%, 아니면 SS 3% · S 17% · A 70% (2026 카드와 시즌 카드에서 그 글자 등급 하나).
-   4팩 연속 레전드가 없으면 5번째는 레전드 확정(CLUB.legp: 레전드 없이 연 팩 수). 기본 팩 SS 보장(CLUB.pity)과 따로 셈.
-   레전드가 나오면 등급은 영웅 45% · 명예 30% · 전설 19% · 불멸 6% (12-24 영웅 추가), 그 등급 안에서 같은 무게, 갖고 싶은 선수(CLUB.legWant, pid 3명까지)의 카드는 무게 2 */
-const LEGP = { leg:10, let:[['SS', 3], ['S', 17], ['A', 70]], N:5, tier:[[0, 45], [1, 30], [2, 19], [3, 6]], want:3, wantW:2 };
+   한 팩에 1장. 레전드 5%, 아니면 SS 2% · S 13% · A 80% (2026 카드와 시즌 카드에서 그 글자 등급 하나).
+   9팩 연속 레전드가 없으면 10번째는 레전드 확정(CLUB.legp: 레전드 없이 연 팩 수). 기본 팩 SS 보장(CLUB.pity)과 따로 셈.
+   레전드가 나오면 등급은 영웅 50% · 명예 30% · 전설 16% · 불멸 4% (2027-01-02에 낮춤. 그 전: 레전드 10%, 5팩째 확정, 45·30·19·6), 그 등급 안에서 같은 무게, 갖고 싶은 선수(CLUB.legWant, pid 3명까지)의 카드는 무게 2 */
+const LEGP = { leg:5, let:[['SS', 2], ['S', 13], ['A', 80]], N:10, tier:[[0, 50], [1, 30], [2, 16], [3, 4]], want:3, wantW:2 };
 const legWant = () => (CLUB && Array.isArray(CLUB.legWant) ? CLUB.legWant : []).filter(pid => CARD_LEG.some(id => CARD[id].pid === pid)).slice(0, LEGP.want);
 const legLeft = () => Math.max(1, LEGP.N - (CLUB ? CLUB.legp || 0 : 0));   // 레전드 확정까지 남은 팩 (이번 팩 포함)
 const wPick = list => { const tot = list.reduce((s, x) => s + x[1], 0); let r = rnd01() * tot; for(const x of list){ r -= x[1]; if(r < 0) return x[0]; } return list[list.length - 1][0]; };
@@ -474,7 +478,7 @@ function legWantToggle(pid){
   return `${nm} 선수를 갖고 싶은 선수로 골랐습니다. 레전드가 나올 때 이 선수 카드가 나올 확률이 두 배입니다. ${CLUB.legWant.length}명 골랐습니다.`;
 }
 // 시즌 팩·레전드 팩. pos 자리에 연도(시즌 팩 연도 고르기). 돌려주는 값은 openPack과 같음
-//   시즌 팩: 등급은 기본 팩과 같은 확률(70/22/7/1)로 정하고, 그 등급의 시즌 카드(연도 무작위 또는 고른 연도) 가운데 하나. 그 등급이 없으면 한 단계씩 낮춤
+//   시즌 팩: 등급은 기본 팩과 같은 확률(GRADE.p)로 정하고, 그 등급의 시즌 카드(연도 무작위 또는 고른 연도) 가운데 하나. 그 등급이 없으면 한 단계씩 낮춤
 //   레전드 팩: 위 rollLegendPack
 function openExtraPack(kind, yr){
   const P = PACKS[kind];
@@ -771,7 +775,7 @@ function clubExportData(){ return { kind:'bb-club', v:1, at:Date.now(), club: CL
 function clubImportData(d){
   if(!d || d.kind !== 'bb-club' || !d.club || d.club.v !== 1 || !d.club.cards || !d.coin || typeof d.coin.n !== 'number') return false;
   Object.keys(d.club.cards).forEach(id => { if(!CARD[id]) delete d.club.cards[id]; });
-  CLUB = d.club; clubFixRoster(); clubSave(); ls.set('bb_coin', d.coin);
+  CLUB = d.club; clubRates2(); clubFixRoster(); clubSave(); ls.set('bb_coin', d.coin);
   return true;
 }
 

@@ -42,8 +42,8 @@ coinAdd(1e7, '시험');
 const realRand = Math.random; let calls = 0;
 Math.random = () => { calls++; return 0.0001; };   // 늘 첫 등급(일반)
 CLUB.pity = 0; let legAt = 0;
-for(let i = 1; i <= 60 && !legAt; i++){ const r = openPack('one'); if(r.cards[0].gr === 'L'){ legAt = i; ok(r.cards[0].pity, '보장 표시'); } }
-ok(legAt === 50, `레전드 보장이 ${legAt}번째에 나옴 (50번째여야 함)`);
+for(let i = 1; i <= PITY_N + 10 && !legAt; i++){ const r = openPack('one'); if(r.cards[0].gr === 'L'){ legAt = i; ok(r.cards[0].pity, '보장 표시'); } }
+ok(legAt === PITY_N, `SS 보장이 ${legAt}번째에 나옴 (${PITY_N}번째여야 함)`);
 // 묶음 팩: 모두 일반이 나오게 해도 마지막은 레어 이상
 CLUB.pity = 0; const t = openPack('ten');
 ok(t.cards.length === 10 && t.cards.some(x => x.gr !== 'N'), `묶음 팩 10장 가운데 레어 이상 ${t.cards.filter(x => x.gr !== 'N').length}장`);
